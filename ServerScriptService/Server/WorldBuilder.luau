@@ -1,194 +1,30 @@
--- Builds the whole map from code at server start: the lonely court, the street and the party.
--- Nothing is stored in the place file, so the world is versioned with the source.
+-- Builds the whole map from code at server start: the lonely court, Main Street and the party
+-- here; the east end of town (shops, Buzzer Boulevard) in Downtown and the OVERTIME club in
+-- ClubBuilder. Nothing is stored in the place file, so the world is versioned with the source.
 -- Animated bits (dance floor, lights, balloons...) are only tagged here; the client animates them.
 
-local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local WorldSpec = require(ReplicatedStorage.Shared.WorldSpec)
+local BuildKit = require(script.Parent.BuildKit)
+local ClubBuilder = require(script.Parent.ClubBuilder)
+local Downtown = require(script.Parent.Downtown)
 
 local WorldBuilder = {}
 
 local M = Enum.Material
 local rad = math.rad
 
-local COLORS = {
-	asphalt = Color3.fromRGB(40, 42, 50),
-	courtKey = Color3.fromRGB(34, 58, 104),
-	line = Color3.fromRGB(196, 200, 208),
-	concrete = Color3.fromRGB(92, 94, 104),
-	curb = Color3.fromRGB(120, 122, 130),
-	road = Color3.fromRGB(26, 27, 33),
-	grassDark = Color3.fromRGB(22, 40, 34),
-	grassParty = Color3.fromRGB(30, 78, 52),
-	metal = Color3.fromRGB(66, 70, 80),
-	metalDark = Color3.fromRGB(30, 32, 40),
-	sodium = Color3.fromRGB(255, 190, 110),
-	coldLamp = Color3.fromRGB(170, 205, 255),
-	stone = Color3.fromRGB(224, 220, 212),
-	hedge = Color3.fromRGB(26, 70, 44),
-	wall = Color3.fromRGB(232, 226, 214),
-	roof = Color3.fromRGB(46, 42, 50),
-	wood = Color3.fromRGB(120, 86, 58),
-	pink = Color3.fromRGB(255, 70, 170),
-	magenta = Color3.fromRGB(220, 60, 255),
-	cyan = Color3.fromRGB(60, 225, 255),
-	gold = Color3.fromRGB(255, 205, 80),
-	orange = Color3.fromRGB(255, 130, 40),
-	purple = Color3.fromRGB(140, 90, 255),
-	lime = Color3.fromRGB(150, 255, 110),
-	black = Color3.fromRGB(14, 14, 18),
-	white = Color3.fromRGB(245, 245, 250),
-}
-local PARTY_PALETTE = { COLORS.pink, COLORS.cyan, COLORS.gold, COLORS.purple, COLORS.orange, COLORS.lime }
+local COLORS = BuildKit.COLORS
+local PARTY_PALETTE = BuildKit.PARTY_PALETTE
 
 local rng = Random.new(42)
 
--- Helpers -----------------------------------------------------------------------------------------
-local function newPart(parent, name, size, cframe, color, material, className)
-	local p = Instance.new(className or "Part")
-	p.Name = name
-	p.Anchored = true
-	p.Size = size
-	p.CFrame = cframe
-	p.Color = color
-	p.Material = material or M.SmoothPlastic
-	p.TopSurface = Enum.SurfaceType.Smooth
-	p.BottomSurface = Enum.SurfaceType.Smooth
-	p.Parent = parent
-	return p
-end
-
--- Marks a part as pure decoration: no collisions, no queries, no shadow.
-local function decor(p, keepShadow)
-	p.CanCollide = false
-	p.CanTouch = false
-	p.CanQuery = false
-	if not keepShadow then
-		p.CastShadow = false
-	end
-	return p
-end
-
-local function block(parent, name, size, position, color, material)
-	return newPart(parent, name, size, CFrame.new(position), color, material)
-end
-
--- Vertical cylinder standing on `base`.
-local function pole(parent, name, height, diameter, base, color, material)
-	local p = newPart(
-		parent,
-		name,
-		Vector3.new(height, diameter, diameter),
-		CFrame.new(base + Vector3.new(0, height / 2, 0)) * CFrame.Angles(0, 0, rad(90)),
-		color,
-		material
-	)
-	p.Shape = Enum.PartType.Cylinder
-	return p
-end
-
--- Flat disc lying on the ground (cylinder axis up), centred at `center`.
-local function disc(parent, name, height, diameter, center, color, material)
-	local p = newPart(
-		parent,
-		name,
-		Vector3.new(height, diameter, diameter),
-		CFrame.new(center) * CFrame.Angles(0, 0, rad(90)),
-		color,
-		material
-	)
-	p.Shape = Enum.PartType.Cylinder
-	return p
-end
-
-local function ball(parent, name, diameter, position, color, material)
-	local p = newPart(parent, name, Vector3.new(diameter, diameter, diameter), CFrame.new(position), color, material)
-	p.Shape = Enum.PartType.Ball
-	return p
-end
-
--- Thin beam between two points.
-local function strut(parent, name, a, b, thickness, color, material)
-	local length = (b - a).Magnitude
-	if length < 0.01 then
-		length = 0.01
-	end
-	return newPart(parent, name, Vector3.new(thickness, thickness, length), CFrame.lookAt((a + b) / 2, b), color, material)
-end
-
--- Painted line on the ground between two points (y taken from a).
-local function groundLine(parent, a, b, width, color, y)
-	a = Vector3.new(a.X, y, a.Z)
-	b = Vector3.new(b.X, y, b.Z)
-	local p = newPart(parent, "Line", Vector3.new(width, 0.04, (b - a).Magnitude), CFrame.lookAt((a + b) / 2, b), color, M.SmoothPlastic)
-	return decor(p)
-end
-
-local function pointLight(parent, color, range, brightness, shadows)
-	local l = Instance.new("PointLight")
-	l.Color = color
-	l.Range = range
-	l.Brightness = brightness
-	l.Shadows = shadows or false
-	l.Parent = parent
-	return l
-end
-
-local function spotLight(parent, color, range, angle, brightness, face, shadows)
-	local l = Instance.new("SpotLight")
-	l.Color = color
-	l.Range = range
-	l.Angle = angle
-	l.Brightness = brightness
-	l.Face = face or Enum.NormalId.Front
-	l.Shadows = shadows or false
-	l.Parent = parent
-	return l
-end
-
-local function textSign(part, face, text, color, options)
-	options = options or {}
-	local gui = Instance.new("SurfaceGui")
-	gui.Name = "Sign"
-	gui.Face = face
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = options.pps or 24
-	gui.LightInfluence = options.lightInfluence or 0
-	gui.Brightness = options.brightness or 1
-	local label = Instance.new("TextLabel")
-	label.Name = "Label"
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
-	label.Text = text
-	label.Font = options.font or Enum.Font.FredokaOne
-	label.TextScaled = true
-	label.TextColor3 = color
-	label.TextTransparency = options.transparency or 0
-	label.RichText = options.rich or false
-	label.Parent = gui
-	if options.stroke then
-		local stroke = Instance.new("UIStroke")
-		stroke.Color = options.stroke
-		stroke.Thickness = options.strokeThickness or 3
-		stroke.Parent = label
-	end
-	gui.Parent = part
-	return label
-end
-
-local function tag(instance, name)
-	CollectionService:AddTag(instance, name)
-	return instance
-end
-
-local function folder(parent, name)
-	local f = Instance.new("Folder")
-	f.Name = name
-	f.Parent = parent
-	return f
-end
+-- Helpers (see BuildKit) --------------------------------------------------------------------------
+local kit = BuildKit.world
+local newPart, block, pole, disc, ball, strut, groundLine = kit.newPart, kit.block, kit.pole, kit.disc, kit.ball, kit.strut, kit.groundLine
+local decor, pointLight, spotLight, textSign, tag, folder = kit.decor, kit.pointLight, kit.spotLight, kit.textSign, kit.tag, kit.folder
 
 -- Lighting ----------------------------------------------------------------------------------------
 local function setupLighting()
@@ -543,8 +379,8 @@ local function buildParty(world)
 	local ring = disc(f, "StageRing", 0.04, party.stageRadius * 2 - 3, Vector3.new(stage.X, stage.Y + 0.02, stage.Z), COLORS.orange, M.Neon)
 	decor(ring)
 	tag(ring, "StageRing")
-	decor(disc(f, "StageInner", 0.05, party.stageRadius * 2 - 4.2, Vector3.new(stage.X, stage.Y + 0.03, stage.Z), Color3.fromRGB(30, 30, 44), M.SmoothPlastic))
-	local stageLabel = newPart(f, "StageLabel", Vector3.new(17, 0.02, 9), CFrame.new(stage.X, stage.Y + 0.07, stage.Z), COLORS.black, M.SmoothPlastic)
+	decor(disc(f, "StageInner", 0.1, party.stageRadius * 2 - 4.2, Vector3.new(stage.X, stage.Y + 0.1, stage.Z), Color3.fromRGB(30, 30, 44), M.SmoothPlastic))
+	local stageLabel = newPart(f, "StageLabel", Vector3.new(17, 0.02, 9), CFrame.new(stage.X, stage.Y + 0.2, stage.Z), COLORS.black, M.SmoothPlastic)
 	decor(stageLabel)
 	stageLabel.Transparency = 1
 	textSign(stageLabel, Enum.NormalId.Top, "SHOW OFF", COLORS.orange, { font = Enum.Font.Bangers, brightness = 1.6, pps = 22 })
@@ -986,10 +822,11 @@ local function buildSurroundings(world)
 		house(Vector3.new(-88, 0, z), -90, 28, 24, 15, houseColors[(i + 1) % #houseColors + 1], false)
 		house(Vector3.new(88, 0, z), 90, 28, 24, 15, houseColors[(i + 2) % #houseColors + 1], i == 2)
 	end
-	-- Far along the street.
-	for i, x in { -190, -150, 150, 190 } do
+	-- Far along the street. (East of here the street is Downtown's.)
+	for i, x in { -190, -150 } do
 		house(Vector3.new(x, 0, -8 - (i % 2) * 6), 180, 30, 26, 16, houseColors[i % #houseColors + 1], false)
 	end
+	house(Vector3.new(150, 0, -14), 0, 30, 26, 16, houseColors[4], true)
 
 	-- Trees.
 	local treeSpots = {
@@ -1110,18 +947,12 @@ end
 -- Invisible walls around the playable area --------------------------------------------------------
 local function buildBounds(world)
 	local f = folder(world, "Bounds")
-	local b = WorldSpec.Bounds
 	local height = 120
-	local cx, cz = (b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2
-	local sx, sz = b.maxX - b.minX, b.maxZ - b.minZ
-	local walls = {
-		{ Vector3.new(sx + 8, height, 4), Vector3.new(cx, height / 2, b.minZ - 2) },
-		{ Vector3.new(sx + 8, height, 4), Vector3.new(cx, height / 2, b.maxZ + 2) },
-		{ Vector3.new(4, height, sz + 8), Vector3.new(b.minX - 2, height / 2, cz) },
-		{ Vector3.new(4, height, sz + 8), Vector3.new(b.maxX + 2, height / 2, cz) },
-	}
-	for _, w in walls do
-		local wall = block(f, "Wall", w[1], w[2], COLORS.black, M.SmoothPlastic)
+	for _, segment in WorldSpec.BoundWalls do
+		local a = Vector3.new(segment[1], height / 2, segment[2])
+		local b = Vector3.new(segment[3], height / 2, segment[4])
+		local length = (b - a).Magnitude + 8
+		local wall = newPart(f, "Wall", Vector3.new(4, height, length), CFrame.lookAt((a + b) / 2, b), COLORS.black, M.SmoothPlastic)
 		wall.Transparency = 1
 		wall.CastShadow = false
 		wall.CanQuery = false
@@ -1139,6 +970,8 @@ function WorldBuilder.build()
 	buildCourt(world)
 	buildParty(world)
 	buildSurroundings(world)
+	Downtown.build(world)
+	ClubBuilder.build(world)
 	buildBoards(world)
 	buildBounds(world)
 

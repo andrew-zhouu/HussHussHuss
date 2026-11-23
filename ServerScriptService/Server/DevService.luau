@@ -12,6 +12,7 @@ local DevFlags = require(ReplicatedStorage.Shared.DevFlags)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Venues = require(ReplicatedStorage.Shared.Venues)
 local WorldSpec = require(ReplicatedStorage.Shared.WorldSpec)
 local DataService = require(script.Parent.DataService)
 local PartyService = require(script.Parent.PartyService)
@@ -41,19 +42,70 @@ function commands.power(session, amount)
 	Profiles.addPower(session, tonumber(amount) or 1000)
 end
 
-function commands.tp(session, where)
-	if where == "party" then
-		teleport(session.player, WorldSpec.Party.stage, WorldSpec.Party.floorCenter)
+-- tp <venue id>            onto that venue's stage
+-- tp arrival <venue id>    where a traveller would land
+-- tp alley | court         a training spot
+-- tp at x y z [lx ly lz]   anywhere
+function commands.tp(session, where, a, b, c, lx, ly, lz)
+	local venue = Venues.get(where)
+	if venue then
+		teleport(session.player, venue.stage, venue.floorCenter)
+	elseif where == "arrival" and Venues.get(a) then
+		local arrival = Venues.get(a).arrival
+		teleport(session.player, arrival.Position, arrival.Position + arrival.LookVector * 20)
+	elseif where == "alley" then
+		local zone = WorldSpec.TrainingZones[2]
+		teleport(session.player, zone.center, WorldSpec.Club.stage)
+	elseif where == "at" then
+		teleport(session.player, Vector3.new(tonumber(a) or 0, tonumber(b) or 0, tonumber(c) or 0), lx and Vector3.new(tonumber(lx) or 0, tonumber(ly) or 0, tonumber(lz) or 0) or nil)
 	else
 		teleport(session.player, WorldSpec.SpawnPosition, Vector3.new(0, 0, -100))
 	end
+	return "ok"
 end
 
-function commands.show(session)
-	teleport(session.player, WorldSpec.Party.stage, WorldSpec.Party.floorCenter)
+-- show [venue id] [force]: goes to the stage and asks to show off there (the lock still applies
+-- unless `force` is given).
+function commands.show(session, venueId, force)
+	local venue = Venues.get(venueId) or Venues.list[1]
+	teleport(session.player, venue.stage, venue.floorCenter)
 	task.wait(0.3)
-	local ok, message = PartyService.tryShowOff(session.player, true)
+	local ok, message = PartyService.tryShowOff(session.player, { venue = venue.id, ignoreZone = true, ignoreLock = force == "force" or force == true })
 	print("[DEV] show ->", ok, message)
+	return tostring(ok) .. (message and (" | " .. message) or "")
+end
+
+-- Who may perform where, and what the crowds are doing.
+function commands.venues(session)
+	local lines = {}
+	for _, venue in Venues.list do
+		local state = PartyService.debugState(venue.id)
+		table.insert(lines, string.format(
+			"%s: %s | %s | x%s | crowd %d/%d%s | shows here %d | seen %s",
+			venue.id,
+			Venues.requirementMet(venue, session.profile) and "OPEN" or ("LOCKED " .. tostring(Venues.requirementCounter(venue, session.profile))),
+			Venues.requirementText(venue),
+			tostring(venue.powerMult),
+			state.inspired, state.total, state.locked and string.format(" LOCKED IN %.0fs", state.lockedFor) or "",
+			session.profile.venues.shows[venue.id] or 0,
+			tostring(session.profile.venues.seen[venue.id] == true)
+		))
+	end
+	return table.concat(lines, " ;; ")
+end
+
+-- Gives just enough HUSS Power to get on a venue's list.
+function commands.unlock(session, venueId)
+	local venue = Venues.get(venueId)
+	if not venue then
+		return "no such venue"
+	end
+	for _, part in Venues.requirementParts(venue, session.profile) do
+		if part.numeric and part.have < part.need then
+			Profiles.addPower(session, part.need - part.have)
+		end
+	end
+	return tostring(Venues.requirementMet(venue, session.profile))
 end
 
 function commands.move(session, id)
@@ -100,6 +152,7 @@ function commands.reset(session)
 	end
 	session.dirty.counters = true
 	Profiles.recompute(session)
+	Profiles.refreshVenueAccess(session, false)
 end
 
 function commands.tutorial(session, step)
@@ -114,7 +167,7 @@ function commands.dump(session)
 		Format.number(p.energy), Format.number(s.capacity), Format.number(p.power), Format.number(p.totalPower),
 		Format.number(s.energyPerHuss), s.conversion, s.npcBonus * 100, s.wowMult, s.powerMult, session.focus, s.focusMax, p.ball, p.move, p.tutorial,
 		tostring(session.onCourt), tostring(session.inShowZone)
-	)
+	) .. string.format(" | stage %s | run %s", tostring(session.venueAt), Format.number(p.runPower))
 	print("[DEV] " .. text)
 	return text
 end
@@ -123,9 +176,9 @@ function commands.profile(session)
 	return session.profile
 end
 
-function commands.town(session)
-	PartyService.debugTownEvent(session.player.DisplayName)
-	return "town event started"
+function commands.town(session, venueId)
+	PartyService.debugVenueEvent(venueId or "party", session.player.DisplayName)
+	return "venue lock-in started at " .. tostring(venueId or "party")
 end
 
 -- Looks a keyword up in Roblox's licensed audio libraries. kind: "music" or anything else for SFX.
@@ -172,9 +225,10 @@ end
 -- takes so pacing can be judged without playing for an hour.
 local function economySim()
 	local profile = DataService.newProfile()
-	local npcCount = WorldSpec.getNpcCount()
+	local venue = Venues.list[1] -- always performs at the best venue it is allowed into
+	local npcCount = venue.npcCount
 	local tapsPerSecond = 4.5 -- average manual rate, before the triple bonus
-	local loopOverhead = 15 -- walk to the party, perform, walk back
+	local loopOverhead = 15 -- walk to the stage, perform, walk back to the training spot
 	local clock = 0
 	local shows = 0
 	local nextReport = 60
@@ -194,10 +248,16 @@ local function economySim()
 		local fillTime = stats.capacity / rate
 		clock += fillTime + loopOverhead
 		shows += 1
-		local preview = Formulas.previewShow(stats, stats.capacity, npcCount)
+		local preview = Formulas.previewShow(stats, stats.capacity, venue)
 		profile.power += preview.payout
 		profile.totalPower += preview.payout
 		profile.runPower += preview.payout
+		local best = Venues.best(profile)
+		if best ~= venue then
+			venue = best
+			npcCount = venue.npcCount
+			log(string.format("VENUE -> %s (x%s) after %d show-offs", venue.name, tostring(venue.powerMult), shows))
+		end
 		if shows == 1 then
 			log(string.format("first show-off: +%s power, inspired %d/%d, fill %.0fs", Format.number(preview.payout), preview.inspired, npcCount, fillTime))
 		end
@@ -258,10 +318,10 @@ local function economySim()
 		end
 		if clock >= nextReport then
 			local s = derive()
-			local p = Formulas.previewShow(s, s.capacity, npcCount)
+			local p = Formulas.previewShow(s, s.capacity, venue)
 			log(string.format(
-				"show #%d | cap %s | eph %s | per show %s | inspired %d/%d | fill %.0fs | total %s | rank %s",
-				shows, Format.number(s.capacity), Format.number(s.energyPerHuss), Format.number(p.payout), p.inspired, npcCount,
+				"show #%d @%s | cap %s | eph %s | per show %s | inspired %d/%d | fill %.0fs | total %s | rank %s",
+				shows, venue.id, Format.number(s.capacity), Format.number(s.energyPerHuss), Format.number(p.payout), p.inspired, npcCount,
 				s.capacity / (s.energyPerHuss * (1 + 0.85 * (s.focusMax - 1)) * (tapsPerSecond * tripleAvg + s.autoRate)),
 				Format.number(profile.totalPower), Config.Ranks[Formulas.rankIndex(profile.totalPower)].name
 			))

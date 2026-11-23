@@ -33,14 +33,62 @@ Config.SHOWOFF_MIN_FRACTION = 0.2 -- need at least this much of your capacity to
 Config.SHOWOFF_COOLDOWN = 2.5 -- seconds after a show-off ends
 Config.FULL_SEND_FRACTION = 0.995
 Config.FULL_SEND_BONUS = 1.25 -- payout and wow bonus for arriving with a full tank
-Config.NPC_THRESHOLD_BASE = 6 -- wow needed for the easiest partygoer
-Config.NPC_THRESHOLD_GROWTH = 1.52 -- each partygoer is this much harder to impress
 Config.NPC_INSPIRED_SECONDS = 50 -- how long they keep HUSSing after the show
 Config.REHYPE_BONUS = 0.5 -- extra crowd bonus for partygoers who were already HUSSing
-Config.TOWN_BONUS = 2 -- payout multiplier when the ENTIRE party locks in
-Config.TOWN_EVENT_SECONDS = 60
-Config.TOWN_EVENT_MULT = 1.5 -- server-wide HUSS Power boost while the town is locked in
-Config.TOWN_EVENT_COOLDOWN = 240
+Config.TOWN_BONUS = 2 -- payout multiplier when one show locks in a venue's ENTIRE crowd
+Config.TOWN_EVENT_SECONDS = 60 -- how long a locked-in venue boosts the whole server
+Config.TOWN_EVENT_COOLDOWN = 240 -- per venue
+Config.WHOLE_TOWN_MULT = 3 -- server-wide HUSS Power boost while EVERY venue is locked in at once
+
+-- Venues ----------------------------------------------------------------------------------------
+-- Where you can SHOW OFF, in order of prestige. Everyone can walk into every venue and watch;
+-- performing needs the venue's `requirement`. Geometry lives in WorldSpec.Venues[id]; use the
+-- Venues module for the merged records and the helpers.
+--
+--   requirement      nil = open to everyone, otherwise any of:
+--                      runPower   HUSS Power earned since the last LOCK IN (so every run re-climbs)
+--                      totalPower all-time HUSS Power
+--                      rank       index into Config.Ranks
+--                      rebirths   LOCK IN level
+--   powerMult        multiplies every payout at this venue
+--   thresholdBase    wow needed to impress the easiest person in the crowd
+--   thresholdGrowth  each next person is this much harder to impress
+--   eventMult        server-wide HUSS Power boost while this venue's whole crowd is locked in
+--   bpm              tempo of the venue's music (crowd and lights follow it)
+Config.Venues = {
+	{
+		id = "party",
+		name = "THE PARTY",
+		kind = "House party",
+		icon = "🏠",
+		crowdNoun = "partygoers",
+		blurb = "Everyone in town is here. You weren't invited.",
+		color = Color3.fromRGB(255, 70, 170),
+		requirement = nil,
+		powerMult = 1,
+		thresholdBase = 6,
+		thresholdGrowth = 1.52,
+		eventMult = 1.5,
+		bpm = 140,
+	},
+	{
+		id = "overtime",
+		name = "OVERTIME",
+		kind = "Nightclub",
+		icon = "🎧",
+		crowdNoun = "clubbers",
+		blurb = "The club at the end of Main Street. Performers are by guest list only.",
+		color = Color3.fromRGB(255, 196, 70),
+		requirement = { runPower = 15000 },
+		powerMult = 3,
+		thresholdBase = 860,
+		thresholdGrowth = 1.3,
+		eventMult = 2,
+		bpm = 128,
+	},
+}
+Config.VENUE_DISCOVERY_SHOWS = 3 -- first visit to a new venue pays this many of your best show-offs
+Config.VENUE_DISCOVERY_MIN = 150
 
 -- Multiplayer amplification ---------------------------------------------------------------------
 Config.CHAIN_WINDOW = 25 -- seconds after someone else's show-off ends to keep the chain alive
@@ -113,31 +161,33 @@ Config.Upgrades = {
 }
 
 -- Basketballs: a global HUSS multiplier (energy per HUSS and capacity) plus a new look.
+-- Prices (here and for the moves) are fitted with tools/balance_sim.py: everything from the third
+-- ball on assumes you are performing at OVERTIME (x3).
 Config.Balls = {
 	{ id = 1, name = "Worn Rubber", mult = 1, cost = 0, desc = "Found in a bush. It's flat on one side." },
-	{ id = 2, name = "Street Ball", mult = 2, cost = 2500, desc = "Still has grip. Mostly." },
-	{ id = 3, name = "Indoor Leather", mult = 4, cost = 240000, desc = "Never touched asphalt." },
-	{ id = 4, name = "Chrome", mult = 8, cost = 1.7e7, desc = "You can see the party in it." },
-	{ id = 5, name = "Solid Gold", mult = 16, cost = 3.7e8, desc = "Weighs 400 pounds. Great for the lungs." },
-	{ id = 6, name = "Inferno", mult = 35, cost = 1.2e10, desc = "Do not dribble indoors." },
-	{ id = 7, name = "Frostbite", mult = 80, cost = 5e11, desc = "Ice in the veins. And the hands." },
-	{ id = 8, name = "Plasma", mult = 180, cost = 2e13, desc = "Technically not a solid." },
-	{ id = 9, name = "Galaxy", mult = 420, cost = 8e14, desc = "Contains several small leagues." },
-	{ id = 10, name = "Black Hole", mult = 1000, cost = 3.5e16, desc = "The rim fears it." },
-	{ id = 11, name = "The Sun", mult = 2500, cost = 1.5e18, desc = "Outshines every party in town." },
-	{ id = 12, name = "Pure HUSS", mult = 7000, cost = 7e19, desc = "The ball is breathing." },
+	{ id = 2, name = "Street Ball", mult = 2, cost = 1200, desc = "Still has grip. Mostly." },
+	{ id = 3, name = "Indoor Leather", mult = 4, cost = 1.1e6, desc = "Never touched asphalt." },
+	{ id = 4, name = "Chrome", mult = 8, cost = 1.8e8, desc = "You can see the party in it." },
+	{ id = 5, name = "Solid Gold", mult = 16, cost = 4.5e9, desc = "Weighs 400 pounds. Great for the lungs." },
+	{ id = 6, name = "Inferno", mult = 35, cost = 1.4e11, desc = "Do not dribble indoors." },
+	{ id = 7, name = "Frostbite", mult = 80, cost = 6e12, desc = "Ice in the veins. And the hands." },
+	{ id = 8, name = "Plasma", mult = 180, cost = 2.4e14, desc = "Technically not a solid." },
+	{ id = 9, name = "Galaxy", mult = 420, cost = 9.6e15, desc = "Contains several small leagues." },
+	{ id = 10, name = "Black Hole", mult = 1000, cost = 4.2e17, desc = "The rim fears it." },
+	{ id = 11, name = "The Sun", mult = 2500, cost = 1.8e19, desc = "Outshines every party in town." },
+	{ id = 12, name = "Pure HUSS", mult = 7000, cost = 8.4e20, desc = "The ball is breathing." },
 }
 
 -- Show-off moves: `power` multiplies the payout, `wow` multiplies how many partygoers you reach.
 Config.Moves = {
 	{ id = 1, name = "Basic Crossover", power = 1, wow = 1, cost = 0, duration = 3.4, desc = "Left. Right. That's it." },
-	{ id = 2, name = "Spin Cycle", power = 1.5, wow = 2.5, cost = 450, duration = 3.8, desc = "Spin until someone notices." },
-	{ id = 3, name = "Ankle Breaker", power = 2.1, wow = 6, cost = 35000, duration = 4.0, desc = "The floor moves. Not you." },
-	{ id = 4, name = "Windmill Dunk", power = 3, wow = 15, cost = 3.3e6, duration = 4.4, desc = "There is no hoop here. Doesn't matter." },
-	{ id = 5, name = "Tornado Handles", power = 4.2, wow = 40, cost = 1.05e8, duration = 4.8, desc = "Weather warning issued." },
-	{ id = 6, name = "Meteor Dunk", power = 6, wow = 110, cost = 4e9, duration = 5.2, desc = "Re-entry from low orbit." },
-	{ id = 7, name = "Galaxy Dribble", power = 8.5, wow = 300, cost = 1.6e11, duration = 5.4, desc = "Each bounce is a star being born." },
-	{ id = 8, name = "ASCENSION", power = 12, wow = 900, cost = 7e12, duration = 6.2, desc = "You are no longer at the party. You ARE the party." },
+	{ id = 2, name = "Spin Cycle", power = 1.5, wow = 2.5, cost = 420, duration = 3.8, desc = "Spin until someone notices." },
+	{ id = 3, name = "Ankle Breaker", power = 2.1, wow = 6, cost = 130000, duration = 4.0, desc = "The floor moves. Not you." },
+	{ id = 4, name = "Windmill Dunk", power = 3, wow = 15, cost = 2.8e7, duration = 4.4, desc = "There is no hoop here. Doesn't matter." },
+	{ id = 5, name = "Tornado Handles", power = 4.2, wow = 40, cost = 1.2e9, duration = 4.8, desc = "Weather warning issued." },
+	{ id = 6, name = "Meteor Dunk", power = 6, wow = 110, cost = 4.8e10, duration = 5.2, desc = "Re-entry from low orbit." },
+	{ id = 7, name = "Galaxy Dribble", power = 8.5, wow = 300, cost = 1.9e12, duration = 5.4, desc = "Each bounce is a star being born." },
+	{ id = 8, name = "ASCENSION", power = 12, wow = 900, cost = 8.4e13, duration = 6.2, desc = "You are no longer at the party. You ARE the party." },
 }
 
 -- Ranks: earned from all-time HUSS Power. Each rank adds a permanent power bonus and a bigger aura.
@@ -147,17 +197,17 @@ Config.Ranks = {
 	{ name = "Rookie", need = 150, color = Color3.fromRGB(120, 220, 140) },
 	{ name = "Hooper", need = 3000, color = Color3.fromRGB(90, 200, 255) },
 	{ name = "Locked In", need = 60000, color = Color3.fromRGB(255, 150, 50) },
-	{ name = "Dialed", need = 1.2e6, color = Color3.fromRGB(255, 90, 90) },
-	{ name = "Certified Bucket", need = 2.5e7, color = Color3.fromRGB(255, 70, 190) },
-	{ name = "HIM", need = 6e8, color = Color3.fromRGB(190, 110, 255) },
-	{ name = "Unguardable", need = 1.5e10, color = Color3.fromRGB(110, 255, 230) },
-	{ name = "Mythic Husser", need = 4e11, color = Color3.fromRGB(255, 225, 90) },
-	{ name = "Ascended", need = 1e13, color = Color3.fromRGB(255, 255, 255) },
-	{ name = "HUSS GOD", need = 4e14, color = Color3.fromRGB(255, 60, 60) },
+	{ name = "Dialed", need = 3e6, color = Color3.fromRGB(255, 90, 90) },
+	{ name = "Certified Bucket", need = 1e8, color = Color3.fromRGB(255, 70, 190) },
+	{ name = "HIM", need = 3e9, color = Color3.fromRGB(190, 110, 255) },
+	{ name = "Unguardable", need = 1e11, color = Color3.fromRGB(110, 255, 230) },
+	{ name = "Mythic Husser", need = 4e12, color = Color3.fromRGB(255, 225, 90) },
+	{ name = "Ascended", need = 1.5e14, color = Color3.fromRGB(255, 255, 255) },
+	{ name = "HUSS GOD", need = 6e15, color = Color3.fromRGB(255, 60, 60) },
 }
 
 -- LOCK IN (rebirth): reset the run for a permanent multiplier and a transformation.
-Config.REBIRTH_BASE_REQUIREMENT = 6e9 -- HUSS Power earned in the current run
+Config.REBIRTH_BASE_REQUIREMENT = 5.5e10 -- HUSS Power earned in the current run
 Config.REBIRTH_REQUIREMENT_GROWTH = 10
 Config.REBIRTH_MULT_PER_LEVEL = 1 -- multiplier = 1 + level * this
 Config.REBIRTH_SCALE_PER_LEVEL = 0.04 -- you get physically bigger
@@ -249,6 +299,15 @@ function Config.getUpgrade(id)
 	for _, u in Config.Upgrades do
 		if u.id == id then
 			return u
+		end
+	end
+	return nil
+end
+
+function Config.getVenue(id)
+	for _, v in Config.Venues do
+		if v.id == id then
+			return v
 		end
 	end
 	return nil

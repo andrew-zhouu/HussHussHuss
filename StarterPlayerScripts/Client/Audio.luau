@@ -4,13 +4,15 @@
 -- DistroKid via the Creator Store), found with AssetService:SearchAudio and filtered to those
 -- official accounts. Nothing is taken from the original meme video.
 --
--- Music tells the story on its own: on the court you hear a lonely lo-fi loop while the party
--- track thumps, muffled, from across the street; it opens up as you walk over.
+-- Music tells the story on its own: wherever you train you hear a lonely lo-fi loop while the
+-- nearest venue's track thumps, muffled, through the night (or through the club's wall); it opens
+-- up as you walk in. Every venue plays its own track from its own DJ booth.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 
+local Venues = require(ReplicatedStorage.Shared.Venues)
 local WorldSpec = require(ReplicatedStorage.Shared.WorldSpec)
 local State = require(script.Parent.State)
 
@@ -45,20 +47,30 @@ local SOUNDS = {
 	open = { id = 15674975792, volume = 0.35, voices = 2 }, -- "Roblox_UI_Whoosh_03" (Roblox)
 	buy = { id = 9113728625, volume = 0.4, voices = 2 }, -- "Cash Register 1" (Pro Sound Effects)
 	stinger = { id = 15675043410, volume = 0.5, voices = 1 }, -- "Roblox_UI_Tonal_Stinger" (Roblox)
+	shutter = { id = 9113024908, volume = 0.35, voices = 2 }, -- "35 Mm Camera Flash 1" (Pro Sound Effects)
+	co2 = { id = 9125579343, volume = 0.55, voices = 2 }, -- "Giant Steam Chuff Air Burst Through The Tube" (Pro Sound Effects)
+	fanfare = { id = 1844584907, volume = 0.5, voices = 1 }, -- "Glamour Fanfare 7" (APM Music)
 }
 
 local MUSIC = {
 	court = 114213622974713, -- "The Loneliest Hour" - Chilled Monkey LoFi (DistroKid)
 	party = 1847444965, -- "Party Hype A" - Sonoton Vanguard, 140 bpm (APM Music)
+	club = 1847692770, -- "Edm Party Time" - "Big synth riff in this powerful EDM club track" (APM Music)
+	clubAlt = 9042018046, -- "Bet On Yourself" - "Focused, pulsing electro house for ... clubbing" (APM Music); spare
 	locked = 95131770144654, -- "AURA = ∞" - AURA x PHONK (DistroKid)
+}
+-- Which track each venue plays, and how its sound carries.
+local VENUE_MUSIC = {
+	party = { track = "party", volume = 1.2, minDistance = 45, maxDistance = 440 },
+	overtime = { track = "club", volume = 1.15, minDistance = 112, maxDistance = 400 },
 }
 Audio.SOUNDS = SOUNDS
 Audio.MUSIC = MUSIC
 
 local pools = {}
 local sfxGroup, musicGroup
-local courtSound, partySound, partyEq
-local lockedMode = false
+local courtSound
+local venueTracks = {} -- [venue id] = { sound, eq, volume, track, locked, duckUntil }
 local musicOn, sfxOn = true, true
 
 local function makeSound(parent, id: number, volume: number, group)
@@ -101,20 +113,24 @@ function Audio.play(name: string, options)
 	sound:Play()
 end
 
--- Record-scratch moment: the party music drops out for a beat, then comes back.
-local duckUntil = 0
-function Audio.duckParty(seconds: number)
-	duckUntil = os.clock() + seconds
+-- Record-scratch moment: a venue's music drops out for a beat, then comes back.
+function Audio.duck(venueId: string?, seconds: number)
+	local entry = venueTracks[venueId or "party"]
+	if entry then
+		entry.duckUntil = os.clock() + seconds
+	end
 end
 
-function Audio.setLockedMode(enabled: boolean)
-	if lockedMode == enabled or not partySound then
+-- While a venue is locked in, its DJ plays the lock-in track.
+function Audio.setLockedMode(venueId: string, enabled: boolean)
+	local entry = venueTracks[venueId]
+	if not entry or entry.locked == enabled then
 		return
 	end
-	lockedMode = enabled
-	partySound.SoundId = asset(enabled and MUSIC.locked or MUSIC.party)
-	partySound.TimePosition = 0
-	partySound:Play()
+	entry.locked = enabled
+	entry.sound.SoundId = asset(enabled and MUSIC.locked or MUSIC[entry.track])
+	entry.sound.TimePosition = 0
+	entry.sound:Play()
 end
 
 local function applySettings()
@@ -139,29 +155,35 @@ function Audio.init()
 	courtSound.Looped = true
 	courtSound:Play()
 
-	-- The party track plays from the DJ booth in 3D.
-	local emitter = Instance.new("Part")
-	emitter.Name = "PartyMusicEmitter"
-	emitter.Anchored = true
-	emitter.CanCollide = false
-	emitter.CanQuery = false
-	emitter.CanTouch = false
-	emitter.Transparency = 1
-	emitter.Size = Vector3.new(1, 1, 1)
-	emitter.CFrame = CFrame.new(WorldSpec.Party.djPosition + Vector3.new(0, 6, 4))
-	emitter.Parent = workspace:FindFirstChild("ClientFX") or workspace
-	partySound = makeSound(emitter, MUSIC.party, 1.2, musicGroup)
-	partySound.Name = "PartyMusic"
-	partySound.Looped = true
-	partySound.RollOffMode = Enum.RollOffMode.InverseTapered
-	partySound.RollOffMinDistance = 45
-	partySound.RollOffMaxDistance = 520
-	partyEq = Instance.new("EqualizerSoundEffect")
-	partyEq.LowGain = 2
-	partyEq.MidGain = 0
-	partyEq.HighGain = 0
-	partyEq.Parent = partySound
-	partySound:Play()
+	-- Each venue's track plays from its DJ booth in 3D.
+	for _, venue in Venues.list do
+		local spec = VENUE_MUSIC[venue.id]
+		if spec then
+			local emitter = Instance.new("Part")
+			emitter.Name = venue.id .. "MusicEmitter"
+			emitter.Anchored = true
+			emitter.CanCollide = false
+			emitter.CanQuery = false
+			emitter.CanTouch = false
+			emitter.Transparency = 1
+			emitter.Size = Vector3.new(1, 1, 1)
+			emitter.CFrame = CFrame.new(venue.musicEmitter)
+			emitter.Parent = workspace:FindFirstChild("ClientFX") or workspace
+			local sound = makeSound(emitter, MUSIC[spec.track], spec.volume, musicGroup)
+			sound.Name = "Music"
+			sound.Looped = true
+			sound.RollOffMode = Enum.RollOffMode.InverseTapered
+			sound.RollOffMinDistance = spec.minDistance
+			sound.RollOffMaxDistance = spec.maxDistance
+			local eq = Instance.new("EqualizerSoundEffect")
+			eq.LowGain = 2
+			eq.MidGain = 0
+			eq.HighGain = 0
+			eq.Parent = sound
+			sound:Play()
+			venueTracks[venue.id] = { sound = sound, eq = eq, volume = spec.volume, track = spec.track, locked = false, duckUntil = 0 }
+		end
+	end
 
 	State.observe("settings", applySettings)
 	applySettings()
@@ -172,7 +194,8 @@ function Audio.init()
 		Audio.play("click", { pitch = 0.95 + math.random() * 0.1 })
 	end
 
-	-- Distance mix: muffled bass from the court, full track at the party.
+	-- Distance mix: muffled bass from outside, the full track once you are in. The lonely loop
+	-- fades in wherever no party reaches.
 	local timer = 0
 	RunService.Heartbeat:Connect(function(dt)
 		timer += dt
@@ -184,13 +207,21 @@ function Audio.init()
 		if not camera then
 			return
 		end
-		local distance = (camera.CFrame.Position - WorldSpec.Party.floorCenter).Magnitude
-		local far = math.clamp((distance - 55) / 110, 0, 1)
-		partyEq.HighGain = -36 * far
-		partyEq.MidGain = -16 * far
-		courtSound.Volume = lockedMode and 0 or 0.3 * far
-		local targetVolume = os.clock() < duckUntil and 0.08 or 1.2
-		partySound.Volume += (targetVolume - partySound.Volume) * (targetVolume < partySound.Volume and 0.9 or 0.25)
+		local position = camera.CFrame.Position
+		local clock = os.clock()
+		local alone = 1
+		local anyLocked = false
+		for id, entry in venueTracks do
+			local muffle = WorldSpec.musicMuffle(id, position)
+			entry.eq.HighGain = -36 * muffle
+			entry.eq.MidGain = -16 * muffle
+			alone = math.min(alone, muffle)
+			anyLocked = anyLocked or entry.locked
+			local targetVolume = clock < entry.duckUntil and 0.08 or entry.volume
+			local sound = entry.sound
+			sound.Volume += (targetVolume - sound.Volume) * (targetVolume < sound.Volume and 0.9 or 0.25)
+		end
+		courtSound.Volume = anyLocked and 0 or 0.3 * alone
 	end)
 end
 

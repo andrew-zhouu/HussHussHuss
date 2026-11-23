@@ -95,17 +95,18 @@ function Formulas.characterScale(rebirths: number): number
 end
 
 -- Crowd -----------------------------------------------------------------------------------------
-function Formulas.npcThreshold(index: number): number
-	return Config.NPC_THRESHOLD_BASE * Config.NPC_THRESHOLD_GROWTH ^ (index - 1)
+-- `venue` is a record from the Venues module (thresholdBase, thresholdGrowth, npcCount, powerMult).
+function Formulas.npcThreshold(venue, index: number): number
+	return venue.thresholdBase * venue.thresholdGrowth ^ (index - 1)
 end
 
--- How many partygoers (in toughness order) a show-off with this much wow converts.
-function Formulas.inspiredCount(wow: number, npcCount: number): number
-	if wow < Config.NPC_THRESHOLD_BASE then
+-- How many of the venue's crowd (in toughness order) a show-off with this much wow converts.
+function Formulas.inspiredCount(wow: number, venue): number
+	if wow < venue.thresholdBase then
 		return 0
 	end
-	local n = math.floor(math.log(wow / Config.NPC_THRESHOLD_BASE) / math.log(Config.NPC_THRESHOLD_GROWTH) + 1e-9) + 1
-	return math.clamp(n, 0, npcCount)
+	local n = math.floor(math.log(wow / venue.thresholdBase) / math.log(venue.thresholdGrowth) + 1e-9) + 1
+	return math.clamp(n, 0, venue.npcCount)
 end
 
 -- Derived stats ---------------------------------------------------------------------------------
@@ -147,16 +148,18 @@ function Formulas.derive(profile, ctx)
 	return s
 end
 
--- Solo preview of a show-off (no chain / cheers / re-hype), also the base of the server payout.
-function Formulas.previewShow(stats, spent: number, npcCount: number)
+-- Solo preview of a show-off at a venue (no chain / cheers / re-hype), also the base of the server
+-- payout.
+function Formulas.previewShow(stats, spent: number, venue)
 	local full = spent >= stats.capacity * Config.FULL_SEND_FRACTION
 	local fullMult = full and Config.FULL_SEND_BONUS or 1
 	local wow = spent * stats.wowMult * fullMult
-	local inspired = Formulas.inspiredCount(wow, npcCount)
+	local inspired = Formulas.inspiredCount(wow, venue)
 	local crowdMult = 1 + inspired * stats.npcBonus
-	local town = inspired >= npcCount
+	local town = inspired >= venue.npcCount
 	local base = spent * stats.conversion * stats.movePower
-	local payout = base * crowdMult * fullMult * stats.powerMult * (town and Config.TOWN_BONUS or 1)
+	local venueMult = venue.powerMult or 1
+	local payout = base * crowdMult * fullMult * stats.powerMult * venueMult * (town and Config.TOWN_BONUS or 1)
 	return {
 		full = full,
 		fullMult = fullMult,
@@ -165,6 +168,7 @@ function Formulas.previewShow(stats, spent: number, npcCount: number)
 		crowdMult = crowdMult,
 		town = town,
 		base = base,
+		venueMult = venueMult,
 		payout = math.floor(payout),
 	}
 end

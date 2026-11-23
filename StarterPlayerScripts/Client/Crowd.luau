@@ -1,31 +1,35 @@
--- The partygoers. Built and animated entirely on the client from WorldSpec's deterministic slots:
--- the server only tracks until when each one stays inspired.
+-- The crowds. Built and animated entirely on the client from WorldSpec's deterministic slots:
+-- the server only tracks until when each person stays inspired.
 --
--- Each partygoer is a classic blocky figure made of anchored parts that are posed procedurally
--- every frame (one BulkMoveTo for the whole crowd). States: party (dancing on the beat) ->
--- shock (someone just showed off) -> huss (locked in: HUSS HUSS HUSS) -> back to party.
+-- Every venue has its own crowd (the people you can convert, in toughness order) plus a few
+-- ambient extras (the line outside the club, the paparazzi) who only join in when the whole
+-- venue locks in.
+--
+-- Each figure is a classic blocky character made of anchored parts that are posed procedurally
+-- (one BulkMoveTo per crowd). States: party (doing their thing on the beat) -> shock (someone just
+-- showed off) -> huss (locked in: HUSS HUSS HUSS) -> back to party. Crowds far from the camera
+-- animate at a fraction of the frame rate.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local WorldSpec = require(ReplicatedStorage.Shared.WorldSpec)
 local Signal = require(ReplicatedStorage.Shared.Signal)
+local Venues = require(ReplicatedStorage.Shared.Venues)
+local WorldSpec = require(ReplicatedStorage.Shared.WorldSpec)
 local Audio = require(script.Parent.Audio)
 
 local Crowd = {}
 
-Crowd.BPM = 140
+Crowd.BPM = 140 -- the party's tempo (each venue has its own: Crowd.bpm(id))
 Crowd.updateMs = 0 -- cost of the last update (dev perf readout)
 Crowd.lite = false -- true while the device is struggling
-Crowd.inspiredChanged = Signal.new() -- (count, total)
-Crowd.npcInspired = Signal.new() -- (npc, rehyped) fired the moment a partygoer gets shocked
+Crowd.inspiredChanged = Signal.new() -- (venueId, count, total)
+Crowd.npcInspired = Signal.new() -- (npc, rehyped) fired the moment someone gets shocked
 
-local npcs = {}
+local crowds = {} -- [venue id] = crowd
+local crowdList = {}
 local folder
-local moveParts, moveCFrames = {}, {}
-local inspiredCount = 0
 local frameCounter = 0
-local townSync = false
 
 local SKIN = {
 	Color3.fromRGB(255, 219, 172), Color3.fromRGB(241, 194, 125), Color3.fromRGB(224, 172, 105),
@@ -44,6 +48,22 @@ local HAIR = {
 	Color3.fromRGB(24, 20, 20), Color3.fromRGB(70, 44, 26), Color3.fromRGB(230, 190, 90), Color3.fromRGB(255, 90, 180),
 	Color3.fromRGB(80, 200, 255), Color3.fromRGB(190, 60, 40), Color3.fromRGB(240, 240, 240),
 }
+
+-- Club looks: darker, sharper, more shine.
+local CLUB_SHIRT = {
+	Color3.fromRGB(18, 18, 24), Color3.fromRGB(240, 240, 246), Color3.fromRGB(90, 40, 160), Color3.fromRGB(30, 110, 255),
+	Color3.fromRGB(255, 60, 150), Color3.fromRGB(220, 176, 70), Color3.fromRGB(190, 196, 210), Color3.fromRGB(200, 30, 50),
+	Color3.fromRGB(20, 160, 150),
+}
+local CLUB_PANTS = {
+	Color3.fromRGB(14, 14, 18), Color3.fromRGB(26, 28, 40), Color3.fromRGB(236, 236, 240), Color3.fromRGB(44, 30, 60),
+}
+local NEON = {
+	Color3.fromRGB(255, 70, 170), Color3.fromRGB(60, 225, 255), Color3.fromRGB(255, 205, 80), Color3.fromRGB(150, 255, 110),
+	Color3.fromRGB(190, 110, 255),
+}
+local SUIT = Color3.fromRGB(16, 16, 22)
+local GOLD = Color3.fromRGB(226, 180, 76)
 
 local function serverNow(): number
 	return workspace:GetServerTimeNow()
@@ -65,14 +85,33 @@ local function makePart(name, size, color, material)
 	return p
 end
 
-local function buildNpc(slot)
+local function buildNpc(slot, crowd)
 	local rng = Random.new(slot.seed)
+	local look = slot.look or "party"
+	local kind = slot.kind
 	local scale = rng:NextNumber(0.98, 1.16)
 	local skin = SKIN[rng:NextInteger(1, #SKIN)]
 	local shirt = SHIRT[rng:NextInteger(1, #SHIRT)]
 	local pants = PANTS[rng:NextInteger(1, #PANTS)]
+	local sleeves = skin
+	if look == "club" then
+		shirt = CLUB_SHIRT[rng:NextInteger(1, #CLUB_SHIRT)]
+		pants = CLUB_PANTS[rng:NextInteger(1, #CLUB_PANTS)]
+		sleeves = rng:NextNumber() < 0.5 and shirt or skin
+	elseif look == "vip" then
+		shirt = rng:NextNumber() < 0.5 and Color3.fromRGB(244, 242, 236) or SUIT
+		pants = shirt
+		sleeves = shirt
+	elseif look == "bouncer" then
+		scale = 1.34
+		shirt, pants, sleeves = SUIT, SUIT, SUIT
+	elseif look == "bartender" then
+		shirt, pants, sleeves = Color3.fromRGB(28, 28, 36), SUIT, Color3.fromRGB(240, 240, 246)
+	elseif look == "dj" then
+		shirt, pants, sleeves = SUIT, SUIT, SUIT
+	end
 	local model = Instance.new("Model")
-	model.Name = "Partygoer" .. slot.index
+	model.Name = string.format("%s_%s%d", crowd.id, slot.ambient and "Extra" or "Guest", slot.index)
 
 	local torso = makePart("Torso", Vector3.new(2, 2, 1) * scale, shirt)
 	local head = makePart("Head", Vector3.new(2, 1, 1) * scale, skin)
@@ -85,15 +124,19 @@ local function buildNpc(slot)
 	face.Texture = "rbxasset://textures/face.png"
 	face.Face = Enum.NormalId.Front
 	face.Parent = head
-	local armL = makePart("ArmL", Vector3.new(1, 2, 1) * scale, skin)
-	local armR = makePart("ArmR", Vector3.new(1, 2, 1) * scale, skin)
+	local armL = makePart("ArmL", Vector3.new(1, 2, 1) * scale, sleeves)
+	local armR = makePart("ArmR", Vector3.new(1, 2, 1) * scale, sleeves)
 	local legL = makePart("LegL", Vector3.new(1, 2, 1) * scale, pants)
 	local legR = makePart("LegR", Vector3.new(1, 2, 1) * scale, pants)
 
 	local npc = {
+		crowd = crowd,
 		slot = slot,
 		index = slot.index,
-		kind = slot.kind,
+		kind = kind,
+		look = look,
+		ambient = slot.ambient == true,
+		sit = slot.sit == true,
 		position = slot.position,
 		baseYaw = slot.yaw,
 		yaw = slot.yaw,
@@ -105,7 +148,7 @@ local function buildNpc(slot)
 		armR = armR,
 		legL = legL,
 		legR = legR,
-		extras = {}, -- { part, relativeTo = "head" | "armR" | "armL", offset = CFrame }
+		extras = {}, -- { part, relativeTo = "head" | "torso" | "armR" | "armL", offset = CFrame }
 		style = rng:NextInteger(1, 5),
 		phase = rng:NextNumber(0, 1),
 		speed = rng:NextInteger(1, 2) == 1 and 1 or 0.5,
@@ -119,15 +162,27 @@ local function buildNpc(slot)
 		lastPumpIndex = -1,
 	}
 
-	-- Sleeves (shirt colour on the upper arm) are implied by a short torso-coloured cap.
 	local function extra(part, relativeTo, offset)
 		table.insert(npc.extras, { part = part, relativeTo = relativeTo, offset = offset })
 		part.Parent = model
+		return part
 	end
 
 	local hairColor = HAIR[rng:NextInteger(1, #HAIR)]
 	local headgear = rng:NextInteger(1, 6)
-	if slot.kind == "dj" then
+	if look == "bouncer" or look == "bartender" then
+		headgear = 1 -- neat hair, nothing silly
+		hairColor = HAIR[1]
+	elseif look == "vip" and headgear >= 4 then
+		headgear = 6 -- no party hats in the VIP booths
+	end
+	if kind == "dj" and look == "dj" then
+		-- DJ LUNGS: LED helmet.
+		extra(makePart("Helmet", Vector3.new(1.56, 1.5, 1.56) * scale, Color3.fromRGB(14, 14, 20)), "head", CFrame.new(0, 0.14 * scale, 0))
+		extra(makePart("Visor", Vector3.new(1.34, 0.42, 0.14) * scale, Color3.fromRGB(60, 225, 255), Enum.Material.Neon), "head", CFrame.new(0, 0.12 * scale, -0.78 * scale))
+		extra(makePart("CupL", Vector3.new(0.3, 0.8, 0.8) * scale, Color3.fromRGB(255, 196, 70), Enum.Material.Neon), "head", CFrame.new(-0.9 * scale, 0.1 * scale, 0))
+		extra(makePart("CupR", Vector3.new(0.3, 0.8, 0.8) * scale, Color3.fromRGB(255, 196, 70), Enum.Material.Neon), "head", CFrame.new(0.9 * scale, 0.1 * scale, 0))
+	elseif kind == "dj" then
 		-- Headphones.
 		extra(makePart("Band", Vector3.new(1.5, 0.22, 0.3) * scale, Color3.fromRGB(20, 20, 26)), "head", CFrame.new(0, 0.66 * scale, 0))
 		extra(makePart("CupL", Vector3.new(0.3, 0.7, 0.7) * scale, Color3.fromRGB(255, 70, 170), Enum.Material.Neon), "head", CFrame.new(-0.72 * scale, 0.1 * scale, 0))
@@ -135,7 +190,7 @@ local function buildNpc(slot)
 	elseif headgear <= 3 then
 		extra(makePart("Hair", Vector3.new(1.34, 0.5, 1.34) * scale, hairColor), "head", CFrame.new(0, 0.5 * scale, 0.02 * scale))
 		extra(makePart("HairBack", Vector3.new(1.34, 0.7, 0.4) * scale, hairColor), "head", CFrame.new(0, 0.1 * scale, 0.5 * scale))
-	elseif headgear == 4 then
+	elseif headgear == 4 and look == "party" then
 		-- Party hat: stacked discs and a pom-pom.
 		local hatColor = SHIRT[rng:NextInteger(1, 6)]
 		for i = 0, 2 do
@@ -147,24 +202,61 @@ local function buildNpc(slot)
 		local pom = makePart("Pom", Vector3.new(0.4, 0.4, 0.4) * scale, Color3.fromRGB(255, 255, 255), Enum.Material.Neon)
 		pom.Shape = Enum.PartType.Ball
 		extra(pom, "head", CFrame.new(0, 2.05 * scale, 0))
-	elseif headgear == 5 then
+	elseif headgear == 5 or headgear == 4 then
 		-- Cap.
-		local capColor = SHIRT[rng:NextInteger(1, #SHIRT)]
+		local capColor = look == "party" and SHIRT[rng:NextInteger(1, #SHIRT)] or CLUB_SHIRT[rng:NextInteger(1, #CLUB_SHIRT)]
 		extra(makePart("Cap", Vector3.new(1.36, 0.42, 1.36) * scale, capColor), "head", CFrame.new(0, 0.52 * scale, 0))
 		extra(makePart("Brim", Vector3.new(1.2, 0.12, 0.7) * scale, capColor), "head", CFrame.new(0, 0.36 * scale, -0.92 * scale))
 	end
-	if rng:NextNumber() < 0.3 or slot.kind == "vip" then
-		extra(makePart("Shades", Vector3.new(1.16, 0.3, 0.16) * scale, Color3.fromRGB(12, 12, 16)), "head", CFrame.new(0, 0.12 * scale, -0.62 * scale))
+	local shadesChance = look == "party" and 0.3 or 0.5
+	if rng:NextNumber() < shadesChance or kind == "vip" or look == "bouncer" then
+		if look ~= "dj" then
+			extra(makePart("Shades", Vector3.new(1.16, 0.3, 0.16) * scale, Color3.fromRGB(12, 12, 16)), "head", CFrame.new(0, 0.12 * scale, -0.62 * scale))
+		end
 	end
-	if slot.kind == "dancer" and rng:NextNumber() < 0.45 then
-		local stickColor = SHIRT[rng:NextInteger(1, 6)]
-		local stick = makePart("GlowStick", Vector3.new(0.18, 1.5, 0.18) * scale, stickColor, Enum.Material.Neon)
-		extra(stick, "armR", CFrame.new(0, -1.5 * scale, -0.2 * scale))
+	if kind == "dancer" and rng:NextNumber() < 0.45 then
+		if look == "party" then
+			local stickColor = SHIRT[rng:NextInteger(1, 6)]
+			local stick = makePart("GlowStick", Vector3.new(0.18, 1.5, 0.18) * scale, stickColor, Enum.Material.Neon)
+			extra(stick, "armR", CFrame.new(0, -1.5 * scale, -0.2 * scale))
+		else
+			-- Glow bracelets and a necklace.
+			local glow = NEON[rng:NextInteger(1, #NEON)]
+			extra(makePart("Bracelet", Vector3.new(1.1, 0.22, 1.1) * scale, glow, Enum.Material.Neon), "armR", CFrame.new(0, -0.62 * scale, 0))
+			extra(makePart("Bracelet", Vector3.new(1.1, 0.22, 1.1) * scale, glow, Enum.Material.Neon), "armL", CFrame.new(0, -0.62 * scale, 0))
+			extra(makePart("Necklace", Vector3.new(1.3, 0.16, 0.14) * scale, glow, Enum.Material.Neon), "torso", CFrame.new(0, 0.62 * scale, -0.53 * scale))
+		end
 	end
-	if slot.kind == "bar" or slot.kind == "pool" or slot.kind == "vip" then
-		local cup = makePart("Cup", Vector3.new(0.55, 0.7, 0.55) * scale, SHIRT[rng:NextInteger(1, 6)], Enum.Material.Neon)
+	if kind == "bar" or kind == "pool" or kind == "vip" then
+		local cup = makePart("Cup", Vector3.new(0.55, 0.7, 0.55) * scale, look == "party" and SHIRT[rng:NextInteger(1, 6)] or NEON[rng:NextInteger(1, #NEON)], Enum.Material.Neon)
 		extra(cup, "armL", CFrame.new(0, -1.25 * scale, -0.35 * scale))
 		npc.holdsCup = true
+	end
+	if look == "vip" then
+		extra(makePart("Chain", Vector3.new(0.95, 0.16, 0.14) * scale, GOLD, Enum.Material.Metal), "torso", CFrame.new(0, 0.5 * scale, -0.53 * scale))
+	elseif look == "bouncer" then
+		extra(makePart("Collar", Vector3.new(0.8, 0.5, 0.1) * scale, Color3.fromRGB(240, 240, 246)), "torso", CFrame.new(0, 0.75 * scale, -0.51 * scale))
+		extra(makePart("Tie", Vector3.new(0.3, 1.2, 0.1) * scale, Color3.fromRGB(120, 16, 36)), "torso", CFrame.new(0, 0.2 * scale, -0.53 * scale))
+		extra(makePart("Earpiece", Vector3.new(0.14, 0.3, 0.3) * scale, Color3.fromRGB(60, 225, 255), Enum.Material.Neon), "head", CFrame.new(0.66 * scale, 0, 0.1 * scale))
+	elseif look == "bartender" then
+		extra(makePart("ShirtFront", Vector3.new(0.8, 1.6, 0.1) * scale, Color3.fromRGB(240, 240, 246)), "torso", CFrame.new(0, 0.1 * scale, -0.51 * scale))
+		extra(makePart("BowTie", Vector3.new(0.6, 0.26, 0.12) * scale, Color3.fromRGB(200, 30, 50)), "torso", CFrame.new(0, 0.8 * scale, -0.53 * scale))
+		extra(makePart("Shaker", Vector3.new(0.5, 1.1, 0.5) * scale, Color3.fromRGB(200, 205, 215), Enum.Material.Metal), "armR", CFrame.new(0, -1.4 * scale, -0.3 * scale))
+	end
+	if kind == "paparazzi" then
+		extra(makePart("Camera", Vector3.new(1, 0.7, 0.6) * scale, Color3.fromRGB(16, 16, 20)), "armR", CFrame.new(-0.3 * scale, -1.25 * scale, -0.4 * scale))
+		local flash = makePart("Flash", Vector3.new(0.45, 0.3, 0.2) * scale, Color3.fromRGB(255, 255, 255), Enum.Material.Neon)
+		flash.Transparency = 1
+		extra(flash, "armR", CFrame.new(-0.3 * scale, -1.25 * scale, -0.78 * scale))
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromRGB(235, 240, 255)
+		light.Range = 30
+		light.Brightness = 0
+		light.Parent = flash
+		npc.flash = { part = flash, light = light, nextAt = os.clock() + rng:NextNumber(1, 5), untilTime = 0 }
+	elseif kind == "queue" and rng:NextNumber() < 0.45 then
+		extra(makePart("Phone", Vector3.new(0.45, 0.8, 0.1) * scale, Color3.fromRGB(150, 220, 255), Enum.Material.Neon), "armR", CFrame.new(0, -1.2 * scale, -0.45 * scale))
+		npc.phone = true
 	end
 
 	-- The little basketball that appears once they lock in.
@@ -194,11 +286,11 @@ local function buildNpc(slot)
 	for _, part in { torso, head, armL, armR, legL, legR, ball } do
 		part.Parent = model
 	end
-	model.Parent = folder
+	model.Parent = crowd.folder
 	return npc
 end
 
--- Overhead text pops ("!", "HUSS") shared by the whole crowd.
+-- Overhead text pops ("!", "HUSS") shared by every crowd.
 local popPool = {}
 local popCursor = 0
 local function makePop()
@@ -273,7 +365,7 @@ local function clearTarget()
 	target.legLx, target.legRx, target.spread, target.offsetX = 0, 0, 0, 0
 end
 
-local function partyPose(npc, beat)
+local function partyPose(npc, beat, clock)
 	local b = beat * npc.speed + npc.phase
 	local kind = npc.kind
 	if kind == "dj" then
@@ -283,6 +375,63 @@ local function partyPose(npc, beat)
 		target.armLx = 0.9
 		target.headPitch = -0.2 * abs(sin(pi * beat))
 		target.twist = sin(pi * beat * 0.5) * 0.15
+		return
+	elseif kind == "bouncer" then
+		-- Arms crossed, scanning the street.
+		target.armLx, target.armRx = 1.15, 1.2
+		target.armLz, target.armRz = -0.62, -0.62
+		target.headYaw = sin(clock * 0.42 + npc.phase * 6) * 0.55
+		target.bounce = sin(clock * 1.3 + npc.phase * 6) * 0.03
+		return
+	elseif kind == "bartender" then
+		-- Shaking something up.
+		target.armRx = 2.0 + sin(TAU * beat * 2) * 0.3
+		target.armRz = -0.25
+		target.armLx = 1.5
+		target.armLz = -0.3
+		target.sway = sin(pi * beat) * 0.05
+		target.headYaw = sin(clock * 0.5) * 0.35
+		return
+	elseif kind == "queue" then
+		-- Shuffling in line; some of them are on their phones.
+		local t = clock * 0.6 + npc.phase * 20
+		target.sway = sin(t) * 0.07
+		target.bounce = abs(sin(pi * b)) * 0.05
+		if npc.phone then
+			target.armRx = 1.35
+			target.armRz = -0.2
+			target.headPitch = 0.28
+		else
+			target.headYaw = sin(t * 0.7) * 0.4
+			target.headPitch = -0.08
+			target.armLx = sin(t * 0.5) > 0.7 and 0.5 or 0
+		end
+		return
+	elseif kind == "walker" then
+		-- On their way to the club.
+		local swing = sin(npc.stride)
+		target.legLx, target.legRx = swing * 0.75, -swing * 0.75
+		target.armLx, target.armRx = -swing * 0.55, swing * 0.55
+		target.bounce = abs(swing) * 0.1
+		target.lean = -0.06
+		return
+	elseif kind == "paparazzi" then
+		-- Camera up, slightly crouched, tracking the carpet.
+		target.armRx, target.armLx = 1.65, 1.55
+		target.armRz, target.armLz = -0.3, -0.38
+		target.bounce = -0.16
+		target.lean = -0.12
+		target.headYaw = sin(clock * 0.9 + npc.phase * 9) * 0.25
+		return
+	end
+	if npc.sit then
+		-- Lounging on a sofa with a drink.
+		target.legLx, target.legRx = 1.5, 1.42
+		target.bounce = -1.02
+		target.lean = 0.16
+		target.armLx = 1.2 + sin(pi * b * 0.5) * 0.08
+		target.armRz = 0.5
+		target.headPitch = -0.1 * abs(sin(pi * b))
 		return
 	end
 	if kind ~= "dancer" then
@@ -353,7 +502,7 @@ end
 -- HUSS HUSS HUSS: wide stance, forward lean, pumping arms, every third pump is the big one.
 local function hussPose(npc, beat, big)
 	local intensity = 0.8 + npc.hype * 0.25
-	local phase = townSync and 0 or npc.phase
+	local phase = npc.crowd.townSync and 0 or npc.phase
 	local t = (beat + phase) % 1 -- one pump per beat
 	local pump = t < 0.3 and (t / 0.3) or (1 - (t - 0.3) / 0.7) -- sharp exhale, slow recover
 	pump = pump * pump
@@ -370,85 +519,127 @@ local function hussPose(npc, beat, big)
 	return t, pump
 end
 
+local HIDE_WHEN_HUSSING = { Cup = true, GlowStick = true, Shaker = true, Camera = true, Phone = true }
+
 local function setState(npc, state)
 	if npc.state == state then
 		return
 	end
+	local crowd = npc.crowd
 	local wasHuss = npc.state == "huss" or npc.state == "shock"
 	npc.state = state
 	npc.stateSince = os.clock()
 	local isHuss = state == "huss" or state == "shock"
-	if isHuss ~= wasHuss then
-		inspiredCount += isHuss and 1 or -1
-		Crowd.inspiredChanged:Fire(inspiredCount, #npcs)
+	if isHuss ~= wasHuss and not npc.ambient then
+		crowd.inspired += isHuss and 1 or -1
+		Crowd.inspiredChanged:Fire(crowd.id, crowd.inspired, #crowd.npcs)
 	end
 	npc.ball.Transparency = state == "huss" and 0 or 1
 	for _, e in npc.extras do
-		if e.part.Name == "Cup" or e.part.Name == "GlowStick" then
+		if HIDE_WHEN_HUSSING[e.part.Name] then
 			e.part.Transparency = isHuss and 1 or 0
 		end
 	end
 end
 
--- Rolling frame time; below ~40 fps the crowd drops to every other frame.
-local smoothedDt = 1 / 60
-local carriedDt = 0
-local lastChantBeat = -1
+-- Moves a walker along its path; at the end it disappears for a moment and starts over.
+local function advanceWalker(npc, dt: number)
+	local slot = npc.slot
+	if npc.restUntil then
+		if os.clock() < npc.restUntil then
+			return
+		end
+		npc.restUntil = nil
+		npc.travelled = 0
+	end
+	npc.travelled += slot.speed * dt
+	npc.stride += slot.speed * dt * 0.62
+	local remaining = npc.travelled
+	local path = slot.path
+	for i = 2, #path do
+		local a, b = path[i - 1], path[i]
+		local segment = (b - a).Magnitude
+		if remaining <= segment then
+			local direction = (b - a) / segment
+			npc.position = a + direction * remaining
+			local yaw = math.atan2(-direction.X, -direction.Z)
+			local delta = (yaw - npc.yaw + math.pi) % (math.pi * 2) - math.pi
+			npc.yaw += delta * math.min(1, dt * 6)
+			return
+		end
+		remaining -= segment
+	end
+	-- Through the door: out of sight until the next lap.
+	npc.position = path[1] - Vector3.new(0, 60, 0)
+	npc.restUntil = os.clock() + 2 + (slot.seed % 50) / 10
+end
 
-local function update(dt)
-	local started = os.clock()
-	frameCounter += 1
-	smoothedDt += (math.min(dt, 0.1) - smoothedDt) * 0.05
-	Crowd.lite = smoothedDt > 1 / 40
-	if Crowd.lite and frameCounter % 2 == 0 then
-		carriedDt = dt
+-- Rolling frame time; below ~40 fps everything drops a level of detail.
+local smoothedDt = 1 / 60
+
+local function updateCrowd(crowd, dt: number, now: number, clock: number, cameraPosition: Vector3)
+	local distance = crowd.followCamera and 0 or (cameraPosition - crowd.focus).Magnitude
+	crowd.distance = distance
+	-- Level of detail: the crowd you are standing in gets every frame, the one across town a few.
+	local every = distance < 150 and 1 or (distance < 280 and 2 or (distance < 440 and 4 or 8))
+	if Crowd.lite then
+		every *= 2
+	end
+	crowd.frame += 1
+	crowd.carriedDt += dt
+	if crowd.frame % every ~= 0 then
 		return
 	end
-	dt += carriedDt
-	carriedDt = 0
-	local camera = workspace.CurrentCamera
-	if not camera then
-		return
-	end
-	local party = WorldSpec.Party
-	local distance = (camera.CFrame.Position - party.floorCenter).Magnitude
-	if distance > 320 and frameCounter % 3 ~= 0 then
-		return -- far away: animate at a third of the frame rate
-	end
-	local now = serverNow()
-	local clock = os.clock()
-	local beat = now * Crowd.BPM / 60
+	dt = crowd.carriedDt
+	crowd.carriedDt = 0
+
+	local beat = now * crowd.bpm / 60
 	local beatIndex = math.floor(beat)
-	local blend = math.min(1, dt * 18 * (distance > 320 and 3 or 1))
+	local blend = math.min(1, dt * 18)
+	local townSync = crowd.townSync
+	local near = distance < 230
+	local moveParts, moveCFrames = crowd.moveParts, crowd.moveCFrames
 	local n = 0
 
-	for _, npc in npcs do
+	for _, npc in crowd.all do
+		if npc.slot.path then
+			advanceWalker(npc, dt)
+		end
 		-- State transitions.
-		if npc.shockAt and now >= npc.shockAt then
-			npc.shockAt = nil
-			local rehyped = npc.state == "huss"
-			npc.hype = rehyped and 2 or 1
-			npc.state = rehyped and "huss" or npc.state
-			if not rehyped then
-				setState(npc, "shock")
-			else
-				npc.stateSince = clock
-				npc.rehypeUntil = clock + 0.9
+		if npc.ambient then
+			-- Extras only join in while the whole venue is locked in.
+			if townSync and npc.state == "party" then
+				npc.targetYaw = nil
+				setState(npc, "huss")
+			elseif not townSync and npc.state ~= "party" then
+				setState(npc, "party")
 			end
-			if npc.shockFrom then
-				local d = npc.shockFrom - npc.position
-				npc.targetYaw = math.atan2(-d.X, -d.Z)
+		else
+			if npc.shockAt and now >= npc.shockAt then
+				npc.shockAt = nil
+				local rehyped = npc.state == "huss"
+				npc.hype = rehyped and 2 or 1
+				if not rehyped then
+					setState(npc, "shock")
+				else
+					npc.stateSince = clock
+					npc.rehypeUntil = clock + 0.9
+				end
+				if npc.shockFrom then
+					local d = npc.shockFrom - npc.position
+					npc.targetYaw = math.atan2(-d.X, -d.Z)
+				end
+				showPop(npc, rehyped and "!!" or "!", Color3.fromRGB(255, 225, 80), 0.75, false)
+				Crowd.npcInspired:Fire(npc, rehyped)
 			end
-			showPop(npc, rehyped and "!!" or "!", Color3.fromRGB(255, 225, 80), 0.75, false)
-			Crowd.npcInspired:Fire(npc, rehyped)
-		end
-		if npc.state == "shock" and clock - npc.stateSince > 0.9 then
-			setState(npc, "huss")
-		end
-		if (npc.state == "huss" or npc.state == "shock") and now >= npc.inspiredUntil and not npc.shockAt then
-			setState(npc, "party")
-			npc.hype = 1
-			npc.targetYaw = npc.baseYaw
+			if npc.state == "shock" and clock - npc.stateSince > 0.9 then
+				setState(npc, "huss")
+			end
+			if (npc.state == "huss" or npc.state == "shock") and now >= npc.inspiredUntil and not npc.shockAt then
+				setState(npc, "party")
+				npc.hype = 1
+				npc.targetYaw = npc.baseYaw
+			end
 		end
 
 		-- Target pose.
@@ -465,7 +656,7 @@ local function update(dt)
 			end
 			if pumpIndex ~= npc.lastPumpIndex then
 				npc.lastPumpIndex = pumpIndex
-				if distance < 230 then
+				if near then
 					npc.puff:Emit(big and 4 or 2)
 					if big and (townSync or math.random() < 0.3) then
 						showPop(npc, "HUSS", Color3.fromRGB(255, 255, 255), 0.5, false)
@@ -475,7 +666,22 @@ local function update(dt)
 		elseif npc.state == "shock" then
 			shockPose(npc, clock - npc.stateSince)
 		else
-			partyPose(npc, beat)
+			partyPose(npc, beat, clock)
+		end
+
+		-- Paparazzi: the odd camera flash.
+		local flash = npc.flash
+		if flash then
+			if clock >= flash.nextAt and npc.state == "party" then
+				flash.nextAt = clock + 1.2 + math.random() * 4.5
+				flash.untilTime = clock + 0.11
+				if near then
+					Audio.play("shutter", { volume = math.clamp(1 - distance / 120, 0, 1) * 0.5, pitch = 0.9 + math.random() * 0.3 })
+				end
+			end
+			local on = clock < flash.untilTime and near
+			flash.light.Brightness = on and 9 or 0
+			flash.part.Transparency = on and 0 or 1
 		end
 
 		-- Smooth towards the target pose.
@@ -492,10 +698,10 @@ local function update(dt)
 		local s = npc.scale
 		local bounce = pose.bounce
 		local spread = pose.spread
-		if bounce < 0 then
+		if bounce < 0 and not (npc.sit and npc.state == "party") then
 			spread = math.max(spread, math.acos(math.clamp((2 + bounce) / 2, 0.55, 1)))
 		end
-		local rootCF = CFrame.new(npc.position.X + pose.offsetX, npc.position.Y, npc.position.Z) * CFrame.Angles(0, npc.yaw, 0)
+		local rootCF = CFrame.new(npc.position.X, npc.position.Y, npc.position.Z) * CFrame.Angles(0, npc.yaw, 0) * CFrame.new(pose.offsetX, 0, 0)
 		local hipCF = rootCF * CFrame.new(0, (2 + bounce) * s, 0)
 		local torsoCF = hipCF * CFrame.Angles(pose.lean, pose.twist, pose.sway) * CFrame.new(0, s, 0)
 		local headCF = torsoCF * CFrame.new(0, 1.5 * s, 0) * CFrame.Angles(pose.headPitch, pose.headYaw, 0)
@@ -517,7 +723,8 @@ local function update(dt)
 		n += 1
 		moveParts[n], moveCFrames[n] = npc.legL, legLCF
 		for _, e in npc.extras do
-			local base = e.relativeTo == "head" and headCF or (e.relativeTo == "armR" and armRCF or armLCF)
+			local relativeTo = e.relativeTo
+			local base = relativeTo == "head" and headCF or (relativeTo == "torso" and torsoCF or (relativeTo == "armR" and armRCF or armLCF))
 			n += 1
 			moveParts[n], moveCFrames[n] = e.part, base * e.offset
 		end
@@ -540,10 +747,10 @@ local function update(dt)
 	workspace:BulkMoveTo(moveParts, moveCFrames, Enum.BulkMoveMode.FireCFrameChanged)
 
 	-- HUSS. HUSS. HUSS! from the crowd, louder the more of them have locked in.
-	if beatIndex ~= lastChantBeat then
-		lastChantBeat = beatIndex
-		if inspiredCount >= 3 and distance < 240 then
-			local fraction = inspiredCount / #npcs
+	if beatIndex ~= crowd.lastChantBeat then
+		crowd.lastChantBeat = beatIndex
+		if crowd.inspired >= 3 and distance < 240 then
+			local fraction = crowd.inspired / #crowd.npcs
 			local big = beatIndex % 3 == 2
 			Audio.play(big and "hussBig" or "huss", {
 				volume = (0.2 + 0.8 * fraction) * math.clamp(1 - distance / 240, 0, 1) * (big and 0.9 or 0.6),
@@ -551,44 +758,102 @@ local function update(dt)
 			})
 		end
 	end
+end
+
+local function update(dt)
+	local started = os.clock()
+	frameCounter += 1
+	smoothedDt += (math.min(dt, 0.1) - smoothedDt) * 0.05
+	Crowd.lite = smoothedDt > 1 / 40
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	local now = serverNow()
+	local clock = os.clock()
+	local cameraPosition = camera.CFrame.Position
+	for _, crowd in crowdList do
+		updateCrowd(crowd, dt, now, clock, cameraPosition)
+	end
 	Crowd.updateMs = (os.clock() - started) * 1000
 end
 
 -- Public ------------------------------------------------------------------------------------------
-function Crowd.count(): number
-	return #npcs
+local function crowdOf(venueId: string?)
+	return crowds[venueId or "party"]
 end
 
-function Crowd.inspiredCount(): number
-	return inspiredCount
+function Crowd.count(venueId: string?): number
+	local crowd = crowdOf(venueId)
+	return crowd and #crowd.npcs or 0
 end
 
-function Crowd.inspiredFraction(): number
-	if #npcs == 0 then
+function Crowd.inspiredCount(venueId: string?): number
+	local crowd = crowdOf(venueId)
+	return crowd and crowd.inspired or 0
+end
+
+function Crowd.inspiredFraction(venueId: string?): number
+	local crowd = crowdOf(venueId)
+	if not crowd or #crowd.npcs == 0 then
 		return 0
 	end
-	return inspiredCount / #npcs
+	return crowd.inspired / #crowd.npcs
 end
 
-function Crowd.getNpc(index: number)
-	return npcs[index]
+function Crowd.bpm(venueId: string?): number
+	local crowd = crowdOf(venueId)
+	return crowd and crowd.bpm or Crowd.BPM
 end
 
-function Crowd.setTownSync(enabled: boolean)
-	townSync = enabled
+-- How far the camera was from this crowd on its last update.
+function Crowd.distance(venueId: string?): number
+	local crowd = crowdOf(venueId)
+	return crowd and crowd.distance or math.huge
 end
 
--- Snapshot from the server (join / town event): who is inspired right now.
+function Crowd.getNpc(venueId: string?, index: number)
+	local crowd = crowdOf(venueId)
+	return crowd and crowd.npcs[index]
+end
+
+-- Everyone of a kind ("bouncer", "dj", "queue"...) at a venue, extras included.
+function Crowd.findKind(venueId: string, kind: string)
+	local found = {}
+	local crowd = crowdOf(venueId)
+	if crowd then
+		for _, npc in crowd.all do
+			if npc.kind == kind then
+				table.insert(found, npc)
+			end
+		end
+	end
+	return found
+end
+
+function Crowd.setTownSync(venueId: string, enabled: boolean)
+	local crowd = crowdOf(venueId)
+	if crowd then
+		crowd.townSync = enabled
+	end
+end
+
+-- Snapshot from the server (join / venue lock-in): who is inspired right now.
 function Crowd.applySnapshot(snapshot)
 	local now = serverNow()
-	for index, untilTime in snapshot.inspiredUntil do
-		local npc = npcs[index]
-		if npc then
-			npc.inspiredUntil = math.max(npc.inspiredUntil, untilTime)
-			if untilTime > now and npc.state == "party" and not npc.shockAt then
-				local d = WorldSpec.Party.stage - npc.position
-				npc.targetYaw = math.atan2(-d.X, -d.Z)
-				setState(npc, "huss")
+	for venueId, data in snapshot.venues or {} do
+		local crowd = crowds[venueId]
+		if crowd then
+			for index, untilTime in data.inspiredUntil do
+				local npc = crowd.npcs[index]
+				if npc then
+					npc.inspiredUntil = math.max(npc.inspiredUntil, untilTime)
+					if untilTime > now and npc.state == "party" and not npc.shockAt then
+						local d = crowd.venue.stage - npc.position
+						npc.targetYaw = math.atan2(-d.X, -d.Z)
+						setState(npc, "huss")
+					end
+				end
 			end
 		end
 	end
@@ -597,6 +862,11 @@ end
 -- A show-off happened: schedule the wave of reactions. Returns { { index, time } } in order.
 function Crowd.onShowOff(info)
 	local schedule = {}
+	local crowd = crowdOf(info.venue)
+	if not crowd then
+		return schedule
+	end
+	local npcs = crowd.npcs
 	local impact = info.t0 + info.duration * 0.58 -- the move's big moment
 	local tail = info.duration * 0.36 -- everyone has reacted before the show ends
 	local farthest = 1
@@ -634,9 +904,67 @@ function Crowd.init()
 	end
 	folder.Parent = clientFx
 
-	for _, slot in WorldSpec.getNpcSlots() do
-		table.insert(npcs, buildNpc(slot))
+	for _, venue in Venues.list do
+		local crowdFolder = Instance.new("Folder")
+		crowdFolder.Name = venue.id
+		crowdFolder.Parent = folder
+		local crowd = {
+			id = venue.id,
+			venue = venue,
+			folder = crowdFolder,
+			npcs = {}, -- the people you can convert, by index (toughness order)
+			all = {}, -- npcs + ambient extras
+			inspired = 0,
+			townSync = false,
+			lastChantBeat = -1,
+			bpm = venue.bpm or Crowd.BPM,
+			focus = venue.focus,
+			distance = math.huge,
+			frame = #crowdList, -- staggers the crowds' off-frames
+			carriedDt = 0,
+			moveParts = {},
+			moveCFrames = {},
+		}
+		for _, slot in WorldSpec.getNpcSlots(venue.id) do
+			local npc = buildNpc(slot, crowd)
+			table.insert(crowd.npcs, npc)
+			table.insert(crowd.all, npc)
+		end
+		for _, slot in WorldSpec.getAmbientSlots(venue.id) do
+			table.insert(crowd.all, buildNpc(slot, crowd))
+		end
+		crowds[venue.id] = crowd
+		table.insert(crowdList, crowd)
 	end
+	-- The people walking to the club belong to no venue: their crowd follows the camera.
+	local streetFolder = Instance.new("Folder")
+	streetFolder.Name = "street"
+	streetFolder.Parent = folder
+	local street = {
+		id = "street",
+		folder = streetFolder,
+		npcs = {},
+		all = {},
+		inspired = 0,
+		townSync = false,
+		lastChantBeat = -1,
+		bpm = Crowd.BPM,
+		focus = Vector3.zero,
+		followCamera = true,
+		distance = 0,
+		frame = 0,
+		carriedDt = 0,
+		moveParts = {},
+		moveCFrames = {},
+	}
+	for _, slot in WorldSpec.getStreetWalkers() do
+		local npc = buildNpc(slot, street)
+		npc.travelled = slot.offset % slot.length
+		npc.stride = slot.seed % 7
+		table.insert(street.all, npc)
+	end
+	table.insert(crowdList, street)
+
 	for _ = 1, 12 do
 		table.insert(popPool, makePop())
 	end

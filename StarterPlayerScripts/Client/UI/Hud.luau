@@ -9,7 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
-local WorldSpec = require(ReplicatedStorage.Shared.WorldSpec)
+local Venues = require(ReplicatedStorage.Shared.Venues)
 local Audio = require(script.Parent.Parent.Audio)
 local HussController = require(script.Parent.Parent.HussController)
 local State = require(script.Parent.Parent.State)
@@ -25,7 +25,8 @@ local localPlayer = Players.LocalPlayer
 Hud.onShowOffPressed = nil -- set by ShowOffController
 Hud.onCheerPressed = nil
 Hud.onMenu = nil -- function(name) set by Panels
-Hud.inShowZone = false
+Hud.venue = nil -- the venue whose stage you are standing on (open to you or not)
+Hud.inShowZone = false -- ... and you are allowed to perform there
 Hud.cinematic = false
 Hud.suppressShowButton = false -- the payout card sets this while it is up
 
@@ -36,6 +37,8 @@ local hussButton, showButton, showSub, hintLabel
 local letterTop, letterBottom, titleSlam, titleStroke, inspireLabel, cheerButton
 local menuButtons = {}
 local menuDots = {}
+local menuHolder, menuGrid
+local lastNudge = 0
 local vignette
 local vignetteGradients = {}
 local vignetteStrength = -1
@@ -214,6 +217,7 @@ local MENU = {
 	{ name = "upgrades", icon = "⬆️", label = "UPGRADES", color = C.green },
 	{ name = "balls", icon = "🏀", label = "BALLS", color = C.orange },
 	{ name = "moves", icon = "🌀", label = "MOVES", color = C.purple },
+	{ name = "venues", icon = "🗺️", label = "VENUES", color = C.power },
 	{ name = "lockin", icon = "🔒", label = "LOCK IN", color = C.red },
 	{ name = "more", icon = "🎁", label = "REWARDS", color = C.pink },
 }
@@ -222,15 +226,26 @@ local function buildMenu()
 	local holder = Kit.frame({
 		Name = "Menu",
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -14, 0.5, -40),
-		Size = UDim2.fromOffset(84, #MENU * 90),
+		Position = UDim2.new(1, -14, 0.5, -44),
+		Size = UDim2.fromOffset(156, math.ceil(#MENU / 2) * 82),
 		Parent = hudLayer,
 	})
-	Kit.list(holder, Enum.FillDirection.Vertical, 10, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
+	menuHolder = holder
+	-- Two columns: short enough to clear the top-right corner and the HUSS button. On touch
+	-- screens it moves up, because the right edge is shared with the HUSS and jump buttons.
+	menuGrid = Instance.new("UIGridLayout")
+	menuGrid.CellSize = UDim2.fromOffset(74, 74)
+	menuGrid.CellPadding = UDim2.fromOffset(8, 8)
+	menuGrid.FillDirection = Enum.FillDirection.Horizontal
+	menuGrid.FillDirectionMaxCells = 2
+	menuGrid.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	menuGrid.VerticalAlignment = Enum.VerticalAlignment.Top
+	menuGrid.SortOrder = Enum.SortOrder.LayoutOrder
+	menuGrid.Parent = holder
 	for index, entry in MENU do
 		local button = Kit.button({
 			Name = "Menu_" .. entry.name,
-			Size = UDim2.fromOffset(78, 78),
+			Size = UDim2.fromOffset(74, 74),
 			Color = C.panelLight,
 			Text = entry.icon,
 			TextSize = 32,
@@ -365,6 +380,8 @@ local function buildActionButtons()
 		Parent = showButton,
 	})
 	Kit.textStroke(showSub, C.stroke, 2)
+	showSub.TextScaled = true
+	Kit.make("UITextSizeConstraint", { MaxTextSize = 16, MinTextSize = 10, Parent = showSub })
 	showButton.Visible = false
 
 	hintLabel = Kit.text({
@@ -680,7 +697,7 @@ function Hud.setMenuDot(name: string, visible: boolean)
 end
 
 function Hud.elements()
-	return { hussButton = hussButton, showButton = showButton, energyBar = energyBar, root = root, overlay = overlayLayer, gui = gui }
+	return { hussButton = hussButton, showButton = showButton, energyBar = energyBar, root = root, hud = hudLayer, overlay = overlayLayer, gui = gui }
 end
 
 -- State -> HUD ---------------------------------------------------------------------------------------
@@ -746,26 +763,54 @@ end
 
 local function refreshShowButton()
 	local derived = State.derived()
-	if not derived or Hud.cinematic or Hud.suppressShowButton then
+	local venue = Hud.venue
+	if not derived or Hud.cinematic or Hud.suppressShowButton or not venue then
 		showButton.Visible = false
+		return
+	end
+	showButton.Visible = true
+	if not Venues.requirementMet(venue, State.data) then
+		-- Closed to you for now: say what gets you on the list. (Still pressable, for the nudge.)
+		local counter = Venues.requirementCounter(venue, State.data)
+		Kit.setButtonEnabled(showButton, true, C.disabled)
+		Kit.setButtonText(showButton, "🔒 GUEST LIST ONLY")
+		showSub.Text = string.format("%s to perform at %s%s", Venues.requirementText(venue), venue.name, counter and ("   ·   " .. counter) or "")
 		return
 	end
 	local energy = State.get("energy")
 	local enough = energy >= derived.capacity * Config.SHOWOFF_MIN_FRACTION
-	showButton.Visible = Hud.inShowZone
-	if not Hud.inShowZone then
-		return
-	end
 	if enough then
-		local preview = Formulas.previewShow(derived, energy, WorldSpec.getNpcCount())
+		local preview = Formulas.previewShow(derived, energy, venue)
+		local best = Venues.best(State.data)
 		Kit.setButtonEnabled(showButton, true, C.pink)
 		Kit.setButtonText(showButton, "🏀 SHOW OFF!")
-		showSub.Text = string.format("+%s ⚡   ·   inspire %d partygoers%s", Format.number(preview.payout), preview.inspired, preview.full and "   ·   FULL SEND!" or "")
+		showSub.Text = string.format(
+			"+%s ⚡   ·   inspire %d %s%s%s%s",
+			Format.number(preview.payout),
+			preview.inspired,
+			venue.crowdNoun,
+			venue.powerMult > 1 and string.format("   ·   %s x%s", venue.name, tostring(venue.powerMult)) or "",
+			preview.full and "   ·   FULL SEND!" or "",
+			best.order > venue.order and string.format("   ·   %s pays x%s", best.name, tostring(best.powerMult)) or ""
+		)
 	else
 		Kit.setButtonEnabled(showButton, false)
 		Kit.setButtonText(showButton, "NOT ENOUGH ENERGY")
-		showSub.Text = string.format("Fill at least %d%% - go HUSS on the court", math.floor(Config.SHOWOFF_MIN_FRACTION * 100))
+		showSub.Text = string.format("Fill at least %d%% - go HUSS on a court", math.floor(Config.SHOWOFF_MIN_FRACTION * 100))
 	end
+end
+
+-- Pressing SHOW OFF on a stage you are not allowed on yet.
+function Hud.lockedNudge(venue)
+	local clock = os.clock()
+	if clock - lastNudge < 1.2 then
+		return
+	end
+	lastNudge = clock
+	local counter = Venues.requirementCounter(venue, State.data)
+	Hud.toast(string.format("🔒 %s is guest list only. %s to perform here%s.", venue.name, Venues.requirementText(venue), counter and (" (" .. counter .. ")") or ""), "warn")
+	Kit.pop(showButton, 0.06, 0.2)
+	Audio.play("ding", { pitch = 0.6, volume = 0.6 })
 end
 
 local function refreshChips()
@@ -781,9 +826,25 @@ local function refreshChips()
 	setChip("power", powerLeft > 0 and ("⚡ x2  " .. Format.duration(powerLeft)) or nil, C.orangeDark)
 	local server = State.get("server") or {}
 	local serverNow = workspace:GetServerTimeNow()
-	local townLeft = (server.townUntil or 0) - serverNow
 	local hypeLeft = (server.hypeUntil or 0) - serverNow
-	setChip("town", townLeft > 0 and ("🔥 TOWN LOCKED IN x" .. Config.TOWN_EVENT_MULT .. "  " .. Format.duration(townLeft)) or nil, C.orange)
+	-- Locked-in venues boost the whole server: show the one that counts (or the whole town).
+	local eventText
+	if server.wholeTown and (server.townUntil or 0) > serverNow then
+		eventText = string.format("🔥 WHOLE TOWN LOCKED IN x%s  %s", tostring(Config.WHOLE_TOWN_MULT), Format.duration(server.townUntil - serverNow))
+	else
+		local bestVenue, bestLeft
+		for id, untilTime in server.events or {} do
+			local venue = Venues.get(id)
+			local left = untilTime - serverNow
+			if venue and left > 0 and (not bestVenue or venue.eventMult > bestVenue.eventMult) then
+				bestVenue, bestLeft = venue, left
+			end
+		end
+		if bestVenue then
+			eventText = string.format("🔥 %s LOCKED IN x%s  %s", bestVenue.name, tostring(bestVenue.eventMult), Format.duration(bestLeft))
+		end
+	end
+	setChip("town", eventText, C.orange)
 	setChip("hype", hypeLeft > 0 and ("📣 SERVER HYPE x" .. Config.SERVER_HYPE_MULT .. "  " .. Format.duration(hypeLeft)) or nil, C.pink)
 	local rebirths = State.get("rebirths") or 0
 	setChip("rebirth", rebirths > 0 and ("🔒 x" .. Format.number(Formulas.rebirthMult(rebirths))) or nil, C.red)
@@ -832,11 +893,19 @@ function Hud.init()
 	-- Touch devices get the big thumb button; mouse users can click anywhere (or press F).
 	local function refreshInputHints()
 		local touch = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
+		if Hud.forceTouch ~= nil then
+			touch = Hud.forceTouch -- Studio tests: lay the HUD out as a phone would
+		end
 		hussButton.Sub.Text = touch and "TAP / HOLD" or "CLICK / HOLD  [F]"
-		-- On touch screens Roblox's jump button owns the bottom-right corner: sit just above it.
-		hussButton.Position = touch and UDim2.new(1, -40, 1, -270) or UDim2.new(1, -30, 1, -30)
+		-- On touch screens Roblox's jump button owns the bottom-right corner: the HUSS button sits
+		-- just above it and the menu folds into two columns above that.
+		hussButton.Position = touch and UDim2.new(1, -40, 1, -258) or UDim2.new(1, -30, 1, -30)
+		menuHolder.AnchorPoint = touch and Vector2.new(1, 0) or Vector2.new(1, 0.5)
+		menuHolder.Position = touch and UDim2.new(1, -14, 0, 58) or UDim2.new(1, -14, 0.5, -44)
+		Hud.touchLayout = touch
 	end
 	refreshInputHints()
+	Hud.refreshInputHints = refreshInputHints
 	UserInputService.LastInputTypeChanged:Connect(refreshInputHints)
 
 	State.changed("energy"):Connect(function()
@@ -908,7 +977,9 @@ function Hud.init()
 			slowTimer = 0
 			local character = localPlayer.Character
 			local hrp = character and character:FindFirstChild("HumanoidRootPart")
-			Hud.inShowZone = hrp ~= nil and WorldSpec.inShowZone(hrp.Position, 1)
+			local venue = hrp and Venues.at(hrp.Position, 1) or nil
+			Hud.venue = venue
+			Hud.inShowZone = venue ~= nil and Venues.requirementMet(venue, State.data)
 			refreshShowButton()
 			if next(chips) ~= nil then
 				refreshChips()

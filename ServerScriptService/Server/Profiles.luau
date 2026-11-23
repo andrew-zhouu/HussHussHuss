@@ -9,6 +9,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Venues = require(ReplicatedStorage.Shared.Venues)
 local Cosmetics = require(script.Parent.Cosmetics)
 local DataService = require(script.Parent.DataService)
 
@@ -44,6 +45,7 @@ local PROFILE_KEYS = {
 	gifts = true,
 	boosts = true,
 	settings = true,
+	venues = true,
 }
 local ALL_KEYS = { "derived", "focus", "passes", "server", "volatile", "counters" }
 for key in PROFILE_KEYS do
@@ -124,6 +126,26 @@ function Profiles.recomputeAll()
 	end
 end
 
+-- Which venues this player may perform at. With `announce`, a venue that just opened up gets a
+-- "you're on the list" notification (so rejoining or a LOCK IN reset stays quiet).
+function Profiles.refreshVenueAccess(session, announce: boolean?)
+	local access = session.venueAccess
+	local best = 1
+	for _, venue in Venues.list do
+		local met = Venues.requirementMet(venue, session.profile)
+		if met and access[venue.id] == false and announce then
+			Profiles.notify(session.player, "venueUnlocked", { venue = venue.id })
+		end
+		access[venue.id] = met
+		if met then
+			best = venue.order
+		end
+	end
+	if session.player:GetAttribute("Venue") ~= best then
+		session.player:SetAttribute("Venue", best) -- public: the most prestigious venue they can play
+	end
+end
+
 function Profiles.addPower(session, amount: number)
 	if amount <= 0 or amount ~= amount then
 		return
@@ -139,6 +161,7 @@ function Profiles.addPower(session, amount: number)
 	else
 		session.publicDirty = true
 	end
+	Profiles.refreshVenueAccess(session, true)
 end
 
 function Profiles.addBoost(session, kind: string, minutes: number)
@@ -258,6 +281,8 @@ local function onPlayerAdded(player: Player)
 		autoAccumulator = 0,
 		onCourt = true,
 		inShowZone = false,
+		venueAt = nil, -- id of the venue whose stage they are standing on
+		venueAccess = {}, -- [venue id] = may perform there
 		busyUntil = 0,
 		showCooldownUntil = 0,
 		cheerCooldownUntil = 0,
@@ -277,6 +302,7 @@ local function onPlayerAdded(player: Player)
 	end
 	Profiles.sessions[player] = session
 	Profiles.recompute(session)
+	Profiles.refreshVenueAccess(session, false)
 	for _, key in ALL_KEYS do
 		session.dirty[key] = true
 	end

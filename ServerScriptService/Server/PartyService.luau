@@ -1,8 +1,11 @@
--- SHOW OFF: converts HUSS Energy into HUSS Power in front of the party, tracks which partygoers
--- are currently HUSSing, and handles the multiplayer bits (chains, cheers, town lock-in).
+-- SHOW OFF: converts HUSS Energy into HUSS Power in front of a venue's crowd, tracks which of them
+-- are currently HUSSing, and handles the multiplayer bits (chains, cheers, venue lock-ins).
 --
--- The crowd is purely visual on the clients. The server only keeps, per partygoer, the server
--- time until which they stay inspired; clients animate from that.
+-- Venues are data (see Shared/Venues). Anyone can walk into any of them and watch; performing at
+-- one needs its requirement, which is checked here.
+--
+-- The crowds are purely visual on the clients. The server only keeps, per person in each crowd,
+-- the server time until which they stay inspired; clients animate from that.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Venues = require(ReplicatedStorage.Shared.Venues)
 local WorldSpec = require(ReplicatedStorage.Shared.WorldSpec)
 local Profiles = require(script.Parent.Profiles)
 
@@ -18,13 +22,19 @@ local PartyService = {}
 PartyService.onShowOff = {} -- callbacks(session, result) for quests etc.
 
 local T = Config.Tutorial
-local npcCount = WorldSpec.getNpcCount()
-local inspiredUntil = table.create(npcCount, 0)
+local venueStates = {} -- [venue id] = { venue, inspiredUntil, chain, lockedUntil, cooldownUntil }
 local activeShows = {} -- [Player] = show
-local chain = { links = 0, lastUserId = 0, expires = 0, value = 0 }
-local townUntil = 0
-local townCooldownUntil = 0
 local hypeUntil = 0 -- "Hype The Server" product
+
+for _, venue in Venues.list do
+	venueStates[venue.id] = {
+		venue = venue,
+		inspiredUntil = table.create(venue.npcCount, 0),
+		chain = { links = 0, lastUserId = 0, expires = 0, value = 0 },
+		lockedUntil = 0, -- the whole crowd is locked in until then (server-wide boost)
+		cooldownUntil = 0,
+	}
+end
 
 local showEvent = Net.event("ShowOff")
 local partyStateEvent = Net.event("PartyState")
@@ -33,19 +43,59 @@ local function now(): number
 	return workspace:GetServerTimeNow()
 end
 
+-- Server-wide boost from locked-in venues: the best single venue, or more when every venue in
+-- town is locked in at the same time.
+local function eventInfo(t: number)
+	local best, locked, earliest = 1, 0, math.huge
+	for _, state in venueStates do
+		if t < state.lockedUntil then
+			locked += 1
+			best = math.max(best, state.venue.eventMult)
+			earliest = math.min(earliest, state.lockedUntil)
+		end
+	end
+	local wholeTown = #Venues.list > 1 and locked >= #Venues.list
+	if wholeTown then
+		best = math.max(best, Config.WHOLE_TOWN_MULT)
+	end
+	return best, wholeTown, wholeTown and earliest or 0
+end
+
 function PartyService.serverPowerMult(): number
 	local t = now()
-	return (t < townUntil and Config.TOWN_EVENT_MULT or 1) * (t < hypeUntil and Config.SERVER_HYPE_MULT or 1)
+	local eventMult = eventInfo(t)
+	return eventMult * (t < hypeUntil and Config.SERVER_HYPE_MULT or 1)
 end
 
 local function snapshot()
-	return { inspiredUntil = inspiredUntil, townUntil = townUntil, hypeUntil = hypeUntil }
+	local venues = {}
+	for id, state in venueStates do
+		venues[id] = { inspiredUntil = state.inspiredUntil, lockedUntil = state.lockedUntil }
+	end
+	return { venues = venues, hypeUntil = hypeUntil }
+end
+
+local function serverInfo()
+	local t = now()
+	local eventMult, wholeTown, townUntil = eventInfo(t)
+	local events = {}
+	for id, state in venueStates do
+		events[id] = state.lockedUntil
+	end
+	return {
+		powerMult = eventMult * (t < hypeUntil and Config.SERVER_HYPE_MULT or 1),
+		eventMult = eventMult,
+		events = events,
+		wholeTown = wholeTown,
+		townUntil = townUntil,
+		hypeUntil = hypeUntil,
+	}
 end
 
 local function refreshServerInfo()
-	local mult = PartyService.serverPowerMult()
+	local info = serverInfo()
 	for _, session in Profiles.sessions do
-		session.serverInfo = { powerMult = mult, townUntil = townUntil, hypeUntil = hypeUntil }
+		session.serverInfo = info
 		session.dirty.server = true
 	end
 	Profiles.recomputeAll()
@@ -64,17 +114,25 @@ function PartyService.startServerHype(minutes: number, buyerName: string)
 	Profiles.notifyAll("serverHype", { by = buyerName, minutes = minutes, mult = Config.SERVER_HYPE_MULT })
 end
 
-local function startTownEvent(byName: string)
+-- A whole venue just locked in: its crowd keeps HUSSing and the server gets a boost.
+local function startVenueEvent(state, byName: string)
 	local t = now()
-	townUntil = t + Config.TOWN_EVENT_SECONDS
-	townCooldownUntil = t + Config.TOWN_EVENT_COOLDOWN
-	for i = 1, npcCount do
-		inspiredUntil[i] = math.max(inspiredUntil[i], townUntil)
+	state.lockedUntil = t + Config.TOWN_EVENT_SECONDS
+	state.cooldownUntil = t + Config.TOWN_EVENT_COOLDOWN
+	for i = 1, state.venue.npcCount do
+		state.inspiredUntil[i] = math.max(state.inspiredUntil[i], state.lockedUntil)
 	end
+	local eventMult, wholeTown = eventInfo(t)
 	refreshServerInfo()
-	scheduleRefresh(townUntil)
+	scheduleRefresh(state.lockedUntil)
 	partyStateEvent:FireAllClients(snapshot()) -- everyone keeps HUSSing for the whole event
-	Profiles.notifyAll("town", { by = byName, seconds = Config.TOWN_EVENT_SECONDS, mult = Config.TOWN_EVENT_MULT })
+	Profiles.notifyAll("venueLocked", {
+		venue = state.venue.id,
+		by = byName,
+		seconds = Config.TOWN_EVENT_SECONDS,
+		mult = eventMult,
+		wholeTown = wholeTown,
+	})
 end
 
 local function freezeCharacter(player: Player, duration: number)
@@ -97,8 +155,19 @@ local function freezeCharacter(player: Player, duration: number)
 	end)
 end
 
+-- Why this player may not perform at this venue yet (nil when they may).
+function PartyService.lockReason(session, venue): string?
+	if Venues.requirementMet(venue, session.profile) then
+		return nil
+	end
+	local counter = Venues.requirementCounter(venue, session.profile)
+	return string.format("%s is guest list only. %s to perform here%s.", venue.name, Venues.requirementText(venue), counter and (" (" .. counter .. ")") or "")
+end
+
 -- Returns ok, message.
-function PartyService.tryShowOff(player: Player, force: boolean?)
+-- options: venue (id; default = the stage you are standing on), ignoreZone, ignoreLock (tests only)
+function PartyService.tryShowOff(player: Player, options)
+	options = options or {}
 	local session = Profiles.get(player)
 	if not session then
 		return false, "Still loading..."
@@ -117,17 +186,32 @@ function PartyService.tryShowOff(player: Player, force: boolean?)
 	if not root or not humanoid or humanoid.Health <= 0 then
 		return false, "No character"
 	end
-	if not force and not WorldSpec.inShowZone(root.Position, 4) then
-		return false, "Step onto the SHOW OFF stage at the party first!"
+
+	local venue = Venues.at(root.Position, 4)
+	if options.venue and options.ignoreZone then
+		venue = Venues.get(options.venue)
+	end
+	if not venue then
+		return false, "Step onto a SHOW OFF stage first!"
+	end
+	if not options.ignoreLock then
+		local reason = PartyService.lockReason(session, venue)
+		if reason then
+			return false, reason
+		end
 	end
 	local spent = profile.energy
 	if spent < stats.capacity * Config.SHOWOFF_MIN_FRACTION then
 		return false, string.format("You need at least %d%% HUSS Energy to show off. Go HUSS!", math.floor(Config.SHOWOFF_MIN_FRACTION * 100))
 	end
 
-	local preview = Formulas.previewShow(stats, spent, npcCount)
+	local state = venueStates[venue.id]
+	local inspiredUntil = state.inspiredUntil
+	local chain = state.chain
+	local npcCount = venue.npcCount
+	local preview = Formulas.previewShow(stats, spent, venue)
 
-	-- Partygoers who were already HUSSing get hyped even harder.
+	-- People who were already HUSSing get hyped even harder.
 	local rehyped = 0
 	for i = 1, preview.inspired do
 		if inspiredUntil[i] > t then
@@ -136,7 +220,7 @@ function PartyService.tryShowOff(player: Player, force: boolean?)
 	end
 	local crowdMult = 1 + preview.inspired * stats.npcBonus + rehyped * stats.npcBonus * Config.REHYPE_BONUS
 
-	-- Chain: back-to-back show-offs by different players of comparable strength.
+	-- Chain: back-to-back show-offs at the same venue by different players of comparable strength.
 	local soloValue = preview.base * preview.crowdMult * preview.fullMult
 	local links = 0
 	if chain.expires > t and chain.lastUserId ~= player.UserId and chain.value >= soloValue * Config.CHAIN_MIN_RELATIVE then
@@ -145,7 +229,7 @@ function PartyService.tryShowOff(player: Player, force: boolean?)
 	local chainMult = 1 + links * Config.CHAIN_STEP
 
 	local townBonus = preview.town and Config.TOWN_BONUS or 1
-	local payout = math.max(1, math.floor(preview.base * crowdMult * preview.fullMult * stats.powerMult * chainMult * townBonus))
+	local payout = math.max(1, math.floor(preview.base * crowdMult * preview.fullMult * stats.powerMult * chainMult * townBonus * preview.venueMult))
 
 	local move = Config.Moves[profile.move]
 	local duration = move.duration
@@ -155,6 +239,10 @@ function PartyService.tryShowOff(player: Player, force: boolean?)
 	profile.energy = 0
 	Profiles.dirty(session, "energy")
 	local firstShow = profile.stats.showOffs == 0
+	local shows = profile.venues.shows
+	local firstHere = (shows[venue.id] or 0) == 0
+	shows[venue.id] = (shows[venue.id] or 0) + 1
+	Profiles.dirty(session, "venues")
 	profile.stats.showOffs += 1
 	profile.stats.inspired += preview.inspired
 	if preview.full then
@@ -186,6 +274,7 @@ function PartyService.tryShowOff(player: Player, force: boolean?)
 	local show = {
 		performer = player,
 		session = session,
+		venue = venue.id,
 		endsAt = endsAt,
 		payout = payout,
 		origin = root.Position,
@@ -207,6 +296,7 @@ function PartyService.tryShowOff(player: Player, force: boolean?)
 	local info = {
 		uid = player.UserId,
 		name = player.DisplayName,
+		venue = venue.id,
 		move = profile.move,
 		ball = profile.ball,
 		t0 = t,
@@ -220,6 +310,7 @@ function PartyService.tryShowOff(player: Player, force: boolean?)
 		payout = payout,
 	}
 	local result = {
+		venue = venue.id,
 		spent = spent,
 		base = preview.base,
 		conversion = stats.conversion,
@@ -232,8 +323,10 @@ function PartyService.tryShowOff(player: Player, force: boolean?)
 		powerMult = stats.powerMult,
 		chainMult = chainMult,
 		townBonus = townBonus,
+		venueMult = preview.venueMult,
 		payout = payout,
 		firstShow = firstShow,
+		firstHere = firstHere,
 	}
 	for _, other in Players:GetPlayers() do
 		if other == player then
@@ -243,12 +336,12 @@ function PartyService.tryShowOff(player: Player, force: boolean?)
 		end
 	end
 
-	if preview.town and t >= townCooldownUntil then
-		-- Let the show land before the whole town celebrates.
+	if preview.town and t >= state.cooldownUntil then
+		-- Let the show land before the whole venue celebrates.
 		task.delay(duration * 0.75, function()
-			startTownEvent(player.DisplayName)
+			startVenueEvent(state, player.DisplayName)
 		end)
-		townCooldownUntil = t + Config.TOWN_EVENT_COOLDOWN
+		state.cooldownUntil = t + Config.TOWN_EVENT_COOLDOWN
 	end
 
 	for _, callback in PartyService.onShowOff do
@@ -308,16 +401,62 @@ local function onCheer(player: Player)
 	})
 end
 
--- Studio test hook.
-function PartyService.debugTownEvent(byName: string)
-	startTownEvent(byName)
+-- First time a player sets foot in a venue: remember it (fast travel can build on this later)
+-- and pay a small finder's fee so exploring is worth it.
+local function checkDiscovery(session)
+	local character = session.player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return
+	end
+	local id = WorldSpec.venueAround(root.Position)
+	local seen = session.profile.venues.seen
+	if not id or seen[id] then
+		return
+	end
+	seen[id] = true
+	Profiles.dirty(session, "venues")
+	local venue = Venues.byId[id]
+	if venue.order <= 1 then
+		return -- the party is where everyone starts
+	end
+	local reward = math.max(Config.VENUE_DISCOVERY_MIN, math.floor(session.profile.stats.bestShow * Config.VENUE_DISCOVERY_SHOWS))
+	Profiles.addPower(session, reward)
+	Profiles.notify(session.player, "venueDiscovered", {
+		venue = id,
+		reward = reward,
+		unlocked = Venues.requirementMet(venue, session.profile),
+	})
+end
+
+-- Studio test hooks.
+function PartyService.debugVenueEvent(venueId: string, byName: string)
+	local state = venueStates[venueId]
+	if state then
+		startVenueEvent(state, byName)
+	end
+end
+
+function PartyService.debugState(venueId: string)
+	local state = venueStates[venueId]
+	if not state then
+		return nil
+	end
+	local t = now()
+	local inspired = 0
+	for _, untilTime in state.inspiredUntil do
+		if untilTime > t then
+			inspired += 1
+		end
+	end
+	return { inspired = inspired, total = state.venue.npcCount, locked = state.lockedUntil > t, lockedFor = math.max(0, state.lockedUntil - t) }
 end
 
 function PartyService.init()
 	Profiles.serverPowerMult = PartyService.serverPowerMult
 
 	Net.event("ShowOffRequest").OnServerEvent:Connect(function(player)
-		local ok, message = PartyService.tryShowOff(player, false)
+		local ok, message = PartyService.tryShowOff(player)
 		if not ok and message then
 			Profiles.toast(player, message, "warn")
 		end
@@ -325,12 +464,21 @@ function PartyService.init()
 	Net.event("Cheer").OnServerEvent:Connect(onCheer)
 
 	Profiles.onLoaded(function(session)
-		session.serverInfo = { powerMult = PartyService.serverPowerMult(), townUntil = townUntil, hypeUntil = hypeUntil }
+		session.serverInfo = serverInfo()
 		session.dirty.server = true
 		partyStateEvent:FireClient(session.player, snapshot())
 	end)
 	Profiles.onLeaving(function(session)
 		activeShows[session.player] = nil
+	end)
+
+	task.spawn(function()
+		while true do
+			task.wait(0.5)
+			for _, session in Profiles.sessions do
+				checkDiscovery(session)
+			end
+		end
 	end)
 end
 

@@ -52,6 +52,9 @@ local function newProfile()
 		quests = { day = 0, list = {} },
 		gifts = { day = 0, claimed = 0, seconds = 0 },
 		boosts = { energy = 0, power = 0 },
+		-- Venues: `seen` = set foot in (permanent; fast travel can build on it), `shows` = show-offs
+		-- performed there. Who may perform where is derived from the venue requirements.
+		venues = { seen = { party = true }, shows = { party = 0 } },
 		codes = {},
 		receipts = {},
 		settings = { music = true, sfx = true },
@@ -103,6 +106,15 @@ local function sanitize(profile)
 	profile.move = math.clamp(math.floor(num(profile.move, 1)), 1, profile.moveMax)
 	for _, u in Config.Upgrades do
 		profile.upgrades[u.id] = math.clamp(math.floor(num(profile.upgrades[u.id], 0)), 0, u.max)
+	end
+	if type(profile.venues) ~= "table" then
+		profile.venues = {}
+	end
+	if type(profile.venues.seen) ~= "table" then
+		profile.venues.seen = { party = true }
+	end
+	if type(profile.venues.shows) ~= "table" then
+		profile.venues.shows = {}
 	end
 	return profile
 end

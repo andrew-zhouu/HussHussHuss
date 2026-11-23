@@ -13,6 +13,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Signal = require(ReplicatedStorage.Shared.Signal)
+local Venues = require(ReplicatedStorage.Shared.Venues)
 local WorldSpec = require(ReplicatedStorage.Shared.WorldSpec)
 local Moves = require(script.Parent.Moves)
 local VFX = require(script.Parent.VFX)
@@ -335,7 +336,9 @@ local function refreshPublic(rig)
 	local prefix = player:GetAttribute("Vip") and "👑 " or ""
 	title.Text = prefix .. string.upper(rank.name) .. (rebirths > 0 and ("  ★" .. rebirths) or "")
 	title.TextColor3 = rank.color
-	rig.plate.Power.Text = "⚡ " .. Format.number(player:GetAttribute("TotalPower") or 0)
+	-- Where they are allowed to perform is part of who they are: it goes on the nameplate.
+	local venue = Venues.list[player:GetAttribute("Venue") or 1]
+	rig.plate.Power.Text = "⚡ " .. Format.number(player:GetAttribute("TotalPower") or 0) .. ((venue and venue.order > 1) and string.format("   %s %s", venue.icon, venue.name) or "")
 
 	rig.auraSteam.Enabled = rankIndex >= 2
 	rig.auraSteam.Color = ColorSequence.new(rank.color:Lerp(Color3.new(1, 1, 1), 0.6))
@@ -425,7 +428,7 @@ local function buildRig(player: Player, character: Model)
 	end
 	rigs[player] = rig
 	refreshPublic(rig)
-	for _, attribute in { "Rank", "Rebirths", "TotalPower", "Ball", "Vip" } do
+	for _, attribute in { "Rank", "Rebirths", "TotalPower", "Ball", "Vip", "Venue" } do
 		table.insert(rig.connections, player:GetAttributeChangedSignal(attribute):Connect(function()
 			if rigs[player] == rig then
 				refreshPublic(rig)
@@ -785,9 +788,10 @@ function CharacterFX.init()
 	RunService:BindToRenderStep("HussBalls", Enum.RenderPriority.Character.Value + 1, updateBalls)
 end
 
--- Where the performer should stand and face for a show-off at `position`.
-function CharacterFX.showOrigin(position: Vector3): CFrame
-	local floor = WorldSpec.Party.floorCenter
+-- Where the performer should stand and face for a show-off at `position`: towards the venue's
+-- dance floor.
+function CharacterFX.showOrigin(position: Vector3, venue): CFrame
+	local floor = (venue or WorldSpec.Party).floorCenter
 	return CFrame.lookAt(position, Vector3.new(floor.X, position.Y, floor.Z))
 end
 

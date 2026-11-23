@@ -6,34 +6,41 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Venues = require(ReplicatedStorage.Shared.Venues)
 local Audio = require(script.Parent.Audio)
 local Crowd = require(script.Parent.Crowd)
+local VenueScene = require(script.Parent.VenueScene)
 local VFX = require(script.Parent.VFX)
 local WorldFX = require(script.Parent.WorldFX)
 local Hud = require(script.Parent.UI.Hud)
+local VenueUI = require(script.Parent.UI.VenueUI)
 
 local Notifications = {}
 
 local localPlayer = Players.LocalPlayer
-local townToken = 0
+local lockTokens = {} -- [venue id] = token of the latest lock-in
 
 local function serverNow()
 	return workspace:GetServerTimeNow()
 end
 
-local function startTownMode(untilTime: number)
+-- A whole venue is locked in until `untilTime`: its crowd HUSSes in sync, its lights go orange
+-- and its DJ plays the lock-in track.
+local function startLockedMode(venueId: string, untilTime: number)
 	local remaining = untilTime - serverNow()
 	if remaining <= 0 then
 		return
 	end
-	townToken += 1
-	local token = townToken
-	WorldFX.setTownMode(true)
-	Audio.setLockedMode(true)
+	local token = (lockTokens[venueId] or 0) + 1
+	lockTokens[venueId] = token
+	WorldFX.setTownMode(venueId, true)
+	Audio.setLockedMode(venueId, true)
+	VenueScene.setLockedIn(venueId, true)
 	task.delay(remaining, function()
-		if townToken == token then
-			WorldFX.setTownMode(false)
-			Audio.setLockedMode(false)
+		if lockTokens[venueId] == token then
+			WorldFX.setTownMode(venueId, false)
+			Audio.setLockedMode(venueId, false)
+			VenueScene.setLockedIn(venueId, false)
 		end
 	end)
 end
@@ -66,12 +73,40 @@ function handlers.cheer(payload)
 	end
 end
 
-function handlers.town(payload)
-	Hud.banner("THE WHOLE TOWN IS LOCKED IN", string.format("%s converted the entire party!  Everyone earns x%s HUSS Power for %ds", payload.by, tostring(payload.mult), payload.seconds), Color3.fromRGB(255, 140, 40), 4.5)
+function handlers.venueLocked(payload)
+	local venue = Venues.get(payload.venue) or Venues.list[1]
+	local title = payload.wholeTown and "THE WHOLE TOWN IS LOCKED IN" or (venue.name .. " IS LOCKED IN")
+	local what = payload.wholeTown and "Every venue in town is HUSSing at once!" or string.format("%s converted every single one of the %s!", payload.by, venue.crowdNoun)
+	Hud.banner(title, string.format("%s  Everyone earns x%s HUSS Power for %ds", what, tostring(payload.mult), payload.seconds), Color3.fromRGB(255, 140, 40), 4.5)
 	Audio.play("boom")
 	Audio.play("shimmer")
 	VFX.flash(Color3.fromRGB(255, 160, 60), 0.35, 0.9)
-	startTownMode(serverNow() + payload.seconds)
+	startLockedMode(venue.id, serverNow() + payload.seconds)
+end
+
+-- You just got on a venue's list.
+function handlers.venueUnlocked(payload)
+	local venue = Venues.get(payload.venue)
+	if venue then
+		VenueUI.celebrate(venue)
+	end
+end
+
+-- First time you set foot in a venue.
+function handlers.venueDiscovered(payload)
+	local venue = Venues.get(payload.venue)
+	if not venue then
+		return
+	end
+	local line
+	if payload.unlocked then
+		line = string.format("Finder's fee +%s ⚡   ·   the stage is yours: x%s HUSS Power", Format.number(payload.reward), tostring(venue.powerMult))
+	else
+		line = string.format("Finder's fee +%s ⚡   ·   %s to perform here", Format.number(payload.reward), Venues.requirementText(venue))
+	end
+	Hud.banner("DISCOVERED: " .. venue.name, line, venue.color, 4)
+	Audio.play("stinger")
+	Audio.play("shimmer")
 end
 
 function handlers.rebirth(payload)
@@ -103,8 +138,10 @@ function Notifications.init()
 	end)
 	Net.event("PartyState").OnClientEvent:Connect(function(snapshot)
 		Crowd.applySnapshot(snapshot)
-		if snapshot.townUntil and snapshot.townUntil > serverNow() then
-			startTownMode(snapshot.townUntil)
+		for venueId, data in snapshot.venues or {} do
+			if data.lockedUntil and data.lockedUntil > serverNow() then
+				startLockedMode(venueId, data.lockedUntil)
+			end
 		end
 	end)
 end

@@ -1,5 +1,6 @@
 -- Modal panels: UPGRADES, BALLS, MOVES, LOCK IN and REWARDS. One window, content swapped per panel.
--- Other modules can add tabs to the REWARDS panel with Panels.registerRewardsTab.
+-- Other modules can add whole panels with Panels.register (VENUES does) and tabs to the REWARDS
+-- panel with Panels.registerRewardsTab.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -37,6 +38,15 @@ local TITLES = {
 	lockin = "🔒  LOCK IN",
 	more = "🎁  REWARDS",
 }
+
+-- Adds a panel. build(content, refreshers) fills the window; functions put in `refreshers` run
+-- whenever the panel should redraw.
+function Panels.register(name: string, title: string, build)
+	TITLES[name] = title
+	builders[name] = function()
+		build(content, refreshers)
+	end
+end
 
 -- Calls the server; shows the reason on failure. Returns ok.
 function Panels.action(name: string, ...): boolean
@@ -458,7 +468,7 @@ builders.lockin = function()
 			"Start your training arc over and come back <font color=\"#FFCD50\">permanently stronger</font>.\n\n"
 				.. "• HUSS multiplier  <font color=\"#FFFFFF\">%s  »  %s</font>\n"
 				.. "• Transformation: <font color=\"#FF8228\">%s</font> (you also get bigger)\n"
-				.. "• Resets: HUSS Power, upgrades, basketball and moves. Rank and stats stay.",
+				.. "• Resets: HUSS Power, upgrades, basketball, moves and guest lists. Rank and stats stay.",
 			Format.mult(Formulas.rebirthMult(rebirths)),
 			Format.mult(Formulas.rebirthMult(rebirths + 1)),
 			nextForm.name

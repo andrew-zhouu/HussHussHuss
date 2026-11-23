@@ -1,0 +1,355 @@
+-- Venue UI: the "next venue" tracker in the HUD, the VENUES panel (the ladder of places to
+-- perform, with what each one needs and pays), and the card that pops when you get on a list.
+--
+-- Built from Kit's design foundations (card, badge, pill, progress, button3d, ribbon). The panel
+-- is also where fast travel will live: every venue card already has its action button.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Signal = require(ReplicatedStorage.Shared.Signal)
+local Venues = require(ReplicatedStorage.Shared.Venues)
+local WorldSpec = require(ReplicatedStorage.Shared.WorldSpec)
+local Audio = require(script.Parent.Parent.Audio)
+local State = require(script.Parent.Parent.State)
+local VFX = require(script.Parent.Parent.VFX)
+local Hud = require(script.Parent.Hud)
+local Kit = require(script.Parent.Kit)
+local Panels = require(script.Parent.Panels)
+local Theme = require(script.Parent.Theme)
+
+local VenueUI = {}
+
+VenueUI.tracked = nil -- venue the player asked to be guided to (Onboarding draws the marker)
+VenueUI.trackChanged = Signal.new() -- (venue?)
+
+local C = Theme.colors
+local localPlayer = Players.LocalPlayer
+
+local tracker, trackerBadge, trackerCaption, trackerName, trackerBar, trackerGo
+local trackerState = nil
+local celebration
+
+local function characterPosition(): Vector3?
+	local character = localPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	return root and root.Position or nil
+end
+
+local function currentVenueId(): string?
+	local position = characterPosition()
+	return position and WorldSpec.venueAround(position) or nil
+end
+
+-- Guide the player to a venue (nil stops guiding).
+function VenueUI.track(venue)
+	if VenueUI.tracked == venue then
+		return
+	end
+	VenueUI.tracked = venue
+	VenueUI.trackChanged:Fire(venue)
+	Panels.refresh()
+end
+
+-- HUD tracker ---------------------------------------------------------------------------------------
+local function buildTracker()
+	local root = Hud.elements().hud
+	local panel, holder = Kit.card({
+		Name = "VenueTracker",
+		Position = UDim2.fromOffset(16, 140),
+		Size = UDim2.fromOffset(236, 66),
+		Color = C.panelLight,
+		Radius = 14,
+		Shadow = 4,
+		Parent = root,
+	})
+	tracker = holder
+	holder.Visible = false
+	trackerBadge = Kit.badge({ Size = 46, Position = UDim2.fromOffset(9, 10), Icon = "🎧", Color = C.power, ZIndex = 3, Parent = panel })
+	trackerCaption = Kit.text({ Name = "Caption", Position = UDim2.fromOffset(64, 5), Size = UDim2.new(1, -72, 0, 14), Font = Theme.fontBody, Text = "NEXT VENUE", TextSize = 11, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3, Parent = panel })
+	trackerName = Kit.text({ Name = "Name", Position = UDim2.fromOffset(64, 17), Size = UDim2.new(1, -72, 0, 24), Font = Theme.fontComic, Text = "", TextSize = 24, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3, Parent = panel })
+	Kit.textStroke(trackerName, C.stroke, 2.5)
+	trackerBar = Kit.progress({ Position = UDim2.fromOffset(64, 42), Size = UDim2.new(1, -74, 0, 18), TextSize = 11, ZIndex = 3, Parent = panel })
+	trackerGo = Kit.text({ Name = "Go", Position = UDim2.fromOffset(64, 41), Size = UDim2.new(1, -72, 0, 20), Text = "", TextSize = 15, TextColor3 = C.green, TextXAlignment = Enum.TextXAlignment.Left, Visible = false, ZIndex = 3, Parent = panel })
+	Kit.textStroke(trackerGo, C.stroke, 2)
+	-- The whole card is a button: it opens the panel.
+	local hit = Kit.make("TextButton", { Name = "Hit", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 6, Parent = panel })
+	hit.Activated:Connect(function()
+		if Kit.clickSound then
+			Kit.clickSound()
+		end
+		Panels.open("venues")
+	end)
+	Kit.registry.VenueTracker = function()
+		Panels.open("venues")
+	end
+end
+
+local function refreshTracker()
+	if not tracker then
+		return
+	end
+	local derived = State.derived()
+	local tutorialDone = (State.get("tutorial") or 1) >= Config.Tutorial.DONE
+	if not derived or not tutorialDone or Hud.cinematic then
+		tracker.Visible = false
+		return
+	end
+	local data = State.data
+	local nextVenue = Venues.nextLocked(data)
+	local best = Venues.best(data)
+	local here = currentVenueId()
+	local venue, state
+	if nextVenue then
+		venue = nextVenue
+		state = "locked:" .. tostring(Venues.requirementCounter(nextVenue, data))
+	elseif best.order > 1 and here ~= best.id then
+		venue = best
+		state = "go"
+	end
+	if not venue then
+		tracker.Visible = false
+		trackerState = nil
+		return
+	end
+	tracker.Visible = true
+	local key = venue.id .. state
+	if key == trackerState then
+		return
+	end
+	trackerState = key
+	trackerBadge.Icon.Text = venue.icon
+	trackerBadge.Tint.Color = ColorSequence.new(Kit.lighter(venue.color, 0.3), Kit.darker(venue.color, 0.15))
+	trackerName.Text = venue.name
+	trackerName.TextColor3 = venue.color
+	if state == "go" then
+		trackerCaption.Text = "YOU'RE ON THE LIST"
+		trackerBar.frame.Visible = false
+		trackerGo.Visible = true
+		trackerGo.Text = string.format("x%s HUSS POWER  >>", tostring(venue.powerMult))
+	else
+		trackerCaption.Text = "NEXT VENUE"
+		trackerBar.frame.Visible = true
+		trackerGo.Visible = false
+		trackerBar.set(Venues.requirementProgress(venue, data), Venues.requirementCounter(venue, data) or Venues.requirementText(venue))
+	end
+end
+
+-- VENUES panel ----------------------------------------------------------------------------------------
+local function buildPanel(content, refreshers)
+	local list = Kit.make("ScrollingFrame", {
+		Name = "Venues",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 8,
+		ScrollBarImageColor3 = C.panelLighter,
+		CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+		ZIndex = 32,
+		Parent = content,
+	})
+	Kit.list(list, Enum.FillDirection.Vertical, 14)
+	Kit.padding(list, 6, 6, 16, 12)
+
+	local intro = Kit.text({
+		Size = UDim2.new(1, 0, 0, 36),
+		LayoutOrder = 0,
+		Font = Theme.fontBody,
+		Text = "Anyone can walk into any venue and watch. To perform there you have to get on its list.\nBigger venues pay more HUSS Power and have tougher crowds.",
+		TextSize = 15,
+		TextColor3 = C.sub,
+		TextWrapped = true,
+		ZIndex = 33,
+		Parent = list,
+	})
+	intro.TextXAlignment = Enum.TextXAlignment.Left
+
+	for _, venue in Venues.list do
+		local panel = Kit.card({
+			Name = "Venue_" .. venue.id,
+			Size = UDim2.new(1, 0, 0, 138),
+			Color = C.panelLight,
+			LayoutOrder = venue.order,
+			ZIndex = 33,
+			Parent = list,
+		})
+		Kit.badge({ Size = 78, Position = UDim2.fromOffset(14, 14), Icon = venue.icon, Color = venue.color, ZIndex = 35, Parent = panel })
+		local rung = Kit.text({ Position = UDim2.fromOffset(14, 98), Size = UDim2.fromOffset(78, 18), Font = Theme.fontBody, Text = "VENUE " .. venue.order, TextSize = 12, TextColor3 = C.sub, ZIndex = 35, Parent = panel })
+		rung.TextXAlignment = Enum.TextXAlignment.Center
+		local name = Kit.text({ Position = UDim2.fromOffset(106, 6), Size = UDim2.new(1, -290, 0, 36), Font = Theme.fontComic, Text = venue.name, TextSize = 36, TextColor3 = venue.color, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 35, Parent = panel })
+		Kit.textStroke(name, C.stroke, 3)
+		Kit.text({ Position = UDim2.fromOffset(106, 42), Size = UDim2.new(1, -290, 0, 18), Font = Theme.fontBody, Text = string.format("%s  ·  %d %s to convert", venue.kind, venue.npcCount, venue.crowdNoun), TextSize = 14, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 35, Parent = panel })
+		local pills = Kit.frame({ Position = UDim2.fromOffset(106, 64), Size = UDim2.new(1, -290, 0, 28), ZIndex = 35, Parent = panel })
+		Kit.list(pills, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
+		Kit.pill({ Text = string.format("⚡ x%s HUSS POWER", tostring(venue.powerMult)), TextColor = C.power, LayoutOrder = 1, ZIndex = 36, Parent = pills })
+		Kit.pill({ Text = string.format("🔥 lock it in: x%s for all", tostring(venue.eventMult)), TextColor = C.orange, LayoutOrder = 2, ZIndex = 36, Parent = pills })
+
+		local bar = Kit.progress({ Position = UDim2.fromOffset(106, 100), Size = UDim2.new(1, -290, 0, 26), TextSize = 13, ZIndex = 35, Parent = panel })
+		local status = Kit.pill({ Text = "", Color = C.greenDark, Height = 28, ZIndex = 35, Parent = panel })
+		status.Position = UDim2.fromOffset(106, 99)
+
+		local button
+		button = Kit.button3d({
+			Name = "Venue_" .. venue.id .. "_Guide",
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -16, 0.5, 0),
+			Size = UDim2.fromOffset(158, 76),
+			Color = C.energyDark,
+			Text = "GUIDE ME",
+			TextSize = 24,
+			Font = Theme.fontComic,
+			ZIndex = 35,
+			Parent = panel,
+		}, function()
+			if VenueUI.tracked == venue then
+				VenueUI.track(nil)
+			else
+				VenueUI.track(venue)
+				Panels.close()
+			end
+		end)
+
+		local function refresh()
+			local data = State.data
+			local open = Venues.requirementMet(venue, data)
+			local here = currentVenueId() == venue.id
+			bar.frame.Visible = not open
+			status.Visible = open
+			if open then
+				status.Label.Text = venue.requirement and "✔ YOU'RE ON THE LIST" or "✔ OPEN TO EVERYONE"
+				Kit.setCardColor(panel, C.panelLight)
+			else
+				local counter = Venues.requirementCounter(venue, data)
+				bar.set(Venues.requirementProgress(venue, data), Venues.requirementText(venue) .. (counter and ("   ·   " .. counter) or ""))
+				Kit.setCardColor(panel, C.panel)
+			end
+			if here then
+				Kit.setButton3d(button, { Text = "YOU ARE HERE", Enabled = false })
+			elseif VenueUI.tracked == venue then
+				Kit.setButton3d(button, { Text = "GUIDING...", Color = C.orange, Enabled = true })
+			else
+				Kit.setButton3d(button, { Text = "GUIDE ME", Color = C.energyDark, Enabled = true })
+			end
+		end
+		table.insert(refreshers, refresh)
+		refresh()
+	end
+
+	-- What is past the roadworks.
+	local soon = Kit.card({ Name = "ComingSoon", Size = UDim2.new(1, 0, 0, 56), Color = C.panel, Shadow = 3, LayoutOrder = 99, ZIndex = 33, Parent = list })
+	Kit.text({ Position = UDim2.fromOffset(14, 0), Size = UDim2.fromOffset(56, 56), Text = "🚧", TextSize = 30, ZIndex = 35, Parent = soon })
+	local soonText = Kit.text({ Position = UDim2.fromOffset(76, 0), Size = UDim2.new(1, -92, 1, 0), Font = Theme.fontBody, Text = "More venues are being built past the roadworks on Buzzer Boulevard.", TextSize = 15, TextColor3 = C.sub, TextWrapped = true, ZIndex = 35, Parent = soon })
+	soonText.TextXAlignment = Enum.TextXAlignment.Left
+end
+
+-- "You're on the list" ----------------------------------------------------------------------------------
+function VenueUI.celebrate(venue)
+	if celebration then
+		celebration:Destroy()
+		celebration = nil
+	end
+	local root = Hud.elements().root
+	local panel, holder = Kit.card({
+		Name = "VenueUnlocked",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.44),
+		Size = UDim2.fromOffset(520, 300),
+		Color = C.panelLight,
+		Radius = 24,
+		Shadow = 8,
+		ZIndex = 26,
+		Parent = root,
+	})
+	celebration = holder
+	Kit.ribbon({ Text = "YOU'RE ON THE LIST!", Color = venue.color, Height = 52, TextSize = 36, ZIndex = 29, Parent = panel })
+	Kit.badge({ Size = 96, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 40), Icon = venue.icon, Color = venue.color, ZIndex = 28, Parent = panel })
+	local name = Kit.text({ Position = UDim2.fromOffset(0, 140), Size = UDim2.new(1, 0, 0, 48), Font = Theme.fontComic, Text = venue.name, TextSize = 52, TextColor3 = venue.color, ZIndex = 28, Parent = panel })
+	Kit.textStroke(name, C.stroke, 4)
+	local line = Kit.text({ Position = UDim2.fromOffset(20, 188), Size = UDim2.new(1, -40, 0, 22), Text = string.format("⚡ x%s HUSS POWER   ·   %d %s to convert", tostring(venue.powerMult), venue.npcCount, venue.crowdNoun), TextSize = 19, ZIndex = 28, Parent = panel })
+	Kit.textStroke(line, C.stroke, 2)
+	local token = holder
+	local function close()
+		if celebration == token then
+			celebration = nil
+		end
+		token:Destroy()
+	end
+	Kit.button3d({
+		Name = "VenueUnlockedGo",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -16),
+		Size = UDim2.fromOffset(300, 64),
+		Color = C.green,
+		Text = "SHOW ME THE WAY",
+		TextSize = 28,
+		Font = Theme.fontComic,
+		ZIndex = 28,
+		Parent = panel,
+	}, function()
+		VenueUI.track(venue)
+		close()
+	end)
+	local scale = Kit.scaleOf(holder)
+	scale.Scale = 0.5
+	Kit.tween(scale, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
+	Audio.play("fanfare")
+	Audio.play("shimmer")
+	VFX.flash(venue.color, 0.25, 0.7)
+	-- Guide them there whether or not they press the button.
+	VenueUI.track(venue)
+	task.delay(9, function()
+		if token.Parent then
+			close()
+		end
+	end)
+end
+
+function VenueUI.init()
+	buildTracker()
+	Panels.register("venues", "🗺️  VENUES", buildPanel)
+
+	for _, key in { "runPower", "totalPower", "rebirths", "tutorial", "derived", "venues" } do
+		State.changed(key):Connect(function()
+			refreshTracker()
+			if Panels.current == "venues" then
+				Panels.refresh()
+			end
+		end)
+	end
+	State.onReady(refreshTracker)
+	local function refreshDot()
+		local shows = (State.get("venues") or {}).shows or {}
+		local waiting = false
+		for _, venue in Venues.list do
+			if venue.order > 1 and Venues.requirementMet(venue, State.data) and (shows[venue.id] or 0) == 0 then
+				waiting = true
+			end
+		end
+		Hud.setMenuDot("venues", waiting)
+	end
+	for _, key in { "runPower", "venues", "rebirths" } do
+		State.changed(key):Connect(refreshDot)
+	end
+	State.onReady(refreshDot)
+
+	local timer = 0
+	RunService.Heartbeat:Connect(function(dt)
+		timer += dt
+		if timer < 0.5 then
+			return
+		end
+		timer = 0
+		refreshTracker()
+		-- Arrived: stop guiding.
+		local tracked = VenueUI.tracked
+		if tracked and currentVenueId() == tracked.id then
+			VenueUI.track(nil)
+		end
+	end)
+end
+
+return VenueUI

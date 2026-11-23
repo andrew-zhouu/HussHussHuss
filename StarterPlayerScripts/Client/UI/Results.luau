@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Signal = require(ReplicatedStorage.Shared.Signal)
+local Venues = require(ReplicatedStorage.Shared.Venues)
 local Audio = require(script.Parent.Parent.Audio)
 local Hud = require(script.Parent.Hud)
 local Kit = require(script.Parent.Kit)
@@ -40,6 +41,7 @@ function Results.show(result, info)
 	Results.visible = true
 	Hud.suppressShowButton = true
 	local move = Config.Moves[info.move]
+	local venue = Venues.get(result.venue or info.venue) or Venues.list[1]
 	local lines = {
 		{ "HUSS Energy spent", Format.number(result.spent), C.energy },
 		{ move.name, Format.mult(result.movePower * result.conversion), C.purple },
@@ -47,6 +49,9 @@ function Results.show(result, info)
 	}
 	if result.rehyped > 0 then
 		lines[3][1] ..= string.format("  (%d already HUSSing!)", result.rehyped)
+	end
+	if (result.venueMult or 1) > 1 then
+		table.insert(lines, { venue.name .. " stage", Format.mult(result.venueMult), venue.color })
 	end
 	if result.fullMult > 1 then
 		table.insert(lines, { "FULL SEND", Format.mult(result.fullMult), C.orange })
@@ -58,7 +63,7 @@ function Results.show(result, info)
 		table.insert(lines, { "Rank & boosts", Format.mult(result.powerMult), C.power })
 	end
 	if result.townBonus > 1 then
-		table.insert(lines, { "THE WHOLE TOWN LOCKED IN", Format.mult(result.townBonus), C.red })
+		table.insert(lines, { "EVERYONE HERE LOCKED IN", Format.mult(result.townBonus), C.red })
 	end
 
 	local height = 150 + #lines * 34 + 96
@@ -76,7 +81,7 @@ function Results.show(result, info)
 	})
 	Kit.corner(card, 24)
 	Kit.stroke(card, C.stroke, 5)
-	local title = Kit.text({ Position = UDim2.fromOffset(0, 12), Size = UDim2.new(1, 0, 0, 56), Font = Theme.fontComic, Text = result.townBonus > 1 and "TOWN LOCKED IN!" or (result.inspired >= 10 and "THEY'RE HUSSING!" or "SHOWED OFF!"), TextSize = 54, TextColor3 = C.orange, ZIndex = 26, Parent = card })
+	local title = Kit.text({ Position = UDim2.fromOffset(0, 12), Size = UDim2.new(1, 0, 0, 56), Font = Theme.fontComic, Text = result.townBonus > 1 and (string.upper(venue.name) .. " LOCKED IN!") or ((result.firstHere and venue.order > 1) and (venue.name .. " DEBUT!") or (result.inspired >= 10 and "THEY'RE HUSSING!" or "SHOWED OFF!")), TextSize = 54, TextColor3 = C.orange, ZIndex = 26, Parent = card })
 	Kit.textStroke(title, C.stroke, 4)
 	local scale = Kit.scaleOf(card)
 	scale.Scale = 0.6

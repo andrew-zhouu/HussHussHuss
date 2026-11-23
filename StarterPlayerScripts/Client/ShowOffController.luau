@@ -1,5 +1,6 @@
--- SHOW OFF on the client: sends the request, and when anyone shows off plays the move, the crowd
--- wave, the party reaction and (for the performer) the cinematic camera and the payout card.
+-- SHOW OFF on the client: sends the request, and when anyone shows off at any venue plays the
+-- move, the crowd wave, the venue's reaction and (for the performer) the cinematic camera and the
+-- payout card. Spectators get the hype button and see what the performer earned.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,12 +10,15 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Signal = require(ReplicatedStorage.Shared.Signal)
+local Venues = require(ReplicatedStorage.Shared.Venues)
+local WorldSpec = require(ReplicatedStorage.Shared.WorldSpec)
 local Audio = require(script.Parent.Audio)
 local CharacterFX = require(script.Parent.CharacterFX)
 local Crowd = require(script.Parent.Crowd)
 local HussController = require(script.Parent.HussController)
 local Moves = require(script.Parent.Moves)
 local State = require(script.Parent.State)
+local VenueScene = require(script.Parent.VenueScene)
 local VFX = require(script.Parent.VFX)
 local WorldFX = require(script.Parent.WorldFX)
 local Hud = require(script.Parent.UI.Hud)
@@ -43,8 +47,13 @@ function ShowOffController.request()
 		return
 	end
 	local derived = State.derived()
-	if not Hud.inShowZone then
-		Hud.toast("Step onto the SHOW OFF stage at the party first!", "warn")
+	local venue = Hud.venue
+	if not venue then
+		Hud.toast("Step onto a SHOW OFF stage first!", "warn")
+		return
+	end
+	if not Venues.requirementMet(venue, State.data) then
+		Hud.lockedNudge(venue)
 		return
 	end
 	if State.get("energy") < derived.capacity * Config.SHOWOFF_MIN_FRACTION then
@@ -60,9 +69,10 @@ function ShowOffController.request()
 end
 
 -- Camera path for the performer, in the performer's local space (they face -Z, the crowd).
-local function cameraFor(u: number, origin: CFrame, torso: Vector3, moveId: number, scale: number)
+local function cameraFor(u: number, origin: CFrame, torso: Vector3, moveId: number, scale: number, venueId: string)
 	local function L(x, y, z)
-		return origin:PointToWorldSpace(Vector3.new(x * scale, y * scale, z * scale))
+		-- Indoors the camera has to stay inside the room.
+		return WorldSpec.clampCamera(venueId, origin:PointToWorldSpace(Vector3.new(x * scale, y * scale, z * scale)))
 	end
 	if u < 0.44 then
 		-- Front three-quarter, low: the move, with the dark street and court behind.
@@ -89,7 +99,8 @@ local function runCinematic(info, origin: CFrame, result)
 	end
 	ShowOffController.busy = true
 	HussController.enabled = false
-	WorldFX.setStageActive(false)
+	local venueId = info.venue or "party"
+	WorldFX.setStage(venueId, false, false)
 	local move = Config.Moves[info.move]
 	Hud.setCinematic(true, string.upper(move.name) .. "!")
 	humanoid.AutoRotate = false
@@ -100,7 +111,7 @@ local function runCinematic(info, origin: CFrame, result)
 		local u = math.clamp((serverNow() - info.t0) / info.duration, 0, 1)
 		local torsoPart = character:FindFirstChild("UpperTorso")
 		local torso = torsoPart and torsoPart.Position or origin.Position
-		local position, lookAt, fov = cameraFor(u, origin, torso, info.move, scale)
+		local position, lookAt, fov = cameraFor(u, origin, torso, info.move, scale, venueId)
 		camera.CFrame = CFrame.lookAt(position, lookAt)
 		VFX.baseFov = fov
 	end)
@@ -130,12 +141,14 @@ local function runCinematic(info, origin: CFrame, result)
 end
 
 local function onShowOff(info, result)
+	local venue = Venues.get(info.venue) or Venues.list[1]
+	info.venue = venue.id
 	local performer = Players:GetPlayerByUserId(info.uid)
 	local isLocal = performer == localPlayer
 	local character = performer and performer.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local position = root and root.Position or info.origin
-	local origin = CharacterFX.showOrigin(position)
+	local origin = CharacterFX.showOrigin(position, venue)
 
 	if isLocal and root then
 		-- Face the crowd. (The owner sets this; it replicates to everyone.)
@@ -146,10 +159,11 @@ local function onShowOff(info, result)
 	if performer then
 		CharacterFX.playMove(performer, info, origin)
 	end
+	VenueScene.showPerformer(venue, info)
 
-	-- The crowd wave, and the performer's "INSPIRED n / 42" counter riding it.
+	-- The crowd wave, and the performer's "INSPIRED n / 54" counter riding it.
 	local schedule = Crowd.onShowOff(info)
-	local total = Crowd.count()
+	local total = Crowd.count(venue.id)
 	if isLocal and #schedule > 0 then
 		task.spawn(function()
 			local count = 0
@@ -179,17 +193,20 @@ local function onShowOff(info, result)
 	local impactDelay = info.t0 + info.duration * Moves.IMPACT - serverNow()
 	task.delay(math.max(0, impactDelay), function()
 		local strength = info.inspired / math.max(1, total)
-		WorldFX.burst(0.3 + strength * 0.7)
+		WorldFX.burst(venue.id, 0.3 + strength * 0.7)
 		if loudness > 0.05 then
 			Audio.play(info.move >= 4 and "impact" or "punch", { volume = loudness, pitch = info.move >= 4 and 1 or 0.85 })
 			if info.move >= 6 then
 				Audio.play("boom", { volume = loudness })
 			end
+			if venue.jets then
+				Audio.play("co2", { volume = loudness })
+			end
 			if info.inspired > 0 then
-				-- Record scratch: the party stops dead for a beat and everyone stares.
+				-- Record scratch: the music stops dead for a beat and everyone stares.
 				Audio.play("scratch", { volume = loudness })
 				Audio.play("gasp", { volume = loudness * math.clamp(0.45 + strength, 0, 1) })
-				Audio.duckParty(1.0 + strength * 0.6)
+				Audio.duck(venue.id, 1.0 + strength * 0.6)
 			end
 		end
 	end)
@@ -198,15 +215,19 @@ local function onShowOff(info, result)
 			local strength = info.inspired / math.max(1, total)
 			Audio.play(strength > 0.45 and "roar" or "cheer", { volume = loudness * math.clamp(0.4 + strength, 0, 1) })
 		end
+		-- Everyone watching sees what the show was worth.
+		if not isLocal and distance < 260 then
+			VenueScene.payoutPop(character, info)
+		end
 	end)
 
-	-- Spectators nearby can hype the performer up.
+	-- Spectators nearby can hype the performer up, whether or not they could perform here.
 	if not isLocal and distance <= Config.CHEER_RANGE then
 		Hud.onCheerPressed = function()
 			cheerEvent:FireServer()
 		end
 		Hud.showCheer(info.duration * 0.85)
-		Hud.toast(string.format("%s is showing off! Hype them up for bonus energy.", info.name), "good")
+		Hud.toast(string.format("%s is showing off at %s! Hype them up for bonus energy.", info.name, venue.name), "good")
 	end
 end
 
@@ -222,7 +243,7 @@ function ShowOffController.init()
 			return
 		end
 		if input.KeyCode == Enum.KeyCode.E or input.KeyCode == Enum.KeyCode.ButtonY then
-			if Hud.inShowZone then
+			if Hud.venue then
 				ShowOffController.request()
 			end
 		end
@@ -255,10 +276,21 @@ function ShowOffController.init()
 			Audio.play("bounce", { volume = volume, pitch = 0.92 + math.random() * 0.16 })
 		end
 	end)
-	RunService.Heartbeat:Connect(function()
+	-- Stage glow: bright when you could show off there right now, dull red while it is closed.
+	local stageTimer = 0
+	RunService.Heartbeat:Connect(function(dt)
+		stageTimer += dt
+		if stageTimer < 0.2 then
+			return
+		end
+		stageTimer = 0
 		local derived = State.derived()
 		if derived and not ShowOffController.busy then
-			WorldFX.setStageActive(State.get("energy") >= derived.capacity * Config.SHOWOFF_MIN_FRACTION)
+			local enough = State.get("energy") >= derived.capacity * Config.SHOWOFF_MIN_FRACTION
+			for _, venue in Venues.list do
+				local open = Venues.requirementMet(venue, State.data)
+				WorldFX.setStage(venue.id, open and enough, not open)
+			end
 		end
 	end)
 end

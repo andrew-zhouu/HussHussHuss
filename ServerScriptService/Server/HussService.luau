@@ -112,11 +112,13 @@ local function step(dt: number)
 		local position = rootPosition(player)
 		if position then
 			session.onCourt = WorldSpec.isOnCourt(position)
-			session.inShowZone = WorldSpec.inShowZone(position, 3)
+			session.venueAt = WorldSpec.venueAt(position, 3)
 		else
 			session.onCourt = false
-			session.inShowZone = false
+			session.venueAt = nil
 		end
+		-- On a stage you are allowed to perform on.
+		session.inShowZone = session.venueAt ~= nil and session.venueAccess[session.venueAt] == true
 
 		-- Tutorial: reaching the stage with energy moves on to the SHOW step.
 		if profile.tutorial == T.WALK and session.inShowZone then

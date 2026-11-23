@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Venues = require(ReplicatedStorage.Shared.Venues)
 local WorldSpec = require(ReplicatedStorage.Shared.WorldSpec)
 local State = require(script.Parent.Parent.State)
 local Hud = require(script.Parent.Hud)
@@ -14,6 +15,7 @@ local Kit = require(script.Parent.Kit)
 local Panels = require(script.Parent.Panels)
 local Results = require(script.Parent.Results)
 local Theme = require(script.Parent.Theme)
+local VenueUI = require(script.Parent.VenueUI)
 
 local Onboarding = {}
 
@@ -38,6 +40,7 @@ local function buildMarker()
 	markerPart.Parent = workspace:FindFirstChild("ClientFX") or workspace
 	marker = Instance.new("BillboardGui")
 	marker.Name = "Objective"
+	marker.ResetOnSpawn = false -- it lives in PlayerGui: keep it when the character respawns
 	marker.Size = UDim2.fromOffset(240, 96)
 	marker.AlwaysOnTop = true
 	marker.LightInfluence = 0
@@ -93,7 +96,8 @@ local function refresh()
 	local step = State.get("tutorial") or T.DONE
 	local energy = State.get("energy")
 	local elements = Hud.elements()
-	local stage = WorldSpec.Party.stage + Vector3.new(0, 11, 0)
+	-- The tutorial happens at the party; after it the marker points at the best stage you may use.
+	local stage = Venues.list[1].stage + Vector3.new(0, 11, 0)
 	local full = energy >= derived.capacity * 0.999
 	local enough = energy >= derived.capacity * Config.SHOWOFF_MIN_FRACTION
 	local showing = Hud.cinematic
@@ -145,14 +149,19 @@ local function refresh()
 	else
 		-- Tutorial done: quiet reminders only.
 		pointAt(nil)
-		if full and not Hud.inShowZone then
-			Hud.setHint(nil)
-			setMarker(stage, "SHOW OFF", C.orange)
-		elseif energy < derived.capacity * 0.05 and WorldSpec.inParty(elements.root and (localPlayer.Character and localPlayer.Character:GetPivot().Position) or Vector3.zero) and derived.autoRate <= 0 then
-			Hud.setHint(nil)
-			setMarker(Vector3.new(0, 12, 6), "TRAIN", C.energy)
+		Hud.setHint(nil)
+		local character = localPlayer.Character
+		local position = character and character:GetPivot().Position or Vector3.zero
+		local tracked = VenueUI.tracked
+		if tracked then
+			-- Being guided to a venue (asked for it, or just got on its list).
+			setMarker(tracked.stage + Vector3.new(0, 11, 0), tracked.name, tracked.color)
+		elseif full and not Hud.inShowZone then
+			local best = Venues.best(State.data)
+			setMarker(best.stage + Vector3.new(0, 11, 0), best.order > 1 and ("SHOW OFF  ·  " .. best.name) or "SHOW OFF", C.orange)
+		elseif energy < derived.capacity * 0.05 and WorldSpec.venueAround(position) ~= nil and derived.autoRate <= 0 then
+			setMarker(WorldSpec.nearestTrainingZone(position).marker, "TRAIN", C.energy)
 		else
-			Hud.setHint(nil)
 			setMarker(nil)
 		end
 	end
@@ -172,6 +181,7 @@ function Onboarding.init()
 	Panels.opened:Connect(refresh)
 	Panels.closed:Connect(refresh)
 	Results.closed:Connect(refresh)
+	VenueUI.trackChanged:Connect(refresh)
 
 	local timer = 0
 	RunService.RenderStepped:Connect(function(dt)

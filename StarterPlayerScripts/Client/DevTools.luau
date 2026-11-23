@@ -10,6 +10,7 @@ local Stats = game:GetService("Stats")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Venues = require(ReplicatedStorage.Shared.Venues)
 local WorldSpec = require(ReplicatedStorage.Shared.WorldSpec)
 local CharacterFX = require(script.Parent.CharacterFX)
 local Crowd = require(script.Parent.Crowd)
@@ -19,6 +20,7 @@ local State = require(script.Parent.State)
 local Hud = require(script.Parent.UI.Hud)
 local Kit = require(script.Parent.UI.Kit)
 local Panels = require(script.Parent.UI.Panels)
+local VenueUI = require(script.Parent.UI.VenueUI)
 
 local DevTools = {}
 
@@ -129,10 +131,11 @@ function commands.state()
 		return "not ready"
 	end
 	return string.format(
-		"energy %s/%s | power %s | total %s | focus %.2f | tutorial %d | ball %d | move %d/%d | inZone %s | cinematic %s | inspired %d/%d | panel %s",
+		"energy %s/%s | power %s | total %s | focus %.2f | tutorial %d | ball %d | move %d/%d | inZone %s | cinematic %s | inspired %d/%d | panel %s | stage %s | club %d/%d | tracked %s",
 		Format.number(State.get("energy")), Format.number(d.capacity), Format.number(State.get("power")), Format.number(State.get("totalPower")),
 		State.get("focus") or 0, State.get("tutorial"), State.get("ball"), State.get("move"), State.get("moveMax"),
-		tostring(Hud.inShowZone), tostring(Hud.cinematic), Crowd.inspiredCount(), Crowd.count(), tostring(Panels.current)
+		tostring(Hud.inShowZone), tostring(Hud.cinematic), Crowd.inspiredCount(), Crowd.count(), tostring(Panels.current),
+		Hud.venue and Hud.venue.id or "-", Crowd.inspiredCount("overtime"), Crowd.count("overtime"), VenueUI.tracked and VenueUI.tracked.id or "-"
 	)
 end
 
@@ -173,11 +176,13 @@ function commands.preview(moveId, cinematic, slow)
 	end
 	moveId = math.clamp(math.floor(moveId or 1), 1, #Config.Moves)
 	local move = Config.Moves[moveId]
-	local inspired = math.clamp(moveId * 6, 3, Crowd.count())
+	local venue = Venues.at(root.Position, 6) or Venues.around(root.Position) or Venues.list[1]
+	local inspired = math.clamp(moveId * 6, 3, Crowd.count(venue.id))
 	local now = workspace:GetServerTimeNow()
 	local info = {
 		uid = cinematic and localPlayer.UserId or -1,
 		name = localPlayer.DisplayName,
+		venue = venue.id,
 		move = moveId,
 		ball = State.get("ball"),
 		t0 = now,
@@ -192,11 +197,11 @@ function commands.preview(moveId, cinematic, slow)
 	}
 	if cinematic then
 		ShowOffController.simulate(info, {
-			spent = 100, base = 100, conversion = 1, movePower = move.power, inspired = inspired, npcCount = Crowd.count(), rehyped = 0,
-			crowdMult = 1 + inspired * 0.04, fullMult = 1.25, powerMult = 1, chainMult = 1, townBonus = 1, payout = 1234, firstShow = false,
+			venue = venue.id, spent = 100, base = 100, conversion = 1, movePower = move.power, inspired = inspired, npcCount = Crowd.count(venue.id), rehyped = 0,
+			crowdMult = 1 + inspired * 0.04, fullMult = 1.25, powerMult = 1, chainMult = 1, townBonus = 1, venueMult = venue.powerMult, payout = 1234, firstShow = false,
 		})
 	else
-		CharacterFX.playMove(localPlayer, info, CharacterFX.showOrigin(root.Position))
+		CharacterFX.playMove(localPlayer, info, CharacterFX.showOrigin(root.Position, venue))
 		Crowd.onShowOff(info)
 	end
 	return "previewing " .. move.name
@@ -231,19 +236,22 @@ function commands.set(path, property, a, b, c)
 	return string.format("%s.%s = %s", path, property, tostring(value))
 end
 
--- Pretends another player is showing off on the stage (spectator view: crowd wave + hype button).
-function commands.spectate(moveId)
+-- Pretends another player is showing off on a venue's stage (spectator view: crowd wave, hype
+-- button, their name on the wall).
+function commands.spectate(moveId, venueId)
 	moveId = math.clamp(math.floor(moveId or 2), 1, #Config.Moves)
 	local move = Config.Moves[moveId]
+	local venue = Venues.get(venueId) or Venues.list[1]
 	local now = workspace:GetServerTimeNow()
 	ShowOffController.simulate({
 		uid = -1,
 		name = "TestHooper",
+		venue = venue.id,
 		move = moveId,
 		ball = 2,
 		t0 = now,
 		duration = move.duration,
-		origin = WorldSpec.Party.stage,
+		origin = venue.stage,
 		inspired = 20,
 		npcUntil = now + move.duration + 15,
 		full = true,
@@ -251,7 +259,7 @@ function commands.spectate(moveId)
 		chain = 0,
 		payout = 999,
 	})
-	return "simulated " .. move.name .. " by another player"
+	return "simulated " .. move.name .. " by another player at " .. venue.name
 end
 
 function commands.rig()
@@ -265,6 +273,30 @@ function commands.where()
 	end
 	local p = root.Position
 	return string.format("%.1f, %.1f, %.1f | onCourt %s | inParty %s | inZone %s", p.X, p.Y, p.Z, tostring(WorldSpec.isOnCourt(p)), tostring(WorldSpec.inParty(p)), tostring(WorldSpec.inShowZone(p)))
+end
+
+-- Lays the HUD out as a touch device would ("on" / "off" / "auto").
+function commands.touch(mode)
+	if mode == "on" then
+		Hud.forceTouch = true
+	elseif mode == "off" then
+		Hud.forceTouch = false
+	else
+		Hud.forceTouch = nil
+	end
+	Hud.refreshInputHints()
+	return "touch layout " .. tostring(Hud.touchLayout)
+end
+
+-- Guide marker to a venue ("none" to stop), or the unlock card with "celebrate".
+function commands.track(venueId, celebrate)
+	local venue = Venues.get(venueId)
+	if celebrate == "celebrate" and venue then
+		VenueUI.celebrate(venue)
+		return "celebrating " .. venue.name
+	end
+	VenueUI.track(venue)
+	return "tracking " .. tostring(venue and venue.name)
 end
 
 function DevTools.init()

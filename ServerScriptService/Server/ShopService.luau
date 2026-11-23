@@ -128,6 +128,7 @@ local function rebirth(session)
 	session.focus = 0
 	Profiles.dirty(session, "power", "runPower", "energy", "upgrades", "ball", "move", "moveMax", "rebirths", "focus")
 	Profiles.recompute(session)
+	Profiles.refreshVenueAccess(session, false) -- a new run climbs the venues again
 
 	local character = session.player.Character
 	if character then
