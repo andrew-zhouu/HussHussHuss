@@ -1,0 +1,41 @@
+{
+	"nodes":[
+		{"id":"gFoundation","type":"group","x":-900,"y":130,"width":1800,"height":250,"label":"What every priority rests on","color":"6"},
+		{"id":"title","type":"text","x":-900,"y":-520,"width":1800,"height":90,"text":"# Visual Overhaul Roadmap\nThe order Andrew set on 2026-11-23. Higher wins when work competes. Notes: [[Development Priorities]]"},
+		{"id":"p1","type":"text","x":-900,"y":-400,"width":340,"height":130,"text":"## 1. SHOW OFF animations and cinematics","color":"1"},
+		{"id":"p1now","type":"text","x":-900,"y":-250,"width":340,"height":150,"text":"**Today:** eight moves written as formulas; one three-shot camera for all of them."},
+		{"id":"p1notes","type":"text","x":-900,"y":-80,"width":340,"height":150,"text":"[[SHOW OFF Moves]]\n[[Show-Off Cinematics]]"},
+		{"id":"p2","type":"text","x":-535,"y":-400,"width":340,"height":130,"text":"## 2. Crowd reactions and synchronized animation","color":"2"},
+		{"id":"p2now","type":"text","x":-535,"y":-250,"width":340,"height":150,"text":"**Today:** six-box figures, one reaction, a wave by distance, unison on a whole-venue lock-in."},
+		{"id":"p2notes","type":"text","x":-535,"y":-80,"width":340,"height":150,"text":"[[Crowd Choreography]]\n[[Crowd System]]"},
+		{"id":"p3","type":"text","x":-170,"y":-400,"width":340,"height":130,"text":"## 3. Core HUSSING animations","color":"3"},
+		{"id":"p3now","type":"text","x":-170,"y":-250,"width":340,"height":150,"text":"**Today:** one stance and a pump layered on the default animation; a dribble; a breath puff."},
+		{"id":"p3notes","type":"text","x":-170,"y":-80,"width":340,"height":150,"text":"[[HUSS Animation]]"},
+		{"id":"p4","type":"text","x":195,"y":-400,"width":340,"height":130,"text":"## 4. UI, VFX, SFX and camera feedback","color":"4"},
+		{"id":"p4now","type":"text","x":195,"y":-250,"width":340,"height":150,"text":"**Today:** code-built UI in two generations; effects from stock particles; library audio; noise shake."},
+		{"id":"p4notes","type":"text","x":195,"y":-80,"width":340,"height":150,"text":"[[UI System]]\n[[VFX]]\n[[SFX and Music]]\n[[Camera Feedback]]"},
+		{"id":"p5","type":"text","x":560,"y":-400,"width":340,"height":130,"text":"## 5. Environment and model improvements","color":"5"},
+		{"id":"p5now","type":"text","x":560,"y":-250,"width":340,"height":150,"text":"**Today:** about three thousand primitive parts built from code."},
+		{"id":"p5notes","type":"text","x":560,"y":-80,"width":340,"height":150,"text":"[[Town Overview]]\n[[World Building System]]"},
+		{"id":"pipeline","type":"text","x":-870,"y":180,"width":420,"height":170,"text":"**The asset pipeline**\nBlender → export → Roblox → the game. Not exercised yet; Blender MCP not connected.\n[[Blender Asset Pipeline]] · [[Rigging and Animation Export]]"},
+		{"id":"standards","type":"text","x":-430,"y":180,"width":420,"height":170,"text":"**The bar**\nDrafts awaiting Andrew's confirmation.\n[[Animation Quality Standards]] · [[Evaluation Criteria]] · [[Animation References]]"},
+		{"id":"verify","type":"text","x":10,"y":180,"width":420,"height":170,"text":"**How we check**\nReal playtests, captures, state read-outs; stills cannot approve motion.\n[[Visual Verification]] · [[Verification Status]]"},
+		{"id":"rules","type":"text","x":450,"y":180,"width":420,"height":170,"text":"**Rules**\nKeep the working game working. One replacement at a time. No balance changes by accident.\n[[Animation Bible]] · [[Decision Log]]"}
+	],
+	"edges":[
+		{"id":"e1","fromNode":"p1","fromSide":"bottom","toNode":"p1now","toSide":"top"},
+		{"id":"e2","fromNode":"p1now","fromSide":"bottom","toNode":"p1notes","toSide":"top"},
+		{"id":"e3","fromNode":"p2","fromSide":"bottom","toNode":"p2now","toSide":"top"},
+		{"id":"e4","fromNode":"p2now","fromSide":"bottom","toNode":"p2notes","toSide":"top"},
+		{"id":"e5","fromNode":"p3","fromSide":"bottom","toNode":"p3now","toSide":"top"},
+		{"id":"e6","fromNode":"p3now","fromSide":"bottom","toNode":"p3notes","toSide":"top"},
+		{"id":"e7","fromNode":"p4","fromSide":"bottom","toNode":"p4now","toSide":"top"},
+		{"id":"e8","fromNode":"p4now","fromSide":"bottom","toNode":"p4notes","toSide":"top"},
+		{"id":"e9","fromNode":"p5","fromSide":"bottom","toNode":"p5now","toSide":"top"},
+		{"id":"e10","fromNode":"p5now","fromSide":"bottom","toNode":"p5notes","toSide":"top"},
+		{"id":"e11","fromNode":"p1","fromSide":"right","toNode":"p2","toSide":"left","label":"then"},
+		{"id":"e12","fromNode":"p2","fromSide":"right","toNode":"p3","toSide":"left","label":"then"},
+		{"id":"e13","fromNode":"p3","fromSide":"right","toNode":"p4","toSide":"left","label":"then"},
+		{"id":"e14","fromNode":"p4","fromSide":"right","toNode":"p5","toSide":"left","label":"then"}
+	]
+}

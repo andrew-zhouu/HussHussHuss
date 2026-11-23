@@ -30,12 +30,16 @@ tools/.mcp-out/
 secrets/
 .claude/settings.local.json
 
-# --- Notes ----------------------------------------------------------------------------------
-# An Obsidian vault kept in the project folder stays local until we decide it belongs in the
-# repository. To version the notes, delete the `vault/` line (the workspace file is per-machine
-# state and should stay ignored either way).
-vault/
-.obsidian/workspace*.json
+# --- Obsidian knowledge base (vault/) ---------------------------------------------------------
+# Tracked: notes (.md), canvases (.canvas), our own attachments, and the two vault settings the
+# notes depend on. Not tracked: everything else Obsidian keeps per machine (workspace layout,
+# caches, appearance, hotkeys, graph view, plugins and their data, themes), its trash, and the
+# _local folders for reference images we may look at but have no right to redistribute.
+vault/.obsidian/*
+!vault/.obsidian/app.json
+!vault/.obsidian/templates.json
+vault/.trash/
+vault/**/_local/
 
 # --- Operating system ---------------------------------------------------------------------
 .DS_Store

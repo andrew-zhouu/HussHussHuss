@@ -1,0 +1,39 @@
+{
+	"nodes":[
+		{"id":"gShared","type":"group","x":-700,"y":400,"width":1400,"height":190,"label":"Shared (ReplicatedStorage/Shared): both sides read these","color":"6"},
+		{"id":"gServer","type":"group","x":80,"y":-410,"width":620,"height":760,"label":"Server (ServerScriptService)","color":"2"},
+		{"id":"gClient","type":"group","x":-700,"y":-410,"width":620,"height":760,"label":"Client (StarterPlayerScripts)","color":"5"},
+		{"id":"title","type":"text","x":-700,"y":-520,"width":1400,"height":80,"text":"# System Map\nWho talks to whom. Server decides, client shows. Notes: [[Architecture Overview]] · [[Source Map]] · [[Data and Networking]]"},
+		{"id":"input","type":"text","x":-670,"y":-370,"width":270,"height":110,"text":"**HussController**\nTaps, predicted locally, sent in batches\n[[HUSS Energy]]"},
+		{"id":"state","type":"text","x":-380,"y":-370,"width":270,"height":110,"text":"**State**\nReplica of the player's profile\n[[Data and Networking]]"},
+		{"id":"ui","type":"text","x":-670,"y":-230,"width":270,"height":130,"text":"**Hud, Panels, VenueUI, Results**\nEverything on screen\n[[HUD and Panels]] · [[UI System]]"},
+		{"id":"showc","type":"text","x":-380,"y":-230,"width":270,"height":130,"text":"**ShowOffController**\nPlays a show-off for everyone; the performer's camera\n[[Show-Off Cinematics]]"},
+		{"id":"char","type":"text","x":-670,"y":-70,"width":270,"height":130,"text":"**CharacterFX + Moves**\nProcedural HUSS stance, ball and show-off moves\n[[Animation Bible]]"},
+		{"id":"crowd","type":"text","x":-380,"y":-70,"width":270,"height":130,"text":"**Crowd**\nBuilds and animates every crowd locally\n[[Crowd System]]"},
+		{"id":"fx","type":"text","x":-670,"y":90,"width":270,"height":130,"text":"**WorldFX, VFX, Audio**\nLights, effects, sound and music\n[[VFX]] · [[SFX and Music]]"},
+		{"id":"scene","type":"text","x":-380,"y":90,"width":270,"height":130,"text":"**VenueScene, Training**\nPer-player signs, guest list, zone marks\n[[OVERTIME]] · [[Training Zones]]"},
+		{"id":"huss","type":"text","x":110,"y":-370,"width":270,"height":110,"text":"**HussService**\nValidates taps, Auto-HUSS, the lock-in meter\n[[HUSS Energy]]"},
+		{"id":"profiles","type":"text","x":400,"y":-370,"width":270,"height":110,"text":"**Profiles**\nSessions, replication, unlocks\n[[Venue Unlocks]]"},
+		{"id":"party","type":"text","x":110,"y":-230,"width":270,"height":130,"text":"**PartyService**\nShow-off payout, who is inspired, chains, cheers, venue lock-ins\n[[HUSS Power and Upgrades]]"},
+		{"id":"data","type":"text","x":400,"y":-230,"width":270,"height":130,"text":"**DataService**\nSaving with a session lock\n[[Data and Networking]]"},
+		{"id":"shop","type":"text","x":110,"y":-70,"width":270,"height":130,"text":"**Actions → ShopService, RetentionService, Monetization**\nPurchases, LOCK IN, rewards\n[[LOCK IN]]"},
+		{"id":"world","type":"text","x":400,"y":-70,"width":270,"height":130,"text":"**WorldBuilder, Downtown, ClubBuilder**\nBuild the town at start and tag what moves\n[[World Building System]]"},
+		{"id":"dev","type":"text","x":110,"y":90,"width":560,"height":130,"text":"**DevService** (Studio only) ↔ `tools/devlink.js`, `tools/playtest.js`\nTest commands and the in-engine simulation\n[[Build and Tooling]]"},
+		{"id":"config","type":"text","x":-670,"y":440,"width":310,"height":120,"text":"**Config, Formulas**\nEvery tuning value; the game math\n[[Balancing]]"},
+		{"id":"records","type":"text","x":-340,"y":440,"width":330,"height":120,"text":"**Venues, TrainingZones, Requirements**\nWhat a venue or zone is, and who has earned it"},
+		{"id":"spec","type":"text","x":10,"y":440,"width":310,"height":120,"text":"**WorldSpec**\nWhere everything is\n[[Town Overview]]"},
+		{"id":"net","type":"text","x":340,"y":440,"width":330,"height":120,"text":"**Net**\nThe remotes: Huss, ShowOffRequest, Cheer, Action, Sync, ShowOff, PartyState, Notify"}
+	],
+	"edges":[
+		{"id":"e1","fromNode":"input","fromSide":"top","toNode":"huss","toSide":"top","label":"Huss (taps)"},
+		{"id":"e2","fromNode":"showc","fromSide":"right","toNode":"party","toSide":"left","label":"ShowOffRequest"},
+		{"id":"e3","fromNode":"party","fromSide":"left","toNode":"showc","toSide":"right","label":"ShowOff, to everyone"},
+		{"id":"e4","fromNode":"profiles","fromSide":"top","toNode":"state","toSide":"top","label":"Sync (patches)"},
+		{"id":"e5","fromNode":"ui","fromSide":"right","toNode":"shop","toSide":"left","label":"Action"},
+		{"id":"e6","fromNode":"profiles","fromSide":"bottom","toNode":"data","toSide":"top","label":"load and save"},
+		{"id":"e7","fromNode":"world","fromSide":"bottom","toNode":"fx","toSide":"bottom","label":"tagged parts"},
+		{"id":"e8","fromNode":"party","fromSide":"bottom","toNode":"crowd","toSide":"right","label":"PartyState: inspired until"},
+		{"id":"e9","fromNode":"showc","fromSide":"left","toNode":"char","toSide":"right","label":"play the move"},
+		{"id":"e10","fromNode":"showc","fromSide":"bottom","toNode":"crowd","toSide":"top","label":"start the wave"}
+	]
+}

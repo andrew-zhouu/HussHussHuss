@@ -1,0 +1,24 @@
+{
+	"nodes":[
+		{"id":"title","type":"text","x":-420,"y":-420,"width":840,"height":90,"text":"# Core Loop\nHUSS → SHOW OFF → UPGRADE, with two longer arcs around it. Notes: [[Core Loop]]"},
+		{"id":"huss","type":"text","x":-420,"y":-260,"width":260,"height":150,"text":"## HUSS\nTap, click or hold. Every third one is the big one.\n\n[[HUSS Energy]] · [[HUSS Animation]]","color":"5"},
+		{"id":"train","type":"text","x":-420,"y":-40,"width":260,"height":150,"text":"## Train in a zone\nHUSS by hand in a training zone to fill the lock-in meter.\n\n[[Training Zones]]","color":"5"},
+		{"id":"walk","type":"text","x":-60,"y":-260,"width":220,"height":150,"text":"## Walk\nA full tank, across the street to a stage.\n\n[[Town Overview]]"},
+		{"id":"show","type":"text","x":240,"y":-260,"width":280,"height":150,"text":"## SHOW OFF\nA move plays. Energy becomes HUSS Power.\n\n[[SHOW OFF Moves]] · [[Show-Off Cinematics]]","color":"#ff46aa"},
+		{"id":"crowd","type":"text","x":240,"y":-40,"width":280,"height":150,"text":"## The crowd converts\nThey stop, stare and start HUSSing. More people, more power.\n\n[[Crowd Choreography]]","color":"2"},
+		{"id":"upgrade","type":"text","x":-60,"y":-40,"width":220,"height":150,"text":"## UPGRADE\nSpend power on upgrades, balls and moves.\n\n[[HUSS Power and Upgrades]]","color":"3"},
+		{"id":"venue","type":"text","x":-420,"y":220,"width":440,"height":130,"text":"## Graduate\nEnough all-time power gets you on the next venue's list, for good. It pays more and brings a better training zone.\n\n[[Venue Unlocks]]","color":"4"},
+		{"id":"lockin","type":"text","x":80,"y":220,"width":440,"height":130,"text":"## LOCK IN\nReset the run for a permanent multiplier and a transformation. Venues and zones stay.\n\n[[LOCK IN]]","color":"1"}
+	],
+	"edges":[
+		{"id":"e1","fromNode":"huss","fromSide":"right","toNode":"walk","toSide":"left","label":"tank full"},
+		{"id":"e2","fromNode":"train","fromSide":"top","toNode":"huss","toSide":"bottom","label":"worth more"},
+		{"id":"e3","fromNode":"walk","fromSide":"right","toNode":"show","toSide":"left"},
+		{"id":"e4","fromNode":"show","fromSide":"bottom","toNode":"crowd","toSide":"top","label":"impact"},
+		{"id":"e5","fromNode":"crowd","fromSide":"left","toNode":"upgrade","toSide":"right","label":"HUSS Power"},
+		{"id":"e6","fromNode":"upgrade","fromSide":"left","toNode":"train","toSide":"right","label":"stronger"},
+		{"id":"e7","fromNode":"upgrade","fromSide":"bottom","toNode":"venue","toSide":"top","label":"all-time power"},
+		{"id":"e8","fromNode":"upgrade","fromSide":"bottom","toNode":"lockin","toSide":"top","label":"power this run"},
+		{"id":"e9","fromNode":"venue","fromSide":"right","toNode":"show","toSide":"bottom","label":"a better stage"}
+	]
+}

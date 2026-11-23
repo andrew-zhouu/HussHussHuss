@@ -1,0 +1,23 @@
+{
+	"nodes":[
+		{"id":"title","type":"text","x":-760,"y":-560,"width":1700,"height":80,"text":"# Town Map\nNot to scale. North is up. One connected town, walked on foot. Notes: [[Town Overview]]"},
+		{"id":"court","type":"text","x":-700,"y":-400,"width":360,"height":200,"text":"## Lonely Court\nSpawn point. Training zone, open to everyone. Dark, quiet, one streetlight.\n\n[[Lonely Court]]","color":"5"},
+		{"id":"boards","type":"text","x":-300,"y":-280,"width":200,"height":80,"text":"Leaderboards"},
+		{"id":"main","type":"text","x":-760,"y":-160,"width":1140,"height":70,"text":"**Main Street** runs east. [[Main Street and Buzzer Boulevard]]"},
+		{"id":"party","type":"text","x":-700,"y":-50,"width":360,"height":220,"text":"## The Party\nVenue 1: the house party. Open to everyone. Stage by the gate, dance floor, DJ, pool, juice bar.\n\n[[The Party]]","color":"#ff46aa"},
+		{"id":"northside","type":"text","x":-60,"y":-330,"width":400,"height":130,"text":"North side: THE BENCH diner, a hoarding, a bus stop"},
+		{"id":"shops","type":"text","x":-60,"y":-50,"width":400,"height":130,"text":"South side: 24H MART (billboard on its roof), ANKLE BREAKERS, FULL COURT PIZZA, BUZZER BEATER ARCADE"},
+		{"id":"avenue","type":"text","x":400,"y":-460,"width":150,"height":720,"text":"**Buzzer Boulevard**\n\n(north and south)"},
+		{"id":"north","type":"text","x":360,"y":-560,"width":230,"height":80,"text":"Roadworks: a future venue","color":"3"},
+		{"id":"south","type":"text","x":360,"y":280,"width":230,"height":80,"text":"Roadworks: a future venue","color":"3"},
+		{"id":"forecourt","type":"text","x":570,"y":-200,"width":150,"height":150,"text":"Forecourt: carpet, the line, paparazzi, bouncers"},
+		{"id":"club","type":"text","x":740,"y":-280,"width":420,"height":310,"text":"## OVERTIME\nVenue 2: the nightclub. Guest list only for performers; anyone can walk in and watch. Stage, LED dance floor, bar, VIP, DJ, LED wall.\n\n[[OVERTIME]]","color":"#ffc446"},
+		{"id":"alley","type":"text","x":740,"y":-470,"width":420,"height":160,"text":"## Alley court\nThrough the stage door. Training zone, earned with OVERTIME.\n\n[[Training Zones]]","color":"5"},
+		{"id":"hotel","type":"text","x":1180,"y":-470,"width":180,"height":160,"text":"HALFTIME HOTEL"}
+	],
+	"edges":[
+		{"id":"e1","fromNode":"court","fromSide":"bottom","toNode":"party","toSide":"top","label":"the first walk"},
+		{"id":"e2","fromNode":"party","fromSide":"right","toNode":"club","toSide":"left","label":"about 18 seconds on foot"},
+		{"id":"e3","fromNode":"club","fromSide":"top","toNode":"alley","toSide":"bottom","label":"stage door"}
+	]
+}

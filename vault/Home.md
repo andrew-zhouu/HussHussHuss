@@ -1,0 +1,100 @@
+---
+area: meta
+status: reference
+updated: 2026-11-23
+---
+# HUSS HUSS HUSS Simulator
+
+> In this town, everyone's out partying except me.
+
+The knowledge base for the first Roblox game from Genko Studios: what the game is, how it works today, what we are building next, and what we actually know. New here? Read [[Game Vision]], then [[Core Loop]], then [[Development Priorities]].
+
+How this vault is organised and the rules for writing in it: [[About This Vault]].
+
+## Now: the visual overhaul
+
+A comprehensive animation and visual-quality overhaul. In order:
+
+1. **SHOW OFF animations and cinematics** → [[SHOW OFF Moves]], [[Show-Off Cinematics]]
+2. **Crowd reactions and synchronized animation** → [[Crowd Choreography]]
+3. **Core HUSSING animations** → [[HUSS Animation]]
+4. **UI, VFX, SFX and camera feedback** → [[UI System]], [[VFX]], [[SFX and Music]], [[Camera Feedback]]
+5. **Environment and model improvements** → [[Town Overview]]
+
+The plan and its rules: [[Development Priorities]]. The picture: [[Visual Overhaul Roadmap.canvas]].
+
+> [!todo] Where the phase stands
+> Documentation is in place. No animation or gameplay has been replaced yet. Blender MCP is not connected and no asset has gone through the pipeline. Start with the open questions in [[Animation Bible]] and [[Blender Asset Pipeline]].
+
+## Map of the vault
+
+### 1. Vision
+- [[Game Vision]]: the joke, the player fantasy, the design pillars
+- [[Core Loop]]: HUSS → SHOW OFF → UPGRADE, step by step
+- [[Development Priorities]]: what we are working on and in what order
+
+### 2. Architecture
+- [[Architecture Overview]]: how the code is organised and why
+- [[Source Map]]: every source file and what it does
+- [[Data and Networking]]: remotes, the profile, replication
+- [[Build and Tooling]]: Rojo, the dev scripts, test tools, dependencies
+
+### 3. Progression
+- [[Progression Overview]]: the layers and what survives a LOCK IN
+- [[HUSS Energy]] · [[HUSS Power and Upgrades]]
+- [[Venue Unlocks]] · [[Training Zones]] · [[LOCK IN]]
+- [[Balancing]]: how the economy is tuned and tested
+
+### 4. World and venues
+- [[Town Overview]]: the layout and the principles behind it
+- [[Lonely Court]] · [[The Party]] · [[OVERTIME]] · [[Main Street and Buzzer Boulevard]]
+- [[World Building System]]: how the town is generated, and the tag convention
+
+### 5. Animation
+- [[Animation Bible]]: every animation, how it is made, where it falls short
+- [[SHOW OFF Moves]] · [[Show-Off Cinematics]] · [[HUSS Animation]]
+- [[Animation Quality Standards]]: the bar, in draft
+
+### 6. Crowd
+- [[Crowd Choreography]]: dances, reactions, the wave, turning into HUSSers
+- [[Crowd System]]: how crowds are built and driven
+
+### 7. UI, VFX, SFX
+- [[UI System]]: components and style · [[HUD and Panels]]: what is on screen
+- [[VFX]] · [[SFX and Music]] · [[Camera Feedback]]
+- [[Polish Backlog]]: ideas, not commitments
+
+### 8. Blender pipeline
+- [[Blender Asset Pipeline]]: the plan and what is ready
+- [[Rigging and Animation Export]]: what we know and what must be confirmed
+- [[Visual Verification]]: how we check visuals, and the blind spots
+
+### 9. Playtesting and decisions
+- [[Playtest Log]]: dated results
+- [[Verification Status]]: verified and not verified
+- [[Known Issues]]
+- [[Decision Log]]: what was decided, by whom, and why
+- [[Evaluation Criteria]]: how visual work gets judged, in draft
+
+### 10. References
+- [[Visual References]]: the rules and the index
+- [[UI References]] · [[Animation References]]
+- [[Baseline Screenshots]]: the game before the overhaul
+
+## Diagrams
+
+- [[Core Loop.canvas]]
+- [[System Map.canvas]]
+- [[Town Map.canvas]]
+- [[Visual Overhaul Roadmap.canvas]]
+
+## Reading the notes
+
+Every note has a `status`. **Implemented** means it is in the code and was run. **Planned** means agreed and not built. **Idea** means proposed and not agreed. Mixed notes label each section. Details in [[About This Vault]].
+
+## Outside the vault
+
+- `README.md` at the repository root: setting up and running the game on a new computer.
+- `CLAUDE.md` at the repository root: how an AI development session should use this vault.
+- `assets/README.md`: the asset pipeline's rules.
+- `tools/check_vault.py`: checks that the links and labels in this vault still hold. Run it before committing notes.

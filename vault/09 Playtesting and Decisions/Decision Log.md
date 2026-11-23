@@ -1,0 +1,108 @@
+---
+area: playtesting
+status: log
+updated: 2026-11-23
+---
+# Decision Log
+
+Decisions that shaped the game, newest first, with who made them and why. Entries are not rewritten; if a decision is reversed, add a new entry that links back. Use the [[Decision Entry]] template.
+
+"Andrew" means a direction he gave. "Claude" means a call made during development that he may want to change.
+
+---
+
+## 2026-11-23: a script checks the vault
+
+**By:** Claude. **Status:** in force; easy to change.
+
+`tools/check_vault.py` fails when a link, a property, a source path or a canvas card in the vault no longer holds, and is run before vault changes are committed. Canvases and the two tracked settings files are stored exactly as Obsidian writes them. **Why:** notes point at source files by path and at each other by name, so a rename breaks them without anyone noticing; and a file stored in any other layout shows up as changed in Git the first time Obsidian touches it. See [[About This Vault]].
+
+## 2026-11-23: priorities for the visual overhaul
+
+**By:** Andrew. **Status:** in force.
+
+The next phase is an animation and visual-quality overhaul, in this order: show-off animations and cinematics, crowd reactions and synchronized animation, core HUSSing animation, UI/VFX/SFX and camera feedback, environment and models. Blender MCP, original animations and custom assets are the means. See [[Development Priorities]].
+
+## 2026-11-23: a knowledge base in the repository
+
+**By:** Andrew. **Status:** in force.
+
+An Obsidian vault in `vault/`, tracked in Git, documenting the real game and the planned visual work, usable across sessions and computers. Built and planned material are kept visibly apart, tuning values are not duplicated, and third-party artwork is not committed. See [[About This Vault]].
+
+## 2026-11-23: how the vault is tracked
+
+**By:** Claude. **Status:** in force; easy to change.
+
+Git tracks notes, canvases, `Attachments/` and two settings files. Everything else under `.obsidian/` stays local, as does any folder named `_local`. Our own screenshots moved from `docs/screenshots/` into the vault so notes can embed them. **Why:** workspace state and plugin data differ per machine and can hold secrets; reference images we cannot redistribute still need somewhere to sit locally.
+
+## 2026-11-23: repository conventions
+
+**By:** Claude, at Andrew's request to set up GitHub. **Status:** in force.
+
+- Private GitHub repository; `main` is the validated branch; one branch per piece of work, merged on Andrew's approval; no force pushes.
+- Rojo pinned to one version in `rokit.toml`.
+- Git LFS for art formats under `assets/` only. **Why:** binary sources bloat history permanently, and moving them to LFS later would mean rewriting history.
+- The starter-kit documents moved to `docs/starter-kit/`. **Why:** they describe a different game and workflow.
+
+## 2026-11-23: training zones use the existing lock-in meter
+
+**By:** Andrew (the requirement), Claude (the design). **Status:** in force.
+
+Andrew asked for training zones with increasing HUSS Energy multipliers that *"integrate cleanly rather than duplicating existing bonuses."* The court already had a meter worth a fixed bonus, so a zone now sets that meter's strength rather than adding a second multiplier, and the Lock-In Focus upgrade stretches every zone's bonus. The alley court unlocks together with OVERTIME. See [[Training Zones]].
+
+Also decided then, by Claude: the meter fills in about half as many HUSSes as before (most refills were shorter than the old ramp, so the full bonus was rarely reached); it drains within about a second of leaving a zone; Auto-HUSS alone never earns the bonus; prices from the third ball and move onward and the LOCK IN requirement were re-fitted so the first LOCK IN stayed on target.
+
+## 2026-11-23: venue unlocks are permanent
+
+**By:** Andrew. **Status:** in force. **Reverses** the entry below.
+
+*"Once a player unlocks a party venue, they should retain access to showing off there permanently, including after LOCK IN rebirths. I want players to feel like they've genuinely graduated to more prestigious venues rather than repeatedly losing access."* The requirement became all-time HUSS Power, recorded in the profile once met. See [[Venue Unlocks]].
+
+## 2026-11-23: the club is re-earned every run
+
+**By:** Claude. **Status:** reversed the same day (see above).
+
+OVERTIME originally required an amount of HUSS Power earned in the current run, so each LOCK IN locked it again. **Why at the time:** to keep stronger players passing through the starter party where beginners could see them. Andrew preferred permanence.
+
+## 2026-11-23: the simulator models the meter's ramp and real walking
+
+**By:** Claude. **Status:** in force.
+
+The first simulator assumed the lock-in meter was almost always full and under-counted walking, which made it about a tenth too fast. It was corrected, and earlier figures quoted from it (the club at about six and a half minutes) were superseded by re-measured ones. See [[Balancing]].
+
+## 2026-11-23: one new venue, walkable, gated only on performing
+
+**By:** Andrew. **Status:** in force.
+
+Keep the court and the starter mansion where they are and extend the town along its streets. Everyone can walk into every venue; only showing off is gated. Walking is the main way to travel; fast travel is a later convenience. Prefer fewer, better-developed locations. The venue built was OVERTIME (name and concept by Claude). See [[Town Overview]].
+
+## 2026-11-23: no full UI redesign yet
+
+**By:** Andrew. **Status:** in force until the UI pass starts.
+
+New UI follows a consistent, reusable style based on his references; the comprehensive UI, VFX, SFX and game-feel overhaul is its own later pass. Hence the "design foundations" in `Kit.luau` and the two generations of UI. See [[UI System]].
+
+## 2026-11-23: everything from code, the place as a build artifact
+
+**By:** Claude. **Status:** in force; under review for assets.
+
+The map, crowds, UI and effects are generated at runtime and the place file is built by Rojo. **Why:** the editor-sync links did not survive Studio restarts, and a code-only project is reproducible and fully versioned. **Consequence:** all visuals are procedural, which is what the overhaul now changes. Authored assets need the pipeline in [[Blender Asset Pipeline]].
+
+## 2026-11-23: licensed library audio only
+
+**By:** Andrew (the rule), Claude (the choice of sounds). **Status:** in force.
+
+*"Use original or appropriately licensed assets and audio. Do not assume a viral meme's original sound recording is free to use commercially."* All audio is from Roblox's licensed libraries; nothing comes from the meme. See [[SFX and Music]].
+
+## 2026-11-23: founding brief
+
+**By:** Andrew. **Status:** in force.
+
+The game, its premise and its pillars. Publishing and spending Robux need his approval. See [[Game Vision]].
+
+---
+
+## Related
+
+- [[Playtest Log]]
+- [[Known Issues]]

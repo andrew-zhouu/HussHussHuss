@@ -1,0 +1,87 @@
+---
+area: architecture
+status: implemented
+updated: 2026-11-23
+sources:
+  - default.project.json
+  - dev.project.json
+  - rokit.toml
+  - tools/dev.ps1
+  - tools/devlink.js
+  - tools/playtest.js
+  - tools/balance_sim.py
+  - tools/studio-mcp.js
+  - tools/check_vault.py
+---
+# Build and Tooling
+
+> [!success] Implemented
+> Verified on 2026-11-23: a fresh clone from GitHub, built with the documented command, produced a place file byte-identical to the working build, and that build booted in Studio. See [[Playtest Log]].
+
+Setup on a new computer is in the repository's [README.md](https://github.com/andrew-zhouu/HussHussHuss/blob/main/README.md). This note explains how the pieces fit, not how to install them.
+
+## From source to a running game
+
+1. **Source** is Luau in `ReplicatedStorage/`, `ServerScriptService/` and `StarterPlayerScripts/`.
+2. **Rojo** builds those folders into `HussHussHuss.rbxl`. The build is deterministic: the same source gives the same file, byte for byte.
+3. **Studio** opens the place. Pressing Play runs the server bootstrap, which builds the world from code.
+
+File suffixes decide the script type: `.server.luau` is a Script, `.luau` a ModuleScript, `.local.luau` a LocalScript. The last one needs a sync rule, which both project files declare.
+
+> [!warning] Never edit the place in Studio's edit mode
+> The next build overwrites it. All changes go into source.
+
+## Two project files
+
+| File | Used for | Difference |
+| --- | --- | --- |
+| `dev.project.json` | Day-to-day work; what `tools/dev.ps1` builds | Turns on HttpService so the dev link can reach `127.0.0.1` |
+| `default.project.json` | Release builds | No HttpService |
+
+## Tools
+
+| Tool | What it does |
+| --- | --- |
+| `tools/dev.ps1` | `build`, `backup`, `close`, `open`, and `cycle` (all four). Snapshots every built place into `backups/place/`, which Git ignores |
+| `tools/devlink.js` | A small local daemon. A Studio playtest polls it for commands, so a terminal can drive the running game and read results |
+| `tools/playtest.js` | A scripted first session that plays with real taps, walking and remotes, and fails loudly when a rule breaks |
+| `tools/balance_sim.py` | Offline economy simulator with `tune`, `compare` and `exploits` modes. See [[Balancing]] |
+| `tools/studio-mcp.js` | A direct client for Roblox Studio's own MCP server, for when an editor integration cannot pass the arguments a tool needs |
+| `tools/check_vault.py` | Checks this vault: links and embeds resolve, notes carry their properties, source paths name real files, canvases are sound, every note is linked from somewhere. See [[About This Vault]] |
+
+> [!warning] `dev.ps1 cycle` closes Studio without saving
+> It ends every Studio window whose title contains `HussHussHuss.rbxl`, whichever folder that file is in. That is deliberate (the place is a build artifact), but it means a second clone on the same machine should only run `dev.ps1 build`.
+
+## Test commands
+
+The dev link has two halves. Both exist only in Studio.
+
+- **Server commands** live in `DevService`: set energy or power, teleport, force a show-off, list venues and zones, unlock a venue, set upgrades, balls, moves and LOCK IN level, reset the profile, save and reload it, run the in-engine economy simulation.
+- **Client commands** live in `DevTools`: place and reset the camera, tap, walk, press buttons by name, open and scroll panels, read HUD state, preview a move, pretend another player is performing, switch to the touch layout.
+
+Use these, not the code, to learn the exact command names: the lists change as tests are added.
+
+## Dependencies
+
+| Dependency | Needed for |
+| --- | --- |
+| Roblox Studio | Running and testing |
+| Rojo, pinned in `rokit.toml` | Building the place |
+| Git and Git LFS | The repository; LFS only matters once art files exist under `assets/` |
+| Node.js | Optional: the dev link, the playtest bot, the Studio MCP client |
+| Python 3 | Optional: the balance simulator and the vault check |
+| GitHub CLI | Optional: repository and pull-request work from a terminal |
+| Obsidian | Reading and editing this vault |
+| Blender and Blender MCP | Not set up yet. See [[Blender Asset Pipeline]] |
+
+The Node and Python tools use only built-in modules. There is nothing to install with npm or pip.
+
+## Git workflow
+
+- `main` is the validated branch. Each piece of work gets its own branch, is tested, then merged.
+- The repository is private on GitHub. No force pushes and no history rewriting.
+- Publishing the game and spending Robux need Andrew's approval every time.
+
+## Using an AI assistant
+
+Roblox Studio ships an MCP server that lets an assistant list Studio windows, start and stop a playtest, read the console and capture the screen. What it can and cannot verify is in [[Visual Verification]]. The repository's `CLAUDE.md` tells a new session where to start.

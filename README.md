@@ -105,10 +105,14 @@ StarterPlayerScripts     Main.local.luau + Client/
                            Crowd, WorldFX, VenueScene, Training, CharacterFX, Moves, Audio, ShowOffController
                            UI/ Hud, Panels, VenueUI, Kit (incl. the design foundations), ...
 tools/                   dev.ps1 (build/open/backup), devlink.js, playtest.js, balance_sim.py,
-                         studio-mcp.js (direct client for Studio's MCP server)
+                         studio-mcp.js (direct client for Studio's MCP server),
+                         check_vault.py (link and label check for vault/)
 assets/                  Art sources: Blender files, exports, textures, audio (see assets/README.md).
                          Empty for now; not part of the Rojo tree
-docs/                    screenshots/ and starter-kit/ (documents this project began from; not current)
+vault/                   The project knowledge base: an Obsidian vault of linked notes and diagrams.
+                         Start at vault/Home.md. Our own screenshots are in vault/Attachments/
+CLAUDE.md                How an AI development session should use and maintain the vault
+docs/                    starter-kit/ (documents this project began from; not current)
 rokit.toml               Pins Rojo to the version the game is built with
 .gitattributes           LF line endings everywhere; Git LFS for the art formats under assets/
 backups/place/           Timestamped snapshots of every built place file (not in Git)
@@ -117,6 +121,16 @@ backups/place/           Timestamped snapshots of every built place file (not in
 File suffixes follow Roblox Script Sync: `.server.luau` = Script, `.luau` = ModuleScript,
 `.local.luau` = LocalScript (a sync rule in the project files teaches Rojo the last one), so the
 three folders can also be linked with Script Sync for live editing.
+
+## Knowledge base
+
+Design intent, how each system works, the animation and visual-overhaul plans, playtest results and
+decisions live in `vault/`, an [Obsidian](https://obsidian.md) vault. Open the `vault` folder as a
+vault in Obsidian and start at `Home`. The notes are plain Markdown, so they can also be read here
+or on GitHub. This README stays the reference for setup and commands.
+
+After editing notes, run `python tools\check_vault.py`. It fails when a link, a property or a
+source path in the vault no longer holds.
 
 ## Set up on a new Windows PC
 
@@ -131,7 +145,7 @@ source, so there is no place to download from Roblox and no file to copy between
 | [Git for Windows](https://git-scm.com/download/win) (includes Git LFS) | cloning the repository | Git 2.41, Git LFS 3.3 |
 | [Rojo](https://rojo.space) | building the place file from source | **7.6.1** (pinned in `rokit.toml`) |
 | [Node.js](https://nodejs.org) | optional: `tools\devlink.js`, `tools\playtest.js`, `tools\studio-mcp.js` | 22 |
-| [Python 3](https://www.python.org) | optional: `tools\balance_sim.py` | 3.13 |
+| [Python 3](https://www.python.org) | optional: `tools\balance_sim.py`, `tools\check_vault.py` | 3.13 |
 
 PowerShell 5.1, which is part of Windows, runs `tools\dev.ps1`. The Node and Python tools use
 only built-in modules: there is no `npm install` or `pip install` step.
@@ -218,6 +232,7 @@ python tools\balance_sim.py                                    # pacing simulati
 python tools\balance_sim.py tune                               # re-fit prices and the club's crowd
 python tools\balance_sim.py compare                            # what each rule change does, run by run
 python tools\balance_sim.py exploits                           # strategies that must not beat normal play
+python tools\check_vault.py                                    # every link, label and source path in vault\ still holds
 ```
 
 The dev link only exists in Studio and only in builds made from `dev.project.json` (which is what

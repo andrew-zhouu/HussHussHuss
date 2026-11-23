@@ -1,0 +1,104 @@
+---
+area: architecture
+status: implemented
+updated: 2026-11-23
+---
+# Source Map
+
+Every source file in the repository, what it is responsible for, and the note that explains it. Links go to the file on GitHub's `main` branch; the path is the same in any clone.
+
+> [!success] Implemented
+> Descriptions come from each file's own header comment and were checked against the code on 2026-11-23. When a module is added, renamed or changes purpose, update this table in the same commit.
+
+## Shared (`ReplicatedStorage/Shared/`)
+
+Required by both the server and the client.
+
+| File | Responsible for | Explained in |
+| --- | --- | --- |
+| [Config.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ReplicatedStorage/Shared/Config.luau) | Every balance and content table: HUSS settings, venues, training zones, upgrades, balls, moves, ranks, LOCK IN, rewards, store items. | [[Balancing]] |
+| [Formulas.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ReplicatedStorage/Shared/Formulas.luau) | Pure game math. Turns a profile into derived stats and previews a show-off. The server is authoritative; the client runs the same functions for previews. | [[Progression Overview]] |
+| [Venues.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ReplicatedStorage/Shared/Venues.luau) | Venue records (balance merged with geometry) and who may perform where. | [[Venue Unlocks]] |
+| [TrainingZones.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ReplicatedStorage/Shared/TrainingZones.luau) | Training-zone records and who gets a zone's bonus. | [[Training Zones]] |
+| [Requirements.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ReplicatedStorage/Shared/Requirements.luau) | The requirement kinds shared by venues and zones, and how far a player is from meeting one. | [[Venue Unlocks]] |
+| [WorldSpec.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ReplicatedStorage/Shared/WorldSpec.luau) | World layout: where the court, streets, venues, stages, training zones and crowd slots are. The geometry source of truth for server and client. | [[World Building System]] |
+| [Net.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ReplicatedStorage/Shared/Net.luau) | Creates and hands out the remotes. | [[Data and Networking]] |
+| [Format.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ReplicatedStorage/Shared/Format.luau) | Number, multiplier, percentage and duration formatting. |  |
+| [Signal.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ReplicatedStorage/Shared/Signal.luau) | A small signal class (Connect, Fire, Disconnect). |  |
+| [DevFlags.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ReplicatedStorage/Shared/DevFlags.luau) | Development switches, ignored outside Studio. | [[Build and Tooling]] |
+
+## Server (`ServerScriptService/`)
+
+`Main.server.luau` boots the services in `Server/` in a fixed order; see [[Architecture Overview]].
+
+| File | Responsible for | Explained in |
+| --- | --- | --- |
+| [Main.server.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ServerScriptService/Main.server.luau) | Server bootstrap. | [[Architecture Overview]] |
+| [Profiles.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ServerScriptService/Server/Profiles.luau) | Player sessions: loads the profile, owns the authoritative state, replicates it, saves it. Grants venue and zone unlocks. | [[Data and Networking]] |
+| [DataService.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ServerScriptService/Server/DataService.luau) | Profile persistence with session locking; an in-memory stand-in in unpublished Studio sessions. | [[Data and Networking]] |
+| [HussService.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ServerScriptService/Server/HussService.luau) | The HUSS loop: validates taps, runs Auto-HUSS and the lock-in meter, tracks which stage or zone a player is in. | [[HUSS Energy]] |
+| [PartyService.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ServerScriptService/Server/PartyService.luau) | SHOW OFF: payout, which crowd members are inspired and until when, chains, cheers, venue lock-ins, venue discovery. | [[Core Loop]] |
+| [ShopService.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ServerScriptService/Server/ShopService.luau) | Spending HUSS Power: upgrades, balls, moves, LOCK IN, settings. | [[HUSS Power and Upgrades]] |
+| [Actions.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ServerScriptService/Server/Actions.luau) | Dispatcher for the `Action` remote function. | [[Data and Networking]] |
+| [RetentionService.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ServerScriptService/Server/RetentionService.luau) | Daily streak, daily drills, playtime gifts, promo codes, welcome-back bonus. | [[Progression Overview]] |
+| [Monetization.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ServerScriptService/Server/Monetization.luau) | Game passes and developer products. Inactive until real ids are filled in. | [[Known Issues]] |
+| [Leaderboards.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ServerScriptService/Server/Leaderboards.luau) | Global leaderboards shown on two boards near the court. |  |
+| [Cosmetics.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ServerScriptService/Server/Cosmetics.luau) | LOCK IN transformations attached to characters on the server. | [[LOCK IN]] |
+| [WorldBuilder.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ServerScriptService/Server/WorldBuilder.luau) | Builds the court, Main Street and the party at server start, then calls the other builders. | [[World Building System]] |
+| [Downtown.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ServerScriptService/Server/Downtown.luau) | Builds the east end of town: shops, Buzzer Boulevard, roadworks, wayfinding. | [[Main Street and Buzzer Boulevard]] |
+| [ClubBuilder.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ServerScriptService/Server/ClubBuilder.luau) | Builds OVERTIME and its alley court. | [[OVERTIME]] |
+| [BuildKit.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ServerScriptService/Server/BuildKit.luau) | Part-building helpers shared by the map builders, including training-zone signs and corner marks. | [[World Building System]] |
+| [DevService.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ServerScriptService/Server/DevService.luau) | Studio-only test commands and the in-engine economy simulation. | [[Build and Tooling]] |
+
+## Client (`StarterPlayerScripts/`)
+
+`Main.local.luau` boots the modules in `Client/` and `Client/UI/`.
+
+| File | Responsible for | Explained in |
+| --- | --- | --- |
+| [Main.local.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Main.local.luau) | Client bootstrap. | [[Architecture Overview]] |
+| [State.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/State.luau) | Client replica of the player's state, with locally predicted energy. | [[Data and Networking]] |
+| [HussController.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/HussController.luau) | HUSS input: tap, click or hold, predicted locally and sent in batches. | [[HUSS Energy]] |
+| [CharacterFX.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/CharacterFX.luau) | Procedural character animation and cosmetics for every avatar: HUSS stance and pump, the basketball, breath puffs, aura, name plate, show-off moves. | [[HUSS Animation]] |
+| [Moves.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/Moves.luau) | The show-off moves as procedural animation. | [[SHOW OFF Moves]] |
+| [ShowOffController.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/ShowOffController.luau) | Plays a show-off for everyone: the move, the crowd wave, the venue's reaction, the performer's camera and payout card. | [[Show-Off Cinematics]] |
+| [Crowd.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/Crowd.luau) | The crowds: built and animated on the client from deterministic slots. | [[Crowd System]] |
+| [WorldFX.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/WorldFX.luau) | Animates everything the server tagged: dance floors, lights, lasers, speakers, signs. | [[VFX]] |
+| [VFX.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/VFX.luau) | One-shot effects: rings, pillars, bursts, screen flash, camera shake. | [[VFX]] |
+| [Audio.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/Audio.luau) | Sound effects and music. | [[SFX and Music]] |
+| [VenueScene.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/VenueScene.luau) | Per-player venue dressing: guest list, bouncer lines, stage sign, LED wall, marquee, payout pop. | [[OVERTIME]] |
+| [Training.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/Training.luau) | Training zones on the client: HUD strip state, zone signs and corner marks, entry and exit cues. | [[Training Zones]] |
+| [Notifications.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/Notifications.luau) | Handles one-off server events: toasts, rank-ups, unlocks, cheers, venue lock-ins. | [[Data and Networking]] |
+| [DevTools.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/DevTools.luau) | Studio-only client test commands. | [[Build and Tooling]] |
+| [Kit.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Kit.luau) | UI building helpers and the reusable components. | [[UI System]] |
+| [Theme.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Theme.luau) | Fonts and colours. | [[UI System]] |
+| [Hud.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Hud.luau) | The always-on HUD and the show-off overlay. | [[HUD and Panels]] |
+| [Panels.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Panels.luau) | The modal panels: upgrades, balls, moves, LOCK IN, rewards. | [[HUD and Panels]] |
+| [VenueUI.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/VenueUI.luau) | Next-venue tracker, the VENUES panel, the unlock card. | [[HUD and Panels]] |
+| [Results.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Results.luau) | The payout card after your own show-off. | [[Show-Off Cinematics]] |
+| [Rewards.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Rewards.luau) | Rewards panel tabs: daily streak, drills, gifts, codes, store. | [[HUD and Panels]] |
+| [Onboarding.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Onboarding.luau) | First-session guidance and the objective marker. | [[HUD and Panels]] |
+| [Intro.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Intro.luau) | Opening card for brand-new players. | [[HUD and Panels]] |
+
+## Project files and tools
+
+| File | Responsible for | Explained in |
+| --- | --- | --- |
+| [default.project.json](https://github.com/andrew-zhouu/HussHussHuss/blob/main/default.project.json) | Rojo project for release builds. | [[Build and Tooling]] |
+| [dev.project.json](https://github.com/andrew-zhouu/HussHussHuss/blob/main/dev.project.json) | The same, plus HttpService enabled for the dev link. This is what `tools/dev.ps1` builds. | [[Build and Tooling]] |
+| [rokit.toml](https://github.com/andrew-zhouu/HussHussHuss/blob/main/rokit.toml) | Pins the Rojo version. | [[Build and Tooling]] |
+| [dev.ps1](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/dev.ps1) | Build, back up, close and reopen the place. | [[Build and Tooling]] |
+| [devlink.js](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/devlink.js) | Local command channel into a running Studio playtest. | [[Build and Tooling]] |
+| [playtest.js](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/playtest.js) | Scripted first session with rule checks. | [[Playtest Log]] |
+| [balance_sim.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/balance_sim.py) | Offline economy simulator. | [[Balancing]] |
+| [studio-mcp.js](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/studio-mcp.js) | Direct client for Roblox Studio's MCP server. | [[Visual Verification]] |
+| [check_vault.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/check_vault.py) | Link, property and source-path check for this vault. | [[About This Vault]] |
+| [README.md](https://github.com/andrew-zhouu/HussHussHuss/blob/main/assets/README.md) | The asset pipeline and rules. | [[Blender Asset Pipeline]] |
+| [SOURCES.md](https://github.com/andrew-zhouu/HussHussHuss/blob/main/assets/SOURCES.md) | Provenance log for every asset. | [[Blender Asset Pipeline]] |
+| [README.md](https://github.com/andrew-zhouu/HussHussHuss/blob/main/README.md) | Setup on a new PC, workflow, venues and zones reference. | [[Build and Tooling]] |
+
+## Not source
+
+- `HussHussHuss.rbxl` and `backups/` are generated by the build and ignored by Git.
+- `vault/` is this knowledge base.
+- `docs/starter-kit/` holds three documents from the starter kit the project began from. They describe a different game and workflow and are kept only for reference.
