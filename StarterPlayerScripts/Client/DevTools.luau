@@ -1,0 +1,268 @@
+-- Studio-only client test hooks, driven by tools/devlink.js through the Dev remote.
+-- The remote does not exist in live servers, so init() does nothing there.
+
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Stats = game:GetService("Stats")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Format = require(ReplicatedStorage.Shared.Format)
+local Net = require(ReplicatedStorage.Shared.Net)
+local WorldSpec = require(ReplicatedStorage.Shared.WorldSpec)
+local CharacterFX = require(script.Parent.CharacterFX)
+local Crowd = require(script.Parent.Crowd)
+local HussController = require(script.Parent.HussController)
+local ShowOffController = require(script.Parent.ShowOffController)
+local State = require(script.Parent.State)
+local Hud = require(script.Parent.UI.Hud)
+local Kit = require(script.Parent.UI.Kit)
+local Panels = require(script.Parent.UI.Panels)
+
+local DevTools = {}
+
+local localPlayer = Players.LocalPlayer
+local commands = {}
+local cameraLock = nil -- { position, lookAt }
+
+local function rootPart()
+	local character = localPlayer.Character
+	return character and character:FindFirstChild("HumanoidRootPart")
+end
+
+function commands.cam(x, y, z, lx, ly, lz, fov)
+	local camera = workspace.CurrentCamera
+	camera.CameraType = Enum.CameraType.Scriptable
+	cameraLock = CFrame.lookAt(Vector3.new(x, y, z), Vector3.new(lx, ly, lz))
+	camera.CFrame = cameraLock
+	if fov then
+		camera.FieldOfView = fov
+	end
+	return "camera set"
+end
+
+-- Camera relative to the player: back, up, side offsets in studs, looking at the character.
+function commands.camrel(back, up, side)
+	local root = rootPart()
+	if not root then
+		return "no character"
+	end
+	local camera = workspace.CurrentCamera
+	camera.CameraType = Enum.CameraType.Scriptable
+	local position = root.CFrame:PointToWorldSpace(Vector3.new(side or 0, up or 4, back or 12))
+	cameraLock = CFrame.lookAt(position, root.Position + Vector3.new(0, 1.5, 0))
+	camera.CFrame = cameraLock
+	return "camera set"
+end
+
+function commands.camreset()
+	cameraLock = nil
+	local camera = workspace.CurrentCamera
+	camera.CameraType = Enum.CameraType.Custom
+	return "camera reset"
+end
+
+function commands.tap(count, interval)
+	local accepted = 0
+	for _ = 1, count or 1 do
+		if HussController.tap() then
+			accepted += 1
+		end
+		task.wait(interval or 0.11)
+	end
+	return string.format("%d/%d taps accepted", accepted, count or 1)
+end
+
+function commands.walk(x, z, timeout)
+	local character = localPlayer.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = rootPart()
+	if not humanoid or not root then
+		return "no character"
+	end
+	local target = Vector3.new(x, root.Position.Y, z)
+	local deadline = os.clock() + (timeout or 20)
+	while os.clock() < deadline do
+		humanoid:MoveTo(target)
+		local flat = Vector3.new(root.Position.X - x, 0, root.Position.Z - z)
+		if flat.Magnitude < 2.5 then
+			break
+		end
+		task.wait(0.2)
+	end
+	return string.format("at %.0f, %.0f, %.0f", root.Position.X, root.Position.Y, root.Position.Z)
+end
+
+function commands.show()
+	ShowOffController.request()
+	return "requested (inZone=" .. tostring(Hud.inShowZone) .. ")"
+end
+
+function commands.click(name)
+	local callback = Kit.registry[name]
+	if not callback then
+		local names = {}
+		for key in Kit.registry do
+			table.insert(names, key)
+		end
+		table.sort(names)
+		return "no such button. known: " .. table.concat(names, ", ")
+	end
+	callback()
+	return "clicked " .. name
+end
+
+function commands.open(name, tab)
+	Panels.open(name, tab)
+	return "opened " .. tostring(Panels.current)
+end
+
+function commands.close()
+	Panels.close()
+	return "closed"
+end
+
+function commands.state()
+	local d = State.derived()
+	if not d then
+		return "not ready"
+	end
+	return string.format(
+		"energy %s/%s | power %s | total %s | focus %.2f | tutorial %d | ball %d | move %d/%d | inZone %s | cinematic %s | inspired %d/%d | panel %s",
+		Format.number(State.get("energy")), Format.number(d.capacity), Format.number(State.get("power")), Format.number(State.get("totalPower")),
+		State.get("focus") or 0, State.get("tutorial"), State.get("ball"), State.get("move"), State.get("moveMax"),
+		tostring(Hud.inShowZone), tostring(Hud.cinematic), Crowd.inspiredCount(), Crowd.count(), tostring(Panels.current)
+	)
+end
+
+function commands.perf(seconds)
+	local frames = 0
+	local start = os.clock()
+	local worst = 0
+	local connection = RunService.RenderStepped:Connect(function(dt)
+		frames += 1
+		worst = math.max(worst, dt)
+	end)
+	task.wait(seconds or 2)
+	connection:Disconnect()
+	local elapsed = os.clock() - start
+	local parts = 0
+	for _, d in workspace:GetDescendants() do
+		if d:IsA("BasePart") then
+			parts += 1
+		end
+	end
+	return string.format("avg %.1f fps | worst frame %.1f ms | parts %d | instances %d | mem %.0f MB", frames / elapsed, worst * 1000, parts, Stats.InstanceCount, Stats:GetTotalMemoryUsageMb())
+end
+
+function commands.hud(visible)
+	Hud.elements().gui.Enabled = visible ~= false and visible ~= "off"
+	return "hud " .. tostring(Hud.elements().gui.Enabled)
+end
+
+-- Plays a move locally (no server, no payout) to iterate on animation.
+function commands.preview(moveId, cinematic, slow)
+	local root = rootPart()
+	if not root then
+		return "no character"
+	end
+	moveId = math.clamp(math.floor(moveId or 1), 1, #Config.Moves)
+	local move = Config.Moves[moveId]
+	local inspired = math.clamp(moveId * 6, 3, Crowd.count())
+	local now = workspace:GetServerTimeNow()
+	local info = {
+		uid = cinematic and localPlayer.UserId or -1,
+		name = localPlayer.DisplayName,
+		move = moveId,
+		ball = State.get("ball"),
+		t0 = now,
+		duration = move.duration * (tonumber(slow) or 1),
+		origin = root.Position,
+		inspired = inspired,
+		npcUntil = now + move.duration * (tonumber(slow) or 1) + 12,
+		full = true,
+		town = false,
+		chain = 0,
+		payout = 1234,
+	}
+	if cinematic then
+		ShowOffController.simulate(info, {
+			spent = 100, base = 100, conversion = 1, movePower = move.power, inspired = inspired, npcCount = Crowd.count(), rehyped = 0,
+			crowdMult = 1 + inspired * 0.04, fullMult = 1.25, powerMult = 1, chainMult = 1, townBonus = 1, payout = 1234, firstShow = false,
+		})
+	else
+		CharacterFX.playMove(localPlayer, info, CharacterFX.showOrigin(root.Position))
+		Crowd.onShowOff(info)
+	end
+	return "previewing " .. move.name
+end
+
+-- set <instance path> <property> <value...>  e.g. set Lighting.Atmosphere Density 0.4
+function commands.set(path, property, a, b, c)
+	local instance = game
+	for segment in string.gmatch(path, "[^%.]+") do
+		instance = instance:FindFirstChild(segment) or (segment == "Lighting" and Lighting) or nil
+		if not instance then
+			return "not found: " .. segment
+		end
+	end
+	local current = (instance :: any)[property]
+	local kind = typeof(current)
+	local value
+	if kind == "number" then
+		value = tonumber(a)
+	elseif kind == "boolean" then
+		value = a == true or a == "true"
+	elseif kind == "Color3" then
+		value = Color3.fromRGB(a, b, c)
+	elseif kind == "Vector3" then
+		value = Vector3.new(a, b, c)
+	elseif kind == "string" then
+		value = tostring(a)
+	else
+		return "unsupported type " .. kind
+	end;
+	(instance :: any)[property] = value
+	return string.format("%s.%s = %s", path, property, tostring(value))
+end
+
+function commands.rig()
+	return CharacterFX.describe(localPlayer)
+end
+
+function commands.where()
+	local root = rootPart()
+	if not root then
+		return "no character"
+	end
+	local p = root.Position
+	return string.format("%.1f, %.1f, %.1f | onCourt %s | inParty %s | inZone %s", p.X, p.Y, p.Z, tostring(WorldSpec.isOnCourt(p)), tostring(WorldSpec.inParty(p)), tostring(WorldSpec.inShowZone(p)))
+end
+
+function DevTools.init()
+	if not RunService:IsStudio() then
+		return
+	end
+	local devEvent = Net.devEvent()
+	if not devEvent then
+		return
+	end
+	devEvent.OnClientEvent:Connect(function(id, command, args)
+		local handler = commands[command]
+		if not handler then
+			devEvent:FireServer("__result", id, false, "unknown client command: " .. tostring(command))
+			return
+		end
+		local ok, result = pcall(handler, table.unpack(args or {}))
+		devEvent:FireServer("__result", id, ok, ok and (result == nil and "ok" or result) or tostring(result))
+	end)
+	-- Keep a dev camera where it was put (the default camera scripts would otherwise fight it).
+	RunService:BindToRenderStep("HussDevCamera", Enum.RenderPriority.Camera.Value + 3, function()
+		if cameraLock and not Hud.cinematic then
+			workspace.CurrentCamera.CFrame = cameraLock
+		end
+	end)
+end
+
+return DevTools

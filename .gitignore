@@ -13,3 +13,5 @@ desktop.ini
 
 # Local tool settings
 .claude/settings.local.json
+tools/.mcp-out/
+backups/

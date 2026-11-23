@@ -1,0 +1,172 @@
+-- Pure game math. The server is authoritative; the client uses the same functions for previews.
+
+local Config = require(script.Parent.Config)
+
+local Formulas = {}
+
+function Formulas.upgradeCost(id: string, level: number): number
+	local u = Config.getUpgrade(id)
+	return math.floor(u.baseCost * u.growth ^ level + 0.5)
+end
+
+-- Individual upgrade tracks -----------------------------------------------------------------------
+function Formulas.lungs(level: number): number
+	return (1 + 0.25 * level) * 1.08 ^ level
+end
+
+function Formulas.capacity(level: number): number
+	return Config.BASE_CAPACITY * (1 + 0.25 * level) * 1.15 ^ level
+end
+
+function Formulas.autoRate(level: number): number
+	if level <= 0 then
+		return 0
+	end
+	return 0.5 + 0.25 * (level - 1)
+end
+
+function Formulas.npcBonus(level: number): number
+	return 0.03 + 0.003 * level
+end
+
+function Formulas.wowFromPresence(level: number): number
+	return 1 + 0.12 * level
+end
+
+function Formulas.conversion(level: number): number
+	return 1 + 0.08 * level
+end
+
+function Formulas.focusMax(level: number): number
+	return 1.5 + 0.1 * level
+end
+
+-- Human readable effect of an upgrade at a level (used by the shop UI).
+function Formulas.upgradeEffect(id: string, level: number): number
+	if id == "lungs" then
+		return Formulas.lungs(level)
+	elseif id == "capacity" then
+		return Formulas.capacity(level)
+	elseif id == "auto" then
+		return Formulas.autoRate(level)
+	elseif id == "presence" then
+		return Formulas.npcBonus(level)
+	elseif id == "showmanship" then
+		return Formulas.conversion(level)
+	elseif id == "focus" then
+		return Formulas.focusMax(level)
+	end
+	return 0
+end
+
+-- Rebirth / rank --------------------------------------------------------------------------------
+function Formulas.rebirthMult(rebirths: number): number
+	return 1 + rebirths * Config.REBIRTH_MULT_PER_LEVEL
+end
+
+function Formulas.rebirthRequirement(rebirths: number): number
+	return Config.REBIRTH_BASE_REQUIREMENT * Config.REBIRTH_REQUIREMENT_GROWTH ^ rebirths
+end
+
+function Formulas.rankIndex(totalPower: number): number
+	local index = 1
+	for i, rank in Config.Ranks do
+		if totalPower >= rank.need then
+			index = i
+		else
+			break
+		end
+	end
+	return index
+end
+
+function Formulas.transformation(rebirths: number)
+	local best = Config.Transformations[1]
+	for _, t in Config.Transformations do
+		if rebirths >= t.level then
+			best = t
+		end
+	end
+	return best
+end
+
+function Formulas.characterScale(rebirths: number): number
+	return 1 + math.min(Config.REBIRTH_SCALE_MAX, rebirths * Config.REBIRTH_SCALE_PER_LEVEL)
+end
+
+-- Crowd -----------------------------------------------------------------------------------------
+function Formulas.npcThreshold(index: number): number
+	return Config.NPC_THRESHOLD_BASE * Config.NPC_THRESHOLD_GROWTH ^ (index - 1)
+end
+
+-- How many partygoers (in toughness order) a show-off with this much wow converts.
+function Formulas.inspiredCount(wow: number, npcCount: number): number
+	if wow < Config.NPC_THRESHOLD_BASE then
+		return 0
+	end
+	local n = math.floor(math.log(wow / Config.NPC_THRESHOLD_BASE) / math.log(Config.NPC_THRESHOLD_GROWTH) + 1e-9) + 1
+	return math.clamp(n, 0, npcCount)
+end
+
+-- Derived stats ---------------------------------------------------------------------------------
+-- ctx: { passes = {key = true}, now = os.time(), serverPowerMult = number }
+function Formulas.derive(profile, ctx)
+	local up = profile.upgrades
+	local ball = Config.Balls[profile.ball] or Config.Balls[1]
+	local move = Config.Moves[profile.move] or Config.Moves[1]
+	local passes = ctx.passes or {}
+	local now = ctx.now or os.time()
+	local boosts = profile.boosts or {}
+	local energyBoost = ((boosts.energy or 0) > now) and Config.BOOST_MULT or 1
+	local powerBoost = ((boosts.power or 0) > now) and Config.BOOST_MULT or 1
+	local rank = Formulas.rankIndex(profile.totalPower)
+
+	local s = {}
+	s.globalMult = ball.mult * Formulas.rebirthMult(profile.rebirths)
+	s.energyPerHuss = Config.BASE_ENERGY_PER_HUSS
+		* Formulas.lungs(up.lungs)
+		* s.globalMult
+		* (passes.doubleEnergy and 2 or 1)
+		* energyBoost
+	s.capacity = math.floor(Formulas.capacity(up.capacity) * s.globalMult * (passes.bigLungs and 2 or 1))
+	s.autoRate = Formulas.autoRate(up.auto) + (passes.turboAuto and Config.TURBO_AUTO_RATE or 0)
+	s.npcBonus = Formulas.npcBonus(up.presence)
+	s.wowMult = Formulas.wowFromPresence(up.presence) * move.wow
+	s.conversion = Formulas.conversion(up.showmanship)
+	s.focusMax = Formulas.focusMax(up.focus)
+	s.movePower = move.power
+	s.rankIndex = rank
+	s.rankMult = 1 + (rank - 1) * Config.RANK_POWER_BONUS
+	s.powerMult = s.rankMult
+		* (passes.doublePower and 2 or 1)
+		* (passes.vip and Config.VIP_POWER_BONUS or 1)
+		* powerBoost
+		* (ctx.serverPowerMult or 1)
+	s.energyBoosted = energyBoost > 1
+	s.powerBoosted = powerBoost > 1
+	return s
+end
+
+-- Solo preview of a show-off (no chain / cheers / re-hype), also the base of the server payout.
+function Formulas.previewShow(stats, spent: number, npcCount: number)
+	local full = spent >= stats.capacity * Config.FULL_SEND_FRACTION
+	local fullMult = full and Config.FULL_SEND_BONUS or 1
+	local wow = spent * stats.wowMult * fullMult
+	local inspired = Formulas.inspiredCount(wow, npcCount)
+	local crowdMult = 1 + inspired * stats.npcBonus
+	local town = inspired >= npcCount
+	local base = spent * stats.conversion * stats.movePower
+	local payout = base * crowdMult * fullMult * stats.powerMult * (town and Config.TOWN_BONUS or 1)
+	return {
+		full = full,
+		fullMult = fullMult,
+		wow = wow,
+		inspired = inspired,
+		crowdMult = crowdMult,
+		town = town,
+		base = base,
+		payout = math.floor(payout),
+	}
+end
+
+return Formulas

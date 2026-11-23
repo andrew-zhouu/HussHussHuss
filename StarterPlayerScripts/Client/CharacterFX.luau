@@ -1,0 +1,776 @@
+-- Procedural character animation and cosmetics for every player's avatar (R15):
+--   * the HUSS stance and pump (layered on top of the default animations via Motor6D.Transform)
+--   * the basketball (carried, dribbled on every HUSS, flown around during show-off moves)
+--   * breath puffs, rank aura, name plate, a soft fill light so avatars read at night
+--   * show-off moves from Moves.luau
+-- Everything here is local to this client; other players are animated from replicated attributes
+-- and the ShowOff event.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Format = require(ReplicatedStorage.Shared.Format)
+local Signal = require(ReplicatedStorage.Shared.Signal)
+local WorldSpec = require(ReplicatedStorage.Shared.WorldSpec)
+local Moves = require(script.Parent.Moves)
+local VFX = require(script.Parent.VFX)
+
+local CharacterFX = {}
+
+CharacterFX.bounced = Signal.new() -- (player, position) ball hit the floor
+CharacterFX.hussBeat = Signal.new() -- (player, big, isFinisher)
+CharacterFX.moveFinished = Signal.new() -- (player)
+
+local localPlayer = Players.LocalPlayer
+local rigs = {}
+
+local A, T = CFrame.Angles, CFrame.new
+local IDENTITY = CFrame.new()
+local LEG = 1.8
+local cos = math.cos
+
+local JOINT_MAP = {
+	root = { "LowerTorso", "Root" },
+	waist = { "UpperTorso", "Waist" },
+	neck = { "Head", "Neck" },
+	rs = { "RightUpperArm", "RightShoulder" },
+	ls = { "LeftUpperArm", "LeftShoulder" },
+	re = { "RightLowerArm", "RightElbow" },
+	le = { "LeftLowerArm", "LeftElbow" },
+	rh = { "RightUpperLeg", "RightHip" },
+	lh = { "LeftUpperLeg", "LeftHip" },
+	rk = { "RightLowerLeg", "RightKnee" },
+	lk = { "LeftLowerLeg", "LeftKnee" },
+	ra = { "RightFoot", "RightAnkle" },
+	la = { "LeftFoot", "LeftAnkle" },
+}
+
+local BALL_LOOKS = {
+	{ color = Color3.fromRGB(176, 92, 44), material = Enum.Material.SmoothPlastic },
+	{ color = Color3.fromRGB(236, 122, 40), material = Enum.Material.SmoothPlastic },
+	{ color = Color3.fromRGB(198, 104, 56), material = Enum.Material.Leather },
+	{ color = Color3.fromRGB(205, 210, 222), material = Enum.Material.Metal, reflectance = 0.55 },
+	{ color = Color3.fromRGB(255, 200, 60), material = Enum.Material.Foil, reflectance = 0.35, light = Color3.fromRGB(255, 210, 110) },
+	{ color = Color3.fromRGB(255, 96, 24), material = Enum.Material.Neon, light = Color3.fromRGB(255, 120, 40), particles = "fire", trail = true },
+	{ color = Color3.fromRGB(150, 228, 255), material = Enum.Material.Ice, light = Color3.fromRGB(150, 220, 255), particles = "spark", trail = true },
+	{ color = Color3.fromRGB(205, 90, 255), material = Enum.Material.Neon, light = Color3.fromRGB(200, 100, 255), particles = "spark", trail = true },
+	{ color = Color3.fromRGB(66, 44, 140), material = Enum.Material.Neon, light = Color3.fromRGB(120, 100, 255), particles = "spark", trail = true },
+	{ color = Color3.fromRGB(8, 8, 12), material = Enum.Material.SmoothPlastic, light = Color3.fromRGB(170, 80, 255), particles = "smoke", trail = true },
+	{ color = Color3.fromRGB(255, 232, 130), material = Enum.Material.Neon, light = Color3.fromRGB(255, 220, 140), particles = "fire", trail = true },
+	{ color = Color3.fromRGB(255, 255, 255), material = Enum.Material.Neon, light = Color3.fromRGB(255, 255, 255), particles = "spark", trail = true, rainbow = true },
+}
+
+local function serverNow()
+	return workspace:GetServerTimeNow()
+end
+
+-- Ball -----------------------------------------------------------------------------------------------
+local function makeBall(rig)
+	local ball = Instance.new("Part")
+	ball.Name = "HussBall"
+	ball.Shape = Enum.PartType.Ball
+	ball.Anchored = true
+	ball.CanCollide = false
+	ball.CanTouch = false
+	ball.CanQuery = false
+	ball.CastShadow = false
+	ball.Size = Vector3.new(1.5, 1.5, 1.5) * rig.scale
+	ball.TopSurface = Enum.SurfaceType.Smooth
+	ball.BottomSurface = Enum.SurfaceType.Smooth
+
+	-- Seams: two thin dark hoops welded to the ball.
+	local seams = {}
+	for i = 1, 2 do
+		local seam = Instance.new("Part")
+		seam.Name = "Seam"
+		seam.Shape = Enum.PartType.Cylinder
+		seam.Size = Vector3.new(0.07, 1.53, 1.53) * rig.scale
+		seam.Color = Color3.fromRGB(20, 16, 14)
+		seam.Material = Enum.Material.SmoothPlastic
+		seam.CanCollide = false
+		seam.CanTouch = false
+		seam.CanQuery = false
+		seam.CastShadow = false
+		seam.Massless = true
+		seam.CFrame = ball.CFrame * (i == 1 and IDENTITY or A(0, 0, math.rad(90)))
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = ball
+		weld.Part1 = seam
+		weld.Parent = seam
+		seam.Parent = ball
+		seams[i] = seam
+	end
+	rig.seams = seams
+
+	local light = Instance.new("PointLight")
+	light.Range = 12
+	light.Brightness = 0
+	light.Parent = ball
+	rig.ballLight = light
+
+	local a0 = Instance.new("Attachment")
+	a0.Position = Vector3.new(0, 0.6 * rig.scale, 0)
+	a0.Parent = ball
+	local a1 = Instance.new("Attachment")
+	a1.Position = Vector3.new(0, -0.6 * rig.scale, 0)
+	a1.Parent = ball
+	local trail = Instance.new("Trail")
+	trail.Attachment0 = a0
+	trail.Attachment1 = a1
+	trail.Lifetime = 0.35
+	trail.LightEmission = 0.8
+	trail.FaceCamera = true
+	trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 1) })
+	trail.Enabled = false
+	trail.Parent = ball
+	rig.ballTrail = trail
+
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Name = "BallParticles"
+	emitter.Enabled = false
+	emitter.Rate = 14
+	emitter.Lifetime = NumberRange.new(0.4, 0.8)
+	emitter.Speed = NumberRange.new(1, 3)
+	emitter.SpreadAngle = Vector2.new(180, 180)
+	emitter.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.1 * rig.scale), NumberSequenceKeypoint.new(1, 0.2) })
+	emitter.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
+	emitter.LightEmission = 0.9
+	emitter.LightInfluence = 0
+	emitter.Parent = ball
+	rig.ballEmitter = emitter
+
+	ball.Parent = VFX.folder()
+	rig.ball = ball
+	rig.ballBaseSize = ball.Size
+end
+
+local function applyBallLook(rig)
+	local id = rig.player:GetAttribute("Ball") or 1
+	local look = BALL_LOOKS[id] or BALL_LOOKS[1]
+	rig.ballLook = look
+	local ball = rig.ball
+	ball.Color = look.color
+	ball.Material = look.material
+	ball.Reflectance = look.reflectance or 0
+	local neon = look.material == Enum.Material.Neon
+	for _, seam in rig.seams do
+		seam.Transparency = neon and 0.6 or 0
+	end
+	rig.ballLight.Color = look.light or Color3.new(1, 1, 1)
+	rig.ballLight.Brightness = look.light and 1.6 or 0
+	rig.ballTrail.Color = ColorSequence.new(look.light or look.color)
+	rig.ballEmitter.Enabled = look.particles ~= nil
+	if look.particles then
+		rig.ballEmitter.Texture = VFX.TEXTURES[look.particles]
+		rig.ballEmitter.Color = ColorSequence.new(look.light or look.color)
+	end
+end
+
+-- Aura / name plate ----------------------------------------------------------------------------------
+local function makeEmitter(parent, texture, rate)
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = texture
+	e.Rate = rate
+	e.Enabled = false
+	e.LightInfluence = 0
+	e.LightEmission = 0.8
+	e.Parent = parent
+	return e
+end
+
+local function buildCosmetics(rig)
+	local root = rig.root
+	local head = rig.head
+
+	local fill = Instance.new("PointLight")
+	fill.Name = "HussFill"
+	fill.Range = 13
+	fill.Brightness = 0.75
+	fill.Color = Color3.fromRGB(196, 208, 255)
+	fill.Parent = root
+
+	-- Breath.
+	local mouth = Instance.new("Attachment")
+	mouth.Name = "HussMouth"
+	mouth.Position = Vector3.new(0, -0.15 * rig.scale, -0.6 * rig.scale)
+	mouth.Parent = head
+	local puff = makeEmitter(mouth, VFX.TEXTURES.smoke, 0)
+	puff.Color = ColorSequence.new(Color3.fromRGB(236, 246, 255))
+	puff.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45 * rig.scale), NumberSequenceKeypoint.new(1, 2.2 * rig.scale) })
+	puff.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1) })
+	puff.Lifetime = NumberRange.new(0.45, 0.75)
+	puff.Speed = NumberRange.new(6, 10)
+	puff.SpreadAngle = Vector2.new(12, 12)
+	puff.EmissionDirection = Enum.NormalId.Front
+	puff.Rotation = NumberRange.new(0, 360)
+	puff.LightEmission = 0.25
+	puff.LightInfluence = 0.5
+	rig.puff = puff
+
+	-- Rank aura: steam -> flames -> sparks.
+	local steam = makeEmitter(root, VFX.TEXTURES.smoke, 5)
+	steam.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.2), NumberSequenceKeypoint.new(1, 2.6) })
+	steam.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.75), NumberSequenceKeypoint.new(1, 1) })
+	steam.Lifetime = NumberRange.new(1, 1.6)
+	steam.Speed = NumberRange.new(2, 4)
+	steam.EmissionDirection = Enum.NormalId.Top
+	steam.LightEmission = 0.2
+	steam.LightInfluence = 0.4
+	rig.auraSteam = steam
+
+	local flame = makeEmitter(root, VFX.TEXTURES.fire, 14)
+	flame.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.6), NumberSequenceKeypoint.new(1, 0.3) })
+	flame.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 1) })
+	flame.Lifetime = NumberRange.new(0.6, 1)
+	flame.Speed = NumberRange.new(4, 7)
+	flame.SpreadAngle = Vector2.new(20, 20)
+	flame.EmissionDirection = Enum.NormalId.Top
+	rig.auraFlame = flame
+
+	local sparks = makeEmitter(root, VFX.TEXTURES.spark, 10)
+	sparks.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(1, 0) })
+	sparks.Lifetime = NumberRange.new(0.5, 0.9)
+	sparks.Speed = NumberRange.new(6, 12)
+	sparks.SpreadAngle = Vector2.new(180, 180)
+	sparks.Drag = 3
+	rig.auraSparks = sparks
+
+	local auraLight = Instance.new("PointLight")
+	auraLight.Name = "HussAura"
+	auraLight.Range = 16
+	auraLight.Brightness = 0
+	auraLight.Parent = root
+	rig.auraLight = auraLight
+
+	-- Lock-In focus streaks (local player only, driven by the focus meter).
+	local focus = makeEmitter(root, VFX.TEXTURES.spark, 0)
+	focus.Color = ColorSequence.new(Color3.fromRGB(120, 235, 255), Color3.fromRGB(255, 255, 255))
+	focus.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 0) })
+	focus.Lifetime = NumberRange.new(0.4, 0.7)
+	focus.Speed = NumberRange.new(10, 16)
+	focus.SpreadAngle = Vector2.new(25, 25)
+	focus.EmissionDirection = Enum.NormalId.Top
+	focus.Enabled = true
+	rig.focusEmitter = focus
+
+	-- Name plate: rank title + total HUSS Power.
+	local plate = Instance.new("BillboardGui")
+	plate.Name = "HussPlate"
+	plate.Size = UDim2.fromScale(6.4 * rig.scale, 1.5 * rig.scale)
+	plate.StudsOffsetWorldSpace = Vector3.new(0, 2.5 * rig.scale, 0)
+	plate.AlwaysOnTop = false
+	plate.LightInfluence = 0
+	plate.MaxDistance = 150
+	plate.Adornee = head
+	local title = Instance.new("TextLabel")
+	title.Name = "Title"
+	title.Size = UDim2.new(1, 0, 0.58, 0)
+	title.BackgroundTransparency = 1
+	title.Font = Enum.Font.Bangers
+	title.TextScaled = true
+	title.Text = ""
+	title.Parent = plate
+	local titleStroke = Instance.new("UIStroke")
+	titleStroke.Thickness = 2
+	titleStroke.Color = Color3.fromRGB(12, 10, 22)
+	titleStroke.Parent = title
+	local power = Instance.new("TextLabel")
+	power.Name = "Power"
+	power.Size = UDim2.new(1, 0, 0.42, 0)
+	power.Position = UDim2.fromScale(0, 0.58)
+	power.BackgroundTransparency = 1
+	power.Font = Enum.Font.GothamBlack
+	power.TextScaled = true
+	power.TextColor3 = Color3.fromRGB(255, 214, 100)
+	power.Text = ""
+	power.Parent = plate
+	local powerStroke = Instance.new("UIStroke")
+	powerStroke.Thickness = 1.5
+	powerStroke.Color = Color3.fromRGB(12, 10, 22)
+	powerStroke.Parent = power
+	plate.Enabled = not rig.isLocal
+	plate.Parent = head
+	rig.plate = plate
+
+	-- Overhead "HUSS" pop for the finisher.
+	local pop = Instance.new("BillboardGui")
+	pop.Name = "HussPop"
+	pop.Size = UDim2.fromScale(9, 4)
+	pop.StudsOffsetWorldSpace = Vector3.new(0, 5.4 * rig.scale, 0)
+	pop.AlwaysOnTop = true
+	pop.LightInfluence = 0
+	pop.MaxDistance = 220
+	pop.Enabled = false
+	pop.Adornee = head
+	local popLabel = Instance.new("TextLabel")
+	popLabel.Name = "Label"
+	popLabel.Size = UDim2.fromScale(1, 1)
+	popLabel.BackgroundTransparency = 1
+	popLabel.Font = Enum.Font.Bangers
+	popLabel.TextScaled = true
+	popLabel.Text = "HUSS"
+	popLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+	popLabel.Parent = pop
+	local popStroke = Instance.new("UIStroke")
+	popStroke.Thickness = 4
+	popStroke.Color = Color3.fromRGB(255, 110, 30)
+	popStroke.Parent = popLabel
+	local popScale = Instance.new("UIScale")
+	popScale.Parent = popLabel
+	pop.Parent = head
+	rig.pop = pop
+	rig.popLabel = popLabel
+	rig.popScale = popScale
+end
+
+local function refreshPublic(rig)
+	local player = rig.player
+	local rankIndex = player:GetAttribute("Rank") or 1
+	local rank = Config.Ranks[rankIndex] or Config.Ranks[1]
+	local rebirths = player:GetAttribute("Rebirths") or 0
+	local title = rig.plate.Title
+	local prefix = player:GetAttribute("Vip") and "👑 " or ""
+	title.Text = prefix .. string.upper(rank.name) .. (rebirths > 0 and ("  ★" .. rebirths) or "")
+	title.TextColor3 = rank.color
+	rig.plate.Power.Text = "⚡ " .. Format.number(player:GetAttribute("TotalPower") or 0)
+
+	rig.auraSteam.Enabled = rankIndex >= 2
+	rig.auraSteam.Color = ColorSequence.new(rank.color:Lerp(Color3.new(1, 1, 1), 0.6))
+	rig.auraFlame.Enabled = rankIndex >= 4
+	rig.auraFlame.Color = ColorSequence.new(rank.color, Color3.new(1, 1, 1))
+	rig.auraFlame.Rate = 8 + rankIndex * 3
+	rig.auraSparks.Enabled = rankIndex >= 6
+	rig.auraSparks.Color = ColorSequence.new(rank.color)
+	rig.auraSparks.Rate = rankIndex * 3
+	rig.auraLight.Color = rank.color
+	rig.auraLight.Brightness = rankIndex >= 4 and (0.6 + rankIndex * 0.15) or 0
+	applyBallLook(rig)
+end
+
+-- Rig lifecycle --------------------------------------------------------------------------------------
+local function destroyRig(player)
+	local rig = rigs[player]
+	if not rig then
+		return
+	end
+	rigs[player] = nil
+	for _, connection in rig.connections do
+		connection:Disconnect()
+	end
+	if rig.ball then
+		rig.ball:Destroy()
+	end
+	if rig.planets then
+		for _, planet in rig.planets do
+			planet.part:Destroy()
+		end
+	end
+end
+
+local function buildRig(player: Player, character: Model)
+	destroyRig(player)
+	local humanoid = character:WaitForChild("Humanoid", 10)
+	local root = character:WaitForChild("HumanoidRootPart", 10)
+	local head = character:WaitForChild("Head", 10)
+	if not humanoid or not root or not head then
+		return
+	end
+	if humanoid.RigType ~= Enum.HumanoidRigType.R15 then
+		return -- procedural animation targets R15 joints
+	end
+	local joints = {}
+	for key, path in JOINT_MAP do
+		-- Avatars use either Motor6D or the newer AnimationConstraint joints; both expose Transform.
+		local part = character:WaitForChild(path[1], 5)
+		local motor = part and part:WaitForChild(path[2], 5)
+		if motor and (motor:IsA("Motor6D") or motor:IsA("AnimationConstraint")) then
+			joints[key] = motor
+		end
+	end
+	if character.Parent == nil or player.Character ~= character then
+		return
+	end
+	local rig = {
+		player = player,
+		character = character,
+		humanoid = humanoid,
+		root = root,
+		head = head,
+		rightHand = character:FindFirstChild("RightHand"),
+		joints = joints,
+		scale = character:GetScale(),
+		lastHuss = -100,
+		hussStrength = 1,
+		hussInterval = 0.3,
+		stance = 0,
+		bounceFired = true,
+		ballPosition = root.Position,
+		ballAngle = 0,
+		move = nil,
+		connections = {},
+		isLocal = player == localPlayer,
+		focus = 0,
+	}
+	makeBall(rig)
+	buildCosmetics(rig)
+	rigs[player] = rig
+	refreshPublic(rig)
+	for _, attribute in { "Rank", "Rebirths", "TotalPower", "Ball", "Vip" } do
+		table.insert(rig.connections, player:GetAttributeChangedSignal(attribute):Connect(function()
+			if rigs[player] == rig then
+				refreshPublic(rig)
+			end
+		end))
+	end
+	if not rig.isLocal then
+		table.insert(rig.connections, player:GetAttributeChangedSignal("HussBeat"):Connect(function()
+			CharacterFX.huss(player, false)
+		end))
+	end
+end
+
+-- HUSS -------------------------------------------------------------------------------------------------
+function CharacterFX.huss(player: Player, big: boolean, isFinisher: boolean?)
+	local rig = rigs[player]
+	if not rig then
+		return
+	end
+	local clock = os.clock()
+	local interval = clock - rig.lastHuss
+	rig.hussInterval = math.clamp(interval * 0.9, 0.12, 0.32)
+	rig.lastHuss = clock
+	rig.hussStrength = big and 1.5 or 1
+	rig.bounceFired = false
+	rig.puff:Emit(big and 9 or 3)
+	if isFinisher then
+		local label, scale = rig.popLabel, rig.popScale
+		label.Text = big and "HUSS!" or "HUSS"
+		label.Rotation = math.random(-10, 10)
+		label.TextTransparency = 0
+		rig.pop.Size = big and UDim2.fromScale(13, 5.5) or UDim2.fromScale(8, 3.5)
+		rig.pop.Enabled = true
+		scale.Scale = 0.4
+		local token = clock
+		rig.popToken = token
+		task.spawn(function()
+			local life = big and 0.75 or 0.4
+			while os.clock() - token < life do
+				local k = (os.clock() - token) / life
+				scale.Scale = k < 0.2 and (0.4 + k / 0.2 * 0.9) or (1.3 - (k - 0.2) * 0.35)
+				label.TextTransparency = k < 0.65 and 0 or (k - 0.65) / 0.35
+				RunService.Heartbeat:Wait()
+			end
+			if rig.popToken == token then
+				rig.pop.Enabled = false
+			end
+		end)
+	end
+	CharacterFX.hussBeat:Fire(player, big, isFinisher == true)
+end
+
+function CharacterFX.setLocalFocus(focus: number)
+	local rig = rigs[localPlayer]
+	if rig then
+		rig.focus = focus
+		rig.focusEmitter.Rate = focus > 0.15 and focus * 26 or 0
+	end
+end
+
+function CharacterFX.getRig(player: Player)
+	return rigs[player]
+end
+
+-- Debug summary of a rig (Studio dev tools).
+function CharacterFX.describe(player: Player): string
+	local rig = rigs[player]
+	if not rig then
+		return "no rig"
+	end
+	local count, classes = 0, {}
+	for _, joint in rig.joints do
+		count += 1
+		classes[joint.ClassName] = (classes[joint.ClassName] or 0) + 1
+	end
+	local parts = {}
+	for className, n in classes do
+		table.insert(parts, className .. "x" .. n)
+	end
+	local moveText = "none"
+	if rig.move then
+		moveText = string.format("%d u=%.2f", rig.move.id, (workspace:GetServerTimeNow() - rig.move.t0) / rig.move.duration)
+	end
+	local lower = rig.character:FindFirstChild("LowerTorso")
+	return string.format("joints %d (%s) | scale %.2f | stance %.2f | move %s | torsoY-rootY %.2f", count, table.concat(parts, ","), rig.scale, rig.stance, moveText, lower and (lower.Position.Y - rig.root.Position.Y) or 0)
+end
+
+-- Show-off moves ---------------------------------------------------------------------------------------
+local function spawnPlanets(rig, count: number)
+	rig.planets = {}
+	local colors = { Color3.fromRGB(255, 120, 60), Color3.fromRGB(90, 200, 255), Color3.fromRGB(255, 220, 110), Color3.fromRGB(200, 120, 255), Color3.fromRGB(120, 255, 190), Color3.fromRGB(255, 90, 160) }
+	for i = 1, count do
+		local size = (0.7 + (i % 3) * 0.35) * rig.scale
+		local part = VFX.ghostPart(Vector3.new(size, size, size), CFrame.new(rig.root.Position), colors[i % #colors + 1])
+		part.Shape = Enum.PartType.Ball
+		local a0 = Instance.new("Attachment")
+		a0.Position = Vector3.new(0, size / 2, 0)
+		a0.Parent = part
+		local a1 = Instance.new("Attachment")
+		a1.Position = Vector3.new(0, -size / 2, 0)
+		a1.Parent = part
+		local trail = Instance.new("Trail")
+		trail.Attachment0 = a0
+		trail.Attachment1 = a1
+		trail.Lifetime = 0.6
+		trail.LightEmission = 1
+		trail.FaceCamera = true
+		trail.Color = ColorSequence.new(part.Color)
+		trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
+		trail.Parent = part
+		table.insert(rig.planets, { part = part, radius = (3.5 + i * 1.15) * rig.scale, speed = 5.5 - i * 0.4, phase = i * 0.9, tilt = (i % 4 - 1.5) * 0.25 })
+	end
+end
+
+-- info: the ShowOff event payload. originCFrame: where the performer stands, facing the crowd.
+function CharacterFX.playMove(player: Player, info, originCFrame: CFrame)
+	local rig = rigs[player]
+	if not rig then
+		return false
+	end
+	local definition = Moves.get(info.move)
+	local groundY = rig.root.Position.Y - rig.humanoid.HipHeight - rig.root.Size.Y / 2
+	local camera = workspace.CurrentCamera
+	local ctx = {
+		scale = rig.scale,
+		origin = originCFrame,
+		ground = Vector3.new(originCFrame.Position.X, groundY, originCFrame.Position.Z),
+		ballRadius = rig.ballBaseSize.X / 2,
+		color = Moves.color(info.move),
+		isLocal = rig.isLocal,
+		cameraDistance = camera and (camera.CFrame.Position - originCFrame.Position).Magnitude or 0,
+		duration = info.duration,
+	}
+	ctx.spawnPlanets = function(count)
+		spawnPlanets(rig, count)
+	end
+	rig.move = {
+		id = info.move,
+		definition = definition,
+		t0 = info.t0,
+		duration = info.duration,
+		ctx = ctx,
+		nextCue = 1,
+		nextBeat = 1,
+	}
+	rig.ballTrail.Enabled = true
+	return true
+end
+
+local function endMove(rig)
+	rig.move = nil
+	rig.ballTrail.Enabled = rig.ballLook and rig.ballLook.trail == true
+	rig.ball.Size = rig.ballBaseSize
+	if rig.planets then
+		for _, planet in rig.planets do
+			planet.part:Destroy()
+		end
+		rig.planets = nil
+	end
+	CharacterFX.moveFinished:Fire(rig.player)
+end
+
+-- Per-frame --------------------------------------------------------------------------------------------
+local hussPose = {}
+
+local function computeHussPose(s: number, p: number, scale: number)
+	local bend = 0.42 * s + 0.2 * p * s
+	local drop = LEG * scale * (1 - cos(bend))
+	hussPose.root = T(0, -drop, 0)
+	hussPose.rh = A(bend, 0, 0.07 * s)
+	hussPose.rk = A(-2 * bend, 0, 0)
+	hussPose.ra = A(bend, 0, 0)
+	hussPose.lh = A(bend, 0, -0.07 * s)
+	hussPose.lk = A(-2 * bend, 0, 0)
+	hussPose.la = A(bend, 0, 0)
+	hussPose.waist = A(-(0.3 * s + 0.26 * p * s), 0, 0)
+	hussPose.neck = A(0.24 * s - 0.12 * p * s, 0, 0)
+	hussPose.rs = A(0.35 * s + 0.5 * p * s, 0, 0.12 * s)
+	hussPose.re = A(0.85 * s - 0.6 * p * s, 0, 0)
+	hussPose.ls = A(0.85 * s - 0.55 * p * s, 0, -0.15 * s)
+	hussPose.le = A(1.45 * s, 0, 0)
+end
+
+local function animate(dt: number)
+	local clock = os.clock()
+	local now = serverNow()
+	for player, rig in rigs do
+		local character = rig.character
+		if character.Parent == nil or rig.root.Parent == nil then
+			destroyRig(player)
+			continue
+		end
+		-- HUSS pump envelope.
+		local since = clock - rig.lastHuss
+		local pump = 0
+		if since < 1.5 then
+			pump = since < 0.06 and (since / 0.06) or math.exp(-(since - 0.06) * 8)
+			pump *= rig.hussStrength
+		end
+		local wantStance = since < 1.4 and 1 or 0
+
+		local movePose, weight = nil, 0
+		local move = rig.move
+		if move then
+			local u = (now - move.t0) / move.duration
+			if u >= 1 then
+				endMove(rig)
+			elseif u >= 0 then
+				movePose = move.definition.pose(u, move.ctx)
+				rig.movePose = movePose
+				local finisher = Moves.smooth(0.62, 0.7, u)
+				weight = 1 - finisher
+				wantStance = math.max(wantStance, finisher)
+				local cues = move.definition.cues
+				while move.nextCue <= #cues and cues[move.nextCue][1] <= u do
+					local cue = cues[move.nextCue]
+					move.nextCue += 1
+					local camera = workspace.CurrentCamera
+					move.ctx.cameraDistance = camera and (camera.CFrame.Position - move.ctx.origin.Position).Magnitude or 0
+					task.spawn(cue[2], move.ctx)
+				end
+				while move.nextBeat <= #Moves.HUSS_BEATS and Moves.HUSS_BEATS[move.nextBeat] <= u do
+					local index = move.nextBeat
+					move.nextBeat += 1
+					CharacterFX.huss(player, index == #Moves.HUSS_BEATS, true)
+				end
+			end
+		end
+		if not rig.move then
+			rig.movePose = nil
+		end
+
+		rig.stance += (wantStance - rig.stance) * math.min(1, dt * (wantStance > rig.stance and 12 or 4))
+		local stance = rig.stance
+		if stance < 0.003 and not movePose then
+			continue
+		end
+		computeHussPose(stance, pump, rig.scale)
+		for key, motor in rig.joints do
+			local extra = hussPose[key] or IDENTITY
+			local poseCF = movePose and movePose[key]
+			if poseCF then
+				if weight < 0.999 then
+					poseCF = IDENTITY:Lerp(poseCF, weight)
+				end
+				motor.Transform = motor.Transform * poseCF * extra
+			elseif stance > 0.003 then
+				motor.Transform = motor.Transform * extra
+			end
+		end
+	end
+end
+
+local function updateBalls(dt: number)
+	local clock = os.clock()
+	for _, rig in rigs do
+		local ball = rig.ball
+		local root = rig.root
+		local hand = rig.rightHand
+		if not hand or hand.Parent == nil then
+			hand = rig.character:FindFirstChild("RightHand")
+			rig.rightHand = hand
+			if not hand then
+				continue
+			end
+		end
+		local radius = rig.ballBaseSize.X / 2
+		local groundY = root.Position.Y - rig.humanoid.HipHeight - root.Size.Y / 2
+		local carry = (hand.CFrame * CFrame.new(0, -0.55 * rig.scale - radius * 0.35, -0.2 * rig.scale)).Position
+		local targetPosition = carry
+		local spin = 2
+		local snap = 26
+		local pose = rig.movePose
+		local move = rig.move
+		if move and pose and pose.ball then
+			local origin = move.ctx.origin
+			local flat = origin:VectorToWorldSpace(Vector3.new(pose.ball.X, 0, pose.ball.Z))
+			targetPosition = Vector3.new(origin.Position.X + flat.X, move.ctx.ground.Y + pose.ball.Y, origin.Position.Z + flat.Z)
+			spin = pose.ballSpin or 8
+			snap = 40
+		elseif not move then
+			-- Dribble: one hard bounce per HUSS.
+			local since = clock - rig.lastHuss
+			local period = rig.hussInterval
+			if since < period then
+				local k = since / period
+				local drop = 1 - (2 * k - 1) ^ 2
+				local floorPoint = Vector3.new(carry.X, groundY + radius, carry.Z) + root.CFrame.LookVector * 0.5 * rig.scale
+				targetPosition = carry:Lerp(floorPoint, drop)
+				spin = 14
+				snap = 60
+				if k >= 0.5 and not rig.bounceFired then
+					rig.bounceFired = true
+					CharacterFX.bounced:Fire(rig.player, floorPoint)
+				end
+			end
+		end
+		rig.ballPosition = rig.ballPosition:Lerp(targetPosition, math.min(1, dt * snap))
+		if (rig.ballPosition - targetPosition).Magnitude > 60 then
+			rig.ballPosition = targetPosition
+		end
+		rig.ballAngle += spin * dt
+		local scale = (move and pose and pose.ballScale) or 1
+		local size = rig.ballBaseSize * scale
+		if ball.Size ~= size then
+			ball.Size = size
+		end
+		ball.CFrame = CFrame.new(rig.ballPosition) * CFrame.Angles(rig.ballAngle, rig.ballAngle * 0.4, 0)
+		if rig.ballLook and rig.ballLook.rainbow then
+			ball.Color = Color3.fromHSV((clock * 0.4) % 1, 0.75, 1)
+		end
+
+		if rig.planets and move then
+			local u = (serverNow() - move.t0) / move.duration
+			local collapse = Moves.smooth(Moves.IMPACT - 0.1, Moves.IMPACT, u)
+			local center = rig.character:FindFirstChild("UpperTorso")
+			local centerPosition = center and center.Position or root.Position
+			for _, planet in rig.planets do
+				local angle = clock * planet.speed + planet.phase
+				local r = planet.radius * (1 - collapse)
+				planet.part.CFrame = CFrame.new(centerPosition + Vector3.new(math.cos(angle) * r, math.sin(angle * 0.7 + planet.phase) * planet.tilt * r, math.sin(angle) * r))
+				planet.part.Transparency = collapse > 0.98 and 1 or 0
+			end
+		end
+	end
+end
+
+function CharacterFX.init()
+	local function track(player: Player)
+		player.CharacterAdded:Connect(function(character)
+			task.spawn(buildRig, player, character)
+		end)
+		player.CharacterRemoving:Connect(function()
+			destroyRig(player)
+		end)
+		if player.Character then
+			task.spawn(buildRig, player, player.Character)
+		end
+	end
+	for _, player in Players:GetPlayers() do
+		track(player)
+	end
+	Players.PlayerAdded:Connect(track)
+	Players.PlayerRemoving:Connect(destroyRig)
+
+	RunService.PreSimulation:Connect(animate)
+	RunService:BindToRenderStep("HussBalls", Enum.RenderPriority.Character.Value + 1, updateBalls)
+end
+
+-- Where the performer should stand and face for a show-off at `position`.
+function CharacterFX.showOrigin(position: Vector3): CFrame
+	local floor = WorldSpec.Party.floorCenter
+	return CFrame.lookAt(position, Vector3.new(floor.X, position.Y, floor.Z))
+end
+
+return CharacterFX

@@ -1,0 +1,164 @@
+-- Spending HUSS Power: upgrades, basketballs, moves and LOCK IN (rebirth).
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Formulas = require(ReplicatedStorage.Shared.Formulas)
+local Actions = require(script.Parent.Actions)
+local Profiles = require(script.Parent.Profiles)
+
+local ShopService = {}
+
+ShopService.onUpgrade = {} -- callbacks(session, count)
+
+local T = Config.Tutorial
+
+local function buyUpgrade(session, id, amount)
+	if type(id) ~= "string" then
+		return false, "Bad request"
+	end
+	local upgrade = Config.getUpgrade(id)
+	if not upgrade then
+		return false, "Unknown upgrade"
+	end
+	amount = type(amount) == "number" and math.clamp(math.floor(amount), 1, 200) or 1
+	local profile = session.profile
+	local level = profile.upgrades[id]
+	local bought = 0
+	while bought < amount and level < upgrade.max do
+		local cost = Formulas.upgradeCost(id, level)
+		if profile.power < cost then
+			break
+		end
+		profile.power -= cost
+		level += 1
+		bought += 1
+	end
+	if bought == 0 then
+		if level >= upgrade.max then
+			return false, "Already maxed!"
+		end
+		return false, "Not enough HUSS Power - go show off!"
+	end
+	profile.upgrades[id] = level
+	profile.stats.upgradesBought += bought
+	session.countersDirty = true
+	if profile.tutorial == T.UPGRADE then
+		profile.tutorial = T.DONE
+		Profiles.dirty(session, "tutorial")
+	end
+	Profiles.dirty(session, "power", "upgrades")
+	Profiles.recompute(session)
+	for _, callback in ShopService.onUpgrade do
+		callback(session, bought)
+	end
+	return true, nil
+end
+
+local function buyBall(session)
+	local profile = session.profile
+	local nextBall = Config.Balls[profile.ball + 1]
+	if not nextBall then
+		return false, "You already have the best ball in existence."
+	end
+	if profile.power < nextBall.cost then
+		return false, "Not enough HUSS Power - go show off!"
+	end
+	profile.power -= nextBall.cost
+	profile.ball = nextBall.id
+	Profiles.dirty(session, "power", "ball")
+	Profiles.recompute(session)
+	Profiles.notify(session.player, "unlock", { kind = "ball", id = nextBall.id, name = nextBall.name })
+	return true, nil
+end
+
+local function buyMove(session)
+	local profile = session.profile
+	local nextMove = Config.Moves[profile.moveMax + 1]
+	if not nextMove then
+		return false, "You know every move there is."
+	end
+	if profile.power < nextMove.cost then
+		return false, "Not enough HUSS Power - go show off!"
+	end
+	profile.power -= nextMove.cost
+	profile.moveMax = nextMove.id
+	profile.move = nextMove.id
+	Profiles.dirty(session, "power", "move", "moveMax")
+	Profiles.recompute(session)
+	Profiles.notify(session.player, "unlock", { kind = "move", id = nextMove.id, name = nextMove.name })
+	return true, nil
+end
+
+local function equipMove(session, id)
+	if type(id) ~= "number" then
+		return false, "Bad request"
+	end
+	id = math.floor(id)
+	local profile = session.profile
+	if id < 1 or id > profile.moveMax then
+		return false, "You haven't learned that move yet."
+	end
+	profile.move = id
+	Profiles.dirty(session, "move")
+	Profiles.recompute(session)
+	return true, nil
+end
+
+local function rebirth(session)
+	local profile = session.profile
+	local requirement = Formulas.rebirthRequirement(profile.rebirths)
+	if profile.runPower < requirement then
+		return false, "Not locked in enough yet."
+	end
+	if session.busyUntil > workspace:GetServerTimeNow() then
+		return false, "Finish showing off first."
+	end
+	profile.rebirths += 1
+	profile.power = 0
+	profile.runPower = 0
+	profile.energy = 0
+	for _, upgrade in Config.Upgrades do
+		profile.upgrades[upgrade.id] = 0
+	end
+	profile.ball = 1
+	profile.move = 1
+	profile.moveMax = 1
+	session.focus = 0
+	Profiles.dirty(session, "power", "runPower", "energy", "upgrades", "ball", "move", "moveMax", "rebirths", "focus")
+	Profiles.recompute(session)
+
+	local character = session.player.Character
+	if character then
+		pcall(function()
+			character:ScaleTo(Formulas.characterScale(profile.rebirths))
+		end)
+	end
+	Profiles.notifyAll("rebirth", {
+		uid = session.player.UserId,
+		name = session.player.DisplayName,
+		level = profile.rebirths,
+		form = Formulas.transformation(profile.rebirths).name,
+	})
+	return true, nil
+end
+
+local function setSetting(session, key, value)
+	if (key ~= "music" and key ~= "sfx") or type(value) ~= "boolean" then
+		return false, "Bad request"
+	end
+	session.profile.settings[key] = value
+	Profiles.dirty(session, "settings")
+	return true, nil
+end
+
+function ShopService.init()
+	Actions.register("buyUpgrade", buyUpgrade)
+	Actions.register("buyBall", buyBall)
+	Actions.register("buyMove", buyMove)
+	Actions.register("equipMove", equipMove)
+	Actions.register("rebirth", rebirth)
+	Actions.register("setSetting", setSetting)
+end
+
+return ShopService

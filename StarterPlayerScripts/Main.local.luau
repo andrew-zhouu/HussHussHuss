@@ -1,0 +1,37 @@
+-- HUSS HUSS HUSS Simulator — client bootstrap (Genko Studios).
+
+if not game:IsLoaded() then
+	game.Loaded:Wait()
+end
+
+local Client = script.Parent:WaitForChild("Client")
+local UI = Client:WaitForChild("UI")
+
+local function boot(container: Instance, name: string)
+	local ok, result = xpcall(function()
+		local module = require(container:WaitForChild(name))
+		if type(module) == "table" and module.init then
+			module.init()
+		end
+		return module
+	end, debug.traceback)
+	if not ok then
+		warn(string.format("[Client] %s failed: %s", name, tostring(result)))
+	end
+end
+
+local started = os.clock()
+boot(Client, "State")
+boot(Client, "VFX")
+boot(Client, "Audio")
+boot(Client, "Crowd")
+boot(Client, "WorldFX")
+boot(Client, "CharacterFX")
+boot(Client, "HussController")
+boot(UI, "Hud")
+boot(UI, "Panels")
+boot(Client, "ShowOffController")
+boot(Client, "Notifications")
+boot(UI, "Onboarding")
+boot(Client, "DevTools")
+print(string.format("[Client] ready in %.0f ms", (os.clock() - started) * 1000))

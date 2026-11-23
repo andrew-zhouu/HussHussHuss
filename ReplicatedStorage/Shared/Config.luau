@@ -1,0 +1,275 @@
+-- HUSS HUSS HUSS Simulator — balance and content tables.
+-- Everything a designer would tune lives here; Formulas.luau turns it into derived stats.
+
+local Config = {}
+
+Config.GAME_NAME = "HUSS HUSS HUSS Simulator"
+Config.STUDIO_NAME = "Genko Studios"
+
+-- Data ------------------------------------------------------------------------------------------
+Config.DATA_VERSION = 1
+Config.DATASTORE_NAME = "HussProfiles_v1"
+Config.LEADERBOARD_POWER = "HussTopPower_v1"
+Config.LEADERBOARD_INSPIRED = "HussTopInspired_v1"
+Config.AUTOSAVE_SECONDS = 75
+Config.SESSION_LOCK_SECONDS = 150
+
+-- HUSS ------------------------------------------------------------------------------------------
+Config.BASE_ENERGY_PER_HUSS = 1
+Config.BASE_CAPACITY = 30
+Config.TRIPLE_EVERY = 3 -- every third HUSS in a row is the big one: HUSS HUSS **HUSS**
+Config.TRIPLE_MULT = 2
+Config.STREAK_TIMEOUT = 1.25 -- seconds without a HUSS before the HUSS-HUSS-HUSS rhythm resets
+Config.MAX_HUSS_PER_SECOND = 12 -- server-side token bucket refill
+Config.HUSS_BURST = 16 -- token bucket size
+Config.HOLD_REPEAT_RATE = 5.5 -- husses per second while the button is held
+Config.FOCUS_GAIN_PER_HUSS = 0.032 -- Lock-In meter (0..1) gained per HUSS on the court
+Config.FOCUS_DECAY_DELAY = 1.75
+Config.FOCUS_DECAY_PER_SECOND = 0.22
+Config.AUTO_TICK = 0.5 -- seconds between auto-HUSS ticks
+
+-- SHOW OFF --------------------------------------------------------------------------------------
+Config.SHOWOFF_MIN_FRACTION = 0.2 -- need at least this much of your capacity to show off
+Config.SHOWOFF_COOLDOWN = 2.5 -- seconds after a show-off ends
+Config.FULL_SEND_FRACTION = 0.995
+Config.FULL_SEND_BONUS = 1.25 -- payout and wow bonus for arriving with a full tank
+Config.NPC_THRESHOLD_BASE = 6 -- wow needed for the easiest partygoer
+Config.NPC_THRESHOLD_GROWTH = 1.52 -- each partygoer is this much harder to impress
+Config.NPC_INSPIRED_SECONDS = 50 -- how long they keep HUSSing after the show
+Config.REHYPE_BONUS = 0.5 -- extra crowd bonus for partygoers who were already HUSSing
+Config.TOWN_BONUS = 2 -- payout multiplier when the ENTIRE party locks in
+Config.TOWN_EVENT_SECONDS = 60
+Config.TOWN_EVENT_MULT = 1.5 -- server-wide HUSS Power boost while the town is locked in
+Config.TOWN_EVENT_COOLDOWN = 240
+
+-- Multiplayer amplification ---------------------------------------------------------------------
+Config.CHAIN_WINDOW = 25 -- seconds after someone else's show-off ends to keep the chain alive
+Config.CHAIN_STEP = 0.15
+Config.CHAIN_MAX_LINKS = 5
+Config.CHAIN_MIN_RELATIVE = 0.05 -- previous performer must be at least 5% as strong as you
+Config.CHEER_BONUS = 0.04 -- performer payout bonus per unique cheering player
+Config.CHEER_MAX = 5
+Config.CHEER_RANGE = 110
+Config.CHEER_ENERGY_FRACTION = 0.15 -- cheering refills this much of the cheerer's capacity
+Config.CHEER_COOLDOWN = 6
+
+-- Upgrades --------------------------------------------------------------------------------------
+-- cost(level) = baseCost * growth ^ level
+Config.Upgrades = {
+	{
+		id = "lungs",
+		name = "Lung Power",
+		icon = "💨",
+		desc = "More HUSS Energy from every HUSS.",
+		baseCost = 12,
+		growth = 1.5,
+		max = 250,
+	},
+	{
+		id = "capacity",
+		name = "Lung Capacity",
+		icon = "🔋",
+		desc = "Hold more HUSS Energy for bigger show-offs.",
+		baseCost = 16,
+		growth = 1.5,
+		max = 250,
+	},
+	{
+		id = "auto",
+		name = "Auto-HUSS",
+		icon = "⏱",
+		desc = "HUSS on your own, even while walking.",
+		baseCost = 300,
+		growth = 2,
+		max = 20,
+	},
+	{
+		id = "presence",
+		name = "Aura",
+		icon = "✨",
+		desc = "Inspire more partygoers and earn more per head.",
+		baseCost = 150,
+		growth = 1.8,
+		max = 100,
+	},
+	{
+		id = "showmanship",
+		name = "Showmanship",
+		icon = "🎤",
+		desc = "Turn HUSS Energy into more HUSS Power.",
+		baseCost = 200,
+		growth = 1.8,
+		max = 100,
+	},
+	{
+		id = "focus",
+		name = "Lock-In Focus",
+		icon = "🎯",
+		desc = "A bigger Lock-In multiplier while you train.",
+		baseCost = 600,
+		growth = 2.2,
+		max = 25,
+	},
+}
+
+-- Basketballs: a global HUSS multiplier (energy per HUSS and capacity) plus a new look.
+Config.Balls = {
+	{ id = 1, name = "Worn Rubber", mult = 1, cost = 0, desc = "Found in a bush. It's flat on one side." },
+	{ id = 2, name = "Street Ball", mult = 2, cost = 2500, desc = "Still has grip. Mostly." },
+	{ id = 3, name = "Indoor Leather", mult = 4, cost = 240000, desc = "Never touched asphalt." },
+	{ id = 4, name = "Chrome", mult = 8, cost = 1.7e7, desc = "You can see the party in it." },
+	{ id = 5, name = "Solid Gold", mult = 16, cost = 3.7e8, desc = "Weighs 400 pounds. Great for the lungs." },
+	{ id = 6, name = "Inferno", mult = 35, cost = 1.2e10, desc = "Do not dribble indoors." },
+	{ id = 7, name = "Frostbite", mult = 80, cost = 5e11, desc = "Ice in the veins. And the hands." },
+	{ id = 8, name = "Plasma", mult = 180, cost = 2e13, desc = "Technically not a solid." },
+	{ id = 9, name = "Galaxy", mult = 420, cost = 8e14, desc = "Contains several small leagues." },
+	{ id = 10, name = "Black Hole", mult = 1000, cost = 3.5e16, desc = "The rim fears it." },
+	{ id = 11, name = "The Sun", mult = 2500, cost = 1.5e18, desc = "Outshines every party in town." },
+	{ id = 12, name = "Pure HUSS", mult = 7000, cost = 7e19, desc = "The ball is breathing." },
+}
+
+-- Show-off moves: `power` multiplies the payout, `wow` multiplies how many partygoers you reach.
+Config.Moves = {
+	{ id = 1, name = "Basic Crossover", power = 1, wow = 1, cost = 0, duration = 3.4, desc = "Left. Right. That's it." },
+	{ id = 2, name = "Spin Cycle", power = 1.5, wow = 2.5, cost = 450, duration = 3.8, desc = "Spin until someone notices." },
+	{ id = 3, name = "Ankle Breaker", power = 2.1, wow = 6, cost = 35000, duration = 4.0, desc = "The floor moves. Not you." },
+	{ id = 4, name = "Windmill Dunk", power = 3, wow = 15, cost = 3.3e6, duration = 4.4, desc = "There is no hoop here. Doesn't matter." },
+	{ id = 5, name = "Tornado Handles", power = 4.2, wow = 40, cost = 1.05e8, duration = 4.8, desc = "Weather warning issued." },
+	{ id = 6, name = "Meteor Dunk", power = 6, wow = 110, cost = 4e9, duration = 5.2, desc = "Re-entry from low orbit." },
+	{ id = 7, name = "Galaxy Dribble", power = 8.5, wow = 300, cost = 1.6e11, duration = 5.4, desc = "Each bounce is a star being born." },
+	{ id = 8, name = "ASCENSION", power = 12, wow = 900, cost = 7e12, duration = 6.2, desc = "You are no longer at the party. You ARE the party." },
+}
+
+-- Ranks: earned from all-time HUSS Power. Each rank adds a permanent power bonus and a bigger aura.
+Config.RANK_POWER_BONUS = 0.1
+Config.Ranks = {
+	{ name = "Benchwarmer", need = 0, color = Color3.fromRGB(170, 176, 190) },
+	{ name = "Rookie", need = 150, color = Color3.fromRGB(120, 220, 140) },
+	{ name = "Hooper", need = 3000, color = Color3.fromRGB(90, 200, 255) },
+	{ name = "Locked In", need = 60000, color = Color3.fromRGB(255, 150, 50) },
+	{ name = "Dialed", need = 1.2e6, color = Color3.fromRGB(255, 90, 90) },
+	{ name = "Certified Bucket", need = 2.5e7, color = Color3.fromRGB(255, 70, 190) },
+	{ name = "HIM", need = 6e8, color = Color3.fromRGB(190, 110, 255) },
+	{ name = "Unguardable", need = 1.5e10, color = Color3.fromRGB(110, 255, 230) },
+	{ name = "Mythic Husser", need = 4e11, color = Color3.fromRGB(255, 225, 90) },
+	{ name = "Ascended", need = 1e13, color = Color3.fromRGB(255, 255, 255) },
+	{ name = "HUSS GOD", need = 4e14, color = Color3.fromRGB(255, 60, 60) },
+}
+
+-- LOCK IN (rebirth): reset the run for a permanent multiplier and a transformation.
+Config.REBIRTH_BASE_REQUIREMENT = 6e9 -- HUSS Power earned in the current run
+Config.REBIRTH_REQUIREMENT_GROWTH = 10
+Config.REBIRTH_MULT_PER_LEVEL = 1 -- multiplier = 1 + level * this
+Config.REBIRTH_SCALE_PER_LEVEL = 0.04 -- you get physically bigger
+Config.REBIRTH_SCALE_MAX = 0.6
+Config.Transformations = {
+	{ level = 0, name = "Just A Guy" },
+	{ level = 1, name = "Sweatband Mode" },
+	{ level = 2, name = "Steam Lungs" },
+	{ level = 3, name = "Flame On" },
+	{ level = 5, name = "Thunder Chest" },
+	{ level = 8, name = "Halo Hooper" },
+	{ level = 12, name = "Final Form" },
+}
+
+-- Daily login streak (7 day cycle). Rewards scale with your best show-off so they always matter.
+Config.DailyRewards = {
+	{ mult = 1.5 },
+	{ mult = 2 },
+	{ mult = 3 },
+	{ mult = 4, boost = { kind = "energy", minutes = 10 } },
+	{ mult = 6 },
+	{ mult = 8 },
+	{ mult = 15, boost = { kind = "power", minutes = 20 } },
+}
+Config.DAILY_MIN_REWARD = 60
+
+-- Daily drills (quests). `goal` scales a little with rebirth level on the server.
+Config.QUESTS_PER_DAY = 3
+Config.QuestPool = {
+	{ id = "huss", text = "HUSS %d times", stat = "husses", goal = 400, reward = 4 },
+	{ id = "huss_big", text = "HUSS %d times", stat = "husses", goal = 1500, reward = 10 },
+	{ id = "show", text = "Show off %d times", stat = "showOffs", goal = 8, reward = 5 },
+	{ id = "show_big", text = "Show off %d times", stat = "showOffs", goal = 25, reward = 12 },
+	{ id = "inspire", text = "Inspire %d partygoers", stat = "inspired", goal = 120, reward = 6 },
+	{ id = "full", text = "Do %d FULL SEND show-offs", stat = "fullSends", goal = 6, reward = 6 },
+	{ id = "upgrade", text = "Buy %d upgrades", stat = "upgradesBought", goal = 15, reward = 5 },
+	{ id = "triple", text = "Land %d triple HUSSes", stat = "triples", goal = 250, reward = 5 },
+}
+
+-- Playtime gifts (minutes played this session).
+Config.PlaytimeGifts = {
+	{ minutes = 3, mult = 1 },
+	{ minutes = 8, mult = 2 },
+	{ minutes = 15, mult = 3, boost = { kind = "energy", minutes = 5 } },
+	{ minutes = 30, mult = 6 },
+	{ minutes = 60, mult = 12, boost = { kind = "power", minutes = 10 } },
+}
+
+-- Promo codes (case-insensitive). mult is "times your best show-off".
+Config.Codes = {
+	RELEASE = { mult = 5, flat = 500 },
+	LOCKEDIN = { mult = 3, flat = 250, boost = { kind = "power", minutes = 10 } },
+	GENKO = { mult = 3, flat = 250, boost = { kind = "energy", minutes = 10 } },
+}
+
+-- Monetization ----------------------------------------------------------------------------------
+-- IDs are 0 until the passes/products are created on the Creator Dashboard. With id = 0 the shop
+-- shows the item as "Coming soon" and never opens a purchase prompt.
+Config.Passes = {
+	{ key = "doubleEnergy", id = 0, name = "2x HUSS Energy", icon = "💨", price = 249, desc = "Every HUSS counts double. Forever." },
+	{ key = "doublePower", id = 0, name = "2x HUSS Power", icon = "⚡", price = 349, desc = "Double HUSS Power from every show-off. Forever." },
+	{ key = "turboAuto", id = 0, name = "Turbo Auto-HUSS", icon = "⏱", price = 199, desc = "+4 automatic HUSSes every second." },
+	{ key = "bigLungs", id = 0, name = "Giant Lungs", icon = "🔋", price = 149, desc = "2x Lung Capacity for massive show-offs." },
+	{ key = "vip", id = 0, name = "VIP Hooper", icon = "👑", price = 399, desc = "+25% HUSS Power, golden VIP aura and a VIP name tag." },
+}
+Config.Products = {
+	{ key = "refill", id = 0, name = "Energy Drink", icon = "🥤", price = 19, desc = "Instantly fill your HUSS Energy." },
+	{ key = "boostPower", id = 0, name = "2x Power (15 min)", icon = "⚡", price = 49, desc = "Double HUSS Power for 15 minutes.", boost = { kind = "power", minutes = 15 } },
+	{ key = "boostEnergy", id = 0, name = "2x Energy (15 min)", icon = "💨", price = 39, desc = "Double HUSS Energy for 15 minutes.", boost = { kind = "energy", minutes = 15 } },
+	{ key = "powerSmall", id = 0, name = "Pocket of Power", icon = "💰", price = 29, desc = "HUSS Power worth 10 of your best show-offs.", showMult = 10 },
+	{ key = "powerBig", id = 0, name = "Vault of Power", icon = "🏦", price = 129, desc = "HUSS Power worth 60 of your best show-offs.", showMult = 60 },
+	{ key = "serverHype", id = 0, name = "Hype The Server", icon = "📣", price = 99, desc = "EVERYONE in the server gets 2x HUSS Power for 10 minutes.", serverMinutes = 10 },
+}
+Config.BOOST_MULT = 2
+Config.VIP_POWER_BONUS = 1.25
+Config.TURBO_AUTO_RATE = 4
+Config.SERVER_HYPE_MULT = 2
+
+-- Onboarding steps (profile.tutorial holds the index of the next step to complete).
+Config.Tutorial = {
+	HUSS = 1, -- fill the bar
+	WALK = 2, -- go to the party
+	SHOW = 3, -- press SHOW OFF
+	UPGRADE = 4, -- buy the first upgrade
+	DONE = 5,
+}
+
+function Config.getUpgrade(id)
+	for _, u in Config.Upgrades do
+		if u.id == id then
+			return u
+		end
+	end
+	return nil
+end
+
+function Config.getPass(key)
+	for _, p in Config.Passes do
+		if p.key == key then
+			return p
+		end
+	end
+	return nil
+end
+
+function Config.getProduct(key)
+	for _, p in Config.Products do
+		if p.key == key then
+			return p
+		end
+	end
+	return nil
+end
+
+return Config

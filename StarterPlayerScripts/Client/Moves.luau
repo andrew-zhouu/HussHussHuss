@@ -1,0 +1,573 @@
+-- Show-off moves as procedural animation. No animation assets: every move is a function of
+-- normalised time u (0..1) that returns joint transforms for an R15 rig plus where the ball is.
+--
+-- Shared timeline for every move:
+--   u 0.00 - 0.58  the move itself (builds up)
+--   u 0.58         IMPACT: the moment the crowd reacts (Crowd.luau uses the same fraction)
+--   u 0.62 - 1.00  the finisher: HUSS. HUSS. HUSS. (CharacterFX blends into the HUSS stance)
+--
+-- pose fields (all optional): root, waist, neck, rs, ls (shoulders), re, le (elbows),
+-- rh, lh (hips), rk, lk (knees), ra, la (ankles) as CFrames in joint space;
+-- ball = Vector3(right, height above ground, back) relative to where the move started,
+-- ballScale, ballSpin (radians/second). No ball field = carried in the right hand.
+
+local VFX = require(script.Parent.VFX)
+
+local Moves = {}
+
+Moves.IMPACT = 0.58
+Moves.HUSS_BEATS = { 0.7, 0.8, 0.9 }
+
+local A = CFrame.Angles
+local T = CFrame.new
+local sin, cos, abs, pi = math.sin, math.cos, math.abs, math.pi
+local TAU = pi * 2
+local LEG = 1.8
+
+local function smooth(a: number, b: number, x: number): number
+	local t = math.clamp((x - a) / (b - a), 0, 1)
+	return t * t * (3 - 2 * t)
+end
+Moves.smooth = smooth
+
+local function lerp(a: number, b: number, t: number): number
+	return a + (b - a) * t
+end
+
+-- Bends both legs so the feet stay under the hips; returns how far the pelvis drops.
+local function legs(pose, bendR: number, bendL: number, scale: number): number
+	pose.rh = A(bendR, 0, 0)
+	pose.rk = A(-2 * bendR, 0, 0)
+	pose.ra = A(bendR, 0, 0)
+	pose.lh = A(bendL, 0, 0)
+	pose.lk = A(-2 * bendL, 0, 0)
+	pose.la = A(bendL, 0, 0)
+	return LEG * scale * (1 - cos(math.min(bendR, bendL)))
+end
+
+local COLORS = {
+	Color3.fromRGB(255, 170, 70),
+	Color3.fromRGB(90, 220, 255),
+	Color3.fromRGB(255, 90, 90),
+	Color3.fromRGB(255, 140, 40),
+	Color3.fromRGB(150, 255, 200),
+	Color3.fromRGB(255, 110, 40),
+	Color3.fromRGB(170, 120, 255),
+	Color3.fromRGB(255, 244, 200),
+}
+
+-- Shared impact: rings, dust, light, screen punch. strength 1..8 scales everything.
+local function impact(ctx, strength: number)
+	local ground = ctx.ground
+	local color = ctx.color
+	local scale = 1 + strength * 0.35
+	VFX.ring(ground + Vector3.new(0, 0.3, 0), color, 4, 40 * scale, 0.7 + strength * 0.05)
+	if strength >= 2 then
+		task.delay(0.12, VFX.ring, ground + Vector3.new(0, 0.35, 0), Color3.new(1, 1, 1), 3, 62 * scale, 0.9)
+	end
+	if strength >= 4 then
+		task.delay(0.24, VFX.ring, ground + Vector3.new(0, 0.4, 0), color, 3, 90 * scale, 1.1, 0.5)
+		VFX.blast(ground + Vector3.new(0, 3, 0), color, 30 * scale, 0.6)
+	end
+	if strength >= 6 then
+		VFX.pillar(ground, color, 9 * scale, 160, 1.2)
+	end
+	VFX.burst(ground + Vector3.new(0, 0.6, 0), "smoke", Color3.fromRGB(200, 200, 215), 14 + strength * 5, { speed = 16 + strength * 4, spread = 85, size = 2.4 + strength * 0.4, grow = 2.2, lifetime = 1.1, accel = Vector3.new(0, 2, 0), alpha = 0.5 })
+	VFX.burst(ground + Vector3.new(0, 2, 0), "spark", color, 24 + strength * 10, { speed = 30 + strength * 6, size = 1.4 + strength * 0.2, lifetime = 0.9 })
+	VFX.lightPop(ground + Vector3.new(0, 5, 0), color, 40 + strength * 8, 6 + strength, 0.6)
+	local falloff = ctx.isLocal and 1 or math.clamp(1 - ctx.cameraDistance / 140, 0, 1)
+	if falloff > 0 then
+		VFX.shake((0.25 + strength * 0.12) * falloff, 0.35 + strength * 0.05)
+		VFX.flash(color, (0.12 + strength * 0.05) * falloff, 0.45)
+		if ctx.isLocal then
+			VFX.fovPunch(6 + strength * 2.2)
+		end
+	end
+end
+
+-- 1. Basic Crossover ------------------------------------------------------------------------------
+local function crossover(u: number, ctx)
+	local a = u / Moves.IMPACT
+	local sc = ctx.scale
+	local pose = {}
+	if a < 1 then
+		local drop = legs(pose, 0.55 * smooth(0, 0.15, a), 0.55 * smooth(0, 0.15, a), sc)
+		local s = sin(a * 3 * TAU) * smooth(0, 0.12, a)
+		pose.root = T(s * 1.3 * sc, -drop, 0) * A(0, 0, -s * 0.13)
+		pose.waist = A(-0.36, s * 0.3, 0)
+		pose.neck = A(0.22, -s * 0.2, 0)
+		local right, left = math.max(0, s), math.max(0, -s)
+		pose.rs = A(0.55 + right * 0.3, 0, 0.2 + right * 0.4)
+		pose.re = A(0.5 + left * 0.7, 0, 0)
+		pose.ls = A(0.55 + left * 0.3, 0, -(0.2 + left * 0.4))
+		pose.le = A(0.5 + right * 0.7, 0, 0)
+		pose.ball = Vector3.new(s * 1.75 * sc, ctx.ballRadius + 0.1 + (abs(s) ^ 1.6) * 1.75 * sc, -1.35 * sc)
+		pose.ballSpin = 9
+	else
+		-- "Your turn." Ball out wide, other hand pointing at the crowd.
+		local drop = legs(pose, 0.25, 0.1, sc)
+		pose.root = T(0, -drop, 0) * A(0, 0.2, 0)
+		pose.waist = A(0.06, 0.2, 0)
+		pose.neck = A(0.05, -0.35, 0)
+		pose.rs = A(0.25, 0, 1.3)
+		pose.re = A(0.25, 0, 0)
+		pose.ls = A(1.45, 0, -0.15)
+		pose.le = A(0.1, 0, 0)
+	end
+	return pose
+end
+
+-- 2. Spin Cycle -----------------------------------------------------------------------------------
+local function spinCycle(u: number, ctx)
+	local a = u / Moves.IMPACT
+	local sc = ctx.scale
+	local pose = {}
+	if a < 1 then
+		local drop = legs(pose, 0.3, 0.3, sc)
+		local spin = smooth(0.08, 0.96, a) * 2 * TAU
+		pose.root = T(0, -drop + sin(a * pi) * 0.7 * sc, 0) * A(0, spin, 0)
+		pose.waist = A(-0.1, 0, 0)
+		pose.rs = A(0, 0, 1.3)
+		pose.ls = A(0, 0, -1.3)
+		pose.re = A(0.25, 0, 0)
+		pose.le = A(0.25, 0, 0)
+		local theta = a * 5 * TAU
+		pose.ball = Vector3.new(cos(theta) * 2.5 * sc, (2.7 + sin(a * 3 * TAU) * 0.5) * sc, sin(theta) * 2.5 * sc)
+		pose.ballSpin = 20
+	else
+		-- Ball spinning on one finger, other hand on the hip.
+		local drop = legs(pose, 0.12, 0.2, sc)
+		pose.root = T(0, -drop, 0)
+		pose.waist = A(0.08, -0.15, 0)
+		pose.neck = A(0.2, 0.15, 0)
+		pose.rs = A(3.0, 0, 0.12)
+		pose.re = A(0.1, 0, 0)
+		pose.ls = A(-0.2, 0, -0.75)
+		pose.le = A(1.5, 0, 0)
+		pose.ball = Vector3.new(1.2 * sc, 6.75 * sc + ctx.ballRadius, -0.1 * sc)
+		pose.ballSpin = 34
+	end
+	return pose
+end
+
+-- 3. Ankle Breaker --------------------------------------------------------------------------------
+local function ankleBreaker(u: number, ctx)
+	local a = u / Moves.IMPACT
+	local sc = ctx.scale
+	local pose = {}
+	if a < 1 then
+		local x, roll, ballX, ballH
+		if a < 0.35 then -- hesitation dribbles on the right
+			local k = a / 0.35
+			x = sin(k * TAU) * 0.3
+			roll = 0
+			ballX = 1.5
+			ballH = abs(sin(k * TAU)) * 1.9
+		elseif a < 0.55 then -- hard jab left
+			local k = smooth(0.35, 0.55, a)
+			x = -2.4 * k
+			roll = 0.32 * k
+			ballX = lerp(1.5, -1.6, k)
+			ballH = abs(sin(k * pi)) * 1.2 + 0.2
+		elseif a < 0.82 then -- explode right
+			local k = smooth(0.55, 0.82, a)
+			x = lerp(-2.4, 3.4, k)
+			roll = lerp(0.32, -0.5, k)
+			ballX = lerp(-1.6, 2.2, k)
+			ballH = abs(sin(k * pi)) * 0.9 + 0.2
+		else -- step back to the middle
+			local k = smooth(0.82, 1, a)
+			x = lerp(3.4, 0, k)
+			roll = lerp(-0.5, 0, k)
+			ballX = lerp(2.2, 0.7, k)
+			ballH = abs(sin(k * pi)) * 1.5
+		end
+		local drop = legs(pose, 0.75, 0.75, sc)
+		pose.root = T(x * sc, -drop, 0) * A(0, 0, roll)
+		pose.waist = A(-0.5, -roll * 0.6, 0)
+		pose.neck = A(0.35, roll * 0.5, 0)
+		pose.rs = A(0.7, 0, 0.3)
+		pose.re = A(0.5, 0, 0)
+		pose.ls = A(0.7, 0, -0.3)
+		pose.le = A(0.5, 0, 0)
+		pose.ball = Vector3.new((x + ballX) * sc, ctx.ballRadius + ballH * sc, -1.4 * sc)
+		pose.ballSpin = 12
+	else
+		-- Too easy: foot on the ball, palms up.
+		pose.rh = A(0.95, 0, 0.1)
+		pose.rk = A(-1.25, 0, 0)
+		pose.ra = A(0.3, 0, 0)
+		pose.lh = A(0, 0, 0)
+		pose.root = T(0, 0, 0) * A(0, -0.15, 0)
+		pose.waist = A(0.1, 0, 0)
+		pose.neck = A(0.1, 0.2, 0.1)
+		pose.rs = A(0.4, 0, 0.95)
+		pose.re = A(1.0, 0, 0)
+		pose.ls = A(0.4, 0, -0.95)
+		pose.le = A(1.0, 0, 0)
+		pose.ball = Vector3.new(0.75 * sc, ctx.ballRadius, -1.25 * sc)
+		pose.ballSpin = 0
+	end
+	return pose
+end
+
+-- 4. Windmill Dunk --------------------------------------------------------------------------------
+local function jumpHeight(a: number, apex: number): number
+	if a < 0.22 then
+		return 0
+	elseif a < 0.6 then
+		local k = (a - 0.22) / 0.38
+		return apex * (1 - (1 - k) * (1 - k))
+	elseif a < 0.76 then
+		return apex
+	end
+	local k = (a - 0.76) / 0.24
+	return apex * (1 - k * k * k)
+end
+
+local function windmillDunk(u: number, ctx)
+	local a = u / Moves.IMPACT
+	local sc = ctx.scale
+	local pose = {}
+	if a < 1 then
+		local h = jumpHeight(a, 13 * sc)
+		local crouch = a < 0.22 and smooth(0, 0.2, a) or (1 - smooth(0.22, 0.34, a) * 0.3)
+		local bend = 1.0 * crouch
+		local drop = h > 0 and 0 or legs(pose, bend, bend, sc)
+		if h > 0 then
+			legs(pose, 0.9, 0.55, sc)
+		end
+		local air = smooth(0.22, 0.95, a)
+		pose.root = T(0, h - drop, -air * 2 * sc) * A(lerp(0.15, -0.5, smooth(0.6, 1, a)), 0, 0)
+		pose.waist = A(-0.2, 0, 0)
+		-- Full windmill with the ball arm, ending overhead then slamming down.
+		local arm
+		if a < 0.22 then
+			arm = lerp(0, -0.9, smooth(0, 0.2, a))
+		elseif a < 0.78 then
+			arm = lerp(-0.9, TAU + 2.9, smooth(0.22, 0.78, a))
+		else
+			arm = lerp(TAU + 2.9, TAU + 0.9, smooth(0.78, 1, a))
+		end
+		pose.rs = A(arm, 0, 0.1)
+		pose.re = A(0.15, 0, 0)
+		pose.ls = A(-0.4 + air * 0.5, 0, -0.9)
+		pose.le = A(0.3, 0, 0)
+		pose.neck = A(0.1, 0, 0)
+		if a > 0.92 then -- the ball leaves the hand and hits the floor exactly on impact
+			local k = (a - 0.92) / 0.08
+			pose.ball = Vector3.new(0.7 * sc, lerp(h + 3 * sc, ctx.ballRadius, k), (-2 - air * 2) * sc)
+		end
+		pose.ballSpin = 16
+	else
+		local settle = smooth(Moves.IMPACT, Moves.IMPACT + 0.06, u)
+		local bend = lerp(0.95, 0.35, settle)
+		local drop = legs(pose, bend, bend, sc)
+		pose.root = T(0, -drop, -4 * sc)
+		pose.waist = A(lerp(-0.6, -0.05, settle), 0, 0)
+		pose.rs = A(lerp(0.9, 0.3, settle), 0, 0.3)
+		pose.ls = A(0.2, 0, -0.5)
+		-- The ball rockets off the floor and comes back to the hand.
+		local k = (u - Moves.IMPACT) / 0.1
+		if k < 1 then
+			pose.ball = Vector3.new(0.7 * sc, ctx.ballRadius + sin(k * pi) * 17 * sc, -6 * sc)
+			pose.ballSpin = 30
+		end
+	end
+	return pose
+end
+
+-- 5. Tornado Handles ------------------------------------------------------------------------------
+local function tornado(u: number, ctx)
+	local a = u / Moves.IMPACT
+	local sc = ctx.scale
+	local pose = {}
+	if a < 1 then
+		local h = 2.6 * sc * smooth(0, 0.3, a) * (1 - smooth(0.88, 1, a))
+		local spin = a * a * 6 * TAU
+		pose.root = T(0, h, 0) * A(0, spin, 0)
+		pose.rh = A(1.0, 0, 0.2)
+		pose.rk = A(-1.5, 0, 0)
+		pose.lh = A(0.05, 0, 0)
+		pose.la = A(-0.5, 0, 0)
+		pose.waist = A(0.05, 0, 0)
+		pose.neck = A(0.15, 0, 0)
+		local lift = smooth(0, 0.4, a)
+		pose.rs = A(0, 0, 1.2 + lift * 1.0)
+		pose.ls = A(0, 0, -(1.2 + lift * 1.0))
+		pose.re = A(0.3, 0, 0)
+		pose.le = A(0.3, 0, 0)
+		local theta = a * a * 9 * TAU + pi
+		local radius = (3 + sin(a * pi) * 1.8) * sc
+		local height = a < 0.86 and (1 + a * 8) * sc or lerp((1 + 0.86 * 8) * sc, 5 * sc, smooth(0.86, 1, a))
+		pose.ball = Vector3.new(cos(theta) * radius, height, sin(theta) * radius)
+		pose.ballSpin = 40
+	else
+		local drop = legs(pose, 0.2, 0.2, sc)
+		pose.root = T(0, -drop, 0)
+		pose.rs = A(2.9, 0, 0.35)
+		pose.ls = A(2.9, 0, -0.35)
+		pose.re = A(0.2, 0, 0)
+		pose.le = A(0.2, 0, 0)
+		pose.neck = A(0.35, 0, 0)
+		pose.waist = A(0.12, 0, 0)
+	end
+	return pose
+end
+
+-- 6. Meteor Dunk ----------------------------------------------------------------------------------
+local function meteorHeight(a: number, apex: number): number
+	if a < 0.18 then
+		return 0
+	elseif a < 0.42 then
+		local k = (a - 0.18) / 0.24
+		return apex * (1 - (1 - k) ^ 3)
+	elseif a < 0.72 then
+		return apex
+	end
+	local k = (a - 0.72) / 0.28
+	return apex * (1 - k * k)
+end
+
+local function meteorDunk(u: number, ctx)
+	local a = u / Moves.IMPACT
+	local sc = ctx.scale
+	local pose = {}
+	if a < 1 then
+		local h = meteorHeight(a, 75 * sc)
+		if h <= 0 then
+			local bend = 1.05 * smooth(0, 0.16, a)
+			local drop = legs(pose, bend, bend, sc)
+			pose.root = T(0, -drop, 0)
+			pose.waist = A(-0.45 * smooth(0, 0.16, a), 0, 0)
+			pose.rs = A(-0.9, 0, 0.2)
+			pose.ls = A(-0.9, 0, -0.2)
+		else
+			local diving = smooth(0.5, 0.72, a)
+			legs(pose, 0.15 + diving * 0.5, 0.15, sc)
+			pose.root = T(0, h, 0) * A(-diving * 2.2, 0, 0)
+			pose.rs = A(3.0, 0, 0.05)
+			pose.ls = A(lerp(0.1, -0.6, diving), 0, -0.4)
+			pose.neck = A(0.3, 0, 0)
+		end
+		pose.ballSpin = 10
+	else
+		-- Three-point landing.
+		pose.rh = A(1.45, 0, 0.1)
+		pose.rk = A(-2.0, 0, 0)
+		pose.lh = A(-0.35, 0, 0)
+		pose.lk = A(-1.3, 0, 0)
+		pose.root = T(0, -1.25 * sc, 0)
+		pose.waist = A(-0.5, 0, 0)
+		pose.neck = A(-0.35, 0, 0)
+		pose.rs = A(0.75, 0, 0.15)
+		pose.re = A(0.1, 0, 0)
+		pose.ls = A(-0.5, 0, -1.15)
+		pose.le = A(0.2, 0, 0)
+	end
+	return pose
+end
+
+-- 7. Galaxy Dribble -------------------------------------------------------------------------------
+local function galaxy(u: number, ctx)
+	local a = u / Moves.IMPACT
+	local sc = ctx.scale
+	local pose = {}
+	local h = 4.2 * sc * smooth(0, 0.25, a) * (1 - smooth(0.6, 0.68, u))
+	local floatBob = sin(u * 9) * 0.25 * sc
+	pose.root = T(0, h + floatBob, 0) * A(0, smooth(0, 1, a) * TAU, 0)
+	local sit = smooth(0.05, 0.3, a) * (1 - smooth(0.6, 0.66, u))
+	pose.rh = A(1.35 * sit, 0, 0.65 * sit)
+	pose.rk = A(-2.1 * sit, 0, 0)
+	pose.lh = A(1.35 * sit, 0, -0.65 * sit)
+	pose.lk = A(-2.1 * sit, 0, 0)
+	pose.waist = A(0.05, 0, 0)
+	pose.neck = A(0.12, 0, 0)
+	pose.rs = A(0.55 * sit, 0, 0.75 * sit)
+	pose.re = A(0.85 * sit, 0, 0)
+	pose.ls = A(0.55 * sit, 0, -0.75 * sit)
+	pose.le = A(0.85 * sit, 0, 0)
+	if a < 1 then
+		local theta = a * 4 * TAU
+		local radius = lerp(2.4, 0.9, smooth(0.85, 1, a)) * sc
+		pose.ball = Vector3.new(cos(theta) * radius, h + 3.4 * sc + sin(theta * 0.5) * 0.6 * sc, sin(theta) * radius)
+		pose.ballSpin = 12
+	end
+	return pose
+end
+
+-- 8. ASCENSION ------------------------------------------------------------------------------------
+local function ascension(u: number, ctx)
+	local sc = ctx.scale
+	local pose = {}
+	local up = smooth(0.03, 0.4, u) * (1 - smooth(0.62, 0.72, u))
+	local h = 10 * sc * up + sin(u * 11) * 0.3 * sc * up
+	pose.root = T(0, h, 0) * A(-0.12 * up, 0, 0)
+	pose.waist = A(0.28 * up, 0, 0)
+	pose.neck = A(0.5 * up, 0, 0)
+	pose.rs = A(0, 0, 1.95 * up)
+	pose.ls = A(0, 0, -1.95 * up)
+	pose.re = A(0.2 * up, 0, 0)
+	pose.le = A(0.2 * up, 0, 0)
+	pose.rh = A(0.1 * up, 0, 0.06)
+	pose.lh = A(-0.1 * up, 0, -0.06)
+	pose.ra = A(-0.6 * up, 0, 0)
+	pose.la = A(-0.6 * up, 0, 0)
+	if u < 0.66 then
+		pose.ball = Vector3.new(0, h + (7.5 + sin(u * 14) * 0.3) * sc, 0)
+		pose.ballScale = 1 + 3.4 * smooth(0.08, 0.56, u)
+		pose.ballSpin = 3
+	end
+	return pose
+end
+
+-- Cues: { u, function(ctx) } fired once as the move passes u ----------------------------------------
+local function dribbleDust(ctx, offset: Vector3)
+	VFX.burst(ctx.ground + ctx.origin:VectorToWorldSpace(offset) + Vector3.new(0, 0.4, 0), "smoke", Color3.fromRGB(190, 190, 205), 4, { speed = 7, spread = 80, size = 1.2, grow = 2, lifetime = 0.5, alpha = 0.6, accel = Vector3.new(0, 1, 0) })
+end
+
+Moves.list = {
+	{
+		pose = crossover,
+		cues = {
+			{ 0.1, function(ctx) dribbleDust(ctx, Vector3.new(0, 0, -1.3)) end },
+			{ 0.2, function(ctx) dribbleDust(ctx, Vector3.new(0, 0, -1.3)) end },
+			{ 0.3, function(ctx) dribbleDust(ctx, Vector3.new(0, 0, -1.3)) end },
+			{ 0.4, function(ctx) dribbleDust(ctx, Vector3.new(0, 0, -1.3)) end },
+			{ 0.5, function(ctx) dribbleDust(ctx, Vector3.new(0, 0, -1.3)) end },
+			{ Moves.IMPACT, function(ctx) impact(ctx, 1) end },
+		},
+	},
+	{
+		pose = spinCycle,
+		cues = {
+			{ 0.08, function(ctx) VFX.ring(ctx.ground + Vector3.new(0, 0.3, 0), ctx.color, 3, 16, 0.5) end },
+			{ 0.3, function(ctx) VFX.ring(ctx.ground + Vector3.new(0, 0.3, 0), ctx.color, 3, 20, 0.5) end },
+			{ Moves.IMPACT, function(ctx) impact(ctx, 2) end },
+		},
+	},
+	{
+		pose = ankleBreaker,
+		cues = {
+			{ 0.2, function(ctx) dribbleDust(ctx, Vector3.new(-2.4, 0, -1)) VFX.shake(ctx.isLocal and 0.15 or 0, 0.2) end },
+			{ 0.33, function(ctx) dribbleDust(ctx, Vector3.new(3.4, 0, -1)) VFX.ring(ctx.ground + ctx.origin:VectorToWorldSpace(Vector3.new(3.4, 0.3, 0)), ctx.color, 2, 18, 0.45) end },
+			{ Moves.IMPACT, function(ctx) impact(ctx, 3) end },
+		},
+	},
+	{
+		pose = windmillDunk,
+		cues = {
+			{ 0.13, function(ctx) VFX.ring(ctx.ground + Vector3.new(0, 0.3, 0), Color3.new(1, 1, 1), 3, 26, 0.5) dribbleDust(ctx, Vector3.zero) end },
+			{ Moves.IMPACT, function(ctx)
+				local spot = ctx.ground + ctx.origin:VectorToWorldSpace(Vector3.new(0, 0, -5 * ctx.scale))
+				impact({ ground = spot, color = ctx.color, isLocal = ctx.isLocal, cameraDistance = ctx.cameraDistance, origin = ctx.origin, scale = ctx.scale }, 4)
+			end },
+		},
+	},
+	{
+		pose = tornado,
+		cues = {
+			{ 0.05, function(ctx)
+				-- Dust devil for the length of the spin.
+				local base = VFX.ghostPart(Vector3.new(8, 0.4, 8), CFrame.new(ctx.ground + Vector3.new(0, 0.4, 0)), ctx.color)
+				base.Transparency = 1
+				local e = Instance.new("ParticleEmitter")
+				e.Texture = VFX.TEXTURES.smoke
+				e.Color = ColorSequence.new(Color3.fromRGB(220, 255, 240), ctx.color)
+				e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2), NumberSequenceKeypoint.new(1, 5) })
+				e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 1) })
+				e.Lifetime = NumberRange.new(0.8, 1.3)
+				e.Rate = 60
+				e.Speed = NumberRange.new(14, 22)
+				e.SpreadAngle = Vector2.new(18, 18)
+				e.RotSpeed = NumberRange.new(300, 500)
+				e.EmissionDirection = Enum.NormalId.Top
+				e.LightEmission = 0.4
+				e.Parent = base
+				task.delay(ctx.duration * 0.5, function()
+					e.Enabled = false
+					task.wait(1.5)
+					base:Destroy()
+				end)
+			end },
+			{ 0.25, function(ctx) VFX.ring(ctx.ground + Vector3.new(0, 0.3, 0), ctx.color, 4, 30, 0.6) end },
+			{ 0.4, function(ctx) VFX.ring(ctx.ground + Vector3.new(0, 0.3, 0), ctx.color, 4, 40, 0.6) end },
+			{ Moves.IMPACT, function(ctx) impact(ctx, 5) end },
+		},
+	},
+	{
+		pose = meteorDunk,
+		cues = {
+			{ 0.1, function(ctx)
+				VFX.ring(ctx.ground + Vector3.new(0, 0.3, 0), Color3.new(1, 1, 1), 4, 46, 0.6)
+				VFX.pillar(ctx.ground, ctx.color, 5, 150, 0.9)
+				VFX.shake(ctx.isLocal and 0.5 or 0, 0.4)
+			end },
+			{ 0.44, function(ctx) VFX.pillar(ctx.ground, Color3.fromRGB(255, 200, 120), 7, 170, 0.5) end },
+			{ Moves.IMPACT, function(ctx)
+				impact(ctx, 6)
+				local crater = VFX.ghostPart(Vector3.new(0.1, 26, 26), CFrame.new(ctx.ground + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(255, 120, 30))
+				crater.Shape = Enum.PartType.Cylinder
+				crater.Transparency = 0.25
+				game:GetService("TweenService"):Create(crater, TweenInfo.new(2.6), { Transparency = 1 }):Play()
+				game:GetService("Debris"):AddItem(crater, 2.8)
+			end },
+		},
+	},
+	{
+		pose = galaxy,
+		cues = {
+			{ 0.06, function(ctx) ctx.spawnPlanets(8) end },
+			{ 0.2, function(ctx) VFX.burst(ctx.ground + Vector3.new(0, 8, 0), "spark", ctx.color, 60, { speed = 26, size = 1, lifetime = 2.2, drag = 2, accel = Vector3.zero }) end },
+			{ 0.4, function(ctx) VFX.burst(ctx.ground + Vector3.new(0, 8, 0), "spark", Color3.new(1, 1, 1), 60, { speed = 34, size = 0.9, lifetime = 2, drag = 2, accel = Vector3.zero }) end },
+			{ Moves.IMPACT, function(ctx)
+				impact(ctx, 7)
+				VFX.blast(ctx.ground + Vector3.new(0, 8, 0), Color3.new(1, 1, 1), 120, 0.9)
+			end },
+		},
+	},
+	{
+		pose = ascension,
+		cues = {
+			{ 0.04, function(ctx)
+				local column = VFX.pillar(ctx.ground, ctx.color, 16, 220, ctx.duration * 0.62)
+				column.Transparency = 0.8
+			end },
+			{ 0.2, function(ctx) VFX.ring(ctx.ground + Vector3.new(0, 0.3, 0), ctx.color, 6, 70, 1) end },
+			{ 0.32, function(ctx) VFX.ring(ctx.ground + Vector3.new(0, 0.3, 0), ctx.color, 6, 100, 1) VFX.shake(ctx.isLocal and 0.3 or 0, 0.5) end },
+			{ 0.44, function(ctx) VFX.ring(ctx.ground + Vector3.new(0, 0.3, 0), ctx.color, 6, 130, 1) VFX.shake(ctx.isLocal and 0.45 or 0, 0.5) end },
+			{ Moves.IMPACT, function(ctx)
+				impact(ctx, 8)
+				VFX.blast(ctx.ground + Vector3.new(0, 14, 0), Color3.new(1, 1, 1), 220, 1.1)
+				VFX.flash(Color3.new(1, 1, 1), ctx.isLocal and 0.9 or 0.4, 0.9)
+			end },
+		},
+	},
+}
+
+function Moves.get(id: number)
+	return Moves.list[id] or Moves.list[1]
+end
+
+function Moves.color(id: number): Color3
+	return COLORS[id] or COLORS[1]
+end
+
+-- How high the performer leaves the ground at u (camera framing).
+function Moves.heightAt(id: number, u: number, scale: number): number
+	local a = u / Moves.IMPACT
+	if id == 4 and a < 1 then
+		return jumpHeight(a, 13 * scale)
+	elseif id == 5 and a < 1 then
+		return 2.6 * scale
+	elseif id == 6 and a < 1 then
+		return meteorHeight(a, 75 * scale)
+	elseif id == 7 then
+		return 4.2 * scale * smooth(0, 0.25, a) * (1 - smooth(0.6, 0.68, u))
+	elseif id == 8 then
+		return 10 * scale * smooth(0.03, 0.4, u) * (1 - smooth(0.62, 0.72, u))
+	end
+	return 0
+end
+
+return Moves
