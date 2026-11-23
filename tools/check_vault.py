@@ -36,7 +36,7 @@ AREAS = {
 }
 
 SKIP_DIRS = {".obsidian", ".trash", "_local"}
-# Obsidian's own starter note, kept as Obsidian made it. Its example link is not ours to fix.
+# The starter note Obsidian put in the vault. It is not one of ours, so it is left alone.
 UNCHECKED = {"Welcome.md"}
 # Notes that are entry points, so nothing needs to link to them.
 ROOTS = {"Home.md"}
