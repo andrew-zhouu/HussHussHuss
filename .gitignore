@@ -1,0 +1,15 @@
+# Roblox place files: the place lives on disk/Roblox, scripts live in the synced folders
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
+
+# OS metadata
+.DS_Store
+._*
+__MACOSX/
+Thumbs.db
+desktop.ini
+
+# Local tool settings
+.claude/settings.local.json
