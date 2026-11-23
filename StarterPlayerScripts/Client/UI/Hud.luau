@@ -799,6 +799,8 @@ function Hud.init()
 	local function refreshInputHints()
 		local touch = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
 		hussButton.Sub.Text = touch and "TAP / HOLD" or "CLICK / HOLD  [F]"
+		-- On touch screens Roblox's jump button owns the bottom-right corner: sit just above it.
+		hussButton.Position = touch and UDim2.new(1, -40, 1, -270) or UDim2.new(1, -30, 1, -30)
 	end
 	refreshInputHints()
 	UserInputService.LastInputTypeChanged:Connect(refreshInputHints)

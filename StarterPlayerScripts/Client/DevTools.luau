@@ -231,6 +231,29 @@ function commands.set(path, property, a, b, c)
 	return string.format("%s.%s = %s", path, property, tostring(value))
 end
 
+-- Pretends another player is showing off on the stage (spectator view: crowd wave + hype button).
+function commands.spectate(moveId)
+	moveId = math.clamp(math.floor(moveId or 2), 1, #Config.Moves)
+	local move = Config.Moves[moveId]
+	local now = workspace:GetServerTimeNow()
+	ShowOffController.simulate({
+		uid = -1,
+		name = "TestHooper",
+		move = moveId,
+		ball = 2,
+		t0 = now,
+		duration = move.duration,
+		origin = WorldSpec.Party.stage,
+		inspired = 20,
+		npcUntil = now + move.duration + 15,
+		full = true,
+		town = false,
+		chain = 0,
+		payout = 999,
+	})
+	return "simulated " .. move.name .. " by another player"
+end
+
 function commands.rig()
 	return CharacterFX.describe(localPlayer)
 end
