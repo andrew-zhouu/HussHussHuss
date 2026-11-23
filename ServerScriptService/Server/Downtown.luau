@@ -622,7 +622,7 @@ local function buildWayfinding(f)
 	linesSign(board, Enum.NormalId.Front, {
 		{ text = "OVERTIME", color = club.color, height = 0.52 },
 		{ text = "THE CLUB AT THE END OF MAIN STREET   >>>", color = C.white, height = 0.17 },
-		{ text = string.format("x%s HUSS POWER  ·  PERFORMERS: %s HUSS POWER", tostring(club.powerMult), string.upper(Format.number(club.requirement.runPower))), color = C.cyan, height = 0.14 },
+		{ text = string.format("x%s HUSS POWER  ·  PERFORMERS: %s HUSS POWER", tostring(club.powerMult), string.upper(Format.number(club.requirement.totalPower or club.requirement.runPower or 0))), color = C.cyan, height = 0.14 },
 	}, { brightness = 2.2, pps = 20, stroke = Color3.fromRGB(110, 70, 0), strokeThickness = 2 })
 	for _, edge in { { Vector3.new(30.6, 0.3, 0.8), Vector3.new(0, 6.15, 0) }, { Vector3.new(30.6, 0.3, 0.8), Vector3.new(0, -6.15, 0) }, { Vector3.new(0.3, 12.6, 0.8), Vector3.new(15.15, 0, 0) }, { Vector3.new(0.3, 12.6, 0.8), Vector3.new(-15.15, 0, 0) } } do
 		decor(world.newPart(way, "BillboardFrame", edge[1], boardCF * CFrame.new(edge[2]), club.color, M.Neon))

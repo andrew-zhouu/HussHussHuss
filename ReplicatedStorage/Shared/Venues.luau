@@ -3,9 +3,14 @@
 --
 -- Anything that needs "which venue is this?" goes through here, so adding a venue is a new entry
 -- in Config.Venues, a geometry record in WorldSpec.Venues and a builder for its map.
+--
+-- Getting on a venue's list is permanent: the server records it in profile.venues.unlocked the
+-- moment the requirement is met and never takes it back, LOCK INs included. So ask
+-- Venues.unlocked for "may they perform here?" and the requirement helpers only for "how far
+-- are they from getting in?".
 
 local Config = require(script.Parent.Config)
-local Format = require(script.Parent.Format)
+local Requirements = require(script.Parent.Requirements)
 local WorldSpec = require(script.Parent.WorldSpec)
 
 local Venues = {}
@@ -45,108 +50,44 @@ function Venues.around(position: Vector3)
 	return id and Venues.byId[id] or nil
 end
 
--- Requirements --------------------------------------------------------------------------------------
--- `profile` is anything with runPower / totalPower / rebirths (the saved profile on the server,
--- State.data on the client).
-local function rankOf(totalPower: number): number
-	local index = 1
-	for i, rank in Config.Ranks do
-		if totalPower >= rank.need then
-			index = i
-		end
-	end
-	return index
+-- May this player perform here? True for open venues and for every list they ever got on.
+function Venues.unlocked(venue, profile): boolean
+	return Requirements.onVenueList(profile, venue.id)
 end
 
--- Returns a list of { label, have, need, text } for each part of the requirement.
+-- Requirements (see the Requirements module) ---------------------------------------------------------
+-- `profile` is anything with runPower / totalPower / rebirths / venues (the saved profile on the
+-- server, State.data on the client).
 function Venues.requirementParts(venue, profile)
-	local parts = {}
-	local requirement = venue.requirement
-	if not requirement then
-		return parts
-	end
-	if requirement.runPower then
-		table.insert(parts, {
-			have = profile.runPower or 0,
-			need = requirement.runPower,
-			text = string.format("Earn %s HUSS Power", Format.number(requirement.runPower)),
-			numeric = true,
-		})
-	end
-	if requirement.totalPower then
-		table.insert(parts, {
-			have = profile.totalPower or 0,
-			need = requirement.totalPower,
-			text = string.format("Earn %s HUSS Power in total", Format.number(requirement.totalPower)),
-			numeric = true,
-		})
-	end
-	if requirement.rank then
-		local rank = Config.Ranks[requirement.rank]
-		table.insert(parts, {
-			have = rankOf(profile.totalPower or 0),
-			need = requirement.rank,
-			text = "Reach rank " .. (rank and rank.name or tostring(requirement.rank)),
-		})
-	end
-	if requirement.rebirths then
-		table.insert(parts, {
-			have = profile.rebirths or 0,
-			need = requirement.rebirths,
-			text = "LOCK IN level " .. tostring(requirement.rebirths),
-		})
-	end
-	return parts
+	return Requirements.parts(venue.requirement, profile)
 end
 
+-- Is the requirement met right now? (The server uses this to grant the unlock; everything else
+-- should ask Venues.unlocked.)
 function Venues.requirementMet(venue, profile): boolean
-	for _, part in Venues.requirementParts(venue, profile) do
-		if part.have < part.need then
-			return false
-		end
-	end
-	return true
+	return Requirements.met(venue.requirement, profile)
 end
 
 -- 0..1 towards being allowed to perform (the least complete part).
 function Venues.requirementProgress(venue, profile): number
-	local progress = 1
-	for _, part in Venues.requirementParts(venue, profile) do
-		progress = math.min(progress, math.clamp(part.have / math.max(part.need, 1e-9), 0, 1))
-	end
-	return progress
+	return Requirements.progress(venue.requirement, profile)
 end
 
 -- "Earn 15K HUSS Power" / "Reach rank Dialed + LOCK IN level 1" / "Open to everyone"
 function Venues.requirementText(venue): string
-	local texts = {}
-	for _, part in Venues.requirementParts(venue, { runPower = 0, totalPower = 0, rebirths = 0 }) do
-		table.insert(texts, part.text)
-	end
-	if #texts == 0 then
-		return "Open to everyone"
-	end
-	return table.concat(texts, " + ")
+	return Requirements.text(venue.requirement)
 end
 
 -- "8.2K / 15K" for the first unmet numeric part, or nil.
 function Venues.requirementCounter(venue, profile): string?
-	for _, part in Venues.requirementParts(venue, profile) do
-		if part.have < part.need then
-			if part.numeric then
-				return Format.number(part.have) .. " / " .. Format.number(part.need)
-			end
-			return nil
-		end
-	end
-	return nil
+	return Requirements.counter(venue.requirement, profile)
 end
 
--- The most prestigious venue this player may perform at right now.
+-- The most prestigious venue this player may perform at.
 function Venues.best(profile)
 	local best = Venues.list[1]
 	for _, venue in Venues.list do
-		if Venues.requirementMet(venue, profile) then
+		if Venues.unlocked(venue, profile) then
 			best = venue
 		end
 	end
@@ -156,7 +97,7 @@ end
 -- The next venue up the ladder that is still closed to this player, or nil.
 function Venues.nextLocked(profile)
 	for _, venue in Venues.list do
-		if not Venues.requirementMet(venue, profile) then
+		if not Venues.unlocked(venue, profile) then
 			return venue
 		end
 	end

@@ -2,7 +2,7 @@
 -- are currently HUSSing, and handles the multiplayer bits (chains, cheers, venue lock-ins).
 --
 -- Venues are data (see Shared/Venues). Anyone can walk into any of them and watch; performing at
--- one needs its requirement, which is checked here.
+-- one needs to be on its list (earned once, kept for good), which is checked here.
 --
 -- The crowds are purely visual on the clients. The server only keeps, per person in each crowd,
 -- the server time until which they stay inspired; clients animate from that.
@@ -157,7 +157,7 @@ end
 
 -- Why this player may not perform at this venue yet (nil when they may).
 function PartyService.lockReason(session, venue): string?
-	if Venues.requirementMet(venue, session.profile) then
+	if Venues.unlocked(venue, session.profile) then
 		return nil
 	end
 	local counter = Venues.requirementCounter(venue, session.profile)
@@ -425,7 +425,7 @@ local function checkDiscovery(session)
 	Profiles.notify(session.player, "venueDiscovered", {
 		venue = id,
 		reward = reward,
-		unlocked = Venues.requirementMet(venue, session.profile),
+		unlocked = Venues.unlocked(venue, session.profile),
 	})
 end
 

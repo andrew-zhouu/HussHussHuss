@@ -7,6 +7,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Format = require(ReplicatedStorage.Shared.Format)
+local TrainingZones = require(ReplicatedStorage.Shared.TrainingZones)
 local Venues = require(ReplicatedStorage.Shared.Venues)
 local WorldSpec = require(ReplicatedStorage.Shared.WorldSpec)
 local State = require(script.Parent.Parent.State)
@@ -153,18 +155,43 @@ local function refresh()
 		local character = localPlayer.Character
 		local position = character and character:GetPivot().Position or Vector3.zero
 		local tracked = VenueUI.tracked
+		local here = WorldSpec.venueAround(position)
+		-- A training zone you have earned but never used, next to the venue you are at.
+		local fresh
+		local trained = (State.get("zones") or {}).seen or {}
+		for _, zone in TrainingZones.list do
+			if zone.venue == here and not trained[zone.id] and TrainingZones.unlocked(zone, State.data) then
+				fresh = zone
+			end
+		end
+		local level = derived.focusLevel or 0
 		if tracked then
-			-- Being guided to a venue (asked for it, or just got on its list).
-			setMarker(tracked.stage + Vector3.new(0, 11, 0), tracked.name, tracked.color)
+			-- Being guided somewhere (asked for it, or just earned it).
+			if tracked.energyMult then
+				setMarker(tracked.marker, tracked.name, tracked.color)
+			else
+				setMarker(tracked.stage + Vector3.new(0, 11, 0), tracked.name, tracked.color)
+			end
 		elseif full and not Hud.inShowZone then
 			local best = Venues.best(State.data)
 			setMarker(best.stage + Vector3.new(0, 11, 0), best.order > 1 and ("SHOW OFF  ·  " .. best.name) or "SHOW OFF", C.orange)
-		elseif energy < derived.capacity * 0.05 and WorldSpec.venueAround(position) ~= nil and derived.autoRate <= 0 then
-			setMarker(WorldSpec.nearestTrainingZone(position).marker, "TRAIN", C.energy)
+		elseif fresh and energy < derived.capacity * 0.5 then
+			setMarker(fresh.marker, "TRAIN HERE  ·  " .. Format.mult(TrainingZones.mult(fresh, level)), fresh.color)
+		elseif energy < derived.capacity * 0.05 and here ~= nil and derived.autoRate <= 0 then
+			local zone = TrainingZones.nearest(position, State.data)
+			setMarker(zone.marker, "TRAIN  ·  " .. Format.mult(TrainingZones.mult(zone, level)), C.energy)
 		else
 			setMarker(nil)
 		end
 	end
+end
+
+-- What the objective marker says right now (nil while it is hidden). For the dev tools.
+function Onboarding.markerText(): string?
+	if marker and marker.Enabled then
+		return markerLabel.Text
+	end
+	return nil
 end
 
 function Onboarding.init()

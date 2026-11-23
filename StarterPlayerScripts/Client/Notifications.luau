@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Net = require(ReplicatedStorage.Shared.Net)
+local TrainingZones = require(ReplicatedStorage.Shared.TrainingZones)
 local Venues = require(ReplicatedStorage.Shared.Venues)
 local Audio = require(script.Parent.Audio)
 local Crowd = require(script.Parent.Crowd)
@@ -84,12 +85,31 @@ function handlers.venueLocked(payload)
 	startLockedMode(venue.id, serverNow() + payload.seconds)
 end
 
--- You just got on a venue's list.
+-- You just got on a venue's list (for good). payload.zones = training zones that came with it.
 function handlers.venueUnlocked(payload)
 	local venue = Venues.get(payload.venue)
 	if venue then
-		VenueUI.celebrate(venue)
+		local zones = {}
+		for _, id in payload.zones or {} do
+			local zone = TrainingZones.get(id)
+			if zone then
+				table.insert(zones, zone)
+			end
+		end
+		VenueUI.celebrate(venue, zones)
 	end
+end
+
+-- You just earned a training zone on its own.
+function handlers.zoneUnlocked(payload)
+	local zone = TrainingZones.get(payload.zone)
+	if not zone then
+		return
+	end
+	Hud.banner("NEW TRAINING ZONE", string.format("%s   ·   x%s HUSS Energy   ·   yours for good", zone.name, tostring(zone.energyMult)), zone.color, 4)
+	Audio.play("stinger")
+	Audio.play("shimmer")
+	VenueUI.track(zone)
 end
 
 -- First time you set foot in a venue.

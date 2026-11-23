@@ -37,8 +37,16 @@ function Formulas.conversion(level: number): number
 	return 1 + 0.08 * level
 end
 
-function Formulas.focusMax(level: number): number
-	return 1.5 + 0.1 * level
+-- How far the Lock-In Focus upgrade stretches a training zone's bonus.
+function Formulas.focusBoost(level: number): number
+	return 1 + Config.FOCUS_BOOST_PER_LEVEL * level
+end
+
+-- HUSS Energy multiplier at a full lock-in meter in a training zone whose own multiplier is
+-- `zoneMult` (Config.TrainingZones[...].energyMult). A x1.5 zone is x1.5, x1.6, x1.7... as the
+-- upgrade levels; a x2 zone is x2, x2.2, x2.4...: better zones get more out of every level.
+function Formulas.trainingMult(zoneMult: number, focusLevel: number): number
+	return 1 + (zoneMult - 1) * Formulas.focusBoost(focusLevel)
 end
 
 -- Human readable effect of an upgrade at a level (used by the shop UI).
@@ -54,7 +62,7 @@ function Formulas.upgradeEffect(id: string, level: number): number
 	elseif id == "showmanship" then
 		return Formulas.conversion(level)
 	elseif id == "focus" then
-		return Formulas.focusMax(level)
+		return Formulas.focusBoost(level)
 	end
 	return 0
 end
@@ -134,7 +142,8 @@ function Formulas.derive(profile, ctx)
 	s.npcBonus = Formulas.npcBonus(up.presence)
 	s.wowMult = Formulas.wowFromPresence(up.presence) * move.wow
 	s.conversion = Formulas.conversion(up.showmanship)
-	s.focusMax = Formulas.focusMax(up.focus)
+	s.focusLevel = up.focus
+	s.focusBoost = Formulas.focusBoost(up.focus)
 	s.movePower = move.power
 	s.rankIndex = rank
 	s.rankMult = 1 + (rank - 1) * Config.RANK_POWER_BONUS

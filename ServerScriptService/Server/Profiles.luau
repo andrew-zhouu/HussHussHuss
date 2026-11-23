@@ -9,6 +9,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local Net = require(ReplicatedStorage.Shared.Net)
+local TrainingZones = require(ReplicatedStorage.Shared.TrainingZones)
 local Venues = require(ReplicatedStorage.Shared.Venues)
 local Cosmetics = require(script.Parent.Cosmetics)
 local DataService = require(script.Parent.DataService)
@@ -46,6 +47,7 @@ local PROFILE_KEYS = {
 	boosts = true,
 	settings = true,
 	venues = true,
+	zones = true,
 }
 local ALL_KEYS = { "derived", "focus", "passes", "server", "volatile", "counters" }
 for key in PROFILE_KEYS do
@@ -126,23 +128,62 @@ function Profiles.recomputeAll()
 	end
 end
 
--- Which venues this player may perform at. With `announce`, a venue that just opened up gets a
--- "you're on the list" notification (so rejoining or a LOCK IN reset stays quiet).
-function Profiles.refreshVenueAccess(session, announce: boolean?)
-	local access = session.venueAccess
+-- Unlocks: venues you may perform at and training zones whose bonus you get. Anything whose
+-- requirement is met right now is written into the profile, and from then on it is yours:
+-- nothing here ever removes an unlock, so they carry through LOCK INs.
+--
+-- With `announce`, new unlocks are celebrated on the client (joining with an old save stays
+-- quiet). A zone that opens together with its venue is announced on that venue's card.
+function Profiles.refreshUnlocks(session, announce: boolean?)
+	local profile = session.profile
+	local player = session.player
 	local best = 1
+	local newVenues, newZones = {}, {}
 	for _, venue in Venues.list do
-		local met = Venues.requirementMet(venue, session.profile)
-		if met and access[venue.id] == false and announce then
-			Profiles.notify(session.player, "venueUnlocked", { venue = venue.id })
+		if not Venues.unlocked(venue, profile) and Venues.requirementMet(venue, profile) then
+			profile.venues.unlocked[venue.id] = true
+			table.insert(newVenues, venue)
 		end
-		access[venue.id] = met
-		if met then
+		local open = Venues.unlocked(venue, profile)
+		session.venueAccess[venue.id] = open
+		if open then
 			best = venue.order
 		end
 	end
-	if session.player:GetAttribute("Venue") ~= best then
-		session.player:SetAttribute("Venue", best) -- public: the most prestigious venue they can play
+	-- Zones after venues: a zone can ask for a venue that was unlocked a moment ago.
+	for _, zone in TrainingZones.list do
+		if not TrainingZones.unlocked(zone, profile) and TrainingZones.requirementMet(zone, profile) then
+			profile.zones.unlocked[zone.id] = true
+			table.insert(newZones, zone)
+		end
+		session.zoneAccess[zone.id] = TrainingZones.unlocked(zone, profile)
+	end
+	if #newVenues > 0 then
+		Profiles.dirty(session, "venues")
+	end
+	if #newZones > 0 then
+		Profiles.dirty(session, "zones")
+	end
+	if announce then
+		local announced = {}
+		for _, venue in newVenues do
+			local perks = {}
+			for _, zone in newZones do
+				if zone.venue == venue.id then
+					table.insert(perks, zone.id)
+					announced[zone.id] = true
+				end
+			end
+			Profiles.notify(player, "venueUnlocked", { venue = venue.id, zones = perks })
+		end
+		for _, zone in newZones do
+			if not announced[zone.id] then
+				Profiles.notify(player, "zoneUnlocked", { zone = zone.id })
+			end
+		end
+	end
+	if player:GetAttribute("Venue") ~= best then
+		player:SetAttribute("Venue", best) -- public: the most prestigious venue they can play
 	end
 end
 
@@ -161,7 +202,7 @@ function Profiles.addPower(session, amount: number)
 	else
 		session.publicDirty = true
 	end
-	Profiles.refreshVenueAccess(session, true)
+	Profiles.refreshUnlocks(session, true)
 end
 
 function Profiles.addBoost(session, kind: string, minutes: number)
@@ -188,6 +229,7 @@ local function buildPatch(session)
 			patch.derived = session.stats
 		elseif key == "focus" then
 			patch.focus = session.focus
+			patch.focusCap = session.focusCap
 		elseif key == "passes" then
 			patch.passes = session.passes
 		elseif key == "counters" then
@@ -272,17 +314,20 @@ local function onPlayerAdded(player: Player)
 		passes = {},
 		stats = nil,
 		dirty = {},
-		focus = 0,
+		focus = 0, -- the lock-in meter, 0..1
+		focusCap = 1, -- HUSS Energy multiplier at a full meter (set by the training zone)
 		streak = 0,
 		tokens = Config.HUSS_BURST,
 		tokenClock = os.clock(),
 		lastManualHuss = 0,
 		lastHussClock = 0,
 		autoAccumulator = 0,
-		onCourt = true,
 		inShowZone = false,
 		venueAt = nil, -- id of the venue whose stage they are standing on
 		venueAccess = {}, -- [venue id] = may perform there
+		zoneAt = nil, -- id of the training zone they are standing in (earned or not)
+		zoneAccess = {}, -- [zone id] = gets its bonus
+		trainingZone = nil, -- the zone record whose bonus they are getting right now
 		busyUntil = 0,
 		showCooldownUntil = 0,
 		cheerCooldownUntil = 0,
@@ -302,7 +347,7 @@ local function onPlayerAdded(player: Player)
 	end
 	Profiles.sessions[player] = session
 	Profiles.recompute(session)
-	Profiles.refreshVenueAccess(session, false)
+	Profiles.refreshUnlocks(session, false)
 	for _, key in ALL_KEYS do
 		session.dirty[key] = true
 	end

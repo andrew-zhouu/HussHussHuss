@@ -52,7 +52,7 @@ function ShowOffController.request()
 		Hud.toast("Step onto a SHOW OFF stage first!", "warn")
 		return
 	end
-	if not Venues.requirementMet(venue, State.data) then
+	if not Venues.unlocked(venue, State.data) then
 		Hud.lockedNudge(venue)
 		return
 	end
@@ -288,7 +288,7 @@ function ShowOffController.init()
 		if derived and not ShowOffController.busy then
 			local enough = State.get("energy") >= derived.capacity * Config.SHOWOFF_MIN_FRACTION
 			for _, venue in Venues.list do
-				local open = Venues.requirementMet(venue, State.data)
+				local open = Venues.unlocked(venue, State.data)
 				WorldFX.setStage(venue.id, open and enough, not open)
 			end
 		end

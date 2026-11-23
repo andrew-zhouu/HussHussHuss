@@ -132,36 +132,58 @@ WorldSpec.Venues = {
 }
 WorldSpec.VenueOrder = { "party", "overtime" }
 
--- Zones ---------------------------------------------------------------------------------------------
--- Training spots: anywhere you can build the Lock-In multiplier.
+-- Training zones ------------------------------------------------------------------------------------
+-- Rectangles (world axes) where HUSSing by hand builds the lock-in meter. Balance and
+-- requirements live in Config.TrainingZones; use the TrainingZones module for merged records.
+--   center, halfX, halfZ   the zone itself (a little bigger than what is painted on the ground)
+--   cornerHalfX/Z          where the glowing corner marks are painted
+--   marker                 where the "TRAIN" objective marker floats
+--   sign                   CFrame of the zone's sign (a two-sided board over the hoop)
 do
+	local court = WorldSpec.Court
 	local club = WorldSpec.Club
 	local alley = clubPoint(club.alleyCenterLocal.X, 0, club.alleyCenterLocal.Z)
 	WorldSpec.TrainingZones = {
-		{ id = "court", center = WorldSpec.Court.center, halfX = WorldSpec.Court.halfX + 4, halfZ = WorldSpec.Court.halfZ + 4, marker = Vector3.new(0, 12, 6) },
+		court = {
+			id = "court",
+			center = court.center,
+			halfX = court.halfX + 4,
+			halfZ = court.halfZ + 4,
+			surfaceY = court.surfaceY,
+			cornerHalfX = court.halfX + 1.6,
+			cornerHalfZ = court.halfZ + 1.6,
+			marker = Vector3.new(0, 12, 6),
+			sign = CFrame.new(0, 17.2, court.hoopZ - 1.25),
+		},
 		-- The club frame is turned a quarter, so its local X extent runs along world Z.
-		{ id = "alley", center = alley, halfX = club.alleyHalfZ + 3, halfZ = club.alleyHalfX + 3, marker = alley + Vector3.new(0, 12, 0) },
+		alley = {
+			id = "alley",
+			center = alley,
+			halfX = club.alleyHalfZ + 3,
+			halfZ = club.alleyHalfX + 3,
+			surfaceY = club.alleySurfaceY,
+			cornerHalfX = club.alleyHalfZ + 0.4,
+			cornerHalfZ = club.alleyHalfX + 0.4,
+			marker = alley + Vector3.new(0, 12, 0),
+			sign = CLUB_FRAME * CFrame.new(club.alleyCenterLocal.X, 17.2, club.alleyCenterLocal.Z - club.alleyHalfZ + 4.4 - 1.25),
+		},
 	}
+	WorldSpec.TrainingZoneOrder = { "court", "alley" }
 end
 
-function WorldSpec.isOnCourt(position: Vector3): boolean
-	for _, zone in WorldSpec.TrainingZones do
-		if math.abs(position.X - zone.center.X) <= zone.halfX and math.abs(position.Z - zone.center.Z) <= zone.halfZ then
-			return true
+-- Which training zone is this position standing in? Returns the zone id or nil.
+function WorldSpec.trainingZoneAt(position: Vector3): string?
+	for _, id in WorldSpec.TrainingZoneOrder do
+		local zone = WorldSpec.TrainingZones[id]
+		if
+			math.abs(position.X - zone.center.X) <= zone.halfX
+			and math.abs(position.Z - zone.center.Z) <= zone.halfZ
+			and math.abs(position.Y - zone.center.Y) < 24
+		then
+			return id
 		end
 	end
-	return false
-end
-
-function WorldSpec.nearestTrainingZone(position: Vector3)
-	local best, bestDistance
-	for _, zone in WorldSpec.TrainingZones do
-		local d = (Vector3.new(position.X, 0, position.Z) - Vector3.new(zone.center.X, 0, zone.center.Z)).Magnitude
-		if not bestDistance or d < bestDistance then
-			best, bestDistance = zone, d
-		end
-	end
-	return best
+	return nil
 end
 
 -- Which venue's stage is this position standing on? Returns the venue id or nil.

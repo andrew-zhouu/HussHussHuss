@@ -15,7 +15,8 @@ State.data = {
 	totalPower = 0,
 	runPower = 0,
 	energy = 0,
-	focus = 0,
+	focus = 0, -- the lock-in meter, 0..1
+	focusCap = 1, -- HUSS Energy multiplier at a full meter (set by the training zone you are in)
 	upgrades = { lungs = 0, capacity = 0, auto = 0, presence = 0, showmanship = 0, focus = 0 },
 	ball = 1,
 	move = 1,
@@ -28,6 +29,8 @@ State.data = {
 	gifts = {},
 	boosts = {},
 	settings = { music = true, sfx = true },
+	venues = { seen = {}, shows = {}, unlocked = {} },
+	zones = { unlocked = {}, seen = {} },
 	passes = {},
 	server = {},
 	derived = nil,
@@ -97,7 +100,7 @@ local function applyPatch(patch)
 			-- While the player is tapping, in-flight taps make the server value lag slightly behind
 			-- the prediction. Ignore small backwards corrections; accept everything else.
 			local derived = patch.derived or data.derived
-			local slack = derived and derived.energyPerHuss * derived.focusMax * Config.TRIPLE_MULT * 14 or 0
+			local slack = derived and derived.energyPerHuss * math.max(1, data.focusCap or 1) * Config.TRIPLE_MULT * 14 or 0
 			local tapping = os.clock() - lastTapClock < 0.5
 			if tapping and value < old and value > old - slack then
 				-- Remember it, and settle on the server's number once the tapping stops.

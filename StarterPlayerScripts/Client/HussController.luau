@@ -57,7 +57,7 @@ function HussController.tap(): boolean
 	streak += 1
 	local triple = streak % Config.TRIPLE_EVERY == 0
 	local beat = (streak - 1) % Config.TRIPLE_EVERY + 1
-	local focusMult = 1 + (State.get("focus") or 0) * (derived.focusMax - 1)
+	local focusMult = 1 + (State.get("focus") or 0) * ((State.get("focusCap") or 1) - 1)
 	local gain = derived.energyPerHuss * (triple and Config.TRIPLE_MULT or 1) * focusMult
 	State.predictEnergy(gain)
 	pending += 1

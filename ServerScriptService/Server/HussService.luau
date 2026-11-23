@@ -1,10 +1,16 @@
--- The HUSS loop: validates taps, runs Auto-HUSS and the Lock-In focus meter, tracks zones.
+-- The HUSS loop: validates taps, runs Auto-HUSS and the lock-in meter, tracks where you are.
+--
+-- The lock-in meter (session.focus, 0..1) fills while you HUSS by hand inside a training zone you
+-- have earned and scales HUSS Energy from x1 up to that zone's multiplier (session.focusCap).
+-- It fades if you stop HUSSing and drains at once when you step out, so the bonus is for
+-- actively training in the zone - not for standing in it, and not for Auto-HUSS alone.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
+local TrainingZones = require(ReplicatedStorage.Shared.TrainingZones)
 local WorldSpec = require(ReplicatedStorage.Shared.WorldSpec)
 local Profiles = require(script.Parent.Profiles)
 
@@ -32,13 +38,15 @@ function HussService.apply(session, count: number, manual: boolean): number
 		triples = (session.streak // Config.TRIPLE_EVERY) - (before // Config.TRIPLE_EVERY)
 		units = count + triples * (Config.TRIPLE_MULT - 1)
 		session.lastManualHuss = now
-		if session.onCourt then
+		local zone = session.trainingZone
+		if zone then
+			session.focusCap = TrainingZones.mult(zone, profile.upgrades.focus)
 			session.focus = math.min(1, session.focus + count * Config.FOCUS_GAIN_PER_HUSS)
 		end
 	end
 	session.lastHussClock = now
 
-	local focusMult = 1 + session.focus * (stats.focusMax - 1)
+	local focusMult = 1 + session.focus * (session.focusCap - 1)
 	local gain = units * stats.energyPerHuss * focusMult
 	local newEnergy = math.min(stats.capacity, profile.energy + gain)
 	local gained = newEnergy - profile.energy
@@ -110,12 +118,30 @@ local function step(dt: number)
 	for player, session in Profiles.sessions do
 		local profile, stats = session.profile, session.stats
 		local position = rootPosition(player)
+		local zoneId = nil
 		if position then
-			session.onCourt = WorldSpec.isOnCourt(position)
+			zoneId = WorldSpec.trainingZoneAt(position)
 			session.venueAt = WorldSpec.venueAt(position, 3)
 		else
-			session.onCourt = false
 			session.venueAt = nil
+		end
+		-- The training zone they are standing in, if they have earned it.
+		session.zoneAt = zoneId
+		local zone = zoneId and session.zoneAccess[zoneId] and TrainingZones.byId[zoneId] or nil
+		if zone ~= session.trainingZone then
+			session.trainingZone = zone
+			if zone and not profile.zones.seen[zone.id] then
+				profile.zones.seen[zone.id] = true
+				Profiles.dirty(session, "zones")
+			end
+		end
+		if zone then
+			-- Keep the meter's ceiling current: it moves with the zone and the Lock-In Focus upgrade.
+			local cap = TrainingZones.mult(zone, profile.upgrades.focus)
+			if cap ~= session.focusCap then
+				session.focusCap = cap
+				Profiles.dirty(session, "focus")
+			end
 		end
 		-- On a stage you are allowed to perform on.
 		session.inShowZone = session.venueAt ~= nil and session.venueAccess[session.venueAt] == true
@@ -126,11 +152,15 @@ local function step(dt: number)
 			Profiles.dirty(session, "tutorial")
 		end
 
-		-- Lock-In focus fades when you stop HUSSing or leave the court.
+		-- The meter fades when you stop HUSSing and drains at once when you leave the zone.
 		if session.focus > 0 then
-			local idle = clock - session.lastManualHuss
-			if idle > Config.FOCUS_DECAY_DELAY or not session.onCourt then
-				local rate = Config.FOCUS_DECAY_PER_SECOND * (session.onCourt and 1 or 0.6)
+			local rate = 0
+			if not zone then
+				rate = Config.FOCUS_LEAVE_DECAY_PER_SECOND
+			elseif clock - session.lastManualHuss > Config.FOCUS_DECAY_DELAY then
+				rate = Config.FOCUS_DECAY_PER_SECOND
+			end
+			if rate > 0 then
 				session.focus = math.max(0, session.focus - rate * dt)
 				Profiles.dirty(session, "focus")
 			end

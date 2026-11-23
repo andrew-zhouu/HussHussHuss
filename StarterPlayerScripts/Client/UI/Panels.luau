@@ -10,6 +10,7 @@ local Format = require(ReplicatedStorage.Shared.Format)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Signal = require(ReplicatedStorage.Shared.Signal)
+local TrainingZones = require(ReplicatedStorage.Shared.TrainingZones)
 local Audio = require(script.Parent.Parent.Audio)
 local State = require(script.Parent.Parent.State)
 local Hud = require(script.Parent.Hud)
@@ -172,7 +173,10 @@ local function upgradeDetail(id: string, level: number, derived): string
 	elseif id == "showmanship" then
 		return span(Format.mult(now), Format.mult(after)) .. " power"
 	else
-		return span("max " .. Format.mult(now), "max " .. Format.mult(after))
+		-- Shown for the best training zone you have: that is where it pays most.
+		local zone = TrainingZones.best(State.data)
+		return span(Format.mult(Formulas.trainingMult(zone.energyMult, level)), Format.mult(Formulas.trainingMult(zone.energyMult, level + 1)))
+			.. " in the " .. string.lower(zone.name)
 	end
 end
 
@@ -465,10 +469,11 @@ builders.lockin = function()
 		local nextForm = Formulas.transformation(rebirths + 1)
 		headline.Text = rebirths == 0 and "READY TO REALLY LOCK IN?" or ("LOCK-IN LEVEL " .. rebirths)
 		body.Text = string.format(
-			"Start your training arc over and come back <font color=\"#FFCD50\">permanently stronger</font>.\n\n"
+			"Start your training arc over and come back <font color=\"#FFCD50\">permanently stronger</font>.\n"
 				.. "• HUSS multiplier  <font color=\"#FFFFFF\">%s  »  %s</font>\n"
 				.. "• Transformation: <font color=\"#FF8228\">%s</font> (you also get bigger)\n"
-				.. "• Resets: HUSS Power, upgrades, basketball, moves and guest lists. Rank and stats stay.",
+				.. "• Resets: HUSS Power, upgrades, basketball and moves.\n"
+					.. "• <font color=\"#7CFFA0\">Keeps: your venues and training zones</font>, rank and stats.",
 			Format.mult(Formulas.rebirthMult(rebirths)),
 			Format.mult(Formulas.rebirthMult(rebirths + 1)),
 			nextForm.name

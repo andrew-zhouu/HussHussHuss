@@ -300,4 +300,59 @@ end
 
 BuildKit.world = BuildKit.framed(CFrame.identity)
 
+-- Training zones ------------------------------------------------------------------------------------
+-- `zone` is a record from the TrainingZones module. Both pieces are tagged for the client, which
+-- recolours them per player: lit while you train there, dark red while the zone is not yours yet.
+local function zoneGlow(part, zone)
+	BuildKit.decor(part)
+	BuildKit.tag(part, "ZoneGlow")
+	part:SetAttribute("Zone", zone.id)
+	return part
+end
+
+local function idleGlow(color: Color3): Color3
+	return Color3.new(color.R * 0.5, color.G * 0.5, color.B * 0.5)
+end
+
+-- A two-sided board naming the zone and its HUSS Energy multiplier, at zone.sign. The client
+-- rewrites the text per player (their own multiplier, or what it takes to earn the zone).
+function BuildKit.zoneSign(parent, zone)
+	local kit = BuildKit.world
+	local f = BuildKit.folder(parent, "ZoneSign")
+	local cf = zone.sign
+	local board = kit.newPart(f, "Board", Vector3.new(13, 4, 0.3), cf, Color3.fromRGB(14, 16, 28), M.SmoothPlastic)
+	BuildKit.decor(board)
+	for _, dy in { 2.15, -2.15 } do
+		zoneGlow(kit.newPart(f, "Trim", Vector3.new(13.4, 0.3, 0.5), cf * CFrame.new(0, dy, 0), idleGlow(zone.color), M.Neon), zone)
+	end
+	for _, dx in { -3.2, 3.2 } do -- brackets down to the backboard
+		BuildKit.decor(kit.newPart(f, "Bracket", Vector3.new(0.25, 1.2, 0.25), cf * CFrame.new(dx, -2.6, 0), BuildKit.COLORS.metalDark, M.Metal))
+	end
+	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+		BuildKit.linesSign(board, face, {
+			{ text = "TRAINING ZONE", color = BuildKit.COLORS.white, height = 0.34, font = Enum.Font.GothamBlack },
+			{ text = "HUSS ENERGY x" .. tostring(zone.energyMult), color = zone.color, height = 0.58 },
+		}, { name = "Zone" .. face.Name, pps = 30, brightness = 1.5 })
+	end
+	BuildKit.tag(board, "ZoneSign")
+	board:SetAttribute("Zone", zone.id)
+	return board
+end
+
+-- Corner marks painted on the ground around the zone.
+function BuildKit.zoneCorners(parent, zone)
+	local kit = BuildKit.world
+	local f = BuildKit.folder(parent, "ZoneCorners")
+	local y = zone.surfaceY + 0.035
+	local arm, width = 6, 0.4
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			local corner = Vector3.new(zone.center.X + sx * zone.cornerHalfX, y, zone.center.Z + sz * zone.cornerHalfZ)
+			zoneGlow(kit.newPart(f, "Corner", Vector3.new(arm, 0.05, width), CFrame.new(corner - Vector3.new(sx * arm / 2, 0, 0)), idleGlow(zone.color), M.Neon), zone)
+			zoneGlow(kit.newPart(f, "Corner", Vector3.new(width, 0.05, arm), CFrame.new(corner - Vector3.new(0, 0, sz * arm / 2)), idleGlow(zone.color), M.Neon), zone)
+		end
+	end
+	return f
+end
+
 return BuildKit

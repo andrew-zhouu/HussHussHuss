@@ -12,6 +12,7 @@ local DevFlags = require(ReplicatedStorage.Shared.DevFlags)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local Net = require(ReplicatedStorage.Shared.Net)
+local TrainingZones = require(ReplicatedStorage.Shared.TrainingZones)
 local Venues = require(ReplicatedStorage.Shared.Venues)
 local WorldSpec = require(ReplicatedStorage.Shared.WorldSpec)
 local DataService = require(script.Parent.DataService)
@@ -44,7 +45,7 @@ end
 
 -- tp <venue id>            onto that venue's stage
 -- tp arrival <venue id>    where a traveller would land
--- tp alley | court         a training spot
+-- tp alley | court         a training zone (or: tp zone <zone id>)
 -- tp at x y z [lx ly lz]   anywhere
 function commands.tp(session, where, a, b, c, lx, ly, lz)
 	local venue = Venues.get(where)
@@ -53,9 +54,10 @@ function commands.tp(session, where, a, b, c, lx, ly, lz)
 	elseif where == "arrival" and Venues.get(a) then
 		local arrival = Venues.get(a).arrival
 		teleport(session.player, arrival.Position, arrival.Position + arrival.LookVector * 20)
-	elseif where == "alley" then
-		local zone = WorldSpec.TrainingZones[2]
-		teleport(session.player, zone.center, WorldSpec.Club.stage)
+	elseif TrainingZones.get(where == "zone" and a or where) and where ~= "court" then
+		local zone = TrainingZones.get(where == "zone" and a or where)
+		local venue = Venues.get(zone.venue)
+		teleport(session.player, zone.center, venue and venue.stage or nil)
 	elseif where == "at" then
 		teleport(session.player, Vector3.new(tonumber(a) or 0, tonumber(b) or 0, tonumber(c) or 0), lx and Vector3.new(tonumber(lx) or 0, tonumber(ly) or 0, tonumber(lz) or 0) or nil)
 	else
@@ -83,7 +85,7 @@ function commands.venues(session)
 		table.insert(lines, string.format(
 			"%s: %s | %s | x%s | crowd %d/%d%s | shows here %d | seen %s",
 			venue.id,
-			Venues.requirementMet(venue, session.profile) and "OPEN" or ("LOCKED " .. tostring(Venues.requirementCounter(venue, session.profile))),
+			Venues.unlocked(venue, session.profile) and "OPEN" or ("LOCKED " .. tostring(Venues.requirementCounter(venue, session.profile))),
 			Venues.requirementText(venue),
 			tostring(venue.powerMult),
 			state.inspired, state.total, state.locked and string.format(" LOCKED IN %.0fs", state.lockedFor) or "",
@@ -91,6 +93,32 @@ function commands.venues(session)
 			tostring(session.profile.venues.seen[venue.id] == true)
 		))
 	end
+	return table.concat(lines, " ;; ")
+end
+
+-- Training zones: who gets which bonus, and what the meter is doing.
+function commands.zones(session)
+	local lines = {}
+	local level = session.profile.upgrades.focus
+	for _, zone in TrainingZones.list do
+		table.insert(lines, string.format(
+			"%s: %s | %s | base x%s | yours %s | trained here %s",
+			zone.id,
+			TrainingZones.unlocked(zone, session.profile) and "OPEN" or "LOCKED",
+			TrainingZones.requirementText(zone),
+			tostring(zone.energyMult),
+			Format.mult(TrainingZones.mult(zone, level)),
+			tostring(session.profile.zones.seen[zone.id] == true)
+		))
+	end
+	table.insert(lines, string.format(
+		"standing in %s | bonus from %s | meter %.2f | cap %s | now %s",
+		tostring(session.zoneAt),
+		session.trainingZone and session.trainingZone.id or "-",
+		session.focus,
+		Format.mult(session.focusCap),
+		Format.mult(1 + session.focus * (session.focusCap - 1))
+	))
 	return table.concat(lines, " ;; ")
 end
 
@@ -105,7 +133,35 @@ function commands.unlock(session, venueId)
 			Profiles.addPower(session, part.need - part.have)
 		end
 	end
-	return tostring(Venues.requirementMet(venue, session.profile))
+	return tostring(Venues.unlocked(venue, session.profile))
+end
+
+-- Saves the profile and loads it back through DataService, as rejoining would: proves what
+-- survives a save (unlocks in particular). The live session keeps its own profile.
+function commands.roundtrip(session)
+	local userId = session.player.UserId
+	if not DataService.save(userId, session.profile, false) then
+		return "save refused"
+	end
+	local loaded, reason = DataService.load(userId)
+	if not loaded then
+		return "load failed: " .. tostring(reason)
+	end
+	local function keys(t)
+		local list = {}
+		for key, value in t do
+			if value == true then
+				table.insert(list, key)
+			end
+		end
+		table.sort(list)
+		return #list > 0 and table.concat(list, ",") or "-"
+	end
+	return string.format(
+		"venues unlocked [%s] | zones unlocked [%s] | zones trained [%s] | rebirths %d | run %s | total %s | store %s",
+		keys(loaded.venues.unlocked), keys(loaded.zones.unlocked), keys(loaded.zones.seen), loaded.rebirths,
+		Format.number(loaded.runPower), Format.number(loaded.totalPower), DataService.usingMock and "in-memory" or "DataStore"
+	)
 end
 
 function commands.move(session, id)
@@ -147,12 +203,15 @@ function commands.reset(session)
 		session.profile[key] = value
 	end
 	session.focus = 0
+	session.focusCap = 1
+	session.trainingZone = nil
 	for key in session.profile do
 		session.dirty[key] = true
 	end
 	session.dirty.counters = true
+	session.dirty.focus = true
 	Profiles.recompute(session)
-	Profiles.refreshVenueAccess(session, false)
+	Profiles.refreshUnlocks(session, false)
 end
 
 function commands.tutorial(session, step)
@@ -163,10 +222,10 @@ end
 function commands.dump(session)
 	local p, s = session.profile, session.stats
 	local text = string.format(
-		"energy %s/%s | power %s | total %s | eph %s | conv %.2f | npc +%.1f%% | wow x%.1f | powerMult x%.2f | focus %.2f (max x%.1f) | ball %d | move %d | tut %d | onCourt %s | inZone %s",
+		"energy %s/%s | power %s | total %s | eph %s | conv %.2f | npc +%.1f%% | wow x%.1f | powerMult x%.2f | focus %.2f (max x%.2f) | ball %d | move %d | tut %d | zone %s | inZone %s",
 		Format.number(p.energy), Format.number(s.capacity), Format.number(p.power), Format.number(p.totalPower),
-		Format.number(s.energyPerHuss), s.conversion, s.npcBonus * 100, s.wowMult, s.powerMult, session.focus, s.focusMax, p.ball, p.move, p.tutorial,
-		tostring(session.onCourt), tostring(session.inShowZone)
+		Format.number(s.energyPerHuss), s.conversion, s.npcBonus * 100, s.wowMult, s.powerMult, session.focus, session.focusCap, p.ball, p.move, p.tutorial,
+		tostring(session.zoneAt) .. (session.trainingZone and "" or (session.zoneAt and " (locked)" or "")), tostring(session.inShowZone)
 	) .. string.format(" | stage %s | run %s", tostring(session.venueAt), Format.number(p.runPower))
 	print("[DEV] " .. text)
 	return text
@@ -222,13 +281,35 @@ function commands.action(session, name, ...)
 end
 
 -- Greedy-player simulation of the economy using the real formulas: prints how long each milestone
--- takes so pacing can be judged without playing for an hour.
-local function economySim()
+-- takes so pacing can be judged without playing for an hour. Mirrors tools/balance_sim.py.
+--
+-- The player taps 4.5x/s, walks between a venue's training zone and its stage, performs for the
+-- length of their move, and plays whichever venue they are on the list of pays best per second.
+-- Every refill starts with an empty lock-in meter that climbs to the zone's multiplier.
+local SIM_WALK = { party = 14, overtime = 10 } -- seconds from the training zone to the stage and back
+
+local function refillSeconds(need: number, mult: number, taps: number): number
+	if mult <= 1 or taps <= 0 then
+		return need
+	end
+	local ramp = 1 / (Config.FOCUS_GAIN_PER_HUSS * taps) -- seconds of tapping to fill the meter
+	local banked = ramp * (1 + (mult - 1) / 2) -- what the ramp itself is worth, in x1 seconds
+	if need <= banked then
+		local a = (mult - 1) / (2 * ramp)
+		return (-1 + math.sqrt(1 + 4 * a * need)) / (2 * a)
+	end
+	return ramp + (need - banked) / mult
+end
+
+local function economySim(rebirths: number?)
+	rebirths = math.max(0, math.floor(tonumber(rebirths) or 0))
 	local profile = DataService.newProfile()
-	local venue = Venues.list[1] -- always performs at the best venue it is allowed into
-	local npcCount = venue.npcCount
+	profile.rebirths = rebirths
+	if rebirths > 0 then
+		profile.totalPower = Formulas.rebirthRequirement(rebirths - 1) -- at least what the last run needed
+	end
 	local tapsPerSecond = 4.5 -- average manual rate, before the triple bonus
-	local loopOverhead = 15 -- walk to the stage, perform, walk back to the training spot
+	local tripleAvg = 1 + (Config.TRIPLE_MULT - 1) / Config.TRIPLE_EVERY
 	local clock = 0
 	local shows = 0
 	local nextReport = 60
@@ -239,28 +320,76 @@ local function economySim()
 	local function log(text)
 		table.insert(milestones, string.format("[SIM] %7s  %s", Format.duration(clock), text))
 	end
-	local rebirthRequirement = Formulas.rebirthRequirement(0)
-	while clock < 3 * 3600 and profile.rebirths == 0 do
+	-- The same rule Profiles.refreshUnlocks applies: met once, kept for good.
+	local function refreshUnlocks(announce: boolean)
+		for _, venue in Venues.list do
+			if not Venues.unlocked(venue, profile) and Venues.requirementMet(venue, profile) then
+				profile.venues.unlocked[venue.id] = true
+				if announce then
+					log(string.format("UNLOCKED %s for good (x%s) after %d show-offs", venue.name, tostring(venue.powerMult), shows))
+				end
+			end
+		end
+		for _, zone in TrainingZones.list do
+			if not TrainingZones.unlocked(zone, profile) and TrainingZones.requirementMet(zone, profile) then
+				profile.zones.unlocked[zone.id] = true
+				if announce then
+					log(string.format("TRAINING ZONE %s (x%s)", zone.name, tostring(zone.energyMult)))
+				end
+			end
+		end
+	end
+	local function trainingMult(venue): number
+		local best = 1
+		for _, zone in TrainingZones.forVenue(venue.id) do
+			if TrainingZones.unlocked(zone, profile) then
+				best = math.max(best, TrainingZones.mult(zone, profile.upgrades.focus))
+			end
+		end
+		return best
+	end
+	local function fillTime(stats, venue): number
+		local need = stats.capacity / (stats.energyPerHuss * (tapsPerSecond * tripleAvg + stats.autoRate))
+		return refillSeconds(need, trainingMult(venue), tapsPerSecond)
+	end
+	local function overhead(venue): number
+		return (SIM_WALK[venue.id] or 12) + Config.Moves[profile.move].duration
+	end
+	local function bestLoop(stats)
+		local best, bestRate
+		for _, venue in Venues.list do
+			if Venues.unlocked(venue, profile) then
+				local rate = Formulas.previewShow(stats, stats.capacity, venue).payout / (fillTime(stats, venue) + overhead(venue))
+				if not bestRate or rate > bestRate then
+					best, bestRate = venue, rate
+				end
+			end
+		end
+		return best
+	end
+	refreshUnlocks(false)
+	local rebirthRequirement = Formulas.rebirthRequirement(rebirths)
+	local current
+	while clock < 8 * 3600 do
 		local stats = derive()
-		local focusMult = 1 + 0.85 * (stats.focusMax - 1)
-		local tripleAvg = 1 + (Config.TRIPLE_MULT - 1) / Config.TRIPLE_EVERY
-		local rate = stats.energyPerHuss * focusMult * (tapsPerSecond * tripleAvg + stats.autoRate)
-		local fillTime = stats.capacity / rate
-		clock += fillTime + loopOverhead
+		local venue = bestLoop(stats)
+		if venue ~= current then
+			if current or venue.order > 1 then
+				log(string.format("VENUE -> %s (x%s, training x%.2f) after %d show-offs", venue.name, tostring(venue.powerMult), trainingMult(venue), shows))
+			end
+			current = venue
+		end
+		local wait = fillTime(stats, venue)
+		clock += wait + overhead(venue)
 		shows += 1
 		local preview = Formulas.previewShow(stats, stats.capacity, venue)
 		profile.power += preview.payout
 		profile.totalPower += preview.payout
 		profile.runPower += preview.payout
-		local best = Venues.best(profile)
-		if best ~= venue then
-			venue = best
-			npcCount = venue.npcCount
-			log(string.format("VENUE -> %s (x%s) after %d show-offs", venue.name, tostring(venue.powerMult), shows))
-		end
 		if shows == 1 then
-			log(string.format("first show-off: +%s power, inspired %d/%d, fill %.0fs", Format.number(preview.payout), preview.inspired, npcCount, fillTime))
+			log(string.format("first show-off: +%s power at %s, inspired %d/%d, fill %.0fs", Format.number(preview.payout), venue.id, preview.inspired, venue.npcCount, wait))
 		end
+		refreshUnlocks(true)
 		-- Same policy as tools/balance_sim.py: grab the next ball/move when affordable, save up
 		-- when one is within six shows, otherwise buy the cheapest upgrade.
 		while true do
@@ -318,18 +447,18 @@ local function economySim()
 		end
 		if clock >= nextReport then
 			local s = derive()
-			local p = Formulas.previewShow(s, s.capacity, venue)
+			local v = bestLoop(s)
+			local p = Formulas.previewShow(s, s.capacity, v)
 			log(string.format(
-				"show #%d @%s | cap %s | eph %s | per show %s | inspired %d/%d | fill %.0fs | total %s | rank %s",
-				shows, venue.id, Format.number(s.capacity), Format.number(s.energyPerHuss), Format.number(p.payout), p.inspired, npcCount,
-				s.capacity / (s.energyPerHuss * (1 + 0.85 * (s.focusMax - 1)) * (tapsPerSecond * tripleAvg + s.autoRate)),
-				Format.number(profile.totalPower), Config.Ranks[Formulas.rankIndex(profile.totalPower)].name
+				"show #%d @%s | cap %s | eph %s | per show %s | inspired %d/%d | fill %.0fs | train x%.2f | run %s | rank %s",
+				shows, v.id, Format.number(s.capacity), Format.number(s.energyPerHuss), Format.number(p.payout), p.inspired, v.npcCount,
+				fillTime(s, v), trainingMult(v), Format.number(profile.runPower), Config.Ranks[Formulas.rankIndex(profile.totalPower)].name
 			))
 			nextReport = clock < 600 and clock + 60 or (clock < 3600 and clock + 300 or clock + 900)
 		end
 		if profile.runPower >= rebirthRequirement then
-			log(string.format("LOCK IN #1 available after %d show-offs", shows))
-			profile.rebirths = 1
+			log(string.format("LOCK IN #%d available after %d show-offs", rebirths + 1, shows))
+			break
 		end
 	end
 	for _, line in milestones do
@@ -339,8 +468,9 @@ local function economySim()
 	return milestones
 end
 
-function commands.sim()
-	return table.concat(economySim(), " ;; ")
+-- sim [rebirths]: the run after that many LOCK INs (0 = a brand new player).
+function commands.sim(_, rebirths)
+	return table.concat(economySim(rebirths), " ;; ")
 end
 
 local function audioSearch(keywords)

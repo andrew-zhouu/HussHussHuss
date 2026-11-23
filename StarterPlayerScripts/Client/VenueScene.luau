@@ -102,7 +102,7 @@ end
 
 local function refreshGuestList(scene, entry)
 	local venue = scene.venue
-	local open = Venues.requirementMet(venue, State.data)
+	local open = Venues.unlocked(venue, State.data)
 	local counter = Venues.requirementCounter(venue, State.data)
 	local key = open and "open" or (counter or "closed")
 	if entry.state == key then
@@ -154,7 +154,7 @@ local function bouncerLine(venue, index: number, lockedIn: boolean): string
 	if lockedIn then
 		return index == 1 and "HUSS." or "...HUSS. HUSS. HUSS."
 	end
-	if Venues.requirementMet(venue, State.data) then
+	if Venues.unlocked(venue, State.data) then
 		return index == 1 and "You're on the list. The stage is yours." or "Go on. They're waiting."
 	end
 	local counter = Venues.requirementCounter(venue, State.data)
@@ -196,7 +196,7 @@ end
 local function refreshStageSign(scene, position: Vector3?)
 	local sign = scene.stageSign
 	local venue = scene.venue
-	local open = Venues.requirementMet(venue, State.data)
+	local open = Venues.unlocked(venue, State.data)
 	local shows = ((State.get("venues") or {}).shows or {})[venue.id] or 0
 	local counter = Venues.requirementCounter(venue, State.data)
 	-- On the stage itself the SHOW OFF button already says all of this.

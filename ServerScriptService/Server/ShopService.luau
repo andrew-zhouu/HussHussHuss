@@ -128,7 +128,9 @@ local function rebirth(session)
 	session.focus = 0
 	Profiles.dirty(session, "power", "runPower", "energy", "upgrades", "ball", "move", "moveMax", "rebirths", "focus")
 	Profiles.recompute(session)
-	Profiles.refreshVenueAccess(session, false) -- a new run climbs the venues again
+	-- Venues and training zones are not touched: what you unlocked stays unlocked. (A new LOCK IN
+	-- level can open something that asks for one.)
+	Profiles.refreshUnlocks(session, true)
 
 	local character = session.player.Character
 	if character then

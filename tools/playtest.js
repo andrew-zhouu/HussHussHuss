@@ -4,8 +4,13 @@
 // Plays the way a new player would, with real taps, real walking and the real remotes:
 //   court -> HUSS until full -> walk to the party -> SHOW OFF -> spend -> repeat
 // until OVERTIME lets it in, then walks down Main Street, performs there, and keeps going with the
-// alley court as its training spot. Prints a timeline so the pacing can be compared with
+// alley court as its training zone. Prints a timeline so the pacing can be compared with
 // tools/balance_sim.py, and fails loudly if a step does not behave.
+//
+// Along the way it checks the rules that are easy to break:
+//   - the alley court pays no bonus until OVERTIME is unlocked, and x2 (and up) after
+//   - training zones only pay while you are inside them; the street is x1
+//   - a LOCK IN (done for real at the end) keeps the venue and the zone, and they survive a save
 //
 //   node tools/playtest.js [minutes=11] [tapInterval=0.2]
 
@@ -20,8 +25,8 @@ const TAP_INTERVAL = Number(process.argv[3] || 0.2);
 const UPGRADES = {
   lungs: [12, 1.5], capacity: [16, 1.5], auto: [300, 2], presence: [150, 1.8], showmanship: [200, 1.8], focus: [600, 2.2],
 };
-const BALL_COST = [0, 1200, 1.1e6, 1.8e8, 4.5e9];
-const MOVE_COST = [0, 420, 130000, 2.8e7, 1.2e9];
+const BALL_COST = [0, 1200, 1.8e6, 2.6e8, 5.7e9];
+const MOVE_COST = [0, 420, 230000, 4e7, 1.7e9];
 
 function push(target, cmd, args = [], timeout = 30000) {
   return new Promise((resolve, reject) => {
@@ -81,6 +86,30 @@ async function walk(points) {
   for (const [x, z] of points) await client("walk", x, z, 25);
 }
 
+function expect(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
+// The last line of the server's `zones` report: where the player stands and what the meter does.
+async function meter() {
+  const report = String(await server("zones"));
+  const line = report.split(";;").pop();
+  const now = Number((/now x([\d.]+)/.exec(line) || [])[1]);
+  const cap = Number((/cap x([\d.]+)/.exec(line) || [])[1]);
+  const from = (/bonus from (\S+)/.exec(line) || [])[1];
+  const standing = (/standing in (\S+)/.exec(line) || [])[1];
+  return { report, now, cap, from, standing };
+}
+
+// Empties the tank and taps a few times, returning what the meter says afterwards.
+async function sample(taps = 20) {
+  await server("energy", 0);
+  await sleep(300);
+  await client("tap", taps, TAP_INTERVAL);
+  await sleep(250);
+  return meter();
+}
+
 async function spend(profile, lastPayout) {
   // Same policy as the balance sim: next ball/move when affordable, save when one is within six
   // shows, otherwise the cheapest upgrade.
@@ -134,8 +163,28 @@ async function main() {
 
   await server("reset");
   await client("camreset");
+
+  // Before anything is earned: the alley court is open to walk into but pays nothing extra.
+  await server("tp", "alley");
+  await sleep(700);
+  let m = await sample();
+  expect(/alley: LOCKED/.test(m.report), "a fresh profile already has the alley court: " + m.report);
+  expect(m.standing === "alley" && m.from === "-" && m.now === 1, "the locked alley court paid a bonus: " + m.report);
+  expect(/zone alley\(locked\)/.test(String(await client("state"))), "the HUD does not show the alley court as locked");
+  log("alley court before OVERTIME: walk-in allowed, HUSS Energy x1 (locked)");
+
+  // The street pays x1; the lonely court pays its bonus.
+  await server("tp", "at", 60, 0.5, -40);
+  await sleep(700);
+  m = await sample();
+  expect(m.standing === "nil" && m.now === 1, "HUSSing on the street paid a bonus: " + m.report);
   await server("tp", "court");
-  await sleep(600);
+  await sleep(700);
+  m = await sample();
+  expect(m.from === "court" && m.cap === 1.5 && m.now > 1.4, "the lonely court did not lock in at x1.5: " + m.report);
+  log(`lonely court: locked in at x${m.now} after 20 HUSSes (cap x${m.cap}); the street stays x1`);
+  await server("energy", 0);
+  await sleep(300);
   log("fresh profile on the court");
 
   let profile = await server("profile");
@@ -198,13 +247,62 @@ async function main() {
       await walk([[320, -2], [320, 24]]);
       if (clubShows === 1) {
         const where = String(await client("where"));
-        if (!/onCourt true/.test(where)) throw new Error("the alley court is not a training zone: " + where);
-        log("training in the alley court (Lock-In zone confirmed)");
+        expect(/zone alley/.test(where), "the alley court is not a training zone: " + where);
+        const z = await sample(24);
+        expect(/alley: OPEN/.test(z.report), "OVERTIME did not bring the alley court with it: " + z.report);
+        expect(z.from === "alley" && z.cap >= 2 && z.now >= 1.9, "the alley court did not lock in at its multiplier: " + z.report);
+        expect(/zone alley \|/.test(String(await client("state"))), "the HUD does not show the alley court as yours");
+        log(`training in the alley court: locked in at x${z.now} (zone x2, cap x${z.cap} with Lock-In Focus)`);
+        await server("energy", 0);
       }
     }
   }
   log(`done: ${shows} show-offs, ${clubShows} at OVERTIME, club unlocked at ${unlockedAt || "never"}`);
   console.log(String(await server("venues")).split(";;").join("\n"));
+  console.log(String(await server("zones")).split(";;").join("\n"));
+
+  if (venue === "overtime") await lockInCheck();
+}
+
+// LOCK IN for real (topping the run up to the requirement) and make sure nothing earned is lost.
+async function lockInCheck() {
+  await server("power", 8e10);
+  await sleep(4500); // let any show-off in progress finish
+  const result = String(await server("action", "rebirth"));
+  expect(result.startsWith("true"), "LOCK IN refused: " + result);
+  await sleep(600);
+  const profile = await server("profile");
+  expect(
+    profile.rebirths >= 1 && profile.runPower === 0 && profile.ball === 1,
+    "LOCK IN did not reset the run: " + JSON.stringify({ rebirths: profile.rebirths, run: profile.runPower, ball: profile.ball })
+  );
+  const venues = String(await server("venues"));
+  const zones = String(await server("zones"));
+  expect(/overtime: OPEN/.test(venues), "LOCK IN took OVERTIME away: " + venues);
+  expect(/alley: OPEN/.test(zones), "LOCK IN took the alley court away: " + zones);
+  const saved = String(await server("roundtrip"));
+  expect(/venues unlocked \[overtime\]/.test(saved) && /zones unlocked \[alley\]/.test(saved), "unlocks did not survive a save: " + saved);
+  log(`LOCK IN level ${profile.rebirths}: OVERTIME and the alley court kept`);
+  log(`saved and reloaded: ${saved}`);
+
+  // Straight back to work at the club, on a brand new run.
+  await server("tp", "alley");
+  await sleep(700);
+  const z = await sample(24);
+  expect(z.from === "alley" && z.cap === 2, "after LOCK IN the alley court should be back to its base x2: " + z.report);
+  await fill();
+  await walk([[320, -2], [320, -58]]);
+  const before = (await server("profile")).power;
+  await sleep(350);
+  await client("show");
+  let after = before;
+  for (let i = 0; i < 20 && after <= before; i++) {
+    await sleep(400);
+    after = (await server("profile")).power;
+    if (i === 4) await client("show");
+  }
+  expect(after > before, "could not perform at OVERTIME right after a LOCK IN: " + (await client("state")));
+  log(`first show of the new run, at OVERTIME: +${fmt(after - before)} (x3 stage, LOCK IN x${profile.rebirths + 1})`);
 }
 
 main().catch((err) => {

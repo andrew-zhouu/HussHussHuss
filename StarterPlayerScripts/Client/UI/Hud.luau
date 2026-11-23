@@ -1,4 +1,4 @@
--- The always-on HUD: energy bar, Lock-In meter, HUSS Power, rank, menu, the HUSS and SHOW OFF
+-- The always-on HUD: energy bar, training strip, HUSS Power, rank, menu, the HUSS and SHOW OFF
 -- buttons, floating popups, toasts, banners and the cinematic overlay used during show-offs.
 
 local Players = game:GetService("Players")
@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
+local TrainingZones = require(ReplicatedStorage.Shared.TrainingZones)
 local Venues = require(ReplicatedStorage.Shared.Venues)
 local Audio = require(script.Parent.Parent.Audio)
 local HussController = require(script.Parent.Parent.HussController)
@@ -29,9 +30,15 @@ Hud.venue = nil -- the venue whose stage you are standing on (open to you or not
 Hud.inShowZone = false -- ... and you are allowed to perform there
 Hud.cinematic = false
 Hud.suppressShowButton = false -- the payout card sets this while it is up
+Hud.trainingZone = nil -- the training zone you are standing in (set by Training)
+Hud.trainingUnlocked = false -- ... and you get its bonus
 
 local gui, root, hudLayer, popLayer, toastLayer, overlayLayer
-local energyFill, energyLabel, energyBar, focusBar, focusFill, focusLabel
+local energyFill, energyLabel, energyBar, focusBar, focusFill, focusLabel, focusGradient
+local trainStrip, trainPill, trainTint, trainName, trainCaption, trainLocked
+local trainShownUntil = 0
+local trainKey = nil
+local trainHot = false
 local powerLabel, rankLabel, rankFill, chipHolder
 local hussButton, showButton, showSub, hintLabel
 local letterTop, letterBottom, titleSlam, titleStroke, inspireLabel, cheerButton
@@ -99,16 +106,39 @@ local function buildBars()
 	})
 	Kit.textStroke(caption, C.stroke, 2)
 
-	focusBar = Kit.frame({
-		Name = "FocusBar",
+	-- Training strip: the zone you are in, the lock-in meter, and what a HUSS is worth right now.
+	trainStrip = Kit.frame({
+		Name = "TrainingStrip",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 68),
-		Size = UDim2.fromOffset(300, 16),
-		BackgroundColor3 = C.panel,
+		Size = UDim2.fromOffset(470, 30),
 		Visible = false,
 		Parent = hudLayer,
 	})
-	Kit.corner(focusBar, 8)
+	trainPill = Kit.frame({ Name = "Zone", Size = UDim2.fromOffset(180, 30), BackgroundColor3 = Color3.new(1, 1, 1), Parent = trainStrip })
+	Kit.corner(trainPill, 10)
+	Kit.stroke(trainPill, C.stroke, 2.5)
+	trainTint = Kit.gradient(trainPill, C.orange, C.orangeDark, 90)
+	trainName = Kit.text({
+		Name = "Label",
+		Position = UDim2.fromOffset(8, 0),
+		Size = UDim2.new(1, -16, 1, 0),
+		Font = Theme.fontComic,
+		Text = "",
+		TextSize = 21,
+		TextScaled = true,
+		Parent = trainPill,
+	})
+	Kit.make("UITextSizeConstraint", { MaxTextSize = 21, MinTextSize = 11, Parent = trainName })
+	Kit.textStroke(trainName, C.stroke, 2.5)
+	focusBar = Kit.frame({
+		Name = "Meter",
+		Position = UDim2.fromOffset(190, 5),
+		Size = UDim2.fromOffset(196, 20),
+		BackgroundColor3 = C.bg,
+		Parent = trainStrip,
+	})
+	Kit.corner(focusBar, 9)
 	Kit.stroke(focusBar, C.stroke, 2.5)
 	focusFill = Kit.frame({
 		Name = "Fill",
@@ -118,19 +148,38 @@ local function buildBars()
 		Parent = focusBar,
 	})
 	Kit.corner(focusFill, 6)
-	Kit.gradient(focusFill, Color3.fromRGB(255, 255, 255), C.orange, 0)
+	focusGradient = Kit.gradient(focusFill, Color3.fromRGB(255, 255, 255), C.energy, 0)
 	focusLabel = Kit.text({
-		Name = "Label",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 1, 2),
-		Size = UDim2.fromOffset(300, 18),
+		Name = "Mult",
+		Position = UDim2.fromOffset(394, 0),
+		Size = UDim2.fromOffset(76, 30),
 		Font = Theme.fontComic,
-		TextSize = 18,
-		Text = "LOCK-IN x1.0",
-		TextColor3 = C.orange,
-		Parent = focusBar,
+		TextSize = 30,
+		Text = "x1",
+		TextColor3 = C.energy,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = trainStrip,
 	})
-	Kit.textStroke(focusLabel, C.stroke, 2)
+	Kit.textStroke(focusLabel, C.stroke, 2.5)
+	trainLocked = Kit.text({
+		Name = "Locked",
+		Position = UDim2.fromOffset(190, 0),
+		Size = UDim2.fromOffset(280, 30),
+		Font = Theme.fontBody,
+		TextSize = 14,
+		Text = "",
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Visible = false,
+		Parent = trainStrip,
+	})
+	Kit.textStroke(trainLocked, C.stroke, 2)
+	local captionPill = Kit.pill({ Name = "Caption", Text = "", Color = C.bg, TextColor = Color3.fromRGB(214, 222, 246), TextSize = 13, Height = 20, Parent = trainStrip })
+	captionPill.AnchorPoint = Vector2.new(0.5, 0)
+	captionPill.Position = UDim2.new(0.5, 0, 1, 4)
+	captionPill.BackgroundTransparency = 0.12
+	captionPill.Label.Font = Theme.fontBody
+	trainCaption = captionPill.Label
 end
 
 local function buildPower()
@@ -399,7 +448,7 @@ local function buildActionButtons()
 	Kit.textStroke(hintLabel, C.stroke, 3.5)
 end
 
--- Orange glow creeping in from the screen edges while the Lock-In meter is high.
+-- Orange glow creeping in from the screen edges while the lock-in meter is high.
 local function buildVignette()
 	vignette = Kit.frame({ Name = "LockInVignette", Size = UDim2.fromScale(1, 1), ZIndex = 0, Parent = hudLayer })
 	for _, side in {
@@ -576,6 +625,96 @@ local function onTapped(gain: number, triple: boolean, beat: number)
 		Kit.pop(hussButton, 0.1, 0.2)
 	end
 	Kit.pop(energyBar, triple and 0.05 or 0.02, 0.15)
+end
+
+-- Training strip ------------------------------------------------------------------------------------
+local function titleCase(text: string): string
+	return (string.gsub(string.lower(text), "(%a)([%w']*)", function(first, rest)
+		return string.upper(first) .. rest
+	end))
+end
+
+-- Called by Training when you walk into or out of a training zone (or earn the one you are in).
+function Hud.setTraining(zone, unlocked: boolean)
+	local key = zone and (zone.id .. (unlocked and ":open" or ":locked")) or nil
+	Hud.trainingZone = zone
+	Hud.trainingUnlocked = zone ~= nil and unlocked
+	if key == trainKey then
+		return
+	end
+	local entered = key ~= nil
+	trainKey = key
+	if not entered then
+		-- The strip stays while the meter drains, then the frame loop puts it away. (Walking out
+		-- of a zone that was never yours is not worth a goodbye.)
+		trainShownUntil = trainLocked.Visible and 0 or os.clock() + 1.1
+		if trainLocked.Visible then
+			trainLocked.Visible = false
+			trainStrip.Visible = false
+		end
+		return
+	end
+	trainHot = false
+	if unlocked then
+		trainTint.Color = ColorSequence.new(Kit.lighter(zone.color, 0.12), Kit.darker(zone.color, 0.3))
+		trainName.Text = zone.icon .. " " .. zone.name
+	else
+		trainTint.Color = ColorSequence.new(C.disabled, Kit.darker(C.disabled, 0.25))
+		trainName.Text = "🔒 " .. zone.name
+		trainLocked.Text = string.format("x%s HUSS Energy here once you %s", tostring(zone.energyMult), string.lower(string.sub(TrainingZones.requirementText(zone), 1, 1)) .. string.sub(TrainingZones.requirementText(zone), 2))
+		trainCaption.Text = "You can still HUSS here, at x1"
+	end
+	focusBar.Visible = unlocked
+	focusLabel.Visible = unlocked
+	trainLocked.Visible = not unlocked
+	trainStrip.Visible = not Hud.cinematic
+	-- Drop in from behind the energy bar.
+	trainStrip.Position = UDim2.new(0.5, 0, 0, 46)
+	Kit.tween(trainStrip, 0.26, { Position = UDim2.new(0.5, 0, 0, 68) }, Enum.EasingStyle.Back)
+	Kit.pop(trainPill, 0.16, 0.3)
+end
+
+-- The meter just filled.
+function Hud.trainingLockedIn()
+	Kit.pop(focusLabel, 0.3, 0.3)
+	Kit.pop(focusBar, 0.06, 0.25)
+end
+
+-- Per frame: the meter, the multiplier and the caption under them.
+local function updateTraining(derived)
+	local focus = State.get("focus") or 0
+	local zone = Hud.trainingZone
+	local showing = zone ~= nil or focus > 0.02 or os.clock() < trainShownUntil
+	if not showing or Hud.cinematic then
+		trainStrip.Visible = false
+		return focus
+	end
+	trainStrip.Visible = true
+	if zone and not Hud.trainingUnlocked then
+		return focus
+	end
+	local cap = State.get("focusCap") or 1
+	if zone then
+		cap = TrainingZones.mult(zone, derived.focusLevel or 0) -- no waiting for the server to say so
+	end
+	local mult = 1 + focus * (cap - 1)
+	focusFill.Size = UDim2.new(focus, -6 * focus, 1, -6)
+	focusFill.Visible = focus > 0.01
+	focusLabel.Text = Format.mult(math.floor(mult * 100 + 0.5) / 100)
+	local hot = focus >= 0.99
+	if hot ~= trainHot then
+		trainHot = hot
+		focusGradient.Color = hot and ColorSequence.new(C.power, C.orange) or ColorSequence.new(Color3.fromRGB(255, 255, 255), C.energy)
+		focusLabel.TextColor3 = hot and C.power or C.energy
+	end
+	if not zone then
+		trainCaption.Text = "Left the training zone  ·  back to x1"
+	elseif hot then
+		trainCaption.Text = string.format("🔥 LOCKED IN  ·  every HUSS is worth %s", Format.mult(cap))
+	else
+		trainCaption.Text = string.format("HUSS to lock in  ·  up to %s HUSS Energy in the %s", Format.mult(cap), titleCase(zone.name))
+	end
+	return focus
 end
 
 -- Toasts and banners ---------------------------------------------------------------------------------
@@ -769,7 +908,7 @@ local function refreshShowButton()
 		return
 	end
 	showButton.Visible = true
-	if not Venues.requirementMet(venue, State.data) then
+	if not Venues.unlocked(venue, State.data) then
 		-- Closed to you for now: say what gets you on the list. (Still pressable, for the nudge.)
 		local counter = Venues.requirementCounter(venue, State.data)
 		Kit.setButtonEnabled(showButton, true, C.disabled)
@@ -796,7 +935,7 @@ local function refreshShowButton()
 	else
 		Kit.setButtonEnabled(showButton, false)
 		Kit.setButtonText(showButton, "NOT ENOUGH ENERGY")
-		showSub.Text = string.format("Fill at least %d%% - go HUSS on a court", math.floor(Config.SHOWOFF_MIN_FRACTION * 100))
+		showSub.Text = string.format("Fill at least %d%% - go HUSS in a training zone", math.floor(Config.SHOWOFF_MIN_FRACTION * 100))
 	end
 end
 
@@ -866,7 +1005,7 @@ function Hud.init()
 	uiScale.Parent = root
 	hudLayer = Kit.frame({ Name = "Hud", Size = UDim2.fromScale(1, 1), Parent = root })
 	popLayer = Kit.frame({ Name = "Pops", Size = UDim2.fromScale(1, 1), ZIndex = 8, Parent = root })
-	toastLayer = Kit.frame({ Name = "Toasts", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 116), Size = UDim2.fromOffset(600, 300), ZIndex = 40, Parent = root })
+	toastLayer = Kit.frame({ Name = "Toasts", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 128), Size = UDim2.fromOffset(600, 300), ZIndex = 40, Parent = root })
 	Kit.list(toastLayer, Enum.FillDirection.Vertical, 8)
 	overlayLayer = Kit.frame({ Name = "Overlay", Size = UDim2.fromScale(1, 1), ZIndex = 10, Parent = root })
 
@@ -957,14 +1096,8 @@ function Hud.init()
 
 		local derived = State.derived()
 		if derived then
-			local focus = State.get("focus") or 0
-			focusBar.Visible = focus > 0.02 and not Hud.cinematic
+			local focus = updateTraining(derived)
 			setVignette(math.clamp((focus - 0.45) / 0.55, 0, 1) * (0.8 + 0.2 * math.sin(os.clock() * 5)))
-			if focusBar.Visible then
-				focusFill.Size = UDim2.new(focus, -6 * focus, 1, -6)
-				local mult = 1 + focus * (derived.focusMax - 1)
-				focusLabel.Text = (focus >= 0.99 and "🔥 LOCKED IN " or "LOCK-IN ") .. Format.mult(mult)
-			end
 			-- Pulse the bar when full.
 			if State.get("energy") >= derived.capacity then
 				local pulse = 1 + math.sin(os.clock() * 7) * 0.025
@@ -979,7 +1112,7 @@ function Hud.init()
 			local hrp = character and character:FindFirstChild("HumanoidRootPart")
 			local venue = hrp and Venues.at(hrp.Position, 1) or nil
 			Hud.venue = venue
-			Hud.inShowZone = venue ~= nil and Venues.requirementMet(venue, State.data)
+			Hud.inShowZone = venue ~= nil and Venues.unlocked(venue, State.data)
 			refreshShowButton()
 			if next(chips) ~= nil then
 				refreshChips()

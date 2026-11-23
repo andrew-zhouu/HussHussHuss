@@ -23,9 +23,14 @@ Config.STREAK_TIMEOUT = 1.25 -- seconds without a HUSS before the HUSS-HUSS-HUSS
 Config.MAX_HUSS_PER_SECOND = 12 -- server-side token bucket refill
 Config.HUSS_BURST = 16 -- token bucket size
 Config.HOLD_REPEAT_RATE = 5.5 -- husses per second while the button is held
-Config.FOCUS_GAIN_PER_HUSS = 0.032 -- Lock-In meter (0..1) gained per HUSS on the court
-Config.FOCUS_DECAY_DELAY = 1.75
+-- The lock-in meter (0..1) is how warmed up you are in a training zone. It fills as you HUSS by
+-- hand inside a zone, and scales your HUSS Energy from x1 up to that zone's multiplier (see
+-- Config.TrainingZones). Auto-HUSS rides along with it but never fills it.
+Config.FOCUS_GAIN_PER_HUSS = 1 / 15 -- five HUSS-HUSS-HUSSes and you are locked in
+Config.FOCUS_DECAY_DELAY = 1.75 -- seconds without a manual HUSS before it starts to fade
 Config.FOCUS_DECAY_PER_SECOND = 0.22
+Config.FOCUS_LEAVE_DECAY_PER_SECOND = 0.9 -- outside a zone it is gone in about a second
+Config.FOCUS_BOOST_PER_LEVEL = 0.2 -- each Lock-In Focus level adds this much of a zone's bonus again
 Config.AUTO_TICK = 0.5 -- seconds between auto-HUSS ticks
 
 -- SHOW OFF --------------------------------------------------------------------------------------
@@ -42,14 +47,16 @@ Config.WHOLE_TOWN_MULT = 3 -- server-wide HUSS Power boost while EVERY venue is 
 
 -- Venues ----------------------------------------------------------------------------------------
 -- Where you can SHOW OFF, in order of prestige. Everyone can walk into every venue and watch;
--- performing needs the venue's `requirement`. Geometry lives in WorldSpec.Venues[id]; use the
--- Venues module for the merged records and the helpers.
+-- performing needs the venue's `requirement`, once: after that you are on the list for good,
+-- through every LOCK IN (profile.venues.unlocked). Geometry lives in WorldSpec.Venues[id]; use
+-- the Venues module for the merged records and the helpers.
 --
---   requirement      nil = open to everyone, otherwise any of:
---                      runPower   HUSS Power earned since the last LOCK IN (so every run re-climbs)
+--   requirement      nil = open to everyone, otherwise any of (see the Requirements module):
 --                      totalPower all-time HUSS Power
+--                      runPower   HUSS Power earned in one run (since the last LOCK IN)
 --                      rank       index into Config.Ranks
 --                      rebirths   LOCK IN level
+--                      venue      id of a venue you must already be on the list of
 --   powerMult        multiplies every payout at this venue
 --   thresholdBase    wow needed to impress the easiest person in the crowd
 --   thresholdGrowth  each next person is this much harder to impress
@@ -79,7 +86,7 @@ Config.Venues = {
 		crowdNoun = "clubbers",
 		blurb = "The club at the end of Main Street. Performers are by guest list only.",
 		color = Color3.fromRGB(255, 196, 70),
-		requirement = { runPower = 15000 },
+		requirement = { totalPower = 15000 },
 		powerMult = 3,
 		thresholdBase = 860,
 		thresholdGrowth = 1.3,
@@ -89,6 +96,44 @@ Config.Venues = {
 }
 Config.VENUE_DISCOVERY_SHOWS = 3 -- first visit to a new venue pays this many of your best show-offs
 Config.VENUE_DISCOVERY_MIN = 150
+
+-- Training zones --------------------------------------------------------------------------------
+-- Where HUSSing pays extra HUSS Energy. Venues multiply the HUSS Power a show-off pays; training
+-- zones multiply the HUSS Energy you bring to it. Geometry lives in WorldSpec.TrainingZones[id];
+-- use the TrainingZones module for the merged records and the helpers.
+--
+-- A zone is not a second multiplier on top of the lock-in meter: it IS the meter's strength.
+-- HUSS by hand inside a zone you have earned and the meter fills; at full you get the zone's
+-- `energyMult`, with the Lock-In Focus upgrade stretching the bonus part of it
+-- (Formulas.trainingMult). Anywhere else the meter drains and HUSSing is x1.
+--
+--   energyMult    HUSS Energy multiplier at a full meter, before the upgrade
+--   requirement   nil = open to everyone, otherwise the same kinds as a venue's requirement.
+--                 Earned once and kept through LOCK INs (profile.zones.unlocked). Anyone can
+--                 walk in; without it HUSSing there is plain x1.
+--   venue         the venue this zone serves: its performers train here (UI and guidance)
+Config.TrainingZones = {
+	{
+		id = "court",
+		name = "LONELY COURT",
+		icon = "🏀",
+		blurb = "Where it all started. Nobody else ever comes here.",
+		color = Color3.fromRGB(255, 150, 60),
+		energyMult = 1.5,
+		requirement = nil,
+		venue = "party",
+	},
+	{
+		id = "alley",
+		name = "ALLEY COURT",
+		icon = "🏀",
+		blurb = "Behind OVERTIME, through the stage door. Performers only.",
+		color = Color3.fromRGB(255, 196, 70),
+		energyMult = 2,
+		requirement = { venue = "overtime" },
+		venue = "overtime",
+	},
+}
 
 -- Multiplayer amplification ---------------------------------------------------------------------
 Config.CHAIN_WINDOW = 25 -- seconds after someone else's show-off ends to keep the chain alive
@@ -153,7 +198,7 @@ Config.Upgrades = {
 		id = "focus",
 		name = "Lock-In Focus",
 		icon = "🎯",
-		desc = "A bigger Lock-In multiplier while you train.",
+		desc = "A bigger HUSS Energy bonus in every training zone.",
 		baseCost = 600,
 		growth = 2.2,
 		max = 25,
@@ -162,13 +207,13 @@ Config.Upgrades = {
 
 -- Basketballs: a global HUSS multiplier (energy per HUSS and capacity) plus a new look.
 -- Prices (here and for the moves) are fitted with tools/balance_sim.py: everything from the third
--- ball on assumes you are performing at OVERTIME (x3).
+-- ball on assumes you are performing at OVERTIME (x3) and training in its alley court (x2).
 Config.Balls = {
 	{ id = 1, name = "Worn Rubber", mult = 1, cost = 0, desc = "Found in a bush. It's flat on one side." },
 	{ id = 2, name = "Street Ball", mult = 2, cost = 1200, desc = "Still has grip. Mostly." },
-	{ id = 3, name = "Indoor Leather", mult = 4, cost = 1.1e6, desc = "Never touched asphalt." },
-	{ id = 4, name = "Chrome", mult = 8, cost = 1.8e8, desc = "You can see the party in it." },
-	{ id = 5, name = "Solid Gold", mult = 16, cost = 4.5e9, desc = "Weighs 400 pounds. Great for the lungs." },
+	{ id = 3, name = "Indoor Leather", mult = 4, cost = 1.8e6, desc = "Never touched asphalt." },
+	{ id = 4, name = "Chrome", mult = 8, cost = 2.6e8, desc = "You can see the party in it." },
+	{ id = 5, name = "Solid Gold", mult = 16, cost = 5.7e9, desc = "Weighs 400 pounds. Great for the lungs." },
 	{ id = 6, name = "Inferno", mult = 35, cost = 1.4e11, desc = "Do not dribble indoors." },
 	{ id = 7, name = "Frostbite", mult = 80, cost = 6e12, desc = "Ice in the veins. And the hands." },
 	{ id = 8, name = "Plasma", mult = 180, cost = 2.4e14, desc = "Technically not a solid." },
@@ -182,9 +227,9 @@ Config.Balls = {
 Config.Moves = {
 	{ id = 1, name = "Basic Crossover", power = 1, wow = 1, cost = 0, duration = 3.4, desc = "Left. Right. That's it." },
 	{ id = 2, name = "Spin Cycle", power = 1.5, wow = 2.5, cost = 420, duration = 3.8, desc = "Spin until someone notices." },
-	{ id = 3, name = "Ankle Breaker", power = 2.1, wow = 6, cost = 130000, duration = 4.0, desc = "The floor moves. Not you." },
-	{ id = 4, name = "Windmill Dunk", power = 3, wow = 15, cost = 2.8e7, duration = 4.4, desc = "There is no hoop here. Doesn't matter." },
-	{ id = 5, name = "Tornado Handles", power = 4.2, wow = 40, cost = 1.2e9, duration = 4.8, desc = "Weather warning issued." },
+	{ id = 3, name = "Ankle Breaker", power = 2.1, wow = 6, cost = 230000, duration = 4.0, desc = "The floor moves. Not you." },
+	{ id = 4, name = "Windmill Dunk", power = 3, wow = 15, cost = 4e7, duration = 4.4, desc = "There is no hoop here. Doesn't matter." },
+	{ id = 5, name = "Tornado Handles", power = 4.2, wow = 40, cost = 1.7e9, duration = 4.8, desc = "Weather warning issued." },
 	{ id = 6, name = "Meteor Dunk", power = 6, wow = 110, cost = 4.8e10, duration = 5.2, desc = "Re-entry from low orbit." },
 	{ id = 7, name = "Galaxy Dribble", power = 8.5, wow = 300, cost = 1.9e12, duration = 5.4, desc = "Each bounce is a star being born." },
 	{ id = 8, name = "ASCENSION", power = 12, wow = 900, cost = 8.4e13, duration = 6.2, desc = "You are no longer at the party. You ARE the party." },
@@ -207,7 +252,7 @@ Config.Ranks = {
 }
 
 -- LOCK IN (rebirth): reset the run for a permanent multiplier and a transformation.
-Config.REBIRTH_BASE_REQUIREMENT = 5.5e10 -- HUSS Power earned in the current run
+Config.REBIRTH_BASE_REQUIREMENT = 7.5e10 -- HUSS Power earned in the current run
 Config.REBIRTH_REQUIREMENT_GROWTH = 10
 Config.REBIRTH_MULT_PER_LEVEL = 1 -- multiplier = 1 + level * this
 Config.REBIRTH_SCALE_PER_LEVEL = 0.04 -- you get physically bigger
@@ -308,6 +353,15 @@ function Config.getVenue(id)
 	for _, v in Config.Venues do
 		if v.id == id then
 			return v
+		end
+	end
+	return nil
+end
+
+function Config.getTrainingZone(id)
+	for _, z in Config.TrainingZones do
+		if z.id == id then
+			return z
 		end
 	end
 	return nil

@@ -52,9 +52,12 @@ local function newProfile()
 		quests = { day = 0, list = {} },
 		gifts = { day = 0, claimed = 0, seconds = 0 },
 		boosts = { energy = 0, power = 0 },
-		-- Venues: `seen` = set foot in (permanent; fast travel can build on it), `shows` = show-offs
-		-- performed there. Who may perform where is derived from the venue requirements.
-		venues = { seen = { party = true }, shows = { party = 0 } },
+		-- Venues: `unlocked` = on its list (earned once, kept through LOCK INs), `seen` = set foot
+		-- in (fast travel can build on it), `shows` = show-offs performed there.
+		venues = { seen = { party = true }, shows = { party = 0 }, unlocked = {} },
+		-- Training zones: `unlocked` = earned its bonus (kept through LOCK INs), `seen` = trained
+		-- there at least once.
+		zones = { unlocked = {}, seen = {} },
 		codes = {},
 		receipts = {},
 		settings = { music = true, sfx = true },
@@ -115,6 +118,18 @@ local function sanitize(profile)
 	end
 	if type(profile.venues.shows) ~= "table" then
 		profile.venues.shows = {}
+	end
+	if type(profile.venues.unlocked) ~= "table" then
+		profile.venues.unlocked = {}
+	end
+	if type(profile.zones) ~= "table" then
+		profile.zones = {}
+	end
+	if type(profile.zones.unlocked) ~= "table" then
+		profile.zones.unlocked = {}
+	end
+	if type(profile.zones.seen) ~= "table" then
+		profile.zones.seen = {}
 	end
 	return profile
 end

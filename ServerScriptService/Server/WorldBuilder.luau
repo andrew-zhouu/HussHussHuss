@@ -6,6 +6,7 @@
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local TrainingZones = require(ReplicatedStorage.Shared.TrainingZones)
 local WorldSpec = require(ReplicatedStorage.Shared.WorldSpec)
 local BuildKit = require(script.Parent.BuildKit)
 local ClubBuilder = require(script.Parent.ClubBuilder)
@@ -306,6 +307,10 @@ local function buildCourt(world)
 	local banner = newPart(f, "Banner", Vector3.new(26, 5, 0.2), CFrame.new(0, 8, hz + 2.7), Color3.fromRGB(20, 22, 32), M.Fabric)
 	decor(banner)
 	textSign(banner, Enum.NormalId.Front, "TRAINING ARC IN PROGRESS", Color3.fromRGB(255, 150, 60), { font = Enum.Font.Bangers, lightInfluence = 0.6, pps = 20 })
+
+	-- Training zone: the board over the hoop and the corner marks.
+	BuildKit.zoneSign(f, TrainingZones.byId.court)
+	BuildKit.zoneCorners(f, TrainingZones.byId.court)
 end
 
 -- The party ---------------------------------------------------------------------------------------

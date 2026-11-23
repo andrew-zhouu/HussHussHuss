@@ -10,6 +10,7 @@ local Stats = game:GetService("Stats")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Net = require(ReplicatedStorage.Shared.Net)
+local TrainingZones = require(ReplicatedStorage.Shared.TrainingZones)
 local Venues = require(ReplicatedStorage.Shared.Venues)
 local WorldSpec = require(ReplicatedStorage.Shared.WorldSpec)
 local CharacterFX = require(script.Parent.CharacterFX)
@@ -19,6 +20,7 @@ local ShowOffController = require(script.Parent.ShowOffController)
 local State = require(script.Parent.State)
 local Hud = require(script.Parent.UI.Hud)
 local Kit = require(script.Parent.UI.Kit)
+local Onboarding = require(script.Parent.UI.Onboarding)
 local Panels = require(script.Parent.UI.Panels)
 local VenueUI = require(script.Parent.UI.VenueUI)
 
@@ -131,11 +133,13 @@ function commands.state()
 		return "not ready"
 	end
 	return string.format(
-		"energy %s/%s | power %s | total %s | focus %.2f | tutorial %d | ball %d | move %d/%d | inZone %s | cinematic %s | inspired %d/%d | panel %s | stage %s | club %d/%d | tracked %s",
+		"energy %s/%s | power %s | total %s | focus %.2f cap %.2f zone %s | tutorial %d | ball %d | move %d/%d | inZone %s | cinematic %s | inspired %d/%d | panel %s | stage %s | club %d/%d | tracked %s | marker %s",
 		Format.number(State.get("energy")), Format.number(d.capacity), Format.number(State.get("power")), Format.number(State.get("totalPower")),
-		State.get("focus") or 0, State.get("tutorial"), State.get("ball"), State.get("move"), State.get("moveMax"),
+		State.get("focus") or 0, State.get("focusCap") or 1,
+		Hud.trainingZone and (Hud.trainingZone.id .. (Hud.trainingUnlocked and "" or "(locked)")) or "-",
+		State.get("tutorial"), State.get("ball"), State.get("move"), State.get("moveMax"),
 		tostring(Hud.inShowZone), tostring(Hud.cinematic), Crowd.inspiredCount(), Crowd.count(), tostring(Panels.current),
-		Hud.venue and Hud.venue.id or "-", Crowd.inspiredCount("overtime"), Crowd.count("overtime"), VenueUI.tracked and VenueUI.tracked.id or "-"
+		Hud.venue and Hud.venue.id or "-", Crowd.inspiredCount("overtime"), Crowd.count("overtime"), VenueUI.tracked and VenueUI.tracked.id or "-", tostring(Onboarding.markerText() or "-")
 	)
 end
 
@@ -211,7 +215,7 @@ end
 function commands.set(path, property, a, b, c)
 	local instance = game
 	for segment in string.gmatch(path, "[^%.]+") do
-		instance = instance:FindFirstChild(segment) or (segment == "Lighting" and Lighting) or nil
+		instance = instance:FindFirstChild(segment) or (segment == "Lighting" and Lighting) or (segment == "PlayerGui" and localPlayer.PlayerGui) or nil
 		if not instance then
 			return "not found: " .. segment
 		end
@@ -272,7 +276,7 @@ function commands.where()
 		return "no character"
 	end
 	local p = root.Position
-	return string.format("%.1f, %.1f, %.1f | onCourt %s | inParty %s | inZone %s", p.X, p.Y, p.Z, tostring(WorldSpec.isOnCourt(p)), tostring(WorldSpec.inParty(p)), tostring(WorldSpec.inShowZone(p)))
+	return string.format("%.1f, %.1f, %.1f | zone %s | inParty %s | inZone %s", p.X, p.Y, p.Z, tostring(WorldSpec.trainingZoneAt(p)), tostring(WorldSpec.inParty(p)), tostring(WorldSpec.inShowZone(p)))
 end
 
 -- Lays the HUD out as a touch device would ("on" / "off" / "auto").
@@ -289,14 +293,39 @@ function commands.touch(mode)
 end
 
 -- Guide marker to a venue ("none" to stop), or the unlock card with "celebrate".
-function commands.track(venueId, celebrate)
-	local venue = Venues.get(venueId)
+-- track <venue or zone id> [celebrate]
+function commands.track(id, celebrate)
+	local venue = Venues.get(id)
 	if celebrate == "celebrate" and venue then
-		VenueUI.celebrate(venue)
+		VenueUI.celebrate(venue, TrainingZones.forVenue(venue.id))
 		return "celebrating " .. venue.name
 	end
-	VenueUI.track(venue)
-	return "tracking " .. tostring(venue and venue.name)
+	local target = venue or TrainingZones.get(id)
+	VenueUI.track(target)
+	return "tracking " .. tostring(target and target.name)
+end
+
+-- Scrolls whatever list is on screen: 0 = top, 1 = bottom.
+function commands.scroll(fraction)
+	local moved = 0
+	for _, d in localPlayer.PlayerGui:GetDescendants() do
+		if d:IsA("ScrollingFrame") and d.AbsoluteSize.Y > 0 then
+			local shown = true
+			local ancestor: Instance? = d
+			while ancestor and ancestor:IsA("GuiObject") do
+				if not ancestor.Visible then
+					shown = false
+					break
+				end
+				ancestor = ancestor.Parent
+			end
+			if shown then
+				d.CanvasPosition = Vector2.new(0, math.max(0, d.AbsoluteCanvasSize.Y - d.AbsoluteWindowSize.Y) * (tonumber(fraction) or 1))
+				moved += 1
+			end
+		end
+	end
+	return "scrolled " .. moved .. " list(s)"
 end
 
 function DevTools.init()

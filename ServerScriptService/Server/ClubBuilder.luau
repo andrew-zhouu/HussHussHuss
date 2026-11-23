@@ -10,6 +10,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local TrainingZones = require(ReplicatedStorage.Shared.TrainingZones)
 local WorldSpec = require(ReplicatedStorage.Shared.WorldSpec)
 local BuildKit = require(script.Parent.BuildKit)
 
@@ -946,6 +947,10 @@ local function buildAlley(f)
 	local banner = k.block(al, "Banner", V(20, 4.4, 0.2), V(cx - 12.5, 8, backZ - 1.7), Color3.fromRGB(20, 22, 32), M.Fabric)
 	decor(banner)
 	textSign(banner, Enum.NormalId.Back, "TRAINING ARC: SEASON 2", Color3.fromRGB(255, 150, 60), { font = Enum.Font.Bangers, lightInfluence = 0.6, pps = 20 })
+
+	-- Training zone: the board over the hoop and the corner marks.
+	BuildKit.zoneSign(al, TrainingZones.byId.alley)
+	BuildKit.zoneCorners(al, TrainingZones.byId.alley)
 
 	-- Against the club's wall: bins, crates, the stage door, graffiti.
 	local doorZ = club.stageDoorZ
