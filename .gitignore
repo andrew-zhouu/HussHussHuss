@@ -1,17 +1,79 @@
-# Roblox place files: the place lives on disk/Roblox, scripts live in the synced folders
+# HUSS HUSS HUSS Simulator - what stays out of Git.
+# Rule of thumb: source goes in, anything a tool can regenerate (or that is private to one
+# machine) stays out.
+
+# --- Build output ------------------------------------------------------------------------
+# The place file is built from source by Rojo (tools\dev.ps1 build). Never commit it.
+# Roblox MODEL files (.rbxm / .rbxmx) are different: those are source and ARE tracked.
 *.rbxl
 *.rbxlx
 *.rbxl.lock
 *.rbxlx.lock
+sourcemap.json
 
-# OS metadata
+# --- Local backups and tool output -------------------------------------------------------
+backups/
+tools/.mcp-out/
+*.log
+*.tmp
+*.bak
+*.orig
+
+# --- Credentials and machine-local settings: never commit --------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+secrets/
+.claude/settings.local.json
+
+# --- Notes ----------------------------------------------------------------------------------
+# An Obsidian vault kept in the project folder stays local until we decide it belongs in the
+# repository. To version the notes, delete the `vault/` line (the workspace file is per-machine
+# state and should stay ignored either way).
+vault/
+.obsidian/workspace*.json
+
+# --- Operating system ---------------------------------------------------------------------
 .DS_Store
 ._*
 __MACOSX/
 Thumbs.db
-desktop.ini
+ehthumbs.db
+[Dd]esktop.ini
+$RECYCLE.BIN/
 
-# Local tool settings
-.claude/settings.local.json
-tools/.mcp-out/
-backups/
+# --- Editors --------------------------------------------------------------------------------
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+.vs/
+*.code-workspace
+*.swp
+*~
+
+# --- Node / Python tooling ------------------------------------------------------------------
+# The tools use only built-in modules today; these are here for when that changes.
+node_modules/
+npm-debug.log*
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# --- Blender and other art tools (see assets/README.md) -------------------------------------
+# Blender keeps numbered backups beside every .blend (file.blend1, .blend2, ...), writes to
+# file.blend@ while saving, and can leave caches next to the file. Source .blend files are
+# tracked (through Git LFS); these leftovers are not.
+*.blend[1-9]
+*.blend[1-9][0-9]
+*.blend@
+blendcache_*/
+*.fbm/
+assets/**/renders/
+assets/**/cache/
+assets/**/tmp/

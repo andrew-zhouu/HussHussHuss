@@ -1,10 +1,40 @@
+# Line endings: LF in the repository and in every checkout, whatever the machine's Git settings,
+# so a build from a fresh clone is identical to a build anywhere else.
 * text=auto
 *.luau text eol=lf
 *.json text eol=lf
 *.md text eol=lf
 *.js text eol=lf
 *.py text eol=lf
+*.toml text eol=lf
 *.ps1 text eol=crlf
+
+# Binary files Git should never try to diff or merge as text.
 *.rbxl binary
+*.rbxm binary
 *.jpg binary
 *.png binary
+
+# Large art sources live in Git LFS, but only under assets/ (see assets/README.md).
+# Run `git lfs install` once per machine; Git for Windows ships with Git LFS.
+assets/**/*.blend filter=lfs diff=lfs merge=lfs -text
+assets/**/*.fbx filter=lfs diff=lfs merge=lfs -text
+assets/**/*.glb filter=lfs diff=lfs merge=lfs -text
+assets/**/*.obj filter=lfs diff=lfs merge=lfs -text
+assets/**/*.abc filter=lfs diff=lfs merge=lfs -text
+assets/**/*.png filter=lfs diff=lfs merge=lfs -text
+assets/**/*.jpg filter=lfs diff=lfs merge=lfs -text
+assets/**/*.jpeg filter=lfs diff=lfs merge=lfs -text
+assets/**/*.tga filter=lfs diff=lfs merge=lfs -text
+assets/**/*.tif filter=lfs diff=lfs merge=lfs -text
+assets/**/*.tiff filter=lfs diff=lfs merge=lfs -text
+assets/**/*.exr filter=lfs diff=lfs merge=lfs -text
+assets/**/*.hdr filter=lfs diff=lfs merge=lfs -text
+assets/**/*.psd filter=lfs diff=lfs merge=lfs -text
+assets/**/*.kra filter=lfs diff=lfs merge=lfs -text
+assets/**/*.wav filter=lfs diff=lfs merge=lfs -text
+assets/**/*.flac filter=lfs diff=lfs merge=lfs -text
+assets/**/*.ogg filter=lfs diff=lfs merge=lfs -text
+assets/**/*.mp3 filter=lfs diff=lfs merge=lfs -text
+assets/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
+assets/**/*.mov filter=lfs diff=lfs merge=lfs -text

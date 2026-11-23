@@ -1,0 +1,6 @@
+# Command-line tools this project is built with, pinned to exact versions.
+# With Rokit installed (https://github.com/rojo-rbx/rokit), run `rokit install` in this folder.
+# Without Rokit, install the same versions by hand: see "Set up on a new Windows PC" in README.md.
+
+[tools]
+rojo = "rojo-rbx/rojo@7.6.1"

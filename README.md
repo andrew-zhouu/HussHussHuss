@@ -104,7 +104,13 @@ ServerScriptService      Main.server.luau + Server/
 StarterPlayerScripts     Main.local.luau + Client/
                            Crowd, WorldFX, VenueScene, Training, CharacterFX, Moves, Audio, ShowOffController
                            UI/ Hud, Panels, VenueUI, Kit (incl. the design foundations), ...
-tools/                   dev.ps1 (build/open/backup), devlink.js, playtest.js, balance_sim.py
+tools/                   dev.ps1 (build/open/backup), devlink.js, playtest.js, balance_sim.py,
+                         studio-mcp.js (direct client for Studio's MCP server)
+assets/                  Art sources: Blender files, exports, textures, audio (see assets/README.md).
+                         Empty for now; not part of the Rojo tree
+docs/                    screenshots/ and starter-kit/ (documents this project began from; not current)
+rokit.toml               Pins Rojo to the version the game is built with
+.gitattributes           LF line endings everywhere; Git LFS for the art formats under assets/
 backups/place/           Timestamped snapshots of every built place file (not in Git)
 ```
 
@@ -112,13 +118,98 @@ File suffixes follow Roblox Script Sync: `.server.luau` = Script, `.luau` = Modu
 `.local.luau` = LocalScript (a sync rule in the project files teaches Rojo the last one), so the
 three folders can also be linked with Script Sync for live editing.
 
-## Building and testing
+## Set up on a new Windows PC
 
-Requires [Rojo](https://rojo.space) 7.6+ and Roblox Studio.
+Everything needed to rebuild the game is in this repository. The place file is generated from
+source, so there is no place to download from Roblox and no file to copy between machines.
+
+### 1. Install
+
+| Tool | Needed for | Version this was built with |
+| --- | --- | --- |
+| [Roblox Studio](https://create.roblox.com/docs/studio/setup) | running and testing the game | current release; sign in once |
+| [Git for Windows](https://git-scm.com/download/win) (includes Git LFS) | cloning the repository | Git 2.41, Git LFS 3.3 |
+| [Rojo](https://rojo.space) | building the place file from source | **7.6.1** (pinned in `rokit.toml`) |
+| [Node.js](https://nodejs.org) | optional: `tools\devlink.js`, `tools\playtest.js`, `tools\studio-mcp.js` | 22 |
+| [Python 3](https://www.python.org) | optional: `tools\balance_sim.py` | 3.13 |
+
+PowerShell 5.1, which is part of Windows, runs `tools\dev.ps1`. The Node and Python tools use
+only built-in modules: there is no `npm install` or `pip install` step.
+
+Install Rojo either way:
+
+- **With [Rokit](https://github.com/rojo-rbx/rokit):** run `rokit install` in the repository
+  folder. It installs the version pinned in `rokit.toml`.
+- **By hand:** download `rojo-7.6.1-windows-x86_64.zip` from the
+  [Rojo 7.6.1 release](https://github.com/rojo-rbx/rojo/releases/tag/v7.6.1), unzip `rojo.exe`
+  into a folder such as `C:\Tools\Rojo`, and add that folder to your PATH.
+
+Check it in a new terminal:
+
+```powershell
+rojo --version
+```
+
+It should print `Rojo 7.6.1`. Only the `rojo` command-line tool is needed: no Studio plugin, no
+`rojo serve`, no Script Sync setup.
+
+### 2. Clone
+
+```powershell
+git clone https://github.com/andrew-zhouu/HussHussHuss.git
+```
+
+```powershell
+cd HussHussHuss
+```
+
+```powershell
+git lfs install
+```
+
+The repository is private, so Git asks you to sign in to GitHub the first time (a browser window
+opens). `git lfs install` is needed once per machine; it matters as soon as there are art files
+under `assets/`.
+
+### 3. Build and play
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\dev.ps1 cycle
+```
+
+This builds `HussHussHuss.rbxl` with Rojo, keeps a timestamped copy in `backups\place\`, and opens
+it in Studio. Press **Play** (F5). The Output window should show:
+
+```
+[World] built ... parts in ... ms
+[Boot] HUSS HUSS HUSS Simulator server ready in ... ms
+[Client] ready in ... ms
+```
+
+A warning that DataStores are unavailable is expected in an unpublished place: progress is kept
+in memory for that session only, and the HUD says "TEST SESSION - NOT SAVED".
+
+`cycle` also closes the Studio window that already has `HussHussHuss.rbxl` open, **without
+saving it**. That is deliberate: the place is a build artifact, and anything changed inside it by
+hand would be overwritten by the next build anyway. If Studio asks whether to save when you close
+it yourself, choose Don't Save.
+
+## Development workflow
+
+1. Start from an up-to-date `main` and make a branch for the piece of work:
+   `git pull`, then `git switch -c my-change`.
+2. Edit the Luau source in `ReplicatedStorage/`, `ServerScriptService/` and
+   `StarterPlayerScripts/`. Never edit the place in Studio's edit mode: the next build overwrites it.
+3. Rebuild and play: `tools\dev.ps1 cycle`, then Play in Studio.
+4. Test. The dev link lets a terminal drive the running playtest, and `playtest.js` plays a whole
+   first session by itself and fails loudly when a rule breaks. For balance changes, run the
+   simulator and cross-check it against the real formulas in the running game.
+5. Commit, push the branch, and merge into `main` once it is validated.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\dev.ps1 cycle   # close Studio's copy, rebuild, snapshot, reopen
-node tools\devlink.js serve                                    # optional: command channel into a playtest
+powershell -ExecutionPolicy Bypass -File tools\dev.ps1 build   # only rebuild the place file
+node tools\devlink.js serve                                    # command channel into a playtest (keep it running)
 node tools\devlink.js send server venues                       # e.g. who may perform where
 node tools\devlink.js send server zones                        # training zones and the lock-in meter
 node tools\devlink.js send server sim 2                        # in-engine pacing of the run after 2 LOCK INs
@@ -129,8 +220,16 @@ python tools\balance_sim.py compare                            # what each rule 
 python tools\balance_sim.py exploits                           # strategies that must not beat normal play
 ```
 
-Do not edit the place in Studio's edit mode: the next build overwrites it.
-For a release build use `rojo build default.project.json -o HussHussHuss.rbxl` (no dev link).
+The dev link only exists in Studio and only in builds made from `dev.project.json` (which is what
+`dev.ps1` builds): it turns on HttpService so the game can reach `127.0.0.1`. For a release build
+use `rojo build default.project.json -o HussHussHuss.rbxl`.
+
+### What is not in the repository
+
+- `HussHussHuss.rbxl` and `backups/`: generated on each machine by the build.
+- Player data: it lives in Roblox DataStores once the place is published.
+- Audio files: the game plays Roblox-hosted sounds by id (see `Client/Audio.luau`).
+- Credentials of any kind. Nothing in the build needs one.
 
 ## Before publishing
 
