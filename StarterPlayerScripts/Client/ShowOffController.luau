@@ -234,6 +234,18 @@ function ShowOffController.init()
 			Audio.play(big and "hussBig" or "huss", { pitch = big and 0.85 or 1, volume = 1.3 })
 		end
 	end)
+	-- Triple HUSS: the third bounce cracks the air a little.
+	local lastTripleClock = 0
+	HussController.tapped:Connect(function(_, triple)
+		if triple then
+			lastTripleClock = os.clock()
+		end
+	end)
+	CharacterFX.bounced:Connect(function(player, position)
+		if player == localPlayer and os.clock() - lastTripleClock < 0.4 then
+			VFX.ring(position - Vector3.new(0, 0.5, 0), Moves.color(1), 1.5, 11 + (State.get("focus") or 0) * 7, 0.4)
+		end
+	end)
 	-- Ball bounces: your own always, other players' when they are close.
 	CharacterFX.bounced:Connect(function(player, position)
 		local camera = workspace.CurrentCamera

@@ -36,6 +36,9 @@ local hussButton, showButton, showSub, hintLabel
 local letterTop, letterBottom, titleSlam, titleStroke, inspireLabel, cheerButton
 local menuButtons = {}
 local menuDots = {}
+local vignette
+local vignetteGradients = {}
+local vignetteStrength = -1
 local displayedPower = 0
 local popPool = {}
 local popCursor = 0
@@ -377,6 +380,36 @@ local function buildActionButtons()
 		Parent = hudLayer,
 	})
 	Kit.textStroke(hintLabel, C.stroke, 3.5)
+end
+
+-- Orange glow creeping in from the screen edges while the Lock-In meter is high.
+local function buildVignette()
+	vignette = Kit.frame({ Name = "LockInVignette", Size = UDim2.fromScale(1, 1), ZIndex = 0, Parent = hudLayer })
+	for _, side in {
+		{ UDim2.new(1, 0, 0, 150), UDim2.new(), Vector2.zero, 90 },
+		{ UDim2.new(1, 0, 0, 150), UDim2.fromScale(0, 1), Vector2.new(0, 1), -90 },
+		{ UDim2.new(0, 190, 1, 0), UDim2.new(), Vector2.zero, 0 },
+		{ UDim2.new(0, 190, 1, 0), UDim2.fromScale(1, 0), Vector2.new(1, 0), 180 },
+	} do
+		local edge = Kit.frame({ Size = side[1], Position = side[2], AnchorPoint = side[3], BackgroundColor3 = C.orange, BackgroundTransparency = 1, ZIndex = 0, Parent = vignette })
+		edge.BackgroundTransparency = 0
+		local gradient = Instance.new("UIGradient")
+		gradient.Rotation = side[4]
+		gradient.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 1) })
+		gradient.Parent = edge
+		table.insert(vignetteGradients, gradient)
+	end
+end
+
+local function setVignette(strength: number)
+	if math.abs(strength - vignetteStrength) < 0.02 then
+		return
+	end
+	vignetteStrength = strength
+	local alpha = 1 - strength * 0.55
+	for _, gradient in vignetteGradients do
+		gradient.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, alpha), NumberSequenceKeypoint.new(1, 1) })
+	end
 end
 
 local function buildOverlay()
@@ -776,6 +809,7 @@ function Hud.init()
 	Kit.list(toastLayer, Enum.FillDirection.Vertical, 8)
 	overlayLayer = Kit.frame({ Name = "Overlay", Size = UDim2.fromScale(1, 1), ZIndex = 10, Parent = root })
 
+	buildVignette()
 	buildBars()
 	buildPower()
 	buildMenu()
@@ -856,6 +890,7 @@ function Hud.init()
 		if derived then
 			local focus = State.get("focus") or 0
 			focusBar.Visible = focus > 0.02 and not Hud.cinematic
+			setVignette(math.clamp((focus - 0.45) / 0.55, 0, 1) * (0.8 + 0.2 * math.sin(os.clock() * 5)))
 			if focusBar.Visible then
 				focusFill.Size = UDim2.new(focus, -6 * focus, 1, -6)
 				local mult = 1 + focus * (derived.focusMax - 1)

@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 
 local WorldSpec = require(ReplicatedStorage.Shared.WorldSpec)
 local Signal = require(ReplicatedStorage.Shared.Signal)
+local Audio = require(script.Parent.Audio)
 
 local Crowd = {}
 
@@ -392,6 +393,7 @@ end
 -- Rolling frame time; below ~40 fps the crowd drops to every other frame.
 local smoothedDt = 1 / 60
 local carriedDt = 0
+local lastChantBeat = -1
 
 local function update(dt)
 	local started = os.clock()
@@ -536,6 +538,19 @@ local function update(dt)
 		moveCFrames[i] = nil
 	end
 	workspace:BulkMoveTo(moveParts, moveCFrames, Enum.BulkMoveMode.FireCFrameChanged)
+
+	-- HUSS. HUSS. HUSS! from the crowd, louder the more of them have locked in.
+	if beatIndex ~= lastChantBeat then
+		lastChantBeat = beatIndex
+		if inspiredCount >= 3 and distance < 240 then
+			local fraction = inspiredCount / #npcs
+			local big = beatIndex % 3 == 2
+			Audio.play(big and "hussBig" or "huss", {
+				volume = (0.2 + 0.8 * fraction) * math.clamp(1 - distance / 240, 0, 1) * (big and 0.9 or 0.6),
+				pitch = big and 0.74 or 0.8,
+			})
+		end
+	end
 	Crowd.updateMs = (os.clock() - started) * 1000
 end
 
