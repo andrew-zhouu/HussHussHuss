@@ -11,6 +11,15 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-11-23: the `visual-overhaul` branch from a fresh clone
+
+**Build:** commit `fc578fc` on `visual-overhaul`, cloned from GitHub into an empty folder. **Evidence:** `tools/check_vault.py`, file hashes.
+
+- The vault check passed in the clone: 52 notes, 4 canvases, 20 attachments, 625 links. Nothing the notes point at exists only on the working computer.
+- The clone's `vault/.obsidian/` held the two tracked settings files and nothing else.
+- Both project files were built with Rojo 7.6.1. The development build was **byte-identical** to the validated build from `main`, and the release build matched the hash recorded for `main`. The branch changes documentation and adds one script; it does not change the game.
+- **Not checked:** the clone was not opened in Obsidian or in Studio.
+
 ## 2026-11-23: the knowledge base opens in Obsidian
 
 **Build:** branch `visual-overhaul`, documentation only; no game code changed. **Evidence:** screen captures of Obsidian 1.15.1 on Andrew's PC, taken by Claude through desktop control; `tools/check_vault.py`.

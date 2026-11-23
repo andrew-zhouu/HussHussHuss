@@ -23,6 +23,7 @@ The running answer to "do we actually know that works?". Update it whenever some
 | A fresh clone from GitHub rebuilds the identical game and it boots | File hashes; second Studio window | 2026-11-23 |
 | Script cost of crowds and venue effects | `perf` command, Studio | 2026-11-23 |
 | This vault opens in Obsidian from the tracked settings: properties, links, embeds, callouts, a table, a canvas, the templates | Captures of Obsidian with part of the window hidden; `tools/check_vault.py` for every link | 2026-11-23 |
+| The vault is complete in Git, and the `visual-overhaul` branch builds the same game as `main` | Fresh clone from GitHub: vault check, file hashes of both builds | 2026-11-23 |
 
 ## Not verified
 
