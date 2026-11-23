@@ -6,3 +6,5 @@
 *.py text eol=lf
 *.ps1 text eol=crlf
 *.rbxl binary
+*.jpg binary
+*.png binary
