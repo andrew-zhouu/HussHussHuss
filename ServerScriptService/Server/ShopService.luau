@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local Actions = require(script.Parent.Actions)
+local Cosmetics = require(script.Parent.Cosmetics)
 local Profiles = require(script.Parent.Profiles)
 
 local ShopService = {}
@@ -130,9 +131,7 @@ local function rebirth(session)
 
 	local character = session.player.Character
 	if character then
-		pcall(function()
-			character:ScaleTo(Formulas.characterScale(profile.rebirths))
-		end)
+		Cosmetics.refresh(character, profile.rebirths)
 	end
 	Profiles.notifyAll("rebirth", {
 		uid = session.player.UserId,

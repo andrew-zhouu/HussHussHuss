@@ -12,6 +12,8 @@ local Crowd = require(script.Parent.Crowd)
 
 local WorldFX = {}
 
+WorldFX.updateMs = 0 -- cost of the last update (dev perf readout)
+
 local PALETTE = {
 	Color3.fromRGB(255, 70, 170), Color3.fromRGB(60, 225, 255), Color3.fromRGB(255, 205, 80),
 	Color3.fromRGB(150, 100, 255), Color3.fromRGB(255, 130, 40), Color3.fromRGB(150, 255, 110),
@@ -26,7 +28,7 @@ local sin, cos, abs, floor, pi = math.sin, math.cos, math.abs, math.floor, math.
 
 local tiles, bulbs, eqBars, cones, discoLights, spots, lenses = {}, {}, {}, {}, {}, {}, {}
 local searchlights, bobbers, floaters, silhouettes, windows, flickers = {}, {}, {}, {}, {}, {}
-local discoBall, stageRing, stageBeam, floorGlow, partySignLabel, confettiSource
+local discoBall, stageRing, stageBeam, stageShaft, floorGlow, partySignLabel, confettiSource
 local fireworks = {}
 local lockedSmooth = 0
 local stageActive = false
@@ -93,6 +95,7 @@ local function collect()
 	discoBall = CollectionService:GetTagged("DiscoBall")[1]
 	stageRing = CollectionService:GetTagged("StageRing")[1]
 	stageBeam = CollectionService:GetTagged("StageBeam")[1]
+	stageShaft = stageBeam and stageBeam:FindFirstChild("Shaft")
 	floorGlow = CollectionService:GetTagged("FloorGlow")[1]
 	confettiSource = CollectionService:GetTagged("ConfettiSource")[1]
 	local sign = CollectionService:GetTagged("PartySign")[1]
@@ -162,9 +165,11 @@ local function updateTiles(step: number, locked: number)
 		-- Tiles nearest the stage (high iz) convert first as the crowd locks in.
 		local order = (party.tilesZ - iz) / party.tilesZ + hash(ix, iz) * 0.25
 		local color
+		local dim = TILE_DIM
 		if locked > 0.02 and order < locked * 1.25 then
 			local pulse = (step + (townMode and 0 or ix + iz)) % 2 == 0
 			color = pulse and LOCKED_A or LOCKED_B:Lerp(LOCKED_A, 0.45)
+			dim = pulse and 0.3 or 0.5
 		else
 			local on
 			if pattern == 0 then
@@ -185,11 +190,24 @@ local function updateTiles(step: number, locked: number)
 				color = DARK
 			end
 		end
-		t.part.Color = color:Lerp(BLACK, TILE_DIM)
+		t.part.Color = color:Lerp(BLACK, dim)
 	end
 end
 
+local liteFrame = 0
+local liteCarry = 0
+
 local function update(dt: number)
+	local started = os.clock()
+	if Crowd.lite then
+		liteFrame += 1
+		if liteFrame % 2 == 0 then
+			liteCarry = dt
+			return
+		end
+		dt += liteCarry
+		liteCarry = 0
+	end
 	local now = serverNow()
 	local clock = os.clock()
 	local beat = now * Crowd.BPM / 60
@@ -324,8 +342,9 @@ local function update(dt: number)
 		stageRing.Color = (stageActive and LOCKED_B or LOCKED_A):Lerp(LOCKED_A, pulse)
 		stageRing.Transparency = stageActive and 0 or 0.35
 	end
-	if stageBeam then
-		stageBeam.Transparency = stageActive and (0.86 + 0.05 * sin(clock * 5)) or 0.95
+	if stageShaft then
+		local base = stageActive and (0.55 + 0.1 * sin(clock * 5)) or 0.86
+		stageShaft.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, base), NumberSequenceKeypoint.new(1, 1) })
 	end
 	if floorGlow then
 		local light = floorGlow:FindFirstChildOfClass("PointLight")
@@ -334,6 +353,7 @@ local function update(dt: number)
 			light.Brightness = 1.3 + kick * 0.9 + flash * 3
 		end
 	end
+	WorldFX.updateMs = (os.clock() - started) * 1000
 end
 
 -- Public ------------------------------------------------------------------------------------------

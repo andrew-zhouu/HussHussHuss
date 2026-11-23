@@ -14,6 +14,8 @@ local Signal = require(ReplicatedStorage.Shared.Signal)
 local Crowd = {}
 
 Crowd.BPM = 140
+Crowd.updateMs = 0 -- cost of the last update (dev perf readout)
+Crowd.lite = false -- true while the device is struggling
 Crowd.inspiredChanged = Signal.new() -- (count, total)
 Crowd.npcInspired = Signal.new() -- (npc, rehyped) fired the moment a partygoer gets shocked
 
@@ -387,8 +389,21 @@ local function setState(npc, state)
 	end
 end
 
+-- Rolling frame time; below ~40 fps the crowd drops to every other frame.
+local smoothedDt = 1 / 60
+local carriedDt = 0
+
 local function update(dt)
+	local started = os.clock()
 	frameCounter += 1
+	smoothedDt += (math.min(dt, 0.1) - smoothedDt) * 0.05
+	Crowd.lite = smoothedDt > 1 / 40
+	if Crowd.lite and frameCounter % 2 == 0 then
+		carriedDt = dt
+		return
+	end
+	dt += carriedDt
+	carriedDt = 0
 	local camera = workspace.CurrentCamera
 	if not camera then
 		return
@@ -521,6 +536,7 @@ local function update(dt)
 		moveCFrames[i] = nil
 	end
 	workspace:BulkMoveTo(moveParts, moveCFrames, Enum.BulkMoveMode.FireCFrameChanged)
+	Crowd.updateMs = (os.clock() - started) * 1000
 end
 
 -- Public ------------------------------------------------------------------------------------------

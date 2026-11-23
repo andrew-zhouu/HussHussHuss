@@ -549,10 +549,28 @@ local function buildParty(world)
 	stageLabel.Transparency = 1
 	textSign(stageLabel, Enum.NormalId.Top, "SHOW OFF", COLORS.orange, { font = Enum.Font.Bangers, brightness = 1.6, pps = 22 })
 	-- Starts above head height so nobody ends up standing (or filming) inside it.
-	local stageBeam = pole(f, "StageBeam", 90, party.stageRadius * 1.2, Vector3.new(stage.X, stage.Y + 24, stage.Z), COLORS.orange, M.Neon)
+	local stageBeam = newPart(f, "StageBeam", Vector3.new(1, 1, 1), CFrame.new(stage.X, stage.Y + 16, stage.Z), COLORS.orange, M.SmoothPlastic)
 	decor(stageBeam)
-	stageBeam.Transparency = 0.94
+	stageBeam.Transparency = 1
 	tag(stageBeam, "StageBeam")
+	local beamLow = Instance.new("Attachment")
+	beamLow.Parent = stageBeam
+	local beamHigh = Instance.new("Attachment")
+	beamHigh.Position = Vector3.new(0, 150, 0)
+	beamHigh.Parent = stageBeam
+	local shaft = Instance.new("Beam")
+	shaft.Name = "Shaft"
+	shaft.Attachment0 = beamLow
+	shaft.Attachment1 = beamHigh
+	shaft.Width0 = 13
+	shaft.Width1 = 5
+	shaft.FaceCamera = true
+	shaft.Segments = 1
+	shaft.LightEmission = 1
+	shaft.LightInfluence = 0
+	shaft.Color = ColorSequence.new(COLORS.orange, Color3.fromRGB(255, 220, 170))
+	shaft.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.8), NumberSequenceKeypoint.new(1, 1) })
+	shaft.Parent = stageBeam
 	local stageLight = newPart(f, "StageLight", Vector3.new(1, 1, 1), CFrame.new(stage.X, 34, stage.Z), COLORS.black, M.SmoothPlastic)
 	decor(stageLight)
 	stageLight.Transparency = 1
@@ -1016,6 +1034,79 @@ local function buildSurroundings(world)
 	end
 end
 
+-- Leaderboards: two boards flanking the path from the court to the crosswalk ---------------------
+local function buildBoards(world)
+	local f = folder(world, "Boards")
+	local specs = {
+		{ name = "BoardPower", title = "TOP HUSSERS", x = -23, color = COLORS.gold },
+		{ name = "BoardInspired", title = "MOST INSPIRING", x = 23, color = COLORS.pink },
+	}
+	for _, spec in specs do
+		local z = -37.5
+		for _, dx in { -6.6, 6.6 } do
+			pole(f, "BoardPost", 13.5, 0.6, Vector3.new(spec.x + dx, 0.5, z), COLORS.metalDark, M.Metal)
+		end
+		local panel = newPart(f, spec.name, Vector3.new(14, 10.4, 0.5), CFrame.new(spec.x, 8.6, z), Color3.fromRGB(16, 18, 30), M.SmoothPlastic)
+		panel.CanCollide = false
+		decor(block(f, "BoardTrim", Vector3.new(14.5, 0.35, 0.7), Vector3.new(spec.x, 13.95, z), spec.color, M.Neon))
+		decor(block(f, "BoardTrim", Vector3.new(14.5, 0.35, 0.7), Vector3.new(spec.x, 3.25, z), spec.color, M.Neon))
+		local gui = Instance.new("SurfaceGui")
+		gui.Name = "Board"
+		gui.Face = Enum.NormalId.Back
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 34
+		gui.LightInfluence = 0
+		gui.Brightness = 1.2
+		local title = Instance.new("TextLabel")
+		title.Name = "Title"
+		title.Size = UDim2.new(1, 0, 0.17, 0)
+		title.BackgroundTransparency = 1
+		title.Font = Enum.Font.Bangers
+		title.TextScaled = true
+		title.Text = spec.title
+		title.TextColor3 = spec.color
+		title.Parent = gui
+		local rows = Instance.new("Frame")
+		rows.Name = "Rows"
+		rows.Position = UDim2.new(0.04, 0, 0.19, 0)
+		rows.Size = UDim2.new(0.92, 0, 0.78, 0)
+		rows.BackgroundTransparency = 1
+		rows.Parent = gui
+		for index = 1, 10 do
+			local row = Instance.new("Frame")
+			row.Name = "Row" .. index
+			row.Position = UDim2.new(0, 0, (index - 1) / 10, 0)
+			row.Size = UDim2.new(1, 0, 0.1, 0)
+			row.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+			row.BackgroundTransparency = index % 2 == 0 and 0.94 or 1
+			row.BorderSizePixel = 0
+			row.Parent = rows
+			local nameLabel = Instance.new("TextLabel")
+			nameLabel.Name = "NameLabel"
+			nameLabel.Size = UDim2.new(0.62, 0, 1, 0)
+			nameLabel.BackgroundTransparency = 1
+			nameLabel.Font = Enum.Font.FredokaOne
+			nameLabel.TextScaled = true
+			nameLabel.TextXAlignment = Enum.TextXAlignment.Left
+			nameLabel.Text = index .. ".  ---"
+			nameLabel.TextColor3 = index <= 3 and spec.color or Color3.fromRGB(235, 238, 250)
+			nameLabel.Parent = row
+			local scoreLabel = Instance.new("TextLabel")
+			scoreLabel.Name = "ScoreLabel"
+			scoreLabel.Position = UDim2.new(0.62, 0, 0, 0)
+			scoreLabel.Size = UDim2.new(0.38, 0, 1, 0)
+			scoreLabel.BackgroundTransparency = 1
+			scoreLabel.Font = Enum.Font.GothamBlack
+			scoreLabel.TextScaled = true
+			scoreLabel.TextXAlignment = Enum.TextXAlignment.Right
+			scoreLabel.Text = ""
+			scoreLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+			scoreLabel.Parent = row
+		end
+		gui.Parent = panel
+	end
+end
+
 -- Invisible walls around the playable area --------------------------------------------------------
 local function buildBounds(world)
 	local f = folder(world, "Bounds")
@@ -1048,6 +1139,7 @@ function WorldBuilder.build()
 	buildCourt(world)
 	buildParty(world)
 	buildSurroundings(world)
+	buildBoards(world)
 	buildBounds(world)
 
 	local spawn = Instance.new("SpawnLocation")

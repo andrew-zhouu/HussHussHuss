@@ -50,7 +50,7 @@ local function newProfile()
 		tutorial = Config.Tutorial.HUSS,
 		daily = { lastDay = 0, streak = 0 },
 		quests = { day = 0, list = {} },
-		gifts = { day = 0, claimed = 0 },
+		gifts = { day = 0, claimed = 0, seconds = 0 },
 		boosts = { energy = 0, power = 0 },
 		codes = {},
 		receipts = {},

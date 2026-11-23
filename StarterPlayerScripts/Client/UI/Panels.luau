@@ -522,7 +522,7 @@ builders.more = function()
 	local tabs = table.clone(rewardsTabs)
 	table.insert(tabs, { name = "settings", label = "⚙️ SETTINGS", order = 99, build = buildSettings })
 	local tabBar = Kit.frame({ Name = "Tabs", Size = UDim2.new(1, 0, 0, 44), Parent = content })
-	Kit.list(tabBar, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
+	Kit.list(tabBar, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
 	local body = Kit.frame({ Name = "Body", Position = UDim2.fromOffset(0, 52), Size = UDim2.new(1, 0, 1, -52), Parent = content })
 	local buttons = {}
 	local function select(name: string)
@@ -543,10 +543,10 @@ builders.more = function()
 	for index, tab in tabs do
 		buttons[tab.name] = Kit.button({
 			Name = "Tab_" .. tab.name,
-			Size = UDim2.fromOffset(math.max(110, 18 + #tab.label * 9), 38),
+			Size = UDim2.new(1 / #tabs, -8, 0, 38),
 			Color = C.panelLighter,
 			Text = tab.label,
-			TextSize = 16,
+			TextSize = 15,
 			Radius = 10,
 			LayoutOrder = index,
 			Parent = tabBar,

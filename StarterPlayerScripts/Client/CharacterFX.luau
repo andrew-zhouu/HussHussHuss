@@ -190,6 +190,7 @@ local function buildCosmetics(rig)
 	fill.Brightness = 0.75
 	fill.Color = Color3.fromRGB(196, 208, 255)
 	fill.Parent = root
+	rig.fill = fill
 
 	-- Breath.
 	local mouth = Instance.new("Attachment")
@@ -356,6 +357,9 @@ local function destroyRig(player)
 		return
 	end
 	rigs[player] = nil
+	for _, instance in rig.owned do
+		instance:Destroy()
+	end
 	for _, connection in rig.connections do
 		connection:Disconnect()
 	end
@@ -410,11 +414,15 @@ local function buildRig(player: Player, character: Model)
 		ballAngle = 0,
 		move = nil,
 		connections = {},
+		owned = {}, -- instances we parented into the character (removed with the rig)
 		isLocal = player == localPlayer,
 		focus = 0,
 	}
 	makeBall(rig)
 	buildCosmetics(rig)
+	for _, instance in { rig.puff.Parent, rig.auraSteam, rig.auraFlame, rig.auraSparks, rig.auraLight, rig.focusEmitter, rig.plate, rig.pop, rig.fill } do
+		table.insert(rig.owned, instance)
+	end
 	rigs[player] = rig
 	refreshPublic(rig)
 	for _, attribute in { "Rank", "Rebirths", "TotalPower", "Ball", "Vip" } do
@@ -671,8 +679,18 @@ local function animate(dt: number)
 	end
 end
 
+local scaleCheckClock = 0
+
 local function updateBalls(dt: number)
 	local clock = os.clock()
+	if clock - scaleCheckClock > 1 then
+		scaleCheckClock = clock
+		for player, rig in rigs do
+			if not rig.move and math.abs(rig.character:GetScale() - rig.scale) > 0.01 then
+				task.spawn(buildRig, player, rig.character)
+			end
+		end
+	end
 	for _, rig in rigs do
 		local ball = rig.ball
 		local root = rig.root

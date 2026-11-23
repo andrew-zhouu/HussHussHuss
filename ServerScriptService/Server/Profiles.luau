@@ -9,6 +9,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Cosmetics = require(script.Parent.Cosmetics)
 local DataService = require(script.Parent.DataService)
 
 local Profiles = {}
@@ -211,12 +212,15 @@ local function applyCharacter(session, character: Model)
 			end
 		end)
 	end)
-	local scale = Formulas.characterScale(session.profile.rebirths)
-	if scale > 1.001 then
+	if session.profile.rebirths > 0 then
 		task.defer(function()
-			pcall(function()
-				character:ScaleTo(scale)
-			end)
+			-- Wait for the avatar's own accessories so the scale applies to all of them.
+			if not session.player:HasAppearanceLoaded() then
+				session.player.CharacterAppearanceLoaded:Wait()
+			end
+			if character.Parent then
+				Cosmetics.refresh(character, session.profile.rebirths)
+			end
 		end)
 	end
 end

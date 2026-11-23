@@ -28,6 +28,7 @@ function Results.hide()
 	end
 	if Results.visible then
 		Results.visible = false
+		Hud.suppressShowButton = false
 		Results.closed:Fire()
 	end
 end
@@ -37,6 +38,7 @@ function Results.show(result, info)
 	token += 1
 	local myToken = token
 	Results.visible = true
+	Hud.suppressShowButton = true
 	local move = Config.Moves[info.move]
 	local lines = {
 		{ "HUSS Energy spent", Format.number(result.spent), C.energy },

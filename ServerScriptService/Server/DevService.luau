@@ -85,9 +85,7 @@ function commands.rebirths(session, level)
 	Profiles.recompute(session)
 	local character = session.player.Character
 	if character then
-		pcall(function()
-			character:ScaleTo(Formulas.characterScale(session.profile.rebirths))
-		end)
+		require(script.Parent.Cosmetics).refresh(character, session.profile.rebirths)
 	end
 end
 
@@ -123,6 +121,11 @@ end
 
 function commands.profile(session)
 	return session.profile
+end
+
+function commands.town(session)
+	PartyService.debugTownEvent(session.player.DisplayName)
+	return "town event started"
 end
 
 -- Looks a keyword up in Roblox's licensed audio libraries. kind: "music" or anything else for SFX.

@@ -27,12 +27,13 @@ Hud.onCheerPressed = nil
 Hud.onMenu = nil -- function(name) set by Panels
 Hud.inShowZone = false
 Hud.cinematic = false
+Hud.suppressShowButton = false -- the payout card sets this while it is up
 
 local gui, root, hudLayer, popLayer, toastLayer, overlayLayer
 local energyFill, energyLabel, energyBar, focusBar, focusFill, focusLabel
 local powerLabel, rankLabel, rankFill, chipHolder
 local hussButton, showButton, showSub, hintLabel
-local letterTop, letterBottom, titleSlam, inspireLabel, cheerButton
+local letterTop, letterBottom, titleSlam, titleStroke, inspireLabel, cheerButton
 local menuButtons = {}
 local menuDots = {}
 local displayedPower = 0
@@ -393,7 +394,7 @@ local function buildOverlay()
 		Visible = false,
 		Parent = overlayLayer,
 	})
-	Kit.textStroke(titleSlam, C.orangeDark, 6)
+	titleStroke = Kit.textStroke(titleSlam, C.orangeDark, 6)
 	inspireLabel = Kit.text({
 		Name = "Inspired",
 		AnchorPoint = Vector2.new(0.5, 1),
@@ -590,11 +591,13 @@ function Hud.setCinematic(enabled: boolean, title: string?)
 		titleSlam.Text = title
 		titleSlam.Visible = true
 		titleSlam.TextTransparency = 0
+		titleStroke.Transparency = 0
 		local scale = Kit.scaleOf(titleSlam)
 		scale.Scale = 2.6
 		Kit.tween(scale, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
 		task.delay(1.5, function()
 			Kit.tween(titleSlam, 0.3, { TextTransparency = 1 })
+			Kit.tween(titleStroke, 0.3, { Transparency = 1 })
 		end)
 	else
 		titleSlam.Visible = false
@@ -710,7 +713,7 @@ end
 
 local function refreshShowButton()
 	local derived = State.derived()
-	if not derived or Hud.cinematic then
+	if not derived or Hud.cinematic or Hud.suppressShowButton then
 		showButton.Visible = false
 		return
 	end

@@ -73,6 +73,7 @@ local function startTownEvent(byName: string)
 	end
 	refreshServerInfo()
 	scheduleRefresh(townUntil)
+	partyStateEvent:FireAllClients(snapshot()) -- everyone keeps HUSSing for the whole event
 	Profiles.notifyAll("town", { by = byName, seconds = Config.TOWN_EVENT_SECONDS, mult = Config.TOWN_EVENT_MULT })
 end
 
@@ -305,6 +306,11 @@ local function onCheer(player: Player)
 		to = best.performer.UserId,
 		bonus = bonus,
 	})
+end
+
+-- Studio test hook.
+function PartyService.debugTownEvent(byName: string)
+	startTownEvent(byName)
 end
 
 function PartyService.init()

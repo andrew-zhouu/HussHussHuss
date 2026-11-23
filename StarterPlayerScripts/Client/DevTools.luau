@@ -153,7 +153,11 @@ function commands.perf(seconds)
 			parts += 1
 		end
 	end
-	return string.format("avg %.1f fps | worst frame %.1f ms | parts %d | instances %d | mem %.0f MB", frames / elapsed, worst * 1000, parts, Stats.InstanceCount, Stats:GetTotalMemoryUsageMb())
+	local WorldFX = require(script.Parent.WorldFX)
+	return string.format(
+		"avg %.1f fps (Studio caps unfocused windows) | worst frame %.1f ms | crowd %.2f ms | worldfx %.2f ms | parts %d | lua heap %.1f MB",
+		frames / elapsed, worst * 1000, Crowd.updateMs, WorldFX.updateMs, parts, gcinfo() / 1024
+	)
 end
 
 function commands.hud(visible)
