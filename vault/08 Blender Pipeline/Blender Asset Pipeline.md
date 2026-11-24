@@ -55,7 +55,7 @@ Animation avoided all four questions by not uploading anything.
 - **Blender 5.3** on the main development PC, with **Blender MCP** connected to development sessions.
 
 > [!warning] Unverified
-> The first files to go through Git LFS are the Windmill Dunk's `.blend` and `.fbx`. Whether they arrive intact in a fresh clone is recorded in [[Verification Status]].
+> The first files to go through Git LFS are the Windmill Dunk's `.blend` and `.fbx`. They arrive intact in a fresh clone (checked on 2026-11-23; see [[Verification Status]]).
 
 ## Rules
 

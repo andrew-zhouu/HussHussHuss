@@ -30,7 +30,8 @@ The running answer to "do we actually know that works?". Update it whenever some
 | The crowd watches a show-off, reacts in different ways as the shockwave reaches each row, and HUSSes on the performer's beats | Studio recordings from the cinematic and from a camera on the stage | 2026-11-23 |
 | A spectator sees the whole Windmill Dunk in frame; old and new compared from the same camera | Studio recording with a placed camera, `clips off` for the old one | 2026-11-23 |
 | All eight moves and the simulated-spectator path still run after the crowd, effects and announcement changes | Played each through the dev link; Studio console clean | 2026-11-23 |
-| Files routed to Git LFS reach GitHub | The pipeline commit's `.blend` and `.fbx` were pushed | 2026-11-23 |
+| Files routed to Git LFS reach GitHub and come back intact | The Windmill Dunk's `.blend` and `.fbx`: same hashes in a fresh clone | 2026-11-23 |
+| The Windmill Dunk commit rebuilds from GitHub: the same place file, and the same clip from Blender | Fresh clone: file hashes, a headless Blender run | 2026-11-23 |
 | The whole loop from a fresh profile to the second venue and a LOCK IN still passes with the animation work in place | Scripted playtest on the final build | 2026-11-23 |
 
 ## Not verified

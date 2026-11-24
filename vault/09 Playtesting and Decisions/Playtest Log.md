@@ -11,6 +11,16 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-11-23: the Windmill Dunk commit from a fresh clone
+
+**Build:** commit `01510c9` on `visual-overhaul`, cloned from GitHub into an empty folder. **Evidence:** file hashes, `tools/check_vault.py`, a headless Blender run. This is the check the entry below says was not repeated.
+
+- The development build made from the clone with Rojo 7.6.1 was **byte-identical** to the place file that had just been played and recorded.
+- The two Git LFS files (the move's `.blend` and `.fbx`) came back with the same hashes as the working copies.
+- `blender --background --python tools/blender/make.py -- windmill_dunk --no-blend --no-fbx`, run in the clone, regenerated the clip and its JSON with no difference from the committed files. The move rebuilds from the repository.
+- The vault check passed in the clone: 53 notes, 4 canvases, 26 attachments, 699 links.
+- **Not checked:** the clone was not opened in Studio or in Obsidian; the release project file was not built.
+
 ## 2026-11-23: the Windmill Dunk sequence, in the engine
 
 **Build:** branch `visual-overhaul`, the working tree that became the Windmill Dunk sequence commit. **Evidence:** speeds read from Blender frame by frame; Blender renders (contact sheets, strobes, and films through the move's own cameras); Studio recordings of real, server-driven show-offs cut into frames with ffmpeg and looked at as stills; the cinematic frozen on single frames; the `perf` command; the Studio console; the scripted playtest. Captures are numbers 21 to 26 in [[Baseline Screenshots]].
