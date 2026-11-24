@@ -11,6 +11,16 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-11-24: set C as the default, in the UI lab
+
+**Build:** the working tree on `ui-proportions` (the commit this entry is part of). **Evidence:** stills cut from a Studio recording (C, then B by `sizes`, same session and camera) in Andrew's viewport and on emulated desktop and laptop screens; the overlap check; label sizes measured in the running client. **No scripted regression run:** sizes only.
+
+- **Compiles and runs:** 64 scripts, no script errors.
+- **Labels:** all six menu labels show at 18 and the three tile labels at 30, their full sizes.
+- **Overlaps:** none for Split, Shelf, Inset and Rail on seven screens with five boosts (28 combinations). Right edge: 76 design pixels between the boosts and the tiles on desktop, 22 on a console (unchanged: the console keeps its sizes).
+- **Energy bar:** 640 by 48 in his viewport and on the wide screen; 604 on 16:9, where it gives way to SHOW OFF.
+- **Not checked:** real devices; how C feels in play (his to judge).
+
 ## 2026-11-24: the proportions pass (menu, progression tiles, energy bar), in the UI lab
 
 **Build:** the working tree on `ui-proportions` (the commit this entry is part of). **Evidence:** stills cut from Studio recordings in the [[UI Lab]] (the late profile at the court with five boosts), read by the assistant; the lab's overlap check; one real show-off recorded at full speed; the lab tag read back in the running client. Andrew's screenshot of 13:52 that day was the reference. **No scripted regression run:** sizes and layout only.

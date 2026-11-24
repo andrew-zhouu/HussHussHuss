@@ -119,15 +119,18 @@ Layout.MENUS = {
 -- Desktop proportions (Andrew, 2026-11-24, after two rounds: bigger, better padded menus; large
 -- horizontal progression buttons; a longer, thicker energy bar), in his order of importance: HUSS and
 -- SHOW OFF, then UPGRADES, BALLS and MOVES (wide tiles, the heaviest buttons after the actions), the
--- energy bar, the six occasional menus. Chosen from three sets compared in the UI lab (vault: UI Layout).
+-- energy bar, the six occasional menus. Three sets were compared in the UI lab (vault: UI Layout);
+-- this is set C, the largest, which Andrew chose to try over B. Set B, for going back: menu 104 x 96
+-- (icon 56, label 17, gap 12), tiles 236 x 86 (icon 64, label 28, gap 10), squares 104 (60, 17),
+-- energy 580 x 44 (numbers 24), tray 32 (zone 16).
 local HYBRID_SIZES = {
 	desktop = {
 		huss = 160, show = 124, pair = 22,
-		navCell = Vector2.new(104, 96), navIcon = 56, navText = 17, navGap = 12,
-		tile = Vector2.new(236, 86), tileIcon = 64, tileText = 28, progGap = 10,
-		square = 104, squareIcon = 60, squareText = 17,
+		navCell = Vector2.new(112, 104), navIcon = 62, navText = 18, navGap = 14,
+		tile = Vector2.new(252, 92), tileIcon = 70, tileText = 30, progGap = 12,
+		square = 112, squareIcon = 64, squareText = 18,
 		badge = 44,
-		energy = Vector2.new(580, 44), energyText = 24, meter = 220, trayHeight = 32, trayText = 16,
+		energy = Vector2.new(640, 48), energyText = 26, meter = 220, trayHeight = 34, trayText = 17,
 	},
 	-- The bottom centre on a TV and a 4:3 tablet is narrow next to the bigger pair: the energy bar
 	-- gives way to the actions (Hud.rescale), thicker rather than longer. The TV's right edge has the

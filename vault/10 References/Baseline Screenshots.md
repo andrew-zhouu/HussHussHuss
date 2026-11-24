@@ -197,7 +197,10 @@ Captured on 2026-11-24 on the `ui-proportions` branch in the [[UI Lab]], the lat
 *50. Close up: the menu's padding and badge, the progression tiles, the training tray over the energy bar.*
 
 ![[51-ui-proportions-devices.jpg]]
-*51. Split after the proportions pass on desktop, laptop, console, tablet, phone and small phone.*
+*51. Split after the proportions pass on desktop, laptop, console, tablet, phone and small phone, with set B.*
+
+![[52-ui-proportions-set-c.jpg]]
+*52. Andrew's Studio viewport with set B and with set C, which he chose to try; same session and camera.*
 
 ## Related
 

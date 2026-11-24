@@ -11,6 +11,12 @@ Decisions that shaped the game, newest first, with who made them and why. Entrie
 
 ---
 
+## 2026-11-24: set C, the largest, for the HUD's proportions
+
+**By:** Andrew ("Try set C", choosing over Claude's recommendation of B). **Status:** built on `ui-proportions`, for him to try in play. This replaces the choice of set B in the entry below.
+
+On a desktop: menu buttons 112 by 104 with a 14 px gap, progression tiles 252 by 92, energy bar 640 by 48 ([[UI Layout]]). Console, tablet and phone keep their own sizes. **Why:** his call, after comparing the four sets' screenshots. **Cost:** the HUD takes more of the screen; on 16:9 the bar has less air before SHOW OFF than with B. B is one commit back (`33354b5`), in a comment in `Layout.luau`, and one lab command away.
+
 ## 2026-11-24: the HUD's proportions, set B of three
 
 **By:** Andrew (the menu bigger and better padded, its grid kept; UPGRADES, BALLS and MOVES large and horizontal again; a longer, thicker, more readable energy bar; space by importance: the actions, then progression, then energy and status, then the menus; compare variations and choose); Claude (the three sets and the choice). **Status:** built on `ui-proportions`, awaiting his review.

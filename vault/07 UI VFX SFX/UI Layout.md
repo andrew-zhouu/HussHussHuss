@@ -106,10 +106,12 @@ Three sets of sizes were compared with the previous ones, in his Studio viewport
 | --- | --- | --- | --- |
 | Previous | 88 by 80, icon 46, label 15, gap 8 | 204 by 74, icon 52, label 24 | 420 by 32, numbers 18 |
 | A | 96 by 88, icon 50, label 16, gap 10 | 220 by 80, icon 58, label 26 | 520 by 40, numbers 22 |
-| **B (chosen)** | **104 by 96, icon 56, label 17, gap 12** | **236 by 86, icon 64, label 28** | **580 by 44, numbers 24** |
-| C | 112 by 104, icon 62, label 18, gap 14 | 252 by 92, icon 70, label 30 | 640 by 48, numbers 26 |
+| B | 104 by 96, icon 56, label 17, gap 12 | 236 by 86, icon 64, label 28 | 580 by 44, numbers 24 |
+| **C (what players get)** | **112 by 104, icon 62, label 18, gap 14** | **252 by 92, icon 70, label 30** | **640 by 48, numbers 26** |
 
-B: the menu reads as substantial without taking over the left side, the tiles stay clearly the heavier buttons, and the bar is long while a gap stays before SHOW OFF on 16:9. C made the left grid heavy, and its bar meets the same limit as B's on 16:9. The values live in `HYBRID_SIZES`; these are a record of the comparison. On a console the menu is 84 by 76 and the tiles grew to 176 by 66, as far as the right edge's clearance allows, so the tiles stay the bigger buttons there too; its bar is thicker and as long as before. Touch screens keep their designed compact forms (a column of square progression buttons over the thumb's row), with a slightly thicker bar.
+Claude recommended B: the menu reads as substantial without taking over the left side, the tiles stay clearly the heavier buttons, and the bar keeps more air before SHOW OFF on 16:9. Andrew chose to try C, the largest ([[Decision Log]]). With C every label still shows at its full size, nothing overlaps on any screen checked, the boosts keep about 76 design pixels above the tiles, and the bar is 640 long where the screen is wider than 16:9 and gives way to 604 on 16:9. B's values are kept in a comment by `HYBRID_SIZES`, and `sizes` in the [[UI Lab]] shows any set without a rebuild. The values live in `HYBRID_SIZES`; these are a record of the comparison.
+
+![[52-ui-proportions-set-c.jpg]] On a console the menu is 84 by 76 and the tiles grew to 176 by 66, as far as the right edge's clearance allows, so the tiles stay the bigger buttons there too; its bar is thicker and as long as before. Touch screens keep their designed compact forms (a column of square progression buttons over the thumb's row), with a slightly thicker bar.
 
 | The three sets and the previous sizes, 16:9 desktop | The pieces, close up |
 | --- | --- |
