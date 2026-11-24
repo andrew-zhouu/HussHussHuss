@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Format = require(ReplicatedStorage.Shared.Format)
+local Venues = require(ReplicatedStorage.Shared.Venues)
 local Audio = require(script.Parent.Parent.Audio)
 local Hud = require(script.Parent.Hud)
 local Kit = require(script.Parent.Kit)
@@ -55,10 +56,18 @@ local function bezier(a: Vector2, b: Vector2, c: Vector2, t: number): Vector2
 	return a * (u * u) + b * (2 * u * t) + c * (t * t)
 end
 
--- The parts worth naming at a glance: the crowd (when anyone was inspired), a FULL SEND, a chain.
+-- The parts worth naming at a glance: a first show on a new stage, a whole crowd locked in (after
+-- the first, which had its card), the crowd (when anyone was inspired), a FULL SEND, a chain.
 -- Everything else (the move, the stage, rank and boosts) is in the breakdown.
 local function parts(result)
 	local list = {}
+	local venue = Venues.get(result.venue)
+	if result.firstHere and venue and venue.order > 1 then
+		table.insert(list, { icon = "venues", text = string.upper(venue.name) .. " DEBUT", color = "gold" })
+	end
+	if (result.townBonus or 1) > 1 then
+		table.insert(list, { icon = "lockin", text = "WHOLE CROWD", value = Format.mult(result.townBonus), color = "red" })
+	end
 	if (result.inspired or 0) > 0 then
 		table.insert(list, { icon = "party", text = string.format("%d INSPIRED", result.inspired), value = Format.mult(result.crowdMult), color = "pink" })
 	end
@@ -100,13 +109,12 @@ local function showReceipt(result, onDetails, ticking: boolean, hold: number)
 	if receipt then
 		receipt:Destroy()
 	end
-	local holder = Kit.make("TextButton", {
+	-- Not a button itself: mouse players click anywhere to HUSS, and a click that lands on it must
+	-- not open the breakdown. Only its plus does.
+	local holder = Kit.frame({
 		Name = "PayoutReceipt",
 		Size = UDim2.fromOffset(0, 38),
 		AutomaticSize = Enum.AutomaticSize.X,
-		BackgroundTransparency = 1,
-		AutoButtonColor = false,
-		Text = "",
 		LayoutOrder = -10, -- first under the counter, over any toast
 		Parent = Hud.slot("toasts"),
 	})
@@ -124,8 +132,11 @@ local function showReceipt(result, onDetails, ticking: boolean, hold: number)
 			chip.Visible = false
 		end
 	end
-	-- The way into the breakdown: a small plus at the end (the whole receipt is the button).
-	Kit.pill({ Name = "More", Text = "", Icon = "plus", Color = "navy", Height = 24, LayoutOrder = 20, ZIndex = 31, Parent = holder })
+	-- The way into the breakdown: the plus at the end, a button of its own.
+	local more = Kit.make("TextButton", { Name = "More", Size = UDim2.fromOffset(44, 34), BackgroundTransparency = 1, AutoButtonColor = false, Text = "", LayoutOrder = 20, ZIndex = 31, Parent = holder })
+	local plus = Kit.pill({ Name = "Plus", Text = "", Icon = "plus", Color = "navy", Height = 26, ZIndex = 31, Parent = more })
+	plus.AnchorPoint = Vector2.new(0.5, 0.5)
+	plus.Position = UDim2.fromScale(0.5, 0.5)
 	local open = function()
 		if receipt == holder then
 			receipt = nil
@@ -135,13 +146,13 @@ local function showReceipt(result, onDetails, ticking: boolean, hold: number)
 			onDetails()
 		end
 	end
-	holder.Activated:Connect(open)
+	more.Activated:Connect(open)
 	Kit.registry.PayoutReceipt = open
-	holder.MouseEnter:Connect(function()
-		Kit.tween(Kit.scaleOf(holder), 0.12, { Scale = 1.06 })
+	more.MouseEnter:Connect(function()
+		Kit.tween(Kit.scaleOf(plus), 0.12, { Scale = 1.18 })
 	end)
-	holder.MouseLeave:Connect(function()
-		Kit.tween(Kit.scaleOf(holder), 0.12, { Scale = 1 })
+	more.MouseLeave:Connect(function()
+		Kit.tween(Kit.scaleOf(plus), 0.12, { Scale = 1 })
 	end)
 	grow(holder, 0.4, 0.3)
 	if ticking then

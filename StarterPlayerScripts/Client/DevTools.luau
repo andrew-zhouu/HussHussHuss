@@ -1086,6 +1086,92 @@ function commands.results(moveId)
 	return "results card"
 end
 
+-- popups on|show|off: records everything that takes the screen while you play (banners, cards,
+-- hints, toasts, rank-ups on the rank pill), each payout's presentation and why (CARD <milestone>
+-- or light), and each time the tank fills; `popups show` prints the record since `on`. For finding
+-- the source of an unwanted popup in a run of real play.
+local popupLog, popupOriginals, popupEnergy = nil, nil, nil
+function commands.popups(mode)
+	if mode == "show" then
+		if not popupLog then
+			return "not recording (popups on)"
+		end
+		return #popupLog == 0 and "nothing yet" or table.concat(popupLog, " ;; ")
+	end
+	if popupOriginals then
+		for target, fields in popupOriginals do
+			for key, original in fields do
+				target[key] = original
+			end
+		end
+		popupOriginals = nil
+	end
+	if popupEnergy then
+		popupEnergy:Disconnect()
+		popupEnergy = nil
+	end
+	if mode == "off" then
+		popupLog = nil
+		return "popups off"
+	end
+	popupLog = {}
+	popupOriginals = {}
+	local started = os.clock()
+	local function note(text)
+		table.insert(popupLog, string.format("%.1fs %s", os.clock() - started, text))
+	end
+	local function wrap(target, key, describe)
+		popupOriginals[target] = popupOriginals[target] or {}
+		local original = target[key]
+		popupOriginals[target][key] = original
+		target[key] = function(...)
+			local text = describe(...)
+			if text then
+				note(text)
+			end
+			return original(...)
+		end
+	end
+	local lastHint = nil
+	wrap(Hud, "banner", function(title, subtitle)
+		return "BANNER " .. title .. (subtitle and (" / " .. subtitle) or "")
+	end)
+	wrap(Hud, "toast", function(text, tone)
+		if tone and string.sub(tone, 1, 6) == "later:" then
+			return nil
+		end
+		return "toast " .. text
+	end)
+	wrap(Hud, "rankUp", function(name)
+		return "rank pill " .. name
+	end)
+	wrap(Hud, "setHint", function(text)
+		if text ~= lastHint then
+			lastHint = text
+			return "hint " .. tostring(text)
+		end
+		return nil
+	end)
+	wrap(Results, "show", function(result, info)
+		local milestone = Results.milestone(result, info)
+		local how = milestone and ("CARD " .. milestone.kind) or (Results.mode == "card" and "CARD (card mode)" or ("light " .. Payout.style))
+		return string.format("payout +%s %s", Format.number(result.payout), how)
+	end)
+	wrap(VenueUI, "celebrate", function(venue)
+		return "CARD venue unlock " .. venue.name
+	end)
+	local wasFull = false
+	popupEnergy = State.changed("energy"):Connect(function(energy)
+		local derived = State.derived()
+		local full = derived ~= nil and energy >= derived.capacity * 0.999
+		if full and not wasFull then
+			note("tank full (bar cue)")
+		end
+		wasFull = full
+	end)
+	return "recording popups"
+end
+
 -- reward [fly|ticker|stamp|card]: how an ordinary show-off pays out (card: the payout card after
 -- every show-off, as before this pass; kept as the fallback). Prints the one in use.
 -- reward play [ordinary|full|record|debut|lockin|first]: that payout with sample numbers (an
@@ -1095,12 +1181,12 @@ function commands.reward(a, b)
 	if a == "play" then
 		local kind = b or "ordinary"
 		local venue = (kind == "debut" or kind == "lockin") and (Venues.list[2] or Venues.list[1]) or Venues.list[1]
-		local payout = kind == "record" and 10400 or 181
+		local payout = kind == "record" and 1.04e6 or 181
 		local result = {
 			venue = venue.id, spent = 102, base = 102, conversion = 1, movePower = 1, inspired = 7, npcCount = 42, rehyped = 7,
 			crowdMult = 1.31, fullMult = kind == "full" and 1.25 or 1, powerMult = 2, chainMult = 1,
 			townBonus = kind == "lockin" and Config.TOWN_BONUS or 1, venueMult = venue.powerMult, payout = payout,
-			firstShow = kind == "first", firstHere = kind == "debut", bestBefore = kind == "record" and 9200 or payout * 2,
+			firstShow = kind == "first", firstHere = kind == "debut", bestBefore = kind == "record" and 9.2e5 or payout * 2,
 		}
 		Hud.holdPower((State.get("power") or 0) - payout)
 		Results.show(result, { move = 1, venue = venue.id, inspired = 7 })

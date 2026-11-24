@@ -11,6 +11,16 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-11-24: popups in a new game, with the lab's recorder
+
+**Build:** the working tree on `ui-proportions` (the commit this entry is part of). **Evidence:** the lab's popup recorder (`client popups on`) through a real new game in Studio: HUSSes through the server's own path (`server huss`), the walk to the party, real show-offs (`server show`); then power added to reach OVERTIME and a major rank, and two sample payouts. The record is in `review/ui-proportions/popups-run.txt`. **No scripted regression run:** what a show-off pays was not changed (the server only sends one more count with the result).
+
+- **Compiles and runs:** 64 scripts, no script errors; the console shows only the older asset-type warning.
+- **Onboarding still works:** TAP ANYWHERE TO HUSS; on the first full tank the bar's cue and "YOU'RE FULL! WALK TO THE PARTY", gone 6 seconds later; on the stage EVERYONE'S PARTYING; the first show-off (+43) with its card; SPEND YOUR HUSS POWER ON AN UPGRADE; the tutorial's closing banner.
+- **Routine play:** five refills and five ordinary show-offs (+45 to +50): each refill only the bar's cue, each show-off the light payout (fly), no card. Rookie on the rank pill, no banner.
+- **Milestones still celebrate:** Hooper on the rank pill; OVERTIME's unlock card; RANK UP! LOCKED IN as a banner; DISCOVERED: OVERTIME as a banner on arriving; the debut there as a light payout with "OVERTIME DEBUT" in its receipt; a sample 1M record and a sample first whole crowd as cards.
+- **Not checked:** real devices; how the cue sounds; a real first whole crowd and a real 1M record (samples only).
+
 ## 2026-11-24: set B final, and the stack's gap, in the UI lab
 
 **Build:** the working tree on `ui-proportions` (the commit this entry is part of). **Evidence:** stills cut from a Studio recording in Andrew's viewport and on an emulated 16:9 desktop, the late profile at the court with every boost (`client boosts on`); the overlap check; the room on the right edge as the lab prints it. **No scripted regression run:** one gap and the sizes only.

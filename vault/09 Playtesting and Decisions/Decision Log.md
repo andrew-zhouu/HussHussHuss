@@ -11,6 +11,12 @@ Decisions that shaped the game, newest first, with who made them and why. Entrie
 
 ---
 
+## 2026-11-24: routine moments never take the screen; fewer, rarer milestones
+
+**By:** Andrew (no large message when the tank fills, a subtle cue instead; no results card after ordinary show-offs; big celebrations only for genuinely significant achievements, not every few show-offs; find the real source and fix it at its layer); Claude (the rules below). **Status:** built on `ui-proportions`, awaiting his review.
+
+What a new game showed, traced with the lab's popup recorder ([[UI Lab]]): the tutorial's "walk to the party" held on screen until the player reached the stage, and a Studio playtest is always a new game; a card for the first show-off, a record card per power of ten (1K, 10K, 100K came every few show-offs), a debut card right after the venue's unlock card; a banner for every rank-up (Rookie and Hooper within minutes); and the whole receipt opening the breakdown, where mouse players click anywhere to HUSS. **Now:** the walk hint is said for a few seconds; a full tank gets a sweep, a chime and SHOW OFF's punch; show-off cards only for the first show-off, the first whole crowd and a record in a new unit (1M, 1B, ...), with debuts and later whole crowds as parts of the ordinary payout; Rookie and Hooper on the rank pill, banners from Locked In; only the receipt's plus opens the breakdown ([[Reward Feedback]]). **Why:** each source fixed where it starts (the tutorial, the milestone rule, the rank rule), not by hiding what it draws. **Cost:** a smaller record or a debut is less of an event; the tutorial's other instructions are unchanged.
+
 ## 2026-11-24: set B is final, and the progression stack stands higher
 
 **By:** Andrew (set B for desktop and laptop after comparing B and C again; the progression stack a little higher, with more room above SHOW OFF and HUSS, kept together through the layout rules; the proportions final, on to the VFX and SFX overhaul); Claude (40 of 24, 32, 40 and 48). **Status:** built on `ui-proportions`, awaiting his review. This replaces "set C, the largest", below.

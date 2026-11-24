@@ -984,6 +984,31 @@ function Hud.powerBurst(color: Color3?)
 	end)
 end
 
+-- A rank-up told where the rank is shown (Notifications: the early ranks): the rank pill under the
+-- counter (already showing the new rank's name) punches and glows in its colour, and a tag beside
+-- it says what came with it. Nothing over the game, nothing to wait for.
+function Hud.rankUp(name: string, color: Color3?, detail: string?)
+	color = color or C.power
+	local rank = rankLabel.Parent.Parent
+	local glow = Kit.icon("fx_glow", { Name = "RankGlow", Size = 60, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Color = color, ZIndex = 0, Parent = rank })
+	glow.ImageTransparency = 0.15
+	Kit.tween(glow, 0.8, { Size = UDim2.fromOffset(320, 150), ImageTransparency = 1 })
+	Kit.pop(rank, 0.3, 0.45)
+	local tag = Kit.pill({ Name = "RankUp", Text = detail and ("RANK UP!   " .. detail) or "RANK UP!", Color = "gold", TextSize = T.small, Height = 24, ZIndex = 6, Parent = rank })
+	tag.Label.Font = Theme.fontDisplay
+	tag.AnchorPoint = Vector2.new(0, 0.5)
+	tag.Position = UDim2.new(1, S.s, 0.5, 0)
+	local tagScale = Kit.scaleOf(tag)
+	tagScale.Scale = 0.3
+	Kit.tween(tagScale, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
+	task.delay(3, function()
+		Kit.tween(tagScale, 0.2, { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+		task.wait(0.22)
+		tag:Destroy()
+		glow:Destroy()
+	end)
+end
+
 -- State -> HUD ---------------------------------------------------------------------------------------
 local chips = {}
 
@@ -1072,6 +1097,26 @@ local function setChip(key: string, text: string?, value: string?, note: string?
 end
 
 
+-- The tank just filled: a sweep of light along the bar, a chime, SHOW OFF answering (its tab says
+-- where to go, or what a show-off would pay). That is the whole cue: no message over the game.
+-- (The tutorial says what to do the first time: Onboarding.)
+local wasFull = nil
+local function fullCue()
+	Audio.play("shimmer", { volume = 0.35 })
+	Audio.play("chime", { pitch = 1.25, volume = 0.3 })
+	Kit.pop(energyBar, 0.08, 0.35)
+	energyFill.ClipsDescendants = true
+	local sweep = Kit.frame({ Name = "Sweep", Size = UDim2.fromScale(0.3, 1), Position = UDim2.fromScale(-0.35, 0), BackgroundColor3 = WHITE, ZIndex = energyFill.ZIndex + 2, Parent = energyFill })
+	local gradient = Instance.new("UIGradient")
+	gradient.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.3), NumberSequenceKeypoint.new(1, 1) })
+	gradient.Parent = sweep
+	Kit.tween(sweep, 0.55, { Position = UDim2.fromScale(1.05, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
+	task.delay(0.6, function()
+		sweep:Destroy()
+	end)
+	Kit.pop(show.button, 0.14, 0.4)
+end
+
 local function refreshEnergy()
 	local derived = State.derived()
 	if not derived then
@@ -1080,6 +1125,10 @@ local function refreshEnergy()
 	local energy = State.get("energy")
 	local ratio = math.clamp(energy / derived.capacity, 0, 1)
 	local full = ratio >= 0.999
+	if full and wasFull == false and not Hud.cinematic then
+		fullCue()
+	end
+	wasFull = full
 	if full then
 		Kit.shade(energyFill, P.gold)
 		energyMeter.set(ratio, "FULL!")

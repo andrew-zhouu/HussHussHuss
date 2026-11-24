@@ -42,11 +42,11 @@ An inventory of everything on screen. How it is built is in [[UI System]]; the l
 ## Moments
 
 - **Floating pops** beside the character on each HUSS.
-- **Toasts** for short messages, in the colour of what they are about; **banners** for big ones (rank up, new ball or move, venue discovered or locked in): the title over turning rays, the detail in a pill.
+- **Toasts** for short messages, in the colour of what they are about; **banners** for big ones (a major rank-up, new ball or move, venue discovered or locked in): the title over turning rays, the detail in a pill. The first rank-ups are told on the rank pill instead, and a full tank by the energy bar itself ([[Reward Feedback]]).
 - **One at a time:** while a card is open or a payout is landing, banners wait for it, and toasts wait for a card ([[UI Design System]]). A new banner sends the one on screen off at once.
 - **Edge glow:** an orange vignette while the lock-in meter is high.
 - **Show-off overlay:** letterbox bars, the move's name, the inspired counter, and for spectators a hype button. See [[Show-Off Cinematics]].
-- **The payout** after your own show-off: for an ordinary one, the amount over your head flies into the HUSS Power counter, with a receipt under the counter that opens the full breakdown if pressed; for a milestone (the first show-off, a debut, a whole crowd locked in, a new record that reaches a new power of ten), the celebration card with every multiplier in turn. See [[Reward Feedback]].
+- **The payout** after your own show-off: for an ordinary one, the amount over your head flies into the HUSS Power counter, with a receipt under the counter whose plus opens the full breakdown; for a milestone (the first show-off, the first whole crowd, a record in a new unit: 1M, 1B, ...), the celebration card with every multiplier in turn. See [[Reward Feedback]].
 - **Unlock card** when you get on a venue's list, naming the training zone that comes with it.
 - **Objective marker** in the world: where to show off, where to train, or where you asked to be guided.
 - **Intro card** for brand-new players: "IN THIS TOWN... EVERYONE'S OUT PARTYING. EXCEPT ME."
@@ -68,7 +68,7 @@ One window whose content is swapped: a striped blue body, a title tab in the pan
 
 ## First session
 
-`Onboarding.luau` points at one thing at a time: HUSS until full, walk to the party, press SHOW OFF, buy an upgrade. The server owns the step; the client only draws the hand, the hint and the marker. The HUD says where the hand goes (`Hud.actionPointer`, `Hud.menuPointer`): beside a button on the side its group leaves free, or on it when every side is taken.
+`Onboarding.luau` points at one thing at a time: HUSS until full, walk to the party (said for a few seconds, then left to the marker over the party), press SHOW OFF, buy an upgrade. The server owns the step; the client only draws the hand, the hint and the marker. The HUD says where the hand goes (`Hud.actionPointer`, `Hud.menuPointer`): beside a button on the side its group leaves free, or on it when every side is taken.
 
 ## Known gaps
 

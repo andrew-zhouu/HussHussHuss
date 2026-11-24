@@ -50,6 +50,7 @@ The running answer to "do we actually know that works?". Update it whenever some
 | The proportions pass: the bigger menu, the large horizontal progression tiles and the longer energy bar overlap nothing on seven emulated screens with five boosts, for Split, Shelf, Inset and Rail; the reward still lands in the counter | `tools/uilab/matrix.sh`; stills; a real show-off recorded | 2026-11-24 |
 | The same with set C, the largest, as the desktop default; every menu and tile label at its full size | `tools/uilab/matrix.sh`; labels measured in the running client | 2026-11-24 |
 | Set B as the final desktop default, with the progression stack 40 above the actions: no overlaps for Split on seven screens with every boost, 90 design pixels between the boosts and the stack on desktop | `tools/uilab/matrix.sh`; stills | 2026-11-24 |
+| In a new game, refills and ordinary show-offs show no message or card (the bar's cue, the light payout); the tutorial still guides; milestones (venue unlock, major rank, a 1M record, the first whole crowd) still celebrate | The lab's popup recorder through real play in Studio, plus two sample payouts | 2026-11-24 |
 
 ## Not verified
 

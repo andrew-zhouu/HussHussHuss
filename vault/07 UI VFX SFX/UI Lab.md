@@ -32,6 +32,7 @@ The game itself, in a Studio playtest (`tools\dev.ps1 cycle`, then Play), with S
 | `client gap <region> <px>`, `gap off` | Tries another space between the groups in a region (`BottomRight`: between the progression stack and the actions it stands on); prints every region's gap. While one is on, the screen says LAB SIZES |
 | `client boosts on\|some\|off` | Every kind of boost at once (energy, power, server hype, a venue event), two of them, or none, on this client only, for the top right as a player progresses; the LOCK IN multiplier comes with a scenario |
 | `client reward fly\|ticker\|stamp\|card` | How an ordinary show-off pays out ([[Reward Feedback]]); `card` is the old payout card after every show-off |
+| `client popups on\|show\|off` | Records everything that takes the screen while you play (banners, cards, hints, toasts, rank-ups on the rank pill), each payout's presentation and why (CARD and its milestone, or light), and each full tank; `show` prints it. For finding the source of an unwanted popup in a run of real play |
 | `client reward play [ordinary\|full\|record\|debut\|lockin\|first]` | That payout with sample numbers, the HUSS Power counter held back and counted up as for a real one; `click PayoutReceipt` presses the receipt |
 | `client guides on\|off` | Outlines the safe area less the margin, each region and each group, over a 40 px grid |
 | `client overlaps` | Lists, and marks in red, HUD pieces that overlap each other or Roblox's controls; prints the room left between the top and the bottom of the right edge |

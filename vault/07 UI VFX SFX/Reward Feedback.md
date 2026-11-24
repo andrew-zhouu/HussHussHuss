@@ -6,6 +6,7 @@ sources:
   - StarterPlayerScripts/Client/UI/Payout.luau
   - StarterPlayerScripts/Client/UI/Results.luau
   - StarterPlayerScripts/Client/Notifications.luau
+  - StarterPlayerScripts/Client/UI/Onboarding.luau
   - StarterPlayerScripts/Client/UI/Hud.luau
   - StarterPlayerScripts/Client/ShowOffController.luau
   - ServerScriptService/Server/PartyService.luau
@@ -28,20 +29,29 @@ How the game tells you what you earned: lightly, for what you do all the time, a
 
 A show-off is a milestone (`Results.milestone`) when it is:
 
-- the player's **first** show-off;
-- a **debut**: the first show on a stage other than the first venue's (once per venue);
-- a **lock-in**: it inspired the whole crowd, so everyone in the venue is HUSSing;
-- a **new record that reaches a new power of ten**: the first show-off to pay 1K, 10K, 100K, and so on. The server sends the best payout before this one (`bestBefore` in the show-off's result) for this; nothing else uses it.
+- the player's **first** show-off: the tutorial's, and the card teaches what a payout is made of;
+- the **first whole crowd**: the first time the player inspires everyone in a venue;
+- a **record in a new unit**: the first show-off to pay 1M, then 1B, 1T, and so on.
 
-Not milestones: an ordinary new best (while power grows nearly every show-off is one), or inspiring ten or more (the old "THEY'RE HUSSING!" title, still used by the breakdown card).
+The server sends what this needs with the show-off's result (the best payout before it, `bestBefore`, and how many whole crowds before it, `lockInsBefore`); nothing else uses them.
 
-The other big moments keep the presentation they had, which is already a celebration: the card for getting on a venue's list (`VenueUI.luau`), and the banners for a rank-up, LOCK IN, a new ball or move, a new training zone, a venue discovered, server hype and rewards (`Notifications.luau`).
+Not milestones (Andrew, 2026-11-24: no big popup every few show-offs), shown as a part of the ordinary payout instead: a **debut** on a new stage ("OVERTIME DEBUT": getting on that venue's list already had its card), **later whole crowds** ("WHOLE CROWD x…"), and smaller records (records of 1K, 10K and 100K came every few show-offs in a new game). Nor an ordinary new best, nor inspiring ten or more.
+
+The other big moments keep a celebration: the card for getting on a venue's list (`VenueUI.luau`), and the banners for a major rank-up, LOCK IN, a new ball or move, a new training zone, a venue discovered, server hype and rewards (`Notifications.luau`).
+
+## Other routine moments
+
+The same rule for what happens all the time (Andrew, 2026-11-24): quick, satisfying, nothing over the game.
+
+- **The tank fills:** a sweep of light along the energy bar, a chime, SHOW OFF answering with a punch; its tab already says where to go (GO TO A STAGE) or what a show-off would pay. No message (`fullCue` in `Hud.luau`).
+- **Early rank-ups:** Rookie and Hooper come minutes into a new game, a few show-offs apart. They are told on the rank pill under the counter (it punches and glows in the rank's colour, with a RANK UP tag and the bonus beside it, `Hud.rankUp`). From Locked In on, each rank is a long way from the last and keeps the banner (`MAJOR_RANK` in `Notifications.luau`).
+- **The tutorial's "walk to the party":** said briefly as a new player's tank first fills ("YOU'RE FULL! WALK TO THE PARTY", a few seconds), then left to the marker over the party and SHOW OFF's tab (`Onboarding.luau`). The tutorial's other instructions stay as they were: that is first-time guidance. A Studio playtest starts a new profile every time, so it shows the whole tutorial every time.
 
 ## The ordinary reward
 
 1. **As the move ends** the amount appears over the player's head, clear of it however close the camera is: gold, with the power glyph, in a burst of light. Under it, one at a time, the parts worth naming: the crowd (how many were inspired and what that multiplied), a FULL SEND, a chain. Everything else (the move, the stage, rank and boosts) is in the breakdown.
 2. **About a beat later it flies into the HUSS Power counter**, on an arc, with a few power sparks behind it. The counter has held its old value since the move began (the server pays as the move starts, `Hud.holdPower`), and counts up as the amount lands, in a ring of light, its number gold for a moment (`Hud.releasePower`, `Hud.powerBurst`).
-3. **A receipt** stays under the counter for a few seconds: the amount, the parts, a plus. Pressing it opens the full breakdown (the card, without the fanfare). It makes way for any banner.
+3. **A receipt** stays under the counter for a few seconds: the amount, the parts, a plus. Pressing the plus opens the full breakdown (the card, without the fanfare); the rest of the receipt takes no clicks, since mouse players click anywhere to HUSS and must not open it by accident. It makes way for any banner.
 
 Sounds, all from the game's existing library: a ding as the amount appears and one for each part, a whoosh as it flies, a soft tick for each spark, the chime as it lands. Timings and sizes are in `Payout.luau`.
 
@@ -73,7 +83,7 @@ The breakdown card with more around it: a crown and the milestone's title on the
 
 > [!question] Open questions
 > - How it sounds: chosen from existing sounds, never heard in the lab.
-> - Whether a record per power of ten comes too rarely or too often in real play.
+> - Whether a record per unit (1M, 1B, ...) comes too rarely in real play, and whether Locked In is the right first rank for a banner.
 > - The receipt opens the breakdown with a mouse or a tap. A gamepad player could reach it only by moving the selection to it in its few seconds.
 > - On a phone the amount's start point follows the camera; seen only on emulated screens.
 

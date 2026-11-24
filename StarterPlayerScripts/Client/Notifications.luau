@@ -53,9 +53,19 @@ function handlers.toast(payload)
 	Hud.toast(payload.text, payload.tone)
 end
 
+-- Rank-ups. The first ones come minutes into a new game, a few show-offs apart: they are told
+-- where the rank is shown, under the HUSS Power counter, without stopping anything. From
+-- MAJOR_RANK on, each rank is a long way from the last, and reaching it has the big banner.
+local MAJOR_RANK = 4
 function handlers.rank(payload)
 	local rank = Config.Ranks[payload.index]
-	Hud.banner("RANK UP!", string.upper(payload.name) .. string.format("   ·   +%d%% HUSS Power", math.floor((payload.index - 1) * Config.RANK_POWER_BONUS * 100)), rank and rank.color or nil, 2.8)
+	local bonus = string.format("+%d%% HUSS Power", math.floor((payload.index - 1) * Config.RANK_POWER_BONUS * 100))
+	if payload.index < MAJOR_RANK then
+		Hud.rankUp(string.upper(payload.name), rank and rank.color or nil, bonus)
+		Audio.play("shimmer", { volume = 0.3 })
+		return
+	end
+	Hud.banner("RANK UP!", string.upper(payload.name) .. "   ·   " .. bonus, rank and rank.color or nil, 2.8)
 	Audio.play("shimmer")
 	VFX.flash(rank and rank.color or Color3.new(1, 1, 1), 0.18, 0.5)
 end

@@ -26,6 +26,8 @@ local C = Theme.colors
 local localPlayer = Players.LocalPlayer
 
 local marker, markerLabel, markerDistance, markerPart
+local walkSince = nil -- when the tutorial's "walk to the party" step began (its hint is brief)
+local WALK_HINT_SECONDS = 6
 local arrow -- bouncing pointer in the HUD
 local arrowTarget = nil
 local arrowOffset = Vector2.new(0, -70)
@@ -116,7 +118,11 @@ local function refresh()
 		pointAt(elements.hussButton, Hud.actionPointer("huss"))
 		setMarker(nil)
 	elseif step == T.WALK then
-		Hud.setHint("YOU'RE FULL OF HUSS ENERGY.   WALK TO THE PARTY!")
+		-- Said once, briefly, as the tank first fills; the marker over the party and SHOW OFF's tab
+		-- (GO TO A STAGE) keep pointing the way. No message held over the game while you play
+		-- (Andrew, 2026-11-24).
+		walkSince = walkSince or os.clock()
+		Hud.setHint(os.clock() - walkSince < WALK_HINT_SECONDS and "YOU'RE FULL!   WALK TO THE PARTY" or nil)
 		pointAt(nil)
 		setMarker(stage, "SHOW OFF HERE", C.orange)
 	elseif step == T.SHOW then
