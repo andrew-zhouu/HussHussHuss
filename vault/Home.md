@@ -24,7 +24,7 @@ A comprehensive animation and visual-quality overhaul. In order:
 The plan and its rules: [[Development Priorities]]. The picture: [[Visual Overhaul Roadmap.canvas]].
 
 > [!todo] Where the phase stands
-> Documentation is in place. No animation or gameplay has been replaced yet. Blender MCP is not connected and no asset has gone through the pipeline. Start with the open questions in [[Animation Bible]] and [[Blender Asset Pipeline]].
+> The animation pipeline works: Blender to the running game, proven by measurement ([[Animation Clip Pipeline]]). The first move through it, the Windmill Dunk, is in the game as work in progress with its old version kept as a fallback ([[SHOW OFF Moves]]). Nothing else has been replaced.
 
 ## Map of the vault
 
@@ -65,8 +65,9 @@ The plan and its rules: [[Development Priorities]]. The picture: [[Visual Overha
 - [[Polish Backlog]]: ideas, not commitments
 
 ### 8. Blender pipeline
-- [[Blender Asset Pipeline]]: the plan and what is ready
-- [[Rigging and Animation Export]]: what we know and what must be confirmed
+- [[Blender Asset Pipeline]]: what works and what is still a plan
+- [[Animation Clip Pipeline]]: how to make a move in Blender and get it into the game
+- [[Rigging and Animation Export]]: why a pose in Blender is the same pose in Roblox
 - [[Visual Verification]]: how we check visuals, and the blind spots
 
 ### 9. Playtesting and decisions

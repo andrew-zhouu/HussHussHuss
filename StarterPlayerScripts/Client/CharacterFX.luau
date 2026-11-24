@@ -2,7 +2,7 @@
 --   * the HUSS stance and pump (layered on top of the default animations via Motor6D.Transform)
 --   * the basketball (carried, dribbled on every HUSS, flown around during show-off moves)
 --   * breath puffs, rank aura, name plate, a soft fill light so avatars read at night
---   * show-off moves from Moves.luau
+--   * show-off moves from Moves.luau: procedural poses, or clips made in Blender (ClipPlayer.luau)
 -- Everything here is local to this client; other players are animated from replicated attributes
 -- and the ShowOff event.
 
@@ -21,6 +21,7 @@ local VFX = require(script.Parent.VFX)
 local CharacterFX = {}
 
 CharacterFX.bounced = Signal.new() -- (player, position) ball hit the floor
+CharacterFX.caught = Signal.new() -- (player, position) ball slapped into a hand during a move
 CharacterFX.hussBeat = Signal.new() -- (player, big, isFinisher)
 CharacterFX.moveFinished = Signal.new() -- (player)
 
@@ -46,7 +47,18 @@ local JOINT_MAP = {
 	lk = { "LeftLowerLeg", "LeftKnee" },
 	ra = { "RightFoot", "RightAnkle" },
 	la = { "LeftFoot", "LeftAnkle" },
+	rw = { "RightHand", "RightWrist" },
+	lw = { "LeftHand", "LeftWrist" },
 }
+
+-- Clips take over the whole body. They ease in from whatever the avatar was doing and ease out
+-- into the HUSS stance, so control comes back without a pop.
+local CLIP_BLEND_IN = 0.12
+local CLIP_BLEND_OUT = 0.28
+local CLIP_BALL_RADIUS = 0.75 -- the ball the clips were authored with (tools/blender/huss_rig.py)
+
+-- Studio only: hold every playing move at this many seconds into it (DevTools `freeze`).
+CharacterFX.freezeTime = nil :: number?
 
 local BALL_LOOKS = {
 	{ color = Color3.fromRGB(176, 92, 44), material = Enum.Material.SmoothPlastic },
@@ -406,7 +418,9 @@ local function buildRig(player: Player, character: Model)
 		root = root,
 		head = head,
 		rightHand = character:FindFirstChild("RightHand"),
+		leftHand = character:FindFirstChild("LeftHand"),
 		joints = joints,
+		animator = humanoid:FindFirstChildOfClass("Animator"),
 		scale = character:GetScale(),
 		lastHuss = -100,
 		hussStrength = 1,
@@ -510,7 +524,7 @@ function CharacterFX.describe(player: Player): string
 	end
 	local moveText = "none"
 	if rig.move then
-		moveText = string.format("%d u=%.2f", rig.move.id, (workspace:GetServerTimeNow() - rig.move.t0) / rig.move.duration)
+		moveText = string.format("%d%s u=%.2f", rig.move.id, rig.move.clip and (" clip " .. rig.move.clip.name) or "", (workspace:GetServerTimeNow() - rig.move.t0) / rig.move.duration)
 	end
 	local lower = rig.character:FindFirstChild("LowerTorso")
 	return string.format("joints %d (%s) | scale %.2f | stance %.2f | move %s | torsoY-rootY %.2f", count, table.concat(parts, ","), rig.scale, rig.stance, moveText, lower and (lower.Position.Y - rig.root.Position.Y) or 0)
@@ -550,6 +564,7 @@ function CharacterFX.playMove(player: Player, info, originCFrame: CFrame)
 		return false
 	end
 	local definition = Moves.get(info.move)
+	local clip = Moves.clipOf(info.move)
 	local groundY = rig.root.Position.Y - rig.humanoid.HipHeight - rig.root.Size.Y / 2
 	local camera = workspace.CurrentCamera
 	local ctx = {
@@ -565,6 +580,16 @@ function CharacterFX.playMove(player: Player, info, originCFrame: CFrame)
 	ctx.spawnPlanets = function(count)
 		spawnPlanets(rig, count)
 	end
+	-- How far this avatar's body travels compared with the rig a clip was authored on.
+	ctx.reach = clip and (rig.humanoid.HipHeight / clip.hipHeight) or rig.scale
+	-- The ball hit the floor at `position` (sound and listeners, as for a HUSS dribble).
+	ctx.bounce = function(position: Vector3)
+		CharacterFX.bounced:Fire(player, position)
+	end
+	-- The ball slapped into the hand.
+	ctx.slap = function()
+		CharacterFX.caught:Fire(player, rig.ball.Position)
+	end
 	rig.move = {
 		id = info.move,
 		definition = definition,
@@ -573,6 +598,8 @@ function CharacterFX.playMove(player: Player, info, originCFrame: CFrame)
 		ctx = ctx,
 		nextCue = 1,
 		nextBeat = 1,
+		clip = clip, -- nil = the procedural pose function
+		blend = 0,
 	}
 	rig.ballTrail.Enabled = true
 	return true
@@ -634,8 +661,35 @@ local function animate(dt: number)
 		local move = rig.move
 		if move then
 			local u = (now - move.t0) / move.duration
+			if CharacterFX.freezeTime then
+				u = math.clamp(CharacterFX.freezeTime / Config.Moves[move.id].duration, 0, 0.9999)
+			end
 			if u >= 1 then
 				endMove(rig)
+			elseif u >= 0 and move.clip then
+				-- A clip from Blender: remember which frames we are between; the joints and the
+				-- ball are set from them below and in updateBalls.
+				local clip = move.clip
+				local t = u * clip.duration
+				move.i0, move.i1, move.a = clip:at(t)
+				move.blend = math.min(Moves.smooth(0, CLIP_BLEND_IN, t), 1 - Moves.smooth(clip.duration - CLIP_BLEND_OUT, clip.duration, t))
+				wantStance = math.max(wantStance, Moves.smooth(clip.duration - CLIP_BLEND_OUT - 0.15, clip.duration - CLIP_BLEND_OUT, t))
+				local events = clip.events
+				local handlers = move.definition.events
+				while move.nextCue <= #events and events[move.nextCue].time <= t do
+					local event = events[move.nextCue]
+					move.nextCue += 1
+					local beat = string.match(event.name, "^huss(%d)$")
+					if beat then
+						CharacterFX.huss(player, tonumber(beat) == 3, true)
+					end
+					local handler = handlers and handlers[event.name]
+					if handler then
+						local camera = workspace.CurrentCamera
+						move.ctx.cameraDistance = camera and (camera.CFrame.Position - move.ctx.origin.Position).Magnitude or 0
+						task.spawn(handler, move.ctx)
+					end
+				end
 			elseif u >= 0 then
 				movePose = move.definition.pose(u, move.ctx)
 				rig.movePose = movePose
@@ -663,10 +717,39 @@ local function animate(dt: number)
 
 		rig.stance += (wantStance - rig.stance) * math.min(1, dt * (wantStance > rig.stance and 12 or 4))
 		local stance = rig.stance
-		if stance < 0.003 and not movePose then
+		local clipMove = rig.move and rig.move.clip and rig.move.i0 and rig.move
+		if stance < 0.003 and not movePose and not clipMove then
 			continue
 		end
 		computeHussPose(stance, pump, rig.scale)
+		if clipMove then
+			-- Absolute: the clip replaces the default animation instead of riding on top of it.
+			local clip = clipMove.clip
+			local i0, i1, a, blend = clipMove.i0, clipMove.i1, clipMove.a, clipMove.blend
+			local reach = rig.humanoid.HipHeight / clip.hipHeight
+			for key, motor in rig.joints do
+				local target = clip:joint(motor.Name, i0, i1, a)
+				if key == "root" then
+					target = CFrame.new(clip:root(i0, i1, a) * reach) * target
+				end
+				if blend >= 0.999 then
+					motor.Transform = target
+				else
+					local base = motor.Transform
+					if stance > 0.003 then
+						base *= hussPose[key] or IDENTITY
+					end
+					motor.Transform = base:Lerp(target, blend)
+				end
+			end
+			continue
+		end
+		-- Everything below multiplies onto what the Animator wrote this frame. On a frame the
+		-- Animator skipped (a throttled, distant character) that would stack on our own last
+		-- write, so leave the pose alone until it evaluates again.
+		if rig.animator and rig.animator.EvaluationThrottled then
+			continue
+		end
 		for key, motor in rig.joints do
 			local extra = hussPose[key] or IDENTITY
 			local poseCF = movePose and movePose[key]
@@ -713,7 +796,32 @@ local function updateBalls(dt: number)
 		local snap = 26
 		local pose = rig.movePose
 		local move = rig.move
-		if move and pose and pose.ball then
+		local clipRotation = nil
+		if move and move.clip and move.i0 and move.clip.ball then
+			-- The ball as animated in Blender: on its own path, or riding in a hand. While a hand
+			-- holds it, it follows the real hand, so it stays in the hand on any avatar.
+			local clip, track = move.clip, move.clip.ball
+			local i0, i1, a = move.i0, move.i1, move.a
+			local origin = move.ctx.origin
+			local reach = rig.humanoid.HipHeight / clip.hipHeight
+			local p = track.pos[i0]:Lerp(track.pos[i1], a)
+			local flat = origin:VectorToWorldSpace(Vector3.new(p.X * reach, 0, p.Z * reach))
+			local target = Vector3.new(origin.Position.X + flat.X, move.ctx.ground.Y + radius + (p.Y - CLIP_BALL_RADIUS) * reach, origin.Position.Z + flat.Z)
+			local holdRight = track.holdRight[i0] + (track.holdRight[i1] - track.holdRight[i0]) * a
+			if holdRight > 0 then
+				target = target:Lerp(hand.CFrame:PointToWorldSpace(track.inRight[i0]:Lerp(track.inRight[i1], a) * rig.scale), holdRight)
+			end
+			local holdLeft = track.holdLeft[i0] + (track.holdLeft[i1] - track.holdLeft[i0]) * a
+			local leftHand = rig.leftHand
+			if holdLeft > 0 and leftHand and leftHand.Parent then
+				target = target:Lerp(leftHand.CFrame:PointToWorldSpace(track.inLeft[i0]:Lerp(track.inLeft[i1], a) * rig.scale), holdLeft)
+			end
+			targetPosition = carry:Lerp(target, move.blend)
+			snap = 1e6 -- exactly where the clip says: any lag would pull it out of the hand
+			if move.blend > 0.5 then
+				clipRotation = origin.Rotation * track.rot[i0]:Lerp(track.rot[i1], a)
+			end
+		elseif move and pose and pose.ball then
 			local origin = move.ctx.origin
 			local flat = origin:VectorToWorldSpace(Vector3.new(pose.ball.X, 0, pose.ball.Z))
 			targetPosition = Vector3.new(origin.Position.X + flat.X, move.ctx.ground.Y + pose.ball.Y, origin.Position.Z + flat.Z)
@@ -746,7 +854,7 @@ local function updateBalls(dt: number)
 		if ball.Size ~= size then
 			ball.Size = size
 		end
-		ball.CFrame = CFrame.new(rig.ballPosition) * CFrame.Angles(rig.ballAngle, rig.ballAngle * 0.4, 0)
+		ball.CFrame = CFrame.new(rig.ballPosition) * (clipRotation or CFrame.Angles(rig.ballAngle, rig.ballAngle * 0.4, 0))
 		if rig.ballLook and rig.ballLook.rainbow then
 			ball.Color = Color3.fromHSV((clock * 0.4) % 1, 0.75, 1)
 		end

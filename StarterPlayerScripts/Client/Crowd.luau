@@ -860,14 +860,15 @@ function Crowd.applySnapshot(snapshot)
 end
 
 -- A show-off happened: schedule the wave of reactions. Returns { { index, time } } in order.
-function Crowd.onShowOff(info)
+-- impactAt: when the move's big moment lands, as a fraction of its length (Moves.impactAt).
+function Crowd.onShowOff(info, impactAt: number?)
 	local schedule = {}
 	local crowd = crowdOf(info.venue)
 	if not crowd then
 		return schedule
 	end
 	local npcs = crowd.npcs
-	local impact = info.t0 + info.duration * 0.58 -- the move's big moment
+	local impact = info.t0 + info.duration * (impactAt or 0.58) -- the move's big moment
 	local tail = info.duration * 0.36 -- everyone has reacted before the show ends
 	local farthest = 1
 	for index = 1, info.inspired do

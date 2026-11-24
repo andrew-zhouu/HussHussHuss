@@ -1,0 +1,42 @@
+{
+  "name": "r15_default",
+  "about": "The R15 character Roblox builds from an empty HumanoidDescription, measured in a Studio playtest with tools/studio/rig_dump.luau on 2026-11-23. Roblox coordinates in studs: +X is the character's right, +Y is up, the character faces -Z. Every joint was an AnimationConstraint between two RigAttachments with no rotation, so the rest pose is every part axis-aligned with its arms straight down.",
+  "units": "studs",
+  "hipHeight": 2.1924,
+  "rootSize": [2, 2, 1],
+  "parts": {
+    "HumanoidRootPart": { "size": [2, 2, 1] },
+    "LowerTorso": { "size": [1.9914, 0.4007, 1.004] },
+    "UpperTorso": { "size": [1.9432, 1.698, 1.004] },
+    "Head": { "size": [1.159, 1.182, 1.1606] },
+    "RightUpperArm": { "size": [1.0011, 1.2416, 1.0019] },
+    "RightLowerArm": { "size": [1.0011, 1.1175, 1.0019] },
+    "RightHand": { "size": [0.9843, 0.3158, 1.0283] },
+    "LeftUpperArm": { "size": [1.0011, 1.2416, 1.0019] },
+    "LeftLowerArm": { "size": [1.0011, 1.1175, 1.0019] },
+    "LeftHand": { "size": [0.9843, 0.3158, 1.0283] },
+    "RightUpperLeg": { "size": [0.9928, 1.3629, 0.9727] },
+    "RightLowerLeg": { "size": [0.9928, 1.3007, 0.9728] },
+    "RightFoot": { "size": [1.0089, 0.312, 1.0011] },
+    "LeftUpperLeg": { "size": [0.9928, 1.3629, 0.9727] },
+    "LeftLowerLeg": { "size": [0.9928, 1.3007, 0.9728] },
+    "LeftFoot": { "size": [1.0089, 0.312, 1.0011] }
+  },
+  "joints": [
+    { "name": "Root", "parent": "HumanoidRootPart", "child": "LowerTorso", "a0": [0, -1, 0], "a1": [0, -0.2002, 0] },
+    { "name": "Waist", "parent": "LowerTorso", "child": "UpperTorso", "a0": [0, 0.2003, 0], "a1": [0, -0.849, 0] },
+    { "name": "Neck", "parent": "UpperTorso", "child": "Head", "a0": [0, 0.849, 0], "a1": [0, -0.5758, 0] },
+    { "name": "RightShoulder", "parent": "UpperTorso", "child": "RightUpperArm", "a0": [0.9716, 0.5975, 0], "a1": [-0.5005, 0.4189, 0] },
+    { "name": "RightElbow", "parent": "RightUpperArm", "child": "RightLowerArm", "a0": [0, -0.355, 0], "a1": [0, 0.2747, 0] },
+    { "name": "RightWrist", "parent": "RightLowerArm", "child": "RightHand", "a0": [0, -0.5322, 0], "a1": [0, 0.1316, 0] },
+    { "name": "LeftShoulder", "parent": "UpperTorso", "child": "LeftUpperArm", "a0": [-0.9716, 0.5975, 0], "a1": [0.5005, 0.4189, 0] },
+    { "name": "LeftElbow", "parent": "LeftUpperArm", "child": "LeftLowerArm", "a0": [0, -0.355, 0], "a1": [0, 0.2747, 0] },
+    { "name": "LeftWrist", "parent": "LeftLowerArm", "child": "LeftHand", "a0": [0, -0.5322, 0], "a1": [0, 0.1316, 0] },
+    { "name": "RightHip", "parent": "LowerTorso", "child": "RightUpperLeg", "a0": [0.4979, -0.2002, 0], "a1": [0, 0.4714, 0] },
+    { "name": "RightKnee", "parent": "RightUpperLeg", "child": "RightLowerLeg", "a0": [0, -0.4492, 0], "a1": [0, 0.4134, 0] },
+    { "name": "RightAnkle", "parent": "RightLowerLeg", "child": "RightFoot", "a0": [0, -0.5965, 0], "a1": [0, 0.106, 0] },
+    { "name": "LeftHip", "parent": "LowerTorso", "child": "LeftUpperLeg", "a0": [-0.4979, -0.2002, 0], "a1": [0, 0.4714, 0] },
+    { "name": "LeftKnee", "parent": "LeftUpperLeg", "child": "LeftLowerLeg", "a0": [0, -0.4492, 0], "a1": [0, 0.4134, 0] },
+    { "name": "LeftAnkle", "parent": "LeftLowerLeg", "child": "LeftFoot", "a0": [0, -0.5965, 0], "a1": [0, 0.106, 0] }
+  ]
+}

@@ -5,6 +5,8 @@ updated: 2026-11-23
 sources:
   - StarterPlayerScripts/Client/Moves.luau
   - StarterPlayerScripts/Client/CharacterFX.luau
+  - StarterPlayerScripts/Client/ClipPlayer.luau
+  - assets/blender/animations/windmill_dunk.py
   - ReplicatedStorage/Shared/Config.luau
 ---
 # SHOW OFF Moves
@@ -31,6 +33,9 @@ The basketball moves a player performs on a stage. **Priority 1** in [[Developme
 
 The absurdity escalates on purpose: the first three are things a person could do; the last three leave the ground entirely.
 
+> [!todo] In progress: the Windmill Dunk as an authored clip
+> Since 2026-11-23 move 4 plays a clip animated in Blender when clips are on, which is the default ([[Animation Clip Pipeline]]). The body and the ball are in; the camera, the effects and the crowd's reaction are still the old ones and are being redone around it. The row above describes the old procedural version, which stays in the code as the fallback (`clips off`). The other seven moves are unchanged.
+
 ## The shared timeline
 
 Every move runs on the same clock, expressed as a fraction of its length:
@@ -42,6 +47,12 @@ Every move runs on the same clock, expressed as a fraction of its length:
 The fractions are `Moves.IMPACT` and `Moves.HUSS_BEATS`.
 
 ## How a move is built
+
+A move is procedural, or it is a clip.
+
+**A clip** is a performance animated in Blender and baked to one pose per frame: every joint, the pelvis's travel, the ball, a camera and named events. `CharacterFX` sets the joints from it outright, `Moves.luau` maps event names to effects, and the move says for itself when its impact and its three HUSS beats fall. See [[Animation Clip Pipeline]].
+
+**A procedural move** is:
 
 - **A pose function.** Given the time fraction, it returns rotations for up to thirteen joints and, optionally, where the ball is, how big it is and how fast it spins.
 - **Cues.** A list of moments at which an effect fires once: dust, rings, pillars, shakes.

@@ -12,6 +12,7 @@ sources:
   - tools/balance_sim.py
   - tools/studio-mcp.js
   - tools/check_vault.py
+  - tools/blender/make.py
 ---
 # Build and Tooling
 
@@ -47,6 +48,8 @@ File suffixes decide the script type: `.server.luau` is a Script, `.luau` a Modu
 | `tools/playtest.js` | A scripted first session that plays with real taps, walking and remotes, and fails loudly when a rule breaks |
 | `tools/balance_sim.py` | Offline economy simulator with `tune`, `compare` and `exploits` modes. See [[Balancing]] |
 | `tools/studio-mcp.js` | A direct client for Roblox Studio's own MCP server, for when an editor integration cannot pass the arguments a tool needs |
+| `tools/blender/` | The animation pipeline: builds the stand-in rig, keys a move, renders review pictures, exports the clip the game plays. Run inside Blender, or headless through `make.py`. See [[Animation Clip Pipeline]] |
+| `tools/studio/rig_dump.luau` | Measures the R15 rig in a playtest so the Blender rig matches it |
 | `tools/check_vault.py` | Checks this vault: links and embeds resolve, notes carry their properties, source paths name real files, canvases are sound, every note is linked from somewhere. See [[About This Vault]] |
 
 > [!warning] `dev.ps1 cycle` closes Studio without saving
@@ -72,7 +75,9 @@ Use these, not the code, to learn the exact command names: the lists change as t
 | Python 3 | Optional: the balance simulator and the vault check |
 | GitHub CLI | Optional: repository and pull-request work from a terminal |
 | Obsidian | Reading and editing this vault |
-| Blender and Blender MCP | Not set up yet. See [[Blender Asset Pipeline]] |
+| Blender | Making or changing an animation. Not needed to build or play: exported clips are in the repository |
+| Blender MCP | Optional: lets an assistant drive Blender. Connected on the main development PC |
+| ffmpeg | Optional: tiles a Studio recording into a contact sheet |
 
 The Node and Python tools use only built-in modules. There is nothing to install with npm or pip.
 

@@ -60,6 +60,8 @@ Required by both the server and the client.
 | [State.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/State.luau) | Client replica of the player's state, with locally predicted energy. | [[Data and Networking]] |
 | [HussController.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/HussController.luau) | HUSS input: tap, click or hold, predicted locally and sent in batches. | [[HUSS Energy]] |
 | [CharacterFX.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/CharacterFX.luau) | Procedural character animation and cosmetics for every avatar: HUSS stance and pump, the basketball, breath puffs, aura, name plate, show-off moves. | [[HUSS Animation]] |
+| [ClipPlayer.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/ClipPlayer.luau) | Loads and samples animation clips exported from Blender. | [[Animation Clip Pipeline]] |
+| [WindmillDunk.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/Clips/WindmillDunk.luau) | Generated: the Windmill Dunk as one pose per frame. Never edited by hand. | [[SHOW OFF Moves]] |
 | [Moves.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/Moves.luau) | The show-off moves as procedural animation. | [[SHOW OFF Moves]] |
 | [ShowOffController.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/ShowOffController.luau) | Plays a show-off for everyone: the move, the crowd wave, the venue's reaction, the performer's camera and payout card. | [[Show-Off Cinematics]] |
 | [Crowd.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/Crowd.luau) | The crowds: built and animated on the client from deterministic slots. | [[Crowd System]] |
@@ -93,6 +95,15 @@ Required by both the server and the client.
 | [balance_sim.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/balance_sim.py) | Offline economy simulator. | [[Balancing]] |
 | [studio-mcp.js](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/studio-mcp.js) | Direct client for Roblox Studio's MCP server. | [[Visual Verification]] |
 | [check_vault.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/check_vault.py) | Link, property and source-path check for this vault. | [[About This Vault]] |
+| [make.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/blender/make.py) | Rebuilds a move in Blender and writes its `.blend`, `.json`, `.fbx` and the clip the game loads. | [[Animation Clip Pipeline]] |
+| [huss_rig.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/blender/huss_rig.py) | Builds the stand-in R15 rig in Blender from a measured rig. | [[Rigging and Animation Export]] |
+| [huss_anim.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/blender/huss_anim.py) | Keyframing helpers that speak Roblox's angles and coordinates. | [[Animation Clip Pipeline]] |
+| [huss_export.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/blender/huss_export.py) | Turns the Blender pose on each frame into Roblox joint transforms; writes the clip files. | [[Rigging and Animation Export]] |
+| [huss_review.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/blender/huss_review.py) | Contact sheets and strobes for judging an animation. | [[Visual Verification]] |
+| [huss_scene.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/blender/huss_scene.py) | The preview stage in Blender: floor, light, where the crowd stands. | [[Animation Clip Pipeline]] |
+| [rig_dump.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/studio/rig_dump.luau) | Measures Roblox's R15 rig in a playtest, as JSON. | [[Rigging and Animation Export]] |
+| [windmill_dunk.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/assets/blender/animations/windmill_dunk.py) | The Windmill Dunk's choreography: every key, as a script. | [[SHOW OFF Moves]] |
+| [r15_default.json](https://github.com/andrew-zhouu/HussHussHuss/blob/main/assets/blender/rigs/r15_default.json) | The measured default R15 rig the Blender rig is built from. | [[Rigging and Animation Export]] |
 | [README.md](https://github.com/andrew-zhouu/HussHussHuss/blob/main/assets/README.md) | The asset pipeline and rules. | [[Blender Asset Pipeline]] |
 | [SOURCES.md](https://github.com/andrew-zhouu/HussHussHuss/blob/main/assets/SOURCES.md) | Provenance log for every asset. | [[Blender Asset Pipeline]] |
 | [README.md](https://github.com/andrew-zhouu/HussHussHuss/blob/main/README.md) | Setup on a new PC, workflow, venues and zones reference. | [[Build and Tooling]] |

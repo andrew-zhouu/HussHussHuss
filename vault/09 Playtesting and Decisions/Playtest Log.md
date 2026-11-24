@@ -11,6 +11,22 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-11-23: the Blender animation pipeline, proven by measurement
+
+**Build:** branch `visual-overhaul`, the working tree that became the pipeline commit. **Evidence:** numbers read from Blender and from a Studio playtest (an assistant's script access and the dev link's `pose` command), Studio captures, and one Studio recording tiled into a contact sheet.
+
+- **Blender MCP** was connected: Blender 5.3.0, the add-on up to date, its data collection off. A probe object was created, keyed, read back and removed.
+- **The avatar's rig was measured** in a playtest: R15, fifteen `AnimationConstraint` joints and no `Motor6D`, both on Andrew's avatar and on the character Roblox builds from an empty description. Hip height was 2.1924 on the default character and 2.2347 on Andrew's avatar.
+- **IK:** with perfectly straight limbs Blender's solver missed its targets by 0.38 to 0.74 studs. With a small starting bend it reached within 0.0001.
+- **Exporter against the maths:** a test pose keyed from known angles exported as the quaternions `CFrame.Angles` gives. Worst difference: 6e-08.
+- **Blender against Roblox:** the exported joint values were set on a default R15 character in Studio, standing at a rotated and offset origin, and all sixteen part positions were read back. Worst difference from Blender: 0.0003 studs.
+- **Through the game's own code:** the same test clip, played by `ClipPlayer` and `CharacterFX` on the default avatar and frozen at the test frame. Every part and the ball matched Blender to the three decimals printed.
+- **On Andrew's avatar:** the feet's centres were 0.155 and 0.165 studs above the floor (0.156 on the default rig) and within 0.02 studs of their marks. The ball sat in the hand.
+- **FBX:** the exported file was re-imported into Blender: sixteen bones with Roblox's part names, the right parents, baked keys, no control bones. It was not imported into Roblox.
+- **Headless:** `blender --background --python tools/blender/make.py -- windmill_dunk` rebuilt the rig and the move from the repository and wrote all four outputs.
+- **First run of the Windmill Dunk clip in the game** (work in progress), recorded in Studio from a fixed camera and tiled: the pound dribble, the hop back, the jump, the smash, the ball leaving and returning, the catch and the last pose all happened in order. The old impact flash and smoke hid the landing for most of a second, and the avatar was small and dark against the night sky from that camera.
+- **Not checked:** motion by eye (the recording was 15 frames a second and was looked at as stills); sound; a second player; a phone; avatars other than those two; avatars scaled up by LOCK IN.
+
 ## 2026-11-23: the `visual-overhaul` branch from a fresh clone
 
 **Build:** commit `fc578fc` on `visual-overhaul`, cloned from GitHub into an empty folder. **Evidence:** `tools/check_vault.py`, file hashes.

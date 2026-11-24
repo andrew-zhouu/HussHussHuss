@@ -106,7 +106,8 @@ StarterPlayerScripts     Main.local.luau + Client/
                            UI/ Hud, Panels, VenueUI, Kit (incl. the design foundations), ...
 tools/                   dev.ps1 (build/open/backup), devlink.js, playtest.js, balance_sim.py,
                          studio-mcp.js (direct client for Studio's MCP server),
-                         check_vault.py (link and label check for vault/)
+                         check_vault.py (link and label check for vault/),
+                         blender/ (the animation pipeline: rig, keys, review, export)
 assets/                  Art sources: Blender files, exports, textures, audio (see assets/README.md).
                          Empty for now; not part of the Rojo tree
 vault/                   The project knowledge base: an Obsidian vault of linked notes and diagrams.
@@ -146,6 +147,7 @@ source, so there is no place to download from Roblox and no file to copy between
 | [Rojo](https://rojo.space) | building the place file from source | **7.6.1** (pinned in `rokit.toml`) |
 | [Node.js](https://nodejs.org) | optional: `tools\devlink.js`, `tools\playtest.js`, `tools\studio-mcp.js` | 22 |
 | [Python 3](https://www.python.org) | optional: `tools\balance_sim.py`, `tools\check_vault.py` | 3.13 |
+| [Blender](https://www.blender.org) | optional: making or changing an animation (`tools\blender\`). Exported clips are already in the repository | 5.3 |
 
 PowerShell 5.1, which is part of Windows, runs `tools\dev.ps1`. The Node and Python tools use
 only built-in modules: there is no `npm install` or `pip install` step.
@@ -233,6 +235,7 @@ python tools\balance_sim.py tune                               # re-fit prices a
 python tools\balance_sim.py compare                            # what each rule change does, run by run
 python tools\balance_sim.py exploits                           # strategies that must not beat normal play
 python tools\check_vault.py                                    # every link, label and source path in vault\ still holds
+blender --background --python tools\blender\make.py -- windmill_dunk   # rebuild a move in Blender and export its clip
 ```
 
 The dev link only exists in Studio and only in builds made from `dev.project.json` (which is what

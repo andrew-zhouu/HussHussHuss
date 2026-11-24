@@ -11,6 +11,8 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 
 **Lock-in spark streaks never appear.** `CharacterFX` builds an emitter meant to follow the lock-in meter, but nothing calls `CharacterFX.setLocalFocus`, so its rate stays at zero. *Found by reading the code while writing this vault, 2026-11-23.*
 
+**The impact effect hides the landing.** The shared impact flash and smoke fill the screen for most of a second, exactly when the new Windmill Dunk is in its landing pose. *Seen in a Studio recording, 2026-11-23.* To be redesigned with the move; see [[VFX]].
+
 **Other players' HUSSing has no third-beat accent.** Their pump is driven by a rate-limited beat counter that does not say which HUSS was the big one. *From the code.*
 
 **Four sound effects are defined and never played:** `sub`, `buzzer`, `zap`, `whoosh`. *From the code.* See [[SFX and Music]].

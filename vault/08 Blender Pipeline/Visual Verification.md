@@ -7,6 +7,7 @@ sources:
   - ServerScriptService/Server/DevService.luau
   - tools/devlink.js
   - tools/studio-mcp.js
+  - tools/blender/huss_review.py
 ---
 # Visual Verification
 
@@ -41,20 +42,32 @@ How we check that something looks right, and what those checks can and cannot pr
 - **A real device.** Nothing has been seen on a phone.
 - **More than one player.**
 
-## What that means for animation work
+## Checking an animation
 
-> [!todo] Planned
-> Stills are enough to check a pose, a silhouette, framing and layout. They are not enough to approve an animation.
+> [!success] Implemented on 2026-11-23
 
-> [!tip] Ideas to evaluate (not agreed)
-> - A sequence of stills at fixed fractions of a move, laid side by side, as a contact sheet.
-> - A slow-motion preview so stills can be taken at chosen moments (the `preview` command already has a slow option).
-> - Short screen recordings made by a person, kept outside Git or in a `_local` folder if large.
-> - Andrew's eyes as the final check for anything about motion or sound.
+Stills cannot show motion, so motion is laid out as stills.
 
-> [!question] Open questions
-> - Can Blender MCP render stills or sequences for review before an asset ever reaches Roblox?
-> - What is the smallest set of avatars and devices an animation must be seen on before it replaces the old one? A draft is in [[Animation Quality Standards]].
+**In Blender**, before anything is exported ([tools/blender/huss_review.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/blender/huss_review.py)):
+
+- A **contact sheet**: one tile per frame, the camera following the body. Each pose is judged for its line, its silhouette and what it says.
+- A **strobe**: every pose in one picture from a camera that does not move. The line a hand or the ball draws through the poses shows the arc; the gaps between poses show the speed. Spread left to right, a jump becomes a graph of itself.
+- **Numbers**: a move's `check()` reports a held ball below the floor, a planted foot that drifts, and anything under the ground.
+
+**In the game**, on a real avatar:
+
+- `freeze <seconds>` holds a playing move at a moment so a capture can be taken from any camera.
+- `pose` prints where every body part and the ball are, in the same coordinates Blender uses, so the game can be compared with Blender by number.
+- `clips off` plays the old procedural version of the same move, for a before and after.
+- Studio's **video capture**, driven by an assistant, records the playtest; `ffmpeg` tiles the frames into a contact sheet. This is how a whole move is seen in the engine.
+
+> [!warning] What this still cannot do
+> - A recording of an unfocused Studio window is 15 frames a second. It shows what happens and when. It does not show smoothness.
+> - An assistant sees frames, not motion. Timing can be measured and poses judged, but whether the move *feels* good is a person's call. Andrew's eyes are the final check.
+> - Sound is still not checked by ear.
+
+> [!question] Open question
+> What is the smallest set of avatars and devices an animation must be seen on before it replaces the old one? A draft is in [[Animation Quality Standards]]. So far a clip has been seen on two body shapes on one PC.
 
 ## Recording what was checked
 

@@ -1,5 +1,9 @@
--- Show-off moves as procedural animation. No animation assets: every move is a function of
--- normalised time u (0..1) that returns joint transforms for an R15 rig plus where the ball is.
+-- Show-off moves. Each one is either
+--   * a clip animated in Blender and exported into Clips/ (see ClipPlayer.luau), or
+--   * procedural animation: a function of normalised time u (0..1) that returns joint transforms
+--     for an R15 rig plus where the ball is.
+-- A move with a clip keeps its procedural version as the fallback: set Moves.useClips = false
+-- (DevTools: `clips off`) and every move plays the old way. No animation assets are uploaded.
 --
 -- Shared timeline for every move:
 --   u 0.00 - 0.58  the move itself (builds up)
@@ -11,12 +15,32 @@
 -- ball = Vector3(right, height above ground, back) relative to where the move started,
 -- ballScale, ballSpin (radians/second). No ball field = carried in the right hand.
 
+local ClipPlayer = require(script.Parent.ClipPlayer)
 local VFX = require(script.Parent.VFX)
 
 local Moves = {}
 
 Moves.IMPACT = 0.58
 Moves.HUSS_BEATS = { 0.7, 0.8, 0.9 }
+Moves.useClips = true
+
+-- A clip that is missing or broken must never take the game down: the move falls back to its
+-- procedural pose.
+local function loadClip(name: string)
+	local folder = script.Parent:FindFirstChild("Clips")
+	local module = folder and folder:FindFirstChild(name)
+	if not module then
+		return nil
+	end
+	local ok, result = pcall(function()
+		return ClipPlayer.load(require(module))
+	end)
+	if not ok then
+		warn(string.format("[Moves] clip %s failed to load: %s", name, tostring(result)))
+		return nil
+	end
+	return result
+end
 
 local A = CFrame.Angles
 local T = CFrame.new
@@ -426,6 +450,43 @@ local function dribbleDust(ctx, offset: Vector3)
 	VFX.burst(ctx.ground + ctx.origin:VectorToWorldSpace(offset) + Vector3.new(0, 0.4, 0), "smoke", Color3.fromRGB(190, 190, 205), 4, { speed = 7, spread = 80, size = 1.2, grow = 2, lifetime = 0.5, alpha = 0.6, accel = Vector3.new(0, 1, 0) })
 end
 
+-- A point on the floor given in a clip's own space (studs right, studs behind the performer).
+-- ctx.reach scales it the same way the clip's motion is scaled to the avatar.
+local function floorAt(ctx, right: number, back: number): Vector3
+	return ctx.ground + ctx.origin:VectorToWorldSpace(Vector3.new(right * ctx.reach, 0, back * ctx.reach))
+end
+
+-- WINDMILL DUNK (clip). Event names are the markers in assets/blender/animations/windmill_dunk.py;
+-- the positions are where that file puts the ball and the feet.
+local WINDMILL_SLAM = { right = 0.85, back = -3.2 }
+local windmillEvents = {
+	pound = function(ctx)
+		local spot = floorAt(ctx, 1.78, -1.44)
+		VFX.burst(spot + Vector3.new(0, 0.3, 0), "smoke", Color3.fromRGB(190, 190, 205), 5, { speed = 8, spread = 80, size = 1.2, grow = 2, lifetime = 0.45, alpha = 0.6, accel = Vector3.new(0, 1, 0) })
+		ctx.bounce(spot)
+	end,
+	land = function(ctx)
+		VFX.burst(floorAt(ctx, 0, 1.5) + Vector3.new(0, 0.3, 0), "smoke", Color3.fromRGB(190, 190, 205), 6, { speed = 9, spread = 85, size = 1.4, grow = 2, lifetime = 0.5, alpha = 0.55, accel = Vector3.new(0, 1, 0) })
+	end,
+	takeoff = function(ctx)
+		local spot = floorAt(ctx, 0, 1.5)
+		VFX.ring(spot + Vector3.new(0, 0.3, 0), Color3.new(1, 1, 1), 3, 26, 0.5)
+		VFX.burst(spot + Vector3.new(0, 0.4, 0), "smoke", Color3.fromRGB(200, 200, 215), 12, { speed = 14, spread = 85, size = 2, grow = 2.2, lifetime = 0.8, alpha = 0.55, accel = Vector3.new(0, 2, 0) })
+	end,
+	impact = function(ctx)
+		local spot = floorAt(ctx, WINDMILL_SLAM.right, WINDMILL_SLAM.back)
+		impact({ ground = spot, color = ctx.color, isLocal = ctx.isLocal, cameraDistance = ctx.cameraDistance, origin = ctx.origin, scale = ctx.scale }, 4)
+	end,
+	catch = function(ctx)
+		ctx.slap()
+	end,
+	stomp = function(ctx)
+		local spot = floorAt(ctx, 0.8, -1.45)
+		VFX.ring(spot + Vector3.new(0, 0.3, 0), ctx.color, 2.5, 20, 0.45)
+		VFX.burst(spot + Vector3.new(0, 0.3, 0), "smoke", Color3.fromRGB(200, 200, 215), 6, { speed = 10, spread = 85, size = 1.5, grow = 2, lifetime = 0.5, alpha = 0.5, accel = Vector3.new(0, 1, 0) })
+	end,
+}
+
 Moves.list = {
 	{
 		pose = crossover,
@@ -456,6 +517,8 @@ Moves.list = {
 	},
 	{
 		pose = windmillDunk,
+		clip = loadClip("WindmillDunk"),
+		events = windmillEvents,
 		cues = {
 			{ 0.13, function(ctx) VFX.ring(ctx.ground + Vector3.new(0, 0.3, 0), Color3.new(1, 1, 1), 3, 26, 0.5) dribbleDust(ctx, Vector3.zero) end },
 			{ Moves.IMPACT, function(ctx)
@@ -547,6 +610,20 @@ Moves.list = {
 
 function Moves.get(id: number)
 	return Moves.list[id] or Moves.list[1]
+end
+
+-- The Blender clip this move plays, or nil when it is procedural (or clips are switched off).
+function Moves.clipOf(id: number)
+	local definition = Moves.list[id]
+	return Moves.useClips and definition and definition.clip or nil
+end
+
+-- When the move's big moment lands, as a fraction of its length. Procedural moves share
+-- Moves.IMPACT; a clip says so itself with its "impact" event.
+function Moves.impactAt(id: number): number
+	local clip = Moves.clipOf(id)
+	local at = clip and clip:eventTime("impact")
+	return at and at / clip.duration or Moves.IMPACT
 end
 
 function Moves.color(id: number): Color3

@@ -162,7 +162,8 @@ local function onShowOff(info, result)
 	VenueScene.showPerformer(venue, info)
 
 	-- The crowd wave, and the performer's "INSPIRED n / 54" counter riding it.
-	local schedule = Crowd.onShowOff(info)
+	local impactAt = Moves.impactAt(info.move) -- when the move's big moment lands, 0..1
+	local schedule = Crowd.onShowOff(info, impactAt)
 	local total = Crowd.count(venue.id)
 	if isLocal and #schedule > 0 then
 		task.spawn(function()
@@ -188,9 +189,9 @@ local function onShowOff(info, result)
 
 	if isLocal then
 		Audio.play("whistle")
-		Audio.play("rise", { pitch = 3 / math.max(info.duration * Moves.IMPACT, 1) })
+		Audio.play("rise", { pitch = 3 / math.max(info.duration * impactAt, 1) })
 	end
-	local impactDelay = info.t0 + info.duration * Moves.IMPACT - serverNow()
+	local impactDelay = info.t0 + info.duration * impactAt - serverNow()
 	task.delay(math.max(0, impactDelay), function()
 		local strength = info.inspired / math.max(1, total)
 		WorldFX.burst(venue.id, 0.3 + strength * 0.7)

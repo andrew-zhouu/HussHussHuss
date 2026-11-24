@@ -24,6 +24,8 @@ The running answer to "do we actually know that works?". Update it whenever some
 | Script cost of crowds and venue effects | `perf` command, Studio | 2026-11-23 |
 | This vault opens in Obsidian from the tracked settings: properties, links, embeds, callouts, a table, a canvas, the templates | Captures of Obsidian with part of the window hidden; `tools/check_vault.py` for every link | 2026-11-23 |
 | The vault is complete in Git, and the `visual-overhaul` branch builds the same game as `main` | Fresh clone from GitHub: vault check, file hashes of both builds | 2026-11-23 |
+| A pose made in Blender is the same pose on a Roblox avatar: joints, pelvis travel, ball in hand | Part positions read back in Studio and compared with Blender; the game's `pose` command | 2026-11-23 |
+| The animation pipeline rebuilds a move from the repository with one headless Blender command | Ran it | 2026-11-23 |
 
 ## Not verified
 
@@ -53,7 +55,7 @@ The running answer to "do we actually know that works?". Update it whenever some
 
 **Needs a person's eyes**
 
-- Motion. Captures are stills; no animation has been judged for timing or feel by anything but those.
+- Motion. Captures are stills; no animation has been judged for timing or feel by anything but those. This includes the Windmill Dunk clip: it has been looked at as contact sheets and a 15-frames-a-second recording, never by a person at full speed.
 
 **Code paths never exercised**
 
@@ -61,6 +63,8 @@ The running answer to "do we actually know that works?". Update it whenever some
 - A training zone unlocking by itself, apart from its venue.
 - Avatars that are not R15. The code skips them, so they would get no HUSS or show-off animation.
 - Very long sessions and high LOCK IN levels.
+- A clip on an avatar scaled up by LOCK IN, or on body shapes very different from the two measured.
+- The guard that leaves a character's pose alone on frames Roblox did not animate it (`Animator.EvaluationThrottled`). It needs a second, distant player to show up.
 
 **Tooling**
 
@@ -68,7 +72,8 @@ The running answer to "do we actually know that works?". Update it whenever some
 - Pushing a file through Git LFS to GitHub.
 - A second physical computer.
 - This vault in Obsidian from a fresh clone, on a second computer, or on a phone. Most notes were checked by script and not looked at in Obsidian.
-- Anything involving Blender or Blender MCP.
+- Importing our FBX into Roblox's Animation Editor. The game does not need it; the file is kept so a move could be published as a Roblox animation later.
+- Models, textures and audio through Blender. Only animation has been done.
 
 ## How something gets verified
 

@@ -1,6 +1,7 @@
 -- Studio-only client test hooks, driven by tools/devlink.js through the Dev remote.
 -- The remote does not exist in live servers, so init() does nothing there.
 
+local HttpService = game:GetService("HttpService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,6 +17,7 @@ local WorldSpec = require(ReplicatedStorage.Shared.WorldSpec)
 local CharacterFX = require(script.Parent.CharacterFX)
 local Crowd = require(script.Parent.Crowd)
 local HussController = require(script.Parent.HussController)
+local Moves = require(script.Parent.Moves)
 local ShowOffController = require(script.Parent.ShowOffController)
 local State = require(script.Parent.State)
 local Hud = require(script.Parent.UI.Hud)
@@ -206,7 +208,7 @@ function commands.preview(moveId, cinematic, slow)
 		})
 	else
 		CharacterFX.playMove(localPlayer, info, CharacterFX.showOrigin(root.Position, venue))
-		Crowd.onShowOff(info)
+		Crowd.onShowOff(info, Moves.impactAt(moveId))
 	end
 	return "previewing " .. move.name
 end
@@ -268,6 +270,50 @@ end
 
 function commands.rig()
 	return CharacterFX.describe(localPlayer)
+end
+
+-- clips | clips on | clips off: play moves from their Blender clips, or the procedural way.
+function commands.clips(mode)
+	if mode ~= nil then
+		Moves.useClips = not (mode == "off" or mode == false)
+	end
+	local names = {}
+	for id, definition in Moves.list do
+		if definition.clip then
+			table.insert(names, string.format("%d = %s (%.2fs, %d frames)", id, definition.clip.name, definition.clip.duration, definition.clip.frames))
+		end
+	end
+	return string.format("clips %s | %s", Moves.useClips and "on" or "off", #names > 0 and table.concat(names, ", ") or "none loaded")
+end
+
+-- freeze <seconds> | freeze off: hold every playing move at that moment, for screenshots.
+function commands.freeze(seconds)
+	CharacterFX.freezeTime = tonumber(seconds)
+	return CharacterFX.freezeTime and string.format("frozen at %.3fs", CharacterFX.freezeTime) or "running"
+end
+
+-- Where every body part and the ball are during a move, in the move's own space (X right, Y up
+-- from the floor, Z behind the performer). The same numbers tools/blender can print, so a clip in
+-- the game can be compared with the clip in Blender.
+function commands.pose()
+	local rig = CharacterFX.getRig(localPlayer)
+	if not rig or not rig.move then
+		return "no move playing"
+	end
+	local ctx = rig.move.ctx
+	local frame = CFrame.new(ctx.ground) * ctx.origin.Rotation
+	local out = { hipHeight = rig.humanoid.HipHeight }
+	local function put(name, position)
+		local p = frame:PointToObjectSpace(position)
+		out[name] = { math.round(p.X * 1000) / 1000, math.round(p.Y * 1000) / 1000, math.round(p.Z * 1000) / 1000 }
+	end
+	for _, part in rig.character:GetChildren() do
+		if part:IsA("BasePart") then
+			put(part.Name, part.Position)
+		end
+	end
+	put("Ball", rig.ball.Position)
+	return HttpService:JSONEncode(out)
 end
 
 function commands.where()

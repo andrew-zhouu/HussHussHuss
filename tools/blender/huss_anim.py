@@ -1,0 +1,318 @@
+"""Keyframing helpers for the R15 proxy rig. Everything is given the way Roblox thinks about it.
+
+    take = huss_anim.Take(rig, ball)
+    take.fk(12, "shoulder.R", x=-170, z=15)        # degrees, same meaning as CFrame.Angles
+    take.hips(12, y=-0.9)                          # pelvis offset from rest, studs, root space
+    take.foot(12, "R", 0.9, 0, -0.4, yaw=-20)      # where the sole is, root space
+    take.ik(12, "arm.R", 1)                        # switch a limb to IK (0 = FK)
+
+Conventions (verified against the engine on 2026-11-23, see the vault note on the pipeline)
+    fk(x, y, z) is CFrame.Angles(x, y, z) = Rx * Ry * Rz on that joint's Transform.
+    For a limb hanging down:  +x swings it forward, +z lifts it to the character's RIGHT.
+    For spine and head:       +x leans BACK, +y turns to the character's LEFT, +z tilts to its LEFT.
+    Root space: x = character's right, y = up from the floor, z = behind the character.
+
+Limbs are FK or IK
+    IK limbs follow a control (ctl_foot.*, ctl_hand.*) and aim the knee or elbow at a pole. Feet
+    start in IK, hands in FK. Switch with ik(); keep the pose continuous across a switch with
+    match_fk() (IK -> FK) or match_ik() (FK -> IK).
+"""
+import math
+
+import bpy
+from mathutils import Matrix, Quaternion, Vector
+
+import huss_rig
+
+JOINT_BONE = {
+    "hips": "LowerTorso", "chest": "UpperTorso", "head": "Head",
+    "shoulder.R": "RightUpperArm", "elbow.R": "RightLowerArm", "wrist.R": "RightHand",
+    "shoulder.L": "LeftUpperArm", "elbow.L": "LeftLowerArm", "wrist.L": "LeftHand",
+    "hip.R": "RightUpperLeg", "knee.R": "RightLowerLeg", "ankle.R": "RightFoot",
+    "hip.L": "LeftUpperLeg", "knee.L": "LeftLowerLeg", "ankle.L": "LeftFoot",
+}
+LIMBS = {
+    "leg.R": ("RightUpperLeg", "RightLowerLeg", "RightFoot", "ctl_foot.R"),
+    "leg.L": ("LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "ctl_foot.L"),
+    "arm.R": ("RightUpperArm", "RightLowerArm", "RightHand", "ctl_hand.R"),
+    "arm.L": ("LeftUpperArm", "LeftLowerArm", "LeftHand", "ctl_hand.L"),
+}
+
+
+def angles(x=0.0, y=0.0, z=0.0):
+    """CFrame.Angles in degrees, as a 3x3 matrix in Roblox axes."""
+    return Matrix.Rotation(math.radians(x), 3, "X") @ Matrix.Rotation(math.radians(y), 3, "Y") @ Matrix.Rotation(math.radians(z), 3, "Z")
+
+
+class Take:
+    def __init__(self, rig, ball, fps=30):
+        self.rig, self.ball, self.fps = rig, ball, fps
+        self.pb = rig.pose.bones
+        self.scene = bpy.context.scene
+        self.ankle_height = huss_rig.to_rbx(rig.data.bones["ik_foot.R"].head_local).y
+        self._style = ("BEZIER", "AUTO")
+
+    # ---- time ------------------------------------------------------------------------------
+    def at(self, seconds):
+        return int(round(seconds * self.fps))
+
+    def set_frame(self, frame):
+        self.scene.frame_set(int(frame))
+        bpy.context.view_layer.update()
+
+    def style(self, interpolation="BEZIER", easing="AUTO"):
+        """How the segment AFTER each key made from now on is interpolated.
+        BEZIER/AUTO eases in and out; LINEAR; CONSTANT (hold); EXPO, BACK, etc. with EASE_IN/OUT."""
+        self._style = (interpolation, easing)
+        return self
+
+    # ---- conversions -----------------------------------------------------------------------
+    def _to_local(self, bone_name):
+        """Matrix that turns a Roblox-axes vector into this bone's local axes."""
+        return (huss_rig.RBX_FROM_BL @ self.rig.data.bones[bone_name].matrix_local.to_3x3()).inverted()
+
+    def _basis(self, bone_name, rotation):
+        to_local = self._to_local(bone_name)
+        return (to_local @ rotation @ to_local.inverted()).to_quaternion()
+
+    def _key(self, owner, path, frame, index=-1):
+        owner.keyframe_insert(path, frame=frame, index=index)
+        self._restyle(owner, path, frame)
+
+    def _fcurves(self):
+        data = self.rig.animation_data
+        if data is None or data.action is None:
+            return []
+        found = []
+        for layer in data.action.layers:
+            for strip in layer.strips:
+                bag = strip.channelbag(data.action_slot)
+                if bag is not None:
+                    found.extend(bag.fcurves)
+        return found
+
+    def _restyle(self, owner, path, frame):
+        interpolation, easing = self._style
+        full = owner.path_from_id(path)
+        for curve in self._fcurves():
+            if curve.data_path != full:
+                continue
+            for point in curve.keyframe_points:
+                if abs(point.co.x - frame) < 0.01:
+                    point.interpolation = interpolation
+                    point.easing = easing
+                    if interpolation == "BEZIER":
+                        point.handle_left_type = point.handle_right_type = "AUTO_CLAMPED"
+            curve.update()
+
+    # ---- FK --------------------------------------------------------------------------------
+    def fk(self, frame, joint, x=0.0, y=0.0, z=0.0, matrix=None):
+        """Keys a joint's rotation. matrix overrides x/y/z with any 3x3 in Roblox axes."""
+        name = JOINT_BONE.get(joint, joint)
+        bone = self.pb[name]
+        bone.rotation_quaternion = self._basis(name, matrix if matrix is not None else angles(x, y, z))
+        self._key(bone, "rotation_quaternion", frame)
+
+    def pose(self, frame, **joints):
+        """fk() for several joints: take.pose(10, chest=(-20, 0, 0), head=(10, 15, 0))."""
+        for joint, value in joints.items():
+            self.fk(frame, joint.replace("_", "."), *value)
+
+    def hips(self, frame, x=0.0, y=0.0, z=0.0):
+        """Pelvis offset from its rest position, root space."""
+        bone = self.pb["LowerTorso"]
+        bone.location = self._to_local("LowerTorso") @ Vector((x, y, z))
+        self._key(bone, "location", frame)
+
+    # ---- IK controls -----------------------------------------------------------------------
+    def _control(self, frame, name, position, rotation):
+        bone = self.pb[name]
+        rest = bone.bone.matrix_local
+        bone.location = rest.to_3x3().inverted() @ (huss_rig.to_bl(position) - rest.translation)
+        self._key(bone, "location", frame)
+        if rotation is not None:
+            bone.rotation_quaternion = self._basis(name, rotation)
+            self._key(bone, "rotation_quaternion", frame)
+
+    def foot(self, frame, side, x, y, z, pitch=0.0, yaw=0.0, roll=0.0):
+        """Sole of the foot at (x, y, z) in root space. pitch + = toes up; yaw + = toes turn to the
+        character's left; roll + = tips onto the edge on the character's left."""
+        self._control(frame, "ctl_foot." + side, (x, y, z), angles(pitch, yaw, roll))
+
+    def hand(self, frame, side, x, y, z, rx=0.0, ry=0.0, rz=0.0, matrix=None):
+        """Wrist at (x, y, z) in root space, hand turned by CFrame.Angles(rx, ry, rz) from rest."""
+        self._control(frame, "ctl_hand." + side, (x, y, z), matrix if matrix is not None else angles(rx, ry, rz))
+
+    def pole(self, frame, name, x, y, z):
+        """Where a knee or elbow aims: name is pole_knee.R, pole_elbow.L, ..."""
+        self._control(frame, name, (x, y, z), None)
+
+    def ik(self, frame, limb, value, hold=True):
+        """Turns a limb's IK on (1) or off (0) from this frame. hold=True makes it a hard switch."""
+        upper, lower, end, _control = LIMBS[limb]
+        saved = self._style
+        if hold:
+            self._style = ("CONSTANT", "AUTO")
+        for owner in (self.pb[lower].constraints["IK"], self.pb[end].constraints["Follow"]):
+            owner.influence = value
+            self._key(owner, "influence", frame)
+        self._style = saved
+        if value > 0:                                  # the solver needs a bend to start from
+            bone = self.pb[lower]
+            bone.rotation_quaternion = huss_rig.ik_hint(lower)
+            self._key(bone, "rotation_quaternion", frame)
+
+    def match_fk(self, frame, limb):
+        """Keys FK rotations that reproduce the limb's current (IK) pose at `frame`."""
+        upper, lower, end, _control = LIMBS[limb]
+        self.set_frame(frame)
+        solved = {name: self.pb[name].matrix.copy() for name in (upper, lower, end)}
+        parent = self.pb[upper].parent.matrix.copy()
+        parent_rest = self.pb[upper].parent.bone.matrix_local
+        for name in (upper, lower, end):
+            rest = self.rig.data.bones[name].matrix_local
+            basis = (parent @ parent_rest.inverted() @ rest).inverted() @ solved[name]
+            bone = self.pb[name]
+            bone.rotation_quaternion = basis.to_quaternion()
+            self._key(bone, "rotation_quaternion", frame)
+            parent, parent_rest = solved[name], rest
+
+    def match_ik(self, frame, limb):
+        """Keys the limb's control where the limb currently (FK) is at `frame`."""
+        upper, lower, end, control = LIMBS[limb]
+        self.set_frame(frame)
+        end_bone = self.pb[end]
+        rest = self.rig.data.bones[end].matrix_local
+        delta = (end_bone.matrix @ rest.inverted()).to_3x3()             # the end part's rotation, Blender axes
+        rotation = huss_rig.RBX_FROM_BL @ delta @ huss_rig.BL_FROM_RBX
+        joint = huss_rig.to_rbx(end_bone.head)                             # wrist or ankle
+        if limb.startswith("leg"):
+            position = joint - rotation @ Vector((0, self.ankle_height, 0))
+        else:
+            position = joint
+        self._control(frame, control, position, rotation)
+
+    # ---- ball ------------------------------------------------------------------------------
+    def ball_at(self, frame, x, y, z):
+        """Free ball: centre at (x, y, z) in root space."""
+        self.ball.location = huss_rig.to_bl((x, y, z))
+        self.ball.keyframe_insert("location", frame=frame)
+        self._restyle_object(self.ball, "location", frame)
+
+    def ball_spin(self, frame, x=0.0, y=0.0, z=0.0):
+        """Ball orientation, degrees, accumulating (use values beyond 360 to keep it turning)."""
+        self.ball.rotation_mode = "XYZ"
+        self.ball.rotation_euler = (math.radians(-x), math.radians(z), math.radians(y))
+        self.ball.keyframe_insert("rotation_euler", frame=frame)
+        self._restyle_object(self.ball, "rotation_euler", frame)
+
+    def ball_hold(self, frame, side, value, hold=True):
+        """1 = the ball rides in that hand's grip, 0 = it follows its own path."""
+        constraint = self.ball.constraints["Hold" + side]
+        constraint.influence = value
+        constraint.keyframe_insert("influence", frame=frame)
+        self._restyle_object(self.ball, 'constraints["Hold%s"].influence' % side, frame, "CONSTANT" if hold else None)
+
+    def grip(self, frame, side, x=0.0, y=0.0, z=0.0):
+        """Moves the grip point inside the hand, offset from the carry position, hand space."""
+        name = "grip." + side
+        bone = self.pb[name]
+        bone.location = self._to_local(name) @ Vector((x, y, z))
+        self._key(bone, "location", frame)
+
+    def _restyle_object(self, obj, path, frame, force=None):
+        data = obj.animation_data
+        if data is None or data.action is None:
+            return
+        interpolation, easing = self._style
+        if force:
+            interpolation = force
+        for layer in data.action.layers:
+            for strip in layer.strips:
+                bag = strip.channelbag(data.action_slot)
+                for curve in (bag.fcurves if bag else []):
+                    if curve.data_path != path:
+                        continue
+                    for point in curve.keyframe_points:
+                        if abs(point.co.x - frame) < 0.01:
+                            point.interpolation = interpolation
+                            point.easing = easing
+                            if interpolation == "BEZIER":
+                                point.handle_left_type = point.handle_right_type = "AUTO_CLAMPED"
+                    curve.update()
+
+    # ---- events ----------------------------------------------------------------------------
+    def event(self, name, frame):
+        markers = self.scene.timeline_markers
+        old = markers.get(name)
+        if old is not None:
+            markers.remove(old)
+        return markers.new(name, frame=int(frame))
+
+    # ---- reading the result ----------------------------------------------------------------
+    def where(self, bone_name, frame=None, tail=False):
+        """Root-space position of a bone's head (or tail) at a frame."""
+        if frame is not None:
+            self.set_frame(frame)
+        bone = self.pb[JOINT_BONE.get(bone_name, bone_name)]
+        return huss_rig.to_rbx(bone.tail if tail else bone.head)
+
+    def ball_where(self, frame=None):
+        if frame is not None:
+            self.set_frame(frame)
+        return huss_rig.to_rbx(self.ball.matrix_world.translation)
+
+    def fix_quaternions(self):
+        """Makes each bone's quaternion keys take the short way between neighbours."""
+        groups = {}
+        for curve in self._fcurves():
+            if curve.data_path.endswith("rotation_quaternion"):
+                groups.setdefault(curve.data_path, {})[curve.array_index] = curve
+        flipped = 0
+        for curves in groups.values():
+            if len(curves) != 4:
+                continue
+            frames = sorted({round(p.co.x, 3) for p in curves[0].keyframe_points})
+            previous = None
+            for frame in frames:
+                points = [next((p for p in curves[i].keyframe_points if abs(p.co.x - frame) < 0.01), None) for i in range(4)]
+                if any(p is None for p in points):
+                    continue
+                q = Quaternion([p.co.y for p in points])
+                if previous is not None and previous.dot(q) < 0:
+                    for p in points:
+                        p.co.y = -p.co.y
+                        p.handle_left.y = -p.handle_left.y
+                        p.handle_right.y = -p.handle_right.y
+                    q = -q
+                    flipped += 1
+                previous = q
+            for curve in curves.values():
+                curve.update()
+        return flipped
+
+
+def reset(rig, ball=None):
+    """Removes all animation and returns the rig to its default state (legs IK, arms FK)."""
+    for obj in (rig, ball):
+        if obj is None or obj.animation_data is None:
+            continue
+        action = obj.animation_data.action
+        obj.animation_data_clear()
+        if action is not None and action.users == 0:
+            bpy.data.actions.remove(action)
+    for bone in rig.pose.bones:
+        bone.location = (0, 0, 0)
+        bone.rotation_quaternion = (1, 0, 0, 0)
+        bone.scale = (1, 1, 1)
+    for limb, (upper, lower, end, control) in LIMBS.items():
+        on = 1.0 if limb.startswith("leg") else 0.0
+        rig.pose.bones[lower].constraints["IK"].influence = on
+        rig.pose.bones[end].constraints["Follow"].influence = on
+        rig.pose.bones[lower].rotation_quaternion = huss_rig.ik_hint(lower)
+    if ball is not None:
+        for constraint in ball.constraints:
+            constraint.influence = 0.0
+    for marker in list(bpy.context.scene.timeline_markers):
+        bpy.context.scene.timeline_markers.remove(marker)
+    huss_rig.refresh(rig)
