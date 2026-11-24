@@ -32,6 +32,8 @@ The plan and its rules: [[Development Priorities]]. The picture: [[Visual Overha
 
 Andrew's brief of 2026-11-24 made a major UI overhaul the current pass ([[Development Priorities]]). On the `ui-overhaul` branch and waiting for his review: a visual identity and component kit ([[UI Design System]]), original icons, a rebuilt HUD for desktop and phone, restyled panels, payout and unlock cards and announcements ([[HUD and Panels]]), and a [[UI Lab]] for looking at any screen in any state on any device. The Creator Store research is in [[UI Store Research]].
 
+Andrew approved the look and asked for a layout, responsiveness and interaction pass. On the `ui-layout` branch, also waiting for his review: the HUD laid out as data by importance, three candidate arrangements with one chosen, state-driven HUSS and SHOW OFF buttons, and layout tools in the lab ([[UI Layout]], [[UI Layout Research]]).
+
 ## Map of the vault
 
 ### 1. Vision
@@ -69,6 +71,7 @@ Andrew's brief of 2026-11-24 made a major UI overhaul the current pass ([[Develo
 ### 7. UI, VFX, SFX
 - [[UI System]]: how the UI is built · [[HUD and Panels]]: what is on screen
 - [[UI Design System]]: the look and its rules · [[UI Lab]]: where UI is looked at
+- [[UI Layout]]: where everything goes, by importance, on every device
 - [[VFX]] · [[SFX and Music]] · [[Camera Feedback]]
 - [[Polish Backlog]]: ideas, not commitments
 
@@ -89,6 +92,7 @@ Andrew's brief of 2026-11-24 made a major UI overhaul the current pass ([[Develo
 - [[Visual References]]: the rules and the index
 - [[UI References]] · [[Animation References]]
 - [[UI Store Research]]: Creator Store candidates and simulator UI principles
+- [[UI Layout Research]]: how strong simulators and Roblox's docs lay out a HUD
 - [[Baseline Screenshots]]: the game before the overhaul
 
 ## Diagrams

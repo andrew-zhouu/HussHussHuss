@@ -25,6 +25,7 @@ How the interface is built and the pieces it is built from. The look and its rul
 - **One design space.** The HUD is laid out for 1280 by 720 and scaled as a whole to the screen; phones get it a little larger, and their own arrangement of the menu and buttons (`Hud.luau`).
 - **Safe areas.** Controls are placed inside the device's safe area, measured with a probe screen that uses Roblox's `DeviceSafeInsets`; full-screen effects ignore it.
 - **Emoji still work.** Older code passes emoji as icons; `Icons.EMOJI` maps each to a drawn icon, so nothing has to be rewritten at once.
+- **Layout as data.** Regions, groups, device classes and arrangements are in `Layout.luau`; the two action buttons and their feedback in `Actions.luau`. See [[UI Layout]].
 - **Device emulation** (`Screen.luau`) lays the UI out as a named device inside the Studio viewport, for the [[UI Lab]]. In a normal session it does nothing.
 
 ## Components
@@ -44,6 +45,6 @@ The table and the construction rules are in [[UI Design System]]. Which screens 
 
 ## Related
 
-- [[UI Design System]] · [[HUD and Panels]] · [[UI Lab]]
+- [[UI Design System]] · [[UI Layout]] · [[HUD and Panels]] · [[UI Lab]]
 - [[UI References]] · [[UI Store Research]]
 - [[Polish Backlog]] · [[Visual Verification]]

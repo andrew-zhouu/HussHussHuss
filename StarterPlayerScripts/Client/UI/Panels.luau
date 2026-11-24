@@ -603,20 +603,30 @@ builders.more = function()
 end
 
 -- Window ---------------------------------------------------------------------------------------------
+-- Closing is quick: the window shrinks a little as it goes. (A panel opened in the meantime wins.)
+local closeToken = 0
 function Panels.close()
 	if not Panels.current then
 		return
 	end
 	Panels.current = nil
-	backdrop.Visible = false
-	clearContent()
+	closeToken += 1
+	local token = closeToken
+	Kit.tween(Kit.scaleOf(frame.holder), 0.11, { Scale = 0.9 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 	Panels.closed:Fire()
+	task.delay(0.11, function()
+		if token == closeToken and not Panels.current then
+			backdrop.Visible = false
+			clearContent()
+		end
+	end)
 end
 
 function Panels.open(name: string, tab: string?)
 	if not builders[name] or Hud.cinematic then
 		return
 	end
+	closeToken += 1
 	if tab then
 		currentRewardsTab = tab
 	end
@@ -632,6 +642,16 @@ function Panels.open(name: string, tab: string?)
 	local scale = Kit.scaleOf(frame.holder)
 	scale.Scale = 0.86
 	Kit.tween(scale, 0.22, { Scale = 1 }, Enum.EasingStyle.Back)
+	-- With a gamepad, the selection starts on the panel's first button (B closes it again).
+	local UserInputService = game:GetService("UserInputService")
+	if string.find(UserInputService:GetLastInputType().Name, "Gamepad") then
+		for _, item in content:GetDescendants() do
+			if item:IsA("GuiButton") and item.Selectable and item.Active and item.Visible then
+				game:GetService("GuiService").SelectedObject = item
+				break
+			end
+		end
+	end
 	Panels.opened:Fire(name)
 end
 
@@ -664,6 +684,12 @@ function Panels.init()
 		Parent = elements.root,
 	})
 	backdrop.Activated:Connect(Panels.close)
+	game:GetService("UserInputService").InputBegan:Connect(function(input)
+		if input.KeyCode == Enum.KeyCode.ButtonB and Panels.current then
+			Panels.close()
+			game:GetService("GuiService").SelectedObject = nil
+		end
+	end)
 	frame = Kit.window({ Name = "Window", Size = UDim2.fromOffset(800, 540), Position = UDim2.new(0.5, 0, 0.5, 24), Title = "", Icon = "star", ZIndex = 31, Parent = backdrop, OnClose = Panels.close })
 	-- A button under the window so clicks inside it don't fall through to the backdrop.
 	Kit.make("TextButton", { Name = "Catch", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = 31, Parent = frame.holder })

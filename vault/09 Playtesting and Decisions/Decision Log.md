@@ -11,6 +11,42 @@ Decisions that shaped the game, newest first, with who made them and why. Entrie
 
 ---
 
+## 2026-11-24: Roblox's own controls are designed around
+
+**By:** Claude. **Status:** built, awaiting Andrew's review.
+
+On desktop and console the top-right corner stays empty, because the game has leaderstats and Roblox's player list opens there. On touch screens HUSS sits beside the jump button with a gap exactly as wide as the button, and nothing pressable goes bottom left, where the thumbstick is. The top-left region always starts under the top bar. **Why:** the research found all three ([[UI Layout Research]]), and the old goal card sat where the player list opens. **Cost:** a little less room in the corners; the sizes of Roblox's controls are written into `Layout.luau` and have to be checked on real devices.
+
+## 2026-11-24: SHOW OFF is always on screen, and shows its state
+
+**By:** Andrew asked that the player always understand where SHOW OFF is, whether it is available, how close they are and when it is ready; Claude designed the states. **Status:** built, awaiting his review.
+
+SHOW OFF no longer disappears off a stage. It fills from the bottom by the game's own rule (energy against `Config.SHOWOFF_MIN_FRACTION` of capacity), and is away, charging, ready or closed ([[UI Layout]]). Pressing it away from a stage now also asks to be guided to one, where before it only said to find one. **Why:** his brief; the research's suggestion to show it only on a stage was set aside for it. **Cost:** one more button on screen while you walk, though muted.
+
+## 2026-11-24: the menu is blue; colour belongs to the actions
+
+**By:** Claude. **Status:** built, awaiting Andrew's review.
+
+The six menu buttons are one blue, smaller (about 8% of the screen's height on a desktop, 11% on touch) and grouped; their illustrated icons keep their colours. **Why:** Andrew found the navigation too dominant; six saturated colours competed with HUSS and SHOW OFF, and the research found references use one muted menu colour at about that size. **Cost:** the buttons are less individually distinct; the icons have to carry it.
+
+## 2026-11-24: layout A, the rail, with B and C kept
+
+**By:** Claude, with the creative ownership Andrew gave for this pass. **Status:** built, awaiting his review; he may prefer another.
+
+Three arrangements were built and captured on five devices ([[UI Layout]]). A (a menu rail down the left edge) gives the clearest hierarchy and keeps the centre and the bottom free for the character and the crowd. B (a dock) clears the bottom centre but reads like an inventory bar; C (a top band) crowds the top. **Why A:** least competition with the two actions and the scene. **Cost:** none to switch: B and C are data, a lab command away (`layout dock`, `layout band`).
+
+## 2026-11-24: the HUD's layout is data
+
+**By:** Claude. **Status:** in force.
+
+The HUD is placed by regions, groups, device classes and arrangements in `Layout.luau`, with spacing, type and sizes as tokens, instead of a position per element. **Why:** Andrew asked for a maintainable, relationship-based layout where one more button does not break anything; tested with a seventh menu button. **Cost:** one more module to understand before changing the HUD ([[UI Layout]] explains it).
+
+## 2026-11-24: Andrew approves the look; next, layout and interaction
+
+**By:** Andrew. **Status:** in force.
+
+His words: *"I like the new Courtside Candy visual direction: the colors, custom icons, buttons, panels, typography personality, and overall art style are much better than before."* His second brief asks for layout, hierarchy, proportions, spacing, responsive structure, button placement, state-driven animation and maintainability, with several layout experiments kept for him to compare, on a branch from `ui-overhaul`, `main` untouched, and testing kept short.
+
 ## 2026-11-24: announcements wait for the card on screen
 
 **By:** Claude. **Status:** built, awaiting Andrew's review.

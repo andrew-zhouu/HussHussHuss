@@ -145,7 +145,15 @@ local function refresh()
 			pointAt(nil)
 		else
 			Hud.setHint("SPEND YOUR HUSS POWER ON AN UPGRADE")
-			pointAt(Hud.menuButton("upgrades"), Vector2.new(-78, 0), "👉")
+			-- From the side the menu leaves free: beside a column, under a row. In a grid every
+			-- side is another button, so the hand goes on the button itself.
+			if Hud.navForm == "column" then
+				pointAt(Hud.menuButton("upgrades"), Vector2.new(70, 0), "👈")
+			elseif Hud.navForm == "grid" then
+				pointAt(Hud.menuButton("upgrades"), Vector2.new(4, 30), "👆")
+			else
+				pointAt(Hud.menuButton("upgrades"), Vector2.new(0, 70), "👆")
+			end
 		end
 		setMarker(nil)
 	else

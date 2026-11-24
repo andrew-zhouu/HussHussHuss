@@ -123,6 +123,25 @@ Captured on 2026-11-24 on the `ui-overhaul` branch in the [[UI Lab]], cropped to
 ![[31-ui-hud-before-after.jpg]]
 *31. The HUD before and after, same profile, same place, same desktop screen.*
 
+## After: the layout pass
+
+Captured on 2026-11-24 on the `ui-layout` branch in the [[UI Lab]]. The "before" in 32 is the first overhaul, captured the same day. See [[UI Layout]].
+
+![[32-ui-layout-before-after.jpg]]
+*32. The HUD on a desktop screen at the party, the tank too low to show off: the first overhaul and the layout pass.*
+
+![[33-ui-layout-candidates-desktop.jpg]]
+*33. The first overhaul and the three candidate arrangements on a desktop screen, SHOW OFF ready.*
+
+![[34-ui-layout-candidates-phone.jpg]]
+*34. The same on a phone; A and B share their phone layout.*
+
+![[35-ui-layout-states.jpg]]
+*35. The lab's state sheet: SHOW OFF, HUSS, a menu button, buy buttons and tabs in each state.*
+
+![[36-ui-layout-guides.jpg]]
+*36. The chosen layout with the lab's guides: the safe area less the margin, the regions and the groups.*
+
 ## Related
 
 - [[Visual References]]

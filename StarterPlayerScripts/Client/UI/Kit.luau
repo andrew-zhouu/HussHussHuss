@@ -411,10 +411,15 @@ function Kit.setChunky(button, changes)
 			button:SetAttribute("Color", changes.Color)
 		end
 	end
+	local wasEnabled = button:GetAttribute("Enabled") ~= false
 	if changes.Enabled ~= nil then
 		button:SetAttribute("Enabled", changes.Enabled)
 	end
 	local enabled = button:GetAttribute("Enabled") ~= false
+	if enabled and not wasEnabled and button.Visible then
+		-- It just became possible (you can afford it now): a small hop says so.
+		Kit.pop(button, 0.08, 0.26)
+	end
 	local palette = enabled and Theme.paletteOf(button:GetAttribute("Palette") or button:GetAttribute("Color") or "green") or Theme.palette.grey
 	Kit.shade(face, palette)
 	button.Lip.BackgroundColor3 = palette[4]

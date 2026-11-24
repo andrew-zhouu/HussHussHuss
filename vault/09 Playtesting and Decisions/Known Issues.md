@@ -35,6 +35,8 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 
 **Some UI text still contains emoji,** such as the venue cards' bonus pills and the nudge on a locked menu button. Emoji passed as icons are drawn as our icons; inside a sentence they are still emoji, which the [[UI Design System]] rules out. *From the code, 2026-11-24.*
 
+**Floating HUSS text may sit lower than meant.** `Hud.luau` places it at the character's screen point minus the HUD's `AbsolutePosition`, which leaves out Roblox's top-bar inset, so the text lands about the inset's height lower than coded. Its offsets may have been tuned by eye around that. *Found while fixing the same offset in the UI lab, 2026-11-24; left as it is.*
+
 **A toast can still sit under a card:** one that arrives in the moment before the payout or unlock card opens is already on screen and stays under it until it fades. Banners and later toasts wait. *From the code, 2026-11-24.*
 
 **A performer can still walk during a show-off,** and with the choreographed moves the planted feet would then slide. *From reading the code, 2026-11-24; not seen.* See [[Performed Animation]].

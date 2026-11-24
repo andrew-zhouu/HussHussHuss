@@ -37,6 +37,9 @@ The running answer to "do we actually know that works?". Update it whenever some
 | The same on Roblox's default blocky avatar (Basic Crossover and HUSS only) | The same | 2026-11-24 |
 | The UI overhaul draws every HUD element, panel, rewards tab, card and announcement without script errors, on emulated desktop and phone screens (and the HUD on a tablet) | [[UI Lab]] stills from Studio recordings, read by the assistant; before-and-after pairs | 2026-11-24 |
 | Buying through the new panels: upgrades one at a time and as many as affordable, a ball, equipping moves; unaffordable items refused | Dev-link clicks on the real buttons, power and ownership read back | 2026-11-24 |
+| The layout pass: no HUD piece overlaps another, or Roblox's top bar, player list, jump button, thumbstick or notches, on emulated desktop, laptop, tablet, phone and console | The lab's overlap check | 2026-11-24 |
+| The menu takes a seventh button without anything else moving | `stress on` on five emulated devices | 2026-11-24 |
+| After the layout pass: menu buttons, buying, SHOW OFF (a real show-off on a stage; guidance away from one), the tutorial's pointer | Dev-link presses, state read back, stills | 2026-11-24 |
 
 ## Not verified
 
@@ -47,7 +50,7 @@ The running answer to "do we actually know that works?". Update it whenever some
 
 - Whether the new HUSS and moves 1 to 3 ([[Performed Animation]]) are good. They have been read from frames by the assistant and never watched by a person. The clips are in `review/`.
 - Whether the HUSS is pleasant to repeat hundreds of times, and how it looks while walking.
-- Whether the UI overhaul's look ([[UI Design System]]) is the identity Andrew wants. The direction was chosen without him; stills are in `review/ui/`.
+- Whether layout A is the one Andrew wants over B and C, and whether the HUSS and SHOW OFF feedback is satisfying rather than tiring ([[UI Layout]]). Stills and two clips are in `review/ui-layout/`.
 
 **Not run since the UI overhaul of 2026-11-24**
 
@@ -71,6 +74,8 @@ The running answer to "do we actually know that works?". Update it whenever some
 - Real frame rate. Studio caps an unfocused window at 15 frames a second.
 - Whether our HUD overlaps Roblox's player list, chat or mobile controls. Captures do not include them; the [[UI Lab]] overlay marks them approximately.
 - The safe-area probe on a notched phone: only emulated insets have been tried.
+- The sizes of Roblox's top bar, player list, jump button and thumbstick that the layout steps around (`Layout.ROBLOX`), and `GuiService.TopbarInset` on a real device.
+- A gamepad on a real console: selection starting in a panel, B closing it, the key caps.
 
 **Needs ears**
 

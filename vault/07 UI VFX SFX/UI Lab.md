@@ -23,9 +23,14 @@ The game itself, in a Studio playtest (`tools\dev.ps1 cycle`, then Play), with S
 | --- | --- |
 | `server scenario <fresh\|starter\|early\|mid\|late\|broke\|max>` | Puts the profile in that state: power, rank, upgrades, balls, moves, venues and zones, boosts |
 | `server notify <kind>` | Sends a real announcement with sample contents: `rank`, `ball`, `move`, `venue`, `zone`, `discovered`, `lockin`, `hype`, `reward`, `cheer`, `townlock`, `toast`, or `burst` (four at once) |
-| `client device <phone\|phoneSmall\|tablet\|laptop\|desktop\|off>` | Lays the UI out as that screen inside the viewport, at its own size in points, with its safe areas |
+| `client device <phone\|phoneSmall\|tablet\|laptop\|desktop\|console\|off>` | Lays the UI out as that screen inside the viewport, at its own size in points, with its safe areas |
 | `client overlay on\|off` | Marks where Roblox's own controls sit (top bar, thumbstick, jump button, notch): captures cannot show them |
 | `client gallery on\|off` | Every component, colour, state and icon on one screen ([[UI Design System]]) |
+| `client layout <rail\|dock\|band>` | Switches the HUD arrangement ([[UI Layout]]) |
+| `client guides on\|off` | Outlines the safe area less the margin, each region and each group, over a 40 px grid |
+| `client overlaps` | Lists, and marks in red, HUD pieces that overlap each other or Roblox's controls |
+| `client stress on\|off` | A seventh menu button, a long hint and a long toast; with `server power 9e20` for long numbers |
+| `client states on\|off` | Every state of SHOW OFF, HUSS, a menu button and a buy button on one screen |
 | `client open <panel> [tab]`, `close`, `results`, `hud off` | A panel, the payout card, the HUD hidden |
 | `client uisync` | Flashes the corner square: "capture this" |
 
@@ -36,7 +41,9 @@ The game itself, in a Studio playtest (`tools\dev.ps1 cycle`, then Play), with S
 3. `python tools/uilab/stills.py <recording> <dir> --rect x:y:w:h <names...>` cuts one still per flash, cropped to the device (`device` prints the rectangle); `--sheet` lays them out together.
 4. `python tools/uilab/compare.py <before dir> <after dir> <out dir>` pairs stills of the same name, labelled.
 
-Stills and comparisons for review go in `review/ui/` (local, not in Git).
+A shot's name can carry a folder and its own rectangle (`phone/court@46:0:1328:614`), so one recording can hold several devices; `w <seconds>` in a shot's commands waits. `python tools/uilab/grid.py <out.png> <label>=<still> ...` lays stills side by side with labels.
+
+Stills and comparisons for review go in `review/` (local, not in Git): `review/ui/` for the first overhaul, `review/ui-layout/` for the layout pass.
 
 ## Designing before building
 
@@ -48,9 +55,10 @@ Stills and comparisons for review go in `review/ui/` (local, not in Git).
 - **Captures are the Studio viewport's size** (about 1420 x 614 here): a desktop screen is drawn small. They also miss Roblox's own interface: the overlay marks where it is, from Roblox's published sizes, approximately.
 - **An unfocused Studio window runs at 15 frames a second**: fine for stills, not for judging animation.
 - Do not use `uisync` as a shot's own command in `shots.sh`: it flashes twice and every still after it is cut from the wrong moment.
+- Roblox leaves its top-bar inset out of `AbsolutePosition`, even in a ScreenGui that ignores the inset: the lab adds `GuiService:GetGuiInset()` back before it compares positions.
 - Emulating a device changes only the UI's layout. The 3D view keeps the viewport's shape, so the world in a phone capture is cropped, not reframed.
 
 ## Related
 
-- [[UI Design System]] · [[UI System]] · [[HUD and Panels]]
+- [[UI Design System]] · [[UI Layout]] · [[UI System]] · [[HUD and Panels]]
 - [[Animation Lab]] · [[Visual Verification]] · [[Build and Tooling]]

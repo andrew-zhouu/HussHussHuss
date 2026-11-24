@@ -413,12 +413,27 @@ end
 -- The game itself is the UI lab: the server puts the profile in a preset state (server command
 -- `scenario`), these commands frame the interface as a device and mark the moment to capture.
 -- tools/uilab/ runs shot lists and turns the recording into stills. See the vault's UI Lab note.
---   device <phone|phoneSmall|tablet|laptop|desktop|off>   lay the UI out as that screen
+--   device <phone|phoneSmall|tablet|laptop|desktop|console|off>   lay the UI out as that screen
 --   overlay on|off      where Roblox's own controls sit (the captures cannot show them)
+--   layout <rail|dock|band>   switch the HUD arrangement (Layout.ARRANGEMENTS)
+--   guides on|off       outline the safe area, the regions and the groups, over a 40 px grid
+--   overlaps            list (and mark in red) HUD pieces that overlap each other or Roblox's controls
+--   stress on|off       a seventh menu button, a long hint, a long toast (with `s power 9e20` for numbers)
+--   states on|off       every state of SHOW OFF, HUSS, a menu button and a buy button, side by side
 --   uisync              flash the corner square: "capture this"
 --   results             the payout card with sample numbers
 local Screen = require(script.Parent.UI.Screen)
 local Results = require(script.Parent.UI.Results)
+local Actions = require(script.Parent.UI.Actions)
+local Layout = require(script.Parent.UI.Layout)
+local LabTheme = require(script.Parent.UI.Theme)
+local GuiService = game:GetService("GuiService")
+
+-- Where a HUD piece is on the screen. AbsolutePosition leaves out Roblox's top-bar inset even in
+-- a ScreenGui that ignores it, so add it back to compare with the lab's own drawing.
+local function onScreen(gui: GuiObject): Vector2
+	return gui.AbsolutePosition + GuiService:GetGuiInset()
+end
 
 local labGui, labMask, labOverlay, labSync
 local overlayOn = false
@@ -444,6 +459,44 @@ local function zone(parent, name: string, position: UDim2, size: UDim2, round: b
 	return frame
 end
 
+-- Roblox's own controls on the emulated device (or the real screen), in viewport pixels: the top
+-- bar; the player list (desktop and console: the game has leaderstats); on touch screens the jump
+-- button, the thumbstick and the notches. Sizes from Layout.ROBLOX.
+local function robloxZones()
+	local position, size, k = Screen.rect()
+	local device = Screen.device
+	local points = size / k
+	local zones = {}
+	local function add(name: string, x: number, y: number, w: number, h: number, round: boolean?)
+		table.insert(zones, { name = name, position = position + Vector2.new(x, y) * k, size = Vector2.new(w, h) * k, round = round })
+	end
+	local bar = Layout.ROBLOX.topbar
+	add("Topbar", bar.left, bar.top, bar.width, bar.height)
+	local touch = device and device.touch
+	if not touch then
+		local list = Layout.ROBLOX.playerList
+		add("PlayerList", points.X - list.width - 8, 8, list.width, list.height)
+	else
+		local left, top, right, bottom = Layout.jumpRect(points)
+		add("Jump", left, top, right - left, bottom - top, true)
+		local small = math.min(points.X, points.Y) <= 500
+		if small then
+			add("Thumbstick", points.X * 0.04 + 10, points.Y - 130, 110, 110, true)
+		else
+			add("Thumbstick", 60, points.Y - 230, 160, 160, true)
+		end
+		local insets = device.insets
+		if insets[1] > 0 then
+			add("NotchLeft", 0, 0, insets[1], points.Y)
+			add("NotchRight", points.X - insets[3], 0, insets[3], points.Y)
+		end
+		if insets[4] > 0 then
+			add("HomeIndicator", 0, points.Y - insets[4], points.X, insets[4])
+		end
+	end
+	return zones
+end
+
 local function layoutLab()
 	if not labGui then
 		return
@@ -463,31 +516,8 @@ local function layoutLab()
 	if not overlayOn then
 		return
 	end
-	local device = Screen.device
-	local points = size / k
-	local function px(v: number): number
-		return v * k
-	end
-	-- Roblox's top bar: its menu, chat and more buttons, top left, on every device.
-	zone(labOverlay, "Topbar", UDim2.fromOffset(px(8), px(6)), UDim2.fromOffset(px(176), px(46)))
-	if device and device.touch then
-		local small = math.min(points.X, points.Y) <= 500
-		-- The jump button (Roblox's TouchGui) and the thumbstick's resting place.
-		if small then
-			zone(labOverlay, "Jump", UDim2.fromOffset(px(points.X - 95), px(points.Y - 90)), UDim2.fromOffset(px(70), px(70)), true)
-			zone(labOverlay, "Thumbstick", UDim2.fromOffset(px(points.X * 0.04 + 10), px(points.Y - 130)), UDim2.fromOffset(px(110), px(110)), true)
-		else
-			zone(labOverlay, "Jump", UDim2.fromOffset(px(points.X - 170), px(points.Y - 210)), UDim2.fromOffset(px(120), px(120)), true)
-			zone(labOverlay, "Thumbstick", UDim2.fromOffset(px(60), px(points.Y - 230)), UDim2.fromOffset(px(160), px(160)), true)
-		end
-		local insets = device.insets
-		if insets[1] > 0 then
-			zone(labOverlay, "NotchLeft", UDim2.fromOffset(0, 0), UDim2.fromOffset(px(insets[1]), size.Y))
-			zone(labOverlay, "NotchRight", UDim2.fromOffset(size.X - px(insets[3]), 0), UDim2.fromOffset(px(insets[3]), size.Y))
-		end
-		if insets[4] > 0 then
-			zone(labOverlay, "HomeIndicator", UDim2.fromOffset(0, size.Y - px(insets[4])), UDim2.fromOffset(size.X, px(insets[4])))
-		end
+	for _, z in robloxZones() do
+		zone(labOverlay, z.name, UDim2.fromOffset(z.position.X - position.X, z.position.Y - position.Y), UDim2.fromOffset(z.size.X, z.size.Y), z.round)
 	end
 end
 
@@ -549,6 +579,301 @@ function commands.uisync()
 		labSync.Visible = false
 	end)
 	return "sync"
+end
+
+function commands.layout(name)
+	if name then
+		Hud.setArrangement(name)
+	end
+	local info = Hud.layoutInfo()
+	return string.format("arrangement %s on %s (known: rail, dock, band)", info.arrangement, info.class)
+end
+
+-- Is a HUD piece on screen (itself and every ancestor visible)?
+local function shown(gui: Instance): boolean
+	local node = gui
+	while node and not node:IsA("LayerCollector") do
+		if node:IsA("GuiObject") and not node.Visible then
+			return false
+		end
+		node = node.Parent
+	end
+	return node ~= nil and (node :: LayerCollector).Enabled
+end
+
+local function outline(parent: Instance, name: string, position: Vector2, size: Vector2, color: Color3, thickness: number, label: string?, fill: number?)
+	local frame = Instance.new("Frame")
+	frame.Name = name
+	frame.Position = UDim2.fromOffset(position.X, position.Y)
+	frame.Size = UDim2.fromOffset(size.X, size.Y)
+	frame.BackgroundColor3 = color
+	frame.BackgroundTransparency = fill or 1
+	frame.BorderSizePixel = 0
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = color
+	stroke.Thickness = thickness
+	stroke.Parent = frame
+	if label then
+		local tag = Instance.new("TextLabel")
+		tag.Size = UDim2.fromOffset(0, 14)
+		tag.AutomaticSize = Enum.AutomaticSize.X
+		tag.Position = UDim2.fromOffset(0, -14)
+		tag.BackgroundColor3 = color
+		tag.BorderSizePixel = 0
+		tag.Font = Enum.Font.GothamBold
+		tag.TextSize = 11
+		tag.TextColor3 = Color3.new(0, 0, 0)
+		tag.Text = " " .. label .. " "
+		tag.Parent = frame
+	end
+	frame.Parent = parent
+	return frame
+end
+
+-- guides on|off: the composition's skeleton. Green: the safe area less the margin. Cyan: each
+-- region that holds something. Yellow: each group. Faint lines: a 40 px grid in design pixels.
+local guidesFolder, guidesLoop
+function commands.guides(mode)
+	ensureLab()
+	if guidesFolder then
+		guidesFolder:Destroy()
+		guidesFolder = nil
+	end
+	guidesLoop = nil
+	if mode == "off" then
+		return "guides off"
+	end
+	guidesFolder = Instance.new("Folder")
+	guidesFolder.Name = "Guides"
+	guidesFolder.Parent = labGui
+	local token = {}
+	guidesLoop = token
+	local function draw()
+		guidesFolder:ClearAllChildren()
+		local info = Hud.layoutInfo()
+		local hud = Hud.elements().hud
+		local padding = hud:FindFirstChildOfClass("UIPadding")
+		local step = 40 * info.scale * select(3, Screen.rect())
+		local inner = onScreen(hud) + Vector2.new(padding.PaddingLeft.Offset, padding.PaddingTop.Offset) * info.scale * select(3, Screen.rect())
+		local innerSize = hud.AbsoluteSize - Vector2.new(padding.PaddingLeft.Offset + padding.PaddingRight.Offset, padding.PaddingTop.Offset + padding.PaddingBottom.Offset) * info.scale * select(3, Screen.rect())
+		for x = inner.X, inner.X + innerSize.X, step do
+			outline(guidesFolder, "GridX", Vector2.new(x, inner.Y), Vector2.new(1, innerSize.Y), Color3.new(1, 1, 1), 0, nil, 0.88)
+		end
+		for y = inner.Y, inner.Y + innerSize.Y, step do
+			outline(guidesFolder, "GridY", Vector2.new(inner.X, y), Vector2.new(innerSize.X, 1), Color3.new(1, 1, 1), 0, nil, 0.88)
+		end
+		outline(guidesFolder, "Safe", inner, innerSize, Color3.fromRGB(90, 255, 120), 2, "SAFE AREA - MARGIN")
+		for name, region in info.regions do
+			if region.AbsoluteSize.X > 2 and shown(region) then
+				outline(guidesFolder, "Region", onScreen(region), region.AbsoluteSize, Color3.fromRGB(60, 220, 255), 2, name)
+			end
+		end
+		for name, group in info.groups do
+			if group.AbsoluteSize.X > 2 and shown(group) and group.Parent and group.Parent:IsA("Frame") then
+				outline(guidesFolder, "Group", onScreen(group), group.AbsoluteSize, Color3.fromRGB(255, 220, 60), 1, name)
+			end
+		end
+	end
+	draw()
+	task.spawn(function()
+		while guidesLoop == token do
+			task.wait(0.5)
+			if guidesLoop == token and guidesFolder then
+				draw()
+			end
+		end
+	end)
+	return "guides on (" .. Hud.layoutInfo().arrangement .. ", " .. Hud.layoutInfo().class .. ")"
+end
+
+-- overlaps: every visible piece of the HUD (the direct contents of each group, the menu buttons
+-- one by one) against every other and against Roblox's controls. Overlaps are listed and marked.
+local overlapFolder
+function commands.overlaps()
+	ensureLab()
+	-- A device or layout switch lays out on the next frames: measure after them.
+	for _ = 1, 3 do
+		RunService.RenderStepped:Wait()
+	end
+	if overlapFolder then
+		overlapFolder:Destroy()
+	end
+	overlapFolder = Instance.new("Folder")
+	overlapFolder.Name = "Overlaps"
+	overlapFolder.Parent = labGui
+	local items = {}
+	local function add(name: string, gui: GuiObject)
+		if gui:IsA("GuiObject") and shown(gui) and gui.AbsoluteSize.X > 2 and gui.AbsoluteSize.Y > 2 then
+			table.insert(items, { name = name, position = onScreen(gui), size = gui.AbsoluteSize, group = name:match("^(%w+)") })
+		end
+	end
+	for groupName, group in Hud.layoutInfo().groups do
+		for _, child in group:GetChildren() do
+			if child:IsA("GuiObject") then
+				-- Containers (the menu's groups, the action rows) are opened up to what they hold.
+				local inner = child:FindFirstChildOfClass("UIListLayout") or child:FindFirstChildOfClass("UIGridLayout")
+				if inner and not child:IsA("GuiButton") then
+					for _, leaf in child:GetChildren() do
+						if leaf:IsA("GuiObject") and leaf.BackgroundTransparency < 1 or (leaf:IsA("GuiButton")) then
+							add(groupName .. "." .. leaf.Name, leaf)
+						end
+					end
+				else
+					add(groupName .. "." .. child.Name, child)
+				end
+			end
+		end
+	end
+	for _, z in robloxZones() do
+		table.insert(items, { name = "ROBLOX." .. z.name, position = z.position, size = z.size, group = "ROBLOX" })
+	end
+	local found = {}
+	for i = 1, #items do
+		for j = i + 1, #items do
+			local a, b = items[i], items[j]
+			if not (a.group == "ROBLOX" and b.group == "ROBLOX") then
+				local x1 = math.max(a.position.X, b.position.X)
+				local y1 = math.max(a.position.Y, b.position.Y)
+				local x2 = math.min(a.position.X + a.size.X, b.position.X + b.size.X)
+				local y2 = math.min(a.position.Y + a.size.Y, b.position.Y + b.size.Y)
+				if x2 - x1 > 2 and y2 - y1 > 2 then
+					table.insert(found, string.format("%s x %s (%dx%d)", a.name, b.name, x2 - x1, y2 - y1))
+					outline(overlapFolder, "Overlap", Vector2.new(x1, y1), Vector2.new(x2 - x1, y2 - y1), Color3.fromRGB(255, 40, 60), 2, nil, 0.55)
+				end
+			end
+		end
+	end
+	task.delay(8, function()
+		if overlapFolder and overlapFolder.Parent then
+			overlapFolder:Destroy()
+		end
+	end)
+	return #found == 0 and string.format("no overlaps among %d pieces", #items) or (#found .. " overlaps: " .. table.concat(found, "; "))
+end
+
+-- stress on|off: what the layout must survive. A seventh menu button joins the last group.
+function commands.stress(mode)
+	if mode == "off" then
+		Hud.removeMenuButton("events")
+		Hud.setHint(nil)
+		return "stress off"
+	end
+	if not Hud.menuButton("events") then
+		Hud.addMenuButton({ name = "events", icon = "star", label = "EVENTS", group = 3 })
+	end
+	Hud.setHint("SPEND YOUR HUSS POWER ON AN UPGRADE, THEN COME BACK AND SHOW OFF AGAIN")
+	Hud.toast("A long note to see how a toast copes with a whole sentence of words", "good")
+	return "stress on (numbers: s power 9e20)"
+end
+
+-- states on|off: the action buttons and the shop's buttons in every state, on one screen.
+local statesGui, statesLoop
+function commands.states(mode)
+	if statesGui then
+		statesGui:Destroy()
+		statesGui = nil
+	end
+	if statesLoop then
+		statesLoop:Disconnect()
+		statesLoop = nil
+	end
+	if mode == "off" then
+		return "states off"
+	end
+	statesGui = Instance.new("ScreenGui")
+	statesGui.Name = "UILabStates"
+	statesGui.IgnoreGuiInset = true
+	statesGui.DisplayOrder = 900
+	statesGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	local back = Instance.new("Frame")
+	back.Size = UDim2.fromScale(1, 1)
+	back.BackgroundColor3 = Color3.fromRGB(24, 18, 52)
+	back.BorderSizePixel = 0
+	back.Parent = statesGui
+	local root = Instance.new("Frame")
+	root.Name = "Sheet"
+	root.BackgroundTransparency = 1
+	root.Size = UDim2.fromOffset(1280, 720)
+	root.Parent = back
+	local fit = Instance.new("UIScale")
+	fit.Parent = root
+	local function place()
+		local position, size = Screen.rect()
+		local s = math.min(size.X / 1280, size.Y / 720)
+		fit.Scale = s
+		root.Position = UDim2.fromOffset(position.X + (size.X - 1280 * s) / 2, position.Y + (size.Y - 720 * s) / 2)
+	end
+	place()
+	local function caption(text: string, x: number, y: number)
+		Kit.label({ Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, Text = text, TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left, Parent = root })
+	end
+	caption("SHOW OFF  ·  away (charging, ready to go)  ·  charging  ·  ready  ·  full send  ·  stage closed", 40, 24)
+	local controllers = {}
+	local specs = {
+		{ "away", 0.45, "45%", "navy" },
+		{ "away", 1, "GO TO A STAGE", "pink" },
+		{ "charging", 0.62, "62%", "navy" },
+		{ "ready", 1, "+18.4K", "green" },
+		{ "ready", 1, "+36.9K", "gold" },
+		{ "closed", 0, "GUEST LIST", "red" },
+	}
+	for index, spec in specs do
+		local c = Actions.showOff({ Name = "StateShowOff" .. index, Size = 112, Parent = root })
+		c.button.Position = UDim2.fromOffset(60 + (index - 1) * 196, 84)
+		c.set("hidden", 0)
+		c.set(spec[1], spec[2], spec[3], spec[4])
+		c.setKey(index == 4 and "E" or nil)
+		table.insert(controllers, c)
+	end
+	caption("HUSS  ·  idle (key cap)  ·  pressed  ·  third HUSS (ring)  ·  tank full", 40, 250)
+	local hussStates = {}
+	for index = 1, 4 do
+		local h = Actions.huss({ Name = "StateHuss" .. index, Size = 124, Parent = root })
+		h.button.Position = UDim2.fromOffset(60 + (index - 1) * 220, 312)
+		hussStates[index] = h
+	end
+	hussStates[1].setKey("F")
+	hussStates[2].press(true)
+	hussStates[4].full(true)
+	caption("MENU  ·  button  ·  something waiting  ·  BUY  ·  affordable  ·  too dear  ·  locked  ·  TABS  ·  chosen  ·  not", 40, 500)
+	local function menuButton(x: number, dot: boolean)
+		local b = Kit.chunky({ Size = UDim2.fromOffset(56, 56), Position = UDim2.fromOffset(x, 548), Color = "blue", Icon = "upgrades", IconLayout = "top", IconSize = 36, Text = "UPGRADES", TextSize = 11, TextScaled = true, Radius = 16, Lip = 5, StrokeThickness = 3, Parent = root })
+		b.Label.Size = UDim2.new(1, -6, 0, 14)
+		b.Label.TextWrapped = false
+		if dot then
+			Kit.dot({ Size = 20, Position = UDim2.new(1, -3, 0, 3), ZIndex = 8, Parent = b })
+		end
+	end
+	menuButton(60, false)
+	menuButton(136, true)
+	local function buy(x: number, text: string, color: string, icon: string, enabled: boolean)
+		local b = Kit.chunky({ Size = UDim2.fromOffset(150, 56), Position = UDim2.fromOffset(x, 548), Color = color, Icon = icon, IconSize = 34, Text = text, TextSize = 22, Radius = 14, Lip = 6, Parent = root })
+		Kit.setChunky(b, { Enabled = enabled })
+	end
+	buy(240, "1.2K", "green", "power", true)
+	buy(406, "5.7B", "green", "power", false)
+	buy(572, "5.7B", "grey", "locked", false)
+	local function tabButton(x: number, chosen: boolean)
+		Kit.chunky({ Size = UDim2.fromOffset(150, 48), Position = UDim2.fromOffset(x, 552), Color = chosen and "orange" or "navy", Icon = "timer", IconSize = 32, Text = "DAILY", TextSize = 16, Radius = 14, Lip = 5, StrokeThickness = 3, Parent = root })
+	end
+	tabButton(760, true)
+	tabButton(926, false)
+	statesGui.Parent = localPlayer.PlayerGui
+	local beat = 0
+	local clock = 0
+	statesLoop = RunService.RenderStepped:Connect(function(dt)
+		for _, c in controllers do
+			c.update(dt)
+		end
+		clock += dt
+		if clock > 0.9 then
+			clock = 0
+			beat = beat % 3 + 1
+			hussStates[3].tapped(3)
+		end
+	end)
+	Screen.changed:Connect(place)
+	return "states on"
 end
 
 -- gallery on|off: every component in every colour and state, every icon, the type: the design

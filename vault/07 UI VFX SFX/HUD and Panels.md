@@ -14,27 +14,28 @@ sources:
 ---
 # HUD and Panels
 
-An inventory of everything on screen. How it is built is in [[UI System]]; the look is in [[UI Design System]].
+An inventory of everything on screen. How it is built is in [[UI System]]; the look is in [[UI Design System]]; where it goes and why is in [[UI Layout]].
 
 > [!warning] Built, not yet accepted
-> This is the layout of the UI overhaul (2026-11-24, `ui-overhaul` branch), waiting for Andrew's review. The layout before it is in [[Baseline Screenshots]] and the comparison image below.
+> This is the layout pass of 2026-11-24 (`ui-layout` branch, on top of the UI overhaul on `ui-overhaul`), waiting for Andrew's review. Earlier layouts are in [[Baseline Screenshots]].
 
-![[31-ui-hud-before-after.jpg]]
+![[32-ui-layout-before-after.jpg]]
 
 ## Always on screen
 
-| Element | Desktop and tablet | Phone | Shows |
+| Element | Desktop and console | Phone and tablet | Shows |
 | --- | --- | --- | --- |
 | HUSS Power | Top centre | Top centre | Spendable power, counting up |
 | Rank | Under HUSS Power | Same | Current rank and progress to the next |
-| Venue tracker | Top right | Top right | The next venue with progress, or the best venue you can play. Opens VENUES |
-| Chips | Under the tracker | Same | Boosts with timers, venue lock-in or server hype, the LOCK IN multiplier, "test session" when saving is off |
-| Menu | Left, two columns, mid height | Top left, three columns | UPGRADES, BALLS, MOVES, VENUES, LOCK IN, REWARDS, each with a red dot when something waits |
+| Next goal | Top left, under Roblox's top bar | Top right | The next venue with progress, or the best venue you can play. Opens VENUES |
+| Boosts | Right edge, middle | Top right, under the goal | Boosts with timers, venue lock-in or server hype, the LOCK IN multiplier |
+| Menu | A column down the left edge | A 3 by 2 grid under the top bar | UPGRADES, BALLS, MOVES · VENUES, LOCK IN · REWARDS, each with a red dot when something waits |
 | HUSS Energy tank | Bottom centre | Same | Energy against capacity; gold and pulsing when full |
 | Training strip | On the tank | Same | The zone you are in, the lock-in meter, what a HUSS is worth now; locked version for zones not yet earned ([[Training Zones]]) |
-| HUSS button | Bottom right | Bottom right, clear of the jump button | Click, tap or hold; `F` on a keyboard |
-| SHOW OFF button | Above HUSS, only on a stage | Beside HUSS | The payout preview and the crowd it would inspire, or why the stage is closed to you |
+| HUSS | Bottom right | Bottom right, beside the jump button | Click, tap or hold; key cap F (keyboard) or RT (gamepad); FULL when the tank is |
+| SHOW OFF | Left of HUSS, always | Same | Away, charging, ready or closed, with a tab: how close you are, the payout, or GUEST LIST ([[UI Layout]]) |
 | Hint line | Bottom centre, over the strip | Same | Tutorial prompts |
+| Test-session tag | Bottom left | Under the menu | Only while saving is off |
 
 ## Moments
 
@@ -73,7 +74,7 @@ One window whose content is swapped: a striped blue body, a title tab in the pan
 > - Everything on a real phone and tablet, including where Roblox's own top bar, thumbstick and jump button land against ours. The [[UI Lab]] overlay marks them from Roblox's published sizes, approximately.
 > - Whether the uploaded icon atlas shows for other players (moderation).
 >
-> Not yet restyled beyond fonts and colours: the onboarding arrow and the intro card. The VENUES panel's cards keep their earlier layout, drawn by the new kit. See [[Known Issues]] and [[Verification Status]].
+> Not yet restyled beyond fonts and colours: the onboarding arrow and the intro card. The other two layout candidates (B and C) can be switched on in the [[UI Lab]]. The VENUES panel's cards keep their earlier layout, drawn by the new kit. See [[Known Issues]] and [[Verification Status]].
 
 ## Source
 

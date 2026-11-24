@@ -63,29 +63,29 @@ end
 
 -- HUD tracker ---------------------------------------------------------------------------------------
 local function buildTracker()
-	local root = Hud.elements().hud
-	local panel, holder = Kit.card({
+	-- The next goal: a compact card in the HUD's goal slot (where it sits is the HUD layout's
+	-- business). The venue's badge, what it is, and how far you are; the card opens VENUES.
+	local card = Kit.make("TextButton", {
 		Name = "VenueTracker",
-		-- Top right, over the boost chips: the next goal, where trackers live in every simulator.
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -18, 0, 70),
-		Size = UDim2.fromOffset(250, 70),
-		Color = C.panelLight,
-		Radius = 14,
-		Shadow = 4,
-		Parent = root,
+		Size = UDim2.fromOffset(232, 50),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		AutoButtonColor = false,
+		Text = "",
+		Visible = false,
+		Parent = Hud.slot("goal"),
 	})
-	tracker = holder
-	holder.Visible = false
-	trackerBadge = Kit.badge({ Size = 46, Position = UDim2.fromOffset(9, 10), Icon = "🎧", Color = C.power, ZIndex = 3, Parent = panel })
-	trackerCaption = Kit.text({ Name = "Caption", Position = UDim2.fromOffset(64, 5), Size = UDim2.new(1, -72, 0, 14), Font = Theme.fontBody, Text = "NEXT VENUE", TextSize = 11, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3, Parent = panel })
-	trackerName = Kit.text({ Name = "Name", Position = UDim2.fromOffset(64, 17), Size = UDim2.new(1, -72, 0, 24), Font = Theme.fontComic, Text = "", TextSize = 24, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3, Parent = panel })
-	Kit.textStroke(trackerName, C.stroke, 2.5)
-	trackerBar = Kit.progress({ Position = UDim2.fromOffset(64, 42), Size = UDim2.new(1, -74, 0, 18), TextSize = 11, ZIndex = 3, Parent = panel })
-	trackerGo = Kit.text({ Name = "Go", Position = UDim2.fromOffset(64, 41), Size = UDim2.new(1, -72, 0, 20), Text = "", TextSize = 15, TextColor3 = C.green, TextXAlignment = Enum.TextXAlignment.Left, Visible = false, ZIndex = 3, Parent = panel })
-	Kit.textStroke(trackerGo, C.stroke, 2)
-	-- The whole card is a button: it opens the panel.
-	local hit = Kit.make("TextButton", { Name = "Hit", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 6, Parent = panel })
+	Kit.corner(card, 14)
+	Kit.stroke(card, Theme.ink, Theme.strokeSmall)
+	Kit.shade(card, Theme.palette.navy)
+	tracker = card
+	trackerBadge = Kit.badge({ Size = 40, Position = UDim2.fromOffset(5, 5), Icon = "🎧", Color = C.power, ZIndex = 3, Parent = card })
+	trackerCaption = Kit.text({ Name = "Caption", Position = UDim2.fromOffset(52, 4), Size = UDim2.new(1, -60, 0, 13), Font = Theme.fontBodyHeavy, Text = "NEXT VENUE", TextSize = 11, TextColor3 = Color3.fromRGB(190, 205, 255), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3, Parent = card })
+	trackerName = Kit.text({ Name = "Name", Position = UDim2.fromOffset(52, 16), Size = UDim2.new(1, -60, 0, 18), Font = Theme.fontDisplay, Text = "", TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3, Parent = card })
+	Kit.textStroke(trackerName, Theme.ink, 2)
+	trackerBar = Kit.progress({ Position = UDim2.fromOffset(52, 36), Size = UDim2.new(1, -62, 0, 10), Color = "gold", ZIndex = 3, Parent = card })
+	trackerGo = Kit.text({ Name = "Go", Position = UDim2.fromOffset(52, 33), Size = UDim2.new(1, -60, 0, 14), Font = Theme.fontUI, Text = "", TextSize = 13, TextColor3 = Color3.fromRGB(150, 255, 160), TextXAlignment = Enum.TextXAlignment.Left, Visible = false, ZIndex = 3, Parent = card })
+	Kit.textStroke(trackerGo, Theme.ink, 1.5)
+	local hit = card
 	hit.Activated:Connect(function()
 		if Kit.clickSound then
 			Kit.clickSound()
@@ -140,10 +140,11 @@ local function refreshTracker()
 		trackerGo.Visible = true
 		trackerGo.Text = string.format("x%s HUSS POWER  >>", tostring(venue.powerMult))
 	else
-		trackerCaption.Text = "NEXT VENUE"
+		local progress = Venues.requirementProgress(venue, data)
+		trackerCaption.Text = string.format("NEXT VENUE  ·  %d%%", math.floor(progress * 100))
 		trackerBar.frame.Visible = true
 		trackerGo.Visible = false
-		trackerBar.set(Venues.requirementProgress(venue, data), Venues.requirementCounter(venue, data) or Venues.requirementText(venue))
+		trackerBar.set(progress, "")
 	end
 end
 

@@ -59,16 +59,11 @@ To add or change an icon: edit `make_icons.py`, run it, open `atlas.html?save=1`
 
 ## Layout
 
+Where everything goes, and the rules for adding to the HUD, are in [[UI Layout]] (the layout pass of 2026-11-24). The first overhaul's arrangement, which that pass replaced:
+
 | Desktop and tablet | Phone |
 | --- | --- |
 | ![[27-ui-hud-desktop.jpg]] | ![[28-ui-hud-phone.jpg]] |
-
-- **Top centre:** HUSS Power, the loudest number, with the rank and its progress under it.
-- **Top right:** the venue tracker, then boost and multiplier chips.
-- **Left:** the menu, two columns at mid height; on phones three columns at the top left, out of the thumbstick's way.
-- **Bottom centre:** the HUSS Energy tank, with the training strip on top of it.
-- **Bottom right:** HUSS, with SHOW OFF above it (desktop) or beside it (touch, where Roblox's jump button owns the corner).
-- Controls stay inside the device's safe area; banners, popups and the letterbox use the whole screen.
 
 ## Announcements
 
@@ -84,5 +79,5 @@ One at a time. A card that holds the centre (the payout, a venue unlock) holds t
 
 ## Related
 
-- [[UI System]] · [[HUD and Panels]] · [[UI Lab]]
-- [[UI References]] · [[UI Store Research]]
+- [[UI System]] · [[UI Layout]] · [[HUD and Panels]] · [[UI Lab]]
+- [[UI References]] · [[UI Store Research]] · [[UI Layout Research]]

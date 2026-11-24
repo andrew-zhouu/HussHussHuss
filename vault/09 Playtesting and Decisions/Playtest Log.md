@@ -11,6 +11,19 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-11-24: the layout pass, in the UI lab
+
+**Build:** the working tree on `ui-layout` (the commit this entry is part of). **Evidence:** stills cut from Studio recordings of the game in the [[UI Lab]], read by the assistant; the lab's overlap check; dev-link presses with state read back; two short recordings of the action buttons. **No scripted regression run:** presentation only, and the rewired buttons were pressed directly.
+
+- **Compiles and runs:** 63 scripts, no script errors; the console shows only the older asset-type warning.
+- **Candidates:** three arrangements on desktop, laptop, tablet, phone and console, on the court and on the stage: 30 stills in `review/ui-layout/01_candidates/`. The chosen one also at low energy and with a panel open, with before-and-after pairs against the first overhaul for desktop, laptop, tablet and phone, captured the same day.
+- **Overlaps:** none between HUD pieces, or with Roblox's top bar, player list, jump button, thumbstick or notches, on any of the five devices, once the tablet's energy bar was narrowed (SHOW OFF had touched it by 10 px).
+- **A seventh menu button** (`stress on`): the menu made room on every device and nothing else moved.
+- **The rewired buttons:** menu buttons opened panels; an upgrade was bought (power 6.4K to 6.09K); SHOW OFF away from a stage set the guide marker; on the stage it started a real show-off (energy spent, power 6.09K to 7.32K, 13 of 42 inspired). The tutorial's pointer finds the UPGRADES button on desktop (beside the column) and phone (on the button).
+- **Motion**, from recordings at 15 frames a second: SHOW OFF's fill rose with the energy from 10% to 95%, then it switched to ready with a pop and a ring; a ring on each HUSS, a gold one on the third; a FULL tab and a gold payout tab with a full tank.
+- **Fixed along the way:** a clipped menu label; the lab measuring 58 px off, because `AbsolutePosition` leaves out Roblox's top-bar inset; the tutorial pointer landing on the wrong button in the phone's grid.
+- **Not checked:** real phones, tablets and consoles; a gamepad on a real console; the real sizes of Roblox's top bar and player list; how the feedback feels at full speed and after hundreds of HUSSes (Andrew's judgement).
+
 ## 2026-11-24: the UI overhaul, in the UI lab
 
 **Build:** the working tree on `ui-overhaul` (the commit this entry is part of). **Evidence:** stills cut from Studio recordings of the real game in a playtest, set up with [[UI Lab]] commands and read by the assistant; dev commands for purchases; the Studio console. **No scripted regression run:** the change is presentation, and purchases were checked directly instead.

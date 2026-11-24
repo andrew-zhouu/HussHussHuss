@@ -5,6 +5,8 @@
 
 tools/uilab/shots.sh flashes the lab's corner square once per shot; the still is taken a moment
 after each flash. The last N flashes in the recording are matched to the N names, in order.
+A name can carry a folder and its own rectangle, so one recording can hold several devices:
+"phone/court@46:0:1328:614" writes <out dir>/phone/court.png cropped to that rect.
 --rect      the device's rectangle in the viewport, as printed by the lab's `device` command
 --viewport  the viewport's size when that was printed, W:H (the recording may be slightly smaller)
 --sheet     also lay all the stills out as one picture (for reading many states at once)
@@ -63,21 +65,28 @@ def main():
     starts = flashes(video)
     if len(starts) < len(names):
         sys.exit("found %d flashes for %d shots: %s" % (len(starts), len(names), starts))
-    crop = []
-    if rect:
-        x, y, w, h = (float(v) for v in rect.split(":"))
-        # The recording can be a little smaller than the viewport the lab measured the rect in.
-        viewport = viewport_arg or VIEWPORT
-        vw, vh = (float(v) for v in viewport.split(":"))
-        probe = subprocess.run([FFMPEG, "-hide_banner", "-i", video], capture_output=True, text=True, errors="replace").stderr
-        m = re.search(r"Video:.*?, (\d{2,5})x(\d{2,5})", probe)
-        k = min(int(m.group(1)) / vw, int(m.group(2)) / vh) if m else 1
+    # The recording can be a little smaller than the viewport the lab measured the rects in.
+    viewport = viewport_arg or VIEWPORT
+    vw, vh = (float(v) for v in viewport.split(":"))
+    probe = subprocess.run([FFMPEG, "-hide_banner", "-i", video], capture_output=True, text=True, errors="replace").stderr
+    m = re.search(r"Video:.*?, (\d{2,5})x(\d{2,5})", probe)
+    k = min(int(m.group(1)) / vw, int(m.group(2)) / vh) if m else 1
+
+    def crop_for(text):
+        if not text:
+            return []
+        x, y, w, h = (float(v) for v in text.split(":"))
         x, y, w, h = round(x * k), round(y * k), int(w * k) // 2 * 2, int(h * k) // 2 * 2
-        crop = ["-vf", "crop=%d:%d:%d:%d" % (w, h, x, y)]
+        return ["-vf", "crop=%d:%d:%d:%d" % (w, h, x, y)]
+
     paths = []
-    for name, start in zip(names, starts[-len(names):]):
+    for index, (name, start) in enumerate(zip(names, starts[-len(names):])):
+        # A name may carry its own rect ("phone/court@46:0:1328:614") and a folder.
+        name, _, own = name.partition("@")
+        names[index] = name
         path = os.path.join(out, name + ".png")
-        subprocess.run([FFMPEG, "-hide_banner", "-nostdin", "-v", "error", "-y", "-ss", "%.3f" % (start + DELAY), "-i", video] + crop + ["-frames:v", "1", path], check=True)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        subprocess.run([FFMPEG, "-hide_banner", "-nostdin", "-v", "error", "-y", "-ss", "%.3f" % (start + DELAY), "-i", video] + crop_for(own or rect) + ["-frames:v", "1", path], check=True)
         paths.append(path)
         print(path)
     if sheet:

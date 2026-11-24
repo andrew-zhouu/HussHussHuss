@@ -30,6 +30,8 @@ A major overhaul of the interface, worked on the `ui-overhaul` branch (from `vis
 
 Its rules: functionality, progression, currencies, purchases and unlock rules stay as they are; no new venues, no economy changes, no separate animation overhaul; the game uses the same components as the [[UI Lab]]; mobile performance matters; nothing is bought and no untrusted plugin is installed ([[UI Store Research]]).
 
+Andrew approved the look and asked for a second pass on layout, hierarchy, responsiveness and interaction, worked on the `ui-layout` branch: [[UI Layout]].
+
 ## What the phase is allowed to use
 
 > [!todo] Planned
