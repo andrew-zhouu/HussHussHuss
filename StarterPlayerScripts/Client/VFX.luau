@@ -11,6 +11,9 @@ local VFX = {}
 
 VFX.baseFov = 70 -- cinematics change this; punches are added on top
 
+-- The animation lab turns every effect off to look at bare motion. Nothing in the game sets this.
+VFX.quiet = false
+
 -- Comfort. Roblox has a Reduce Motion setting of its own (in the player's Roblox menu): for anyone
 -- who has it on, everything that knocks the camera or flashes the screen is cut to this fraction.
 -- Nothing else changes: the moves, the cuts and the effects in the world are the same.
@@ -84,6 +87,9 @@ VFX.ghostPart = ghostPart
 -- Expanding shockwave on the ground: a soft ring (the engine's shockwave texture as one flat
 -- particle) over a faint glow disc.
 function VFX.ring(position: Vector3, color: Color3, fromDiameter: number, toDiameter: number, duration: number, thickness: number?)
+	if VFX.quiet then
+		return
+	end
 	local disc = ghostPart(Vector3.new(thickness or 0.2, fromDiameter, fromDiameter), CFrame.new(position) * CFrame.Angles(0, 0, math.rad(90)), color)
 	disc.Shape = Enum.PartType.Cylinder
 	disc.Transparency = 0.72
@@ -122,6 +128,9 @@ end
 -- things, the crowd above all, can react as the front reaches them. Returns nothing; VFX.waveTime
 -- says when the front arrives at a distance.
 function VFX.wave(position: Vector3, color: Color3, speed: number, reach: number, height: number?)
+	if VFX.quiet then
+		return
+	end
 	local duration = reach / speed
 	local holder = ghostPart(Vector3.new(0.2, 0.2, 0.2), CFrame.new(position + Vector3.new(0, 0.3, 0)), color)
 	holder.Transparency = 1
@@ -175,6 +184,9 @@ end
 
 -- Where something hit the floor hard: a glowing disc and cracks that cool and fade.
 function VFX.crater(position: Vector3, color: Color3, radius: number, duration: number)
+	if VFX.quiet then
+		return
+	end
 	local hot = Color3.new(1, 1, 1):Lerp(color, 0.7)
 	local disc = ghostPart(Vector3.new(0.08, radius * 2, radius * 2), CFrame.new(position + Vector3.new(0, 0.06, 0)) * CFrame.Angles(0, 0, math.rad(90)), hot)
 	disc.Shape = Enum.PartType.Cylinder
@@ -198,6 +210,9 @@ end
 
 -- Expanding translucent sphere (air blast).
 function VFX.blast(position: Vector3, color: Color3, toDiameter: number, duration: number)
+	if VFX.quiet then
+		return
+	end
 	local sphere = ghostPart(Vector3.new(2, 2, 2), CFrame.new(position), color, Enum.Material.ForceField)
 	sphere.Shape = Enum.PartType.Ball
 	sphere.Transparency = 0.2
@@ -211,6 +226,9 @@ end
 
 -- Vertical pillar of light.
 function VFX.pillar(position: Vector3, color: Color3, diameter: number, height: number, duration: number)
+	if VFX.quiet then
+		return
+	end
 	local pillar = ghostPart(Vector3.new(height, diameter, diameter), CFrame.new(position + Vector3.new(0, height / 2, 0)) * CFrame.Angles(0, 0, math.rad(90)), color)
 	pillar.Shape = Enum.PartType.Cylinder
 	pillar.Transparency = 0.55
@@ -224,6 +242,9 @@ end
 
 -- Brief point light.
 function VFX.lightPop(position: Vector3, color: Color3, range: number, brightness: number, duration: number)
+	if VFX.quiet then
+		return
+	end
 	local holder = ghostPart(Vector3.new(0.2, 0.2, 0.2), CFrame.new(position), color)
 	holder.Transparency = 1
 	local light = Instance.new("PointLight")
@@ -237,6 +258,9 @@ end
 
 -- Particle burst. kind: spark | smoke | fire | square. options: speed, lifetime, size, spread, accel, drag.
 function VFX.burst(position: Vector3, kind: string, color: Color3, count: number, options)
+	if VFX.quiet then
+		return
+	end
 	options = options or {}
 	local holder = ghostPart(Vector3.new(0.2, 0.2, 0.2), CFrame.new(position) * (options.orientation or CFrame.new()), color)
 	holder.Transparency = 1
@@ -267,6 +291,9 @@ end
 
 -- Screen flash (brightness + tint pulse).
 function VFX.flash(color: Color3, strength: number, duration: number)
+	if VFX.quiet then
+		return
+	end
 	if not flashEffect or not flashEffect.Parent then
 		flashEffect = Instance.new("ColorCorrectionEffect")
 		flashEffect.Name = "HussFlash"
@@ -281,6 +308,9 @@ function VFX.flash(color: Color3, strength: number, duration: number)
 end
 
 function VFX.shake(amplitude: number, duration: number)
+	if VFX.quiet then
+		return
+	end
 	amplitude *= comfort()
 	if amplitude >= shakeAmplitude or os.clock() > shakeUntil then
 		shakeAmplitude = amplitude
@@ -292,6 +322,9 @@ end
 -- One hard knock to the camera in a direction (camera space: X right, Y up, Z towards the viewer),
 -- which swings back and settles. Unlike shake it has a direction and it is over in a moment.
 function VFX.jolt(offset: Vector3, duration: number, rollDegrees: number?)
+	if VFX.quiet then
+		return
+	end
 	local k = comfort()
 	joltStart = os.clock()
 	joltDuration = duration
@@ -302,6 +335,9 @@ end
 -- Colour grade for a dramatic beat: tweens the picture's contrast, saturation and brightness to
 -- these values over `seconds`. VFX.grade(0, 0, 0, 0.3) lets go of it.
 function VFX.grade(contrast: number, saturation: number, brightness: number, seconds: number, tint: Color3?)
+	if VFX.quiet then
+		return
+	end
 	if not gradeEffect or not gradeEffect.Parent then
 		gradeEffect = Instance.new("ColorCorrectionEffect")
 		gradeEffect.Name = "HussGrade"
@@ -317,6 +353,9 @@ end
 
 -- Quick field-of-view punch (degrees), decays on its own.
 function VFX.fovPunch(degrees: number)
+	if VFX.quiet then
+		return
+	end
 	fovKick = math.max(fovKick, degrees * comfort())
 end
 

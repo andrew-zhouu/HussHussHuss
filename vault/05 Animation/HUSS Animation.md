@@ -1,9 +1,12 @@
 ---
 area: animation
 status: mixed
-updated: 2026-11-23
+updated: 2026-11-24
 sources:
   - StarterPlayerScripts/Client/CharacterFX.luau
+  - StarterPlayerScripts/Client/HussAnim.luau
+  - StarterPlayerScripts/Client/HussStyle.luau
+  - StarterPlayerScripts/Client/Body.luau
   - StarterPlayerScripts/Client/HussController.luau
   - StarterPlayerScripts/Client/ShowOffController.luau
 ---
@@ -12,6 +15,22 @@ sources:
 What the player's character does when they HUSS. This is priority 3 in [[Development Priorities]], but it is what a player watches most: the camera sits behind this animation for most of a session.
 
 ![[02-huss-stance.jpg]]
+
+## The crossover HUSS (on the branch, awaiting review)
+
+> [!warning] Built, not yet accepted
+> How it is made is in [[Performed Animation]]. Andrew has not reviewed it. Everything from "What exists" down describes the first version, which is still in the code as the fallback (`style classic`).
+
+Since 2026-11-24 a HUSS is one crossover dribble, the move the meme's character is doing, with the whole body in it:
+
+- The ball crosses from hand to hand off the floor in front of the feet. The hands are placed on it by the solver, so they meet it on any avatar.
+- Weight shifts over the foot on the ball's side and the far heel lifts. The chest drives down with the pound and comes back up as the ball is caught, and the head pushes forward with the breath out.
+- Every third tap of a streak is the big one: a small hop, a stomp, a moment's hold on the floor.
+- It follows the player's tempo. Tap slowly and each pose lands and settles. Hold the button and the body stays compact while the hands blur, so the big one becomes the beat.
+- While walking, the legs and hips stay with the walk and the HUSS rides on top from the waist up.
+- A soft light is on the character while it HUSSes, because the town is dark.
+
+Every number is in `HussStyle.luau`. What it was studied from is in [[Animation References]]. Clips for review are described in [[Animation Lab]].
 
 ## What exists
 

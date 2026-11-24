@@ -1,7 +1,7 @@
 ---
 area: architecture
 status: implemented
-updated: 2026-11-23
+updated: 2026-11-24
 sources:
   - default.project.json
   - dev.project.json
@@ -50,6 +50,7 @@ File suffixes decide the script type: `.server.luau` is a Script, `.luau` a Modu
 | `tools/studio-mcp.js` | A direct client for Roblox Studio's own MCP server, for when an editor integration cannot pass the arguments a tool needs |
 | `tools/blender/` | The animation pipeline: builds the stand-in rig, keys a move, renders review pictures, exports the clip the game plays. Run inside Blender, or headless through `make.py`. See [[Animation Clip Pipeline]] |
 | `tools/studio/rig_dump.luau` | Measures the R15 rig in a playtest so the Blender rig matches it |
+| `lab.project.json`, `lab/`, `tools/lab/` | The animation lab: a tiny separate place for triggering and replaying any HUSS or move, and the scripts that turn a recording of it into review clips. `tools/dev.ps1 cycle -Lab` builds and opens it. See [[Animation Lab]] |
 | `tools/check_vault.py` | Checks this vault: links and embeds resolve, notes carry their properties, source paths name real files, canvases are sound, every note is linked from somewhere. See [[About This Vault]] |
 
 > [!warning] `dev.ps1 cycle` closes Studio without saving
@@ -63,6 +64,8 @@ The dev link has two halves. Both exist only in Studio.
 - **Client commands** live in `DevTools`: place and reset the camera, tap, walk, press buttons by name, open and scroll panels, read HUD state, preview a move (with or without its cinematic, at any speed), freeze a move on a frame, switch clips and reduced motion on and off, measure script cost, pretend another player is performing, switch to the touch layout.
 
 Use these, not the code, to learn the exact command names: the lists change as tests are added.
+
+For animation work the [[Animation Lab]] has its own commands, and `tools/devlink.js` can also hand a file from the repository to a running session, which is how the lab reloads a move's choreography without a rebuild.
 
 ## Dependencies
 

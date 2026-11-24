@@ -1,7 +1,7 @@
 ---
 area: playtesting
 status: reference
-updated: 2026-11-23
+updated: 2026-11-24
 ---
 # Known Issues
 
@@ -33,9 +33,21 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 
 **Two generations of UI.** Newer screens use the design foundations, older ones do not. A full redesign is planned as its own pass. See [[UI System]].
 
+**A performer can still walk during a show-off,** and with the choreographed moves the planted feet would then slide. *From reading the code, 2026-11-24; not seen.* See [[Performed Animation]].
+
+**The Ankle Breaker's floor rings washed over the lens** in the one in-game recording of it. They were made smaller afterwards; that has not been recorded again. *2026-11-24.*
+
+**A character in dark clothes is hard to see at night** wherever the HUSS light is not on it: walking, standing, and for other players at a distance. *Seen in a Studio recording, 2026-11-24.*
+
+**Nothing moves a face.** The meme's exhale is a face; ours is a body. See [[HUSS Animation]].
+
+**An asset fails to load at start:** `rbxassetid://203785492`, "Asset type does not match requested type", three times a session in the game and in the lab. Not traced. *Studio output, 2026-11-24.*
+
 **The game's defining sound is a stock effect.** See [[SFX and Music]].
 
 ## In the tooling
+
+**A Studio recording stops at thirty seconds.** Plan takes to fit. See [[Animation Lab]].
 
 **`dev.ps1 cycle` closes every Studio window named for the place,** from any folder, without saving. Intended for the main checkout; dangerous if a second clone is open on the same machine. See [[Build and Tooling]].
 

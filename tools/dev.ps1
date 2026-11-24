@@ -4,17 +4,20 @@
 #   close  : gracefully close the Studio window that has the place open
 #   open   : open the place file in Roblox Studio
 #   cycle  : close -> build -> backup -> open
-# Usage: powershell -ExecutionPolicy Bypass -File tools\dev.ps1 cycle [-Label some-note]
+#   -Lab   : act on the animation lab (lab.project.json -> HussLab.rbxl) instead of the game
+# Usage: powershell -ExecutionPolicy Bypass -File tools\dev.ps1 cycle [-Label some-note] [-Lab]
 param(
     [Parameter(Position = 0)]
     [ValidateSet('build', 'backup', 'close', 'open', 'cycle')]
     [string]$Action = 'build',
-    [string]$Label = ''
+    [string]$Label = '',
+    [switch]$Lab
 )
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$placeName = 'HussHussHuss.rbxl'
+$placeName = if ($Lab) { 'HussLab.rbxl' } else { 'HussHussHuss.rbxl' }
+$project = if ($Lab) { 'lab.project.json' } else { 'dev.project.json' }
 $place = Join-Path $root $placeName
 $backupDir = Join-Path $root 'backups\place'
 $keepBackups = 40
@@ -41,7 +44,7 @@ function Invoke-Close {
     if (Test-Path $lock) { Remove-Item $lock -Force -Confirm:$false }
     $autoSaves = Join-Path $env:LOCALAPPDATA 'Roblox\RobloxStudio\AutoSaves'
     if (Test-Path $autoSaves) {
-        Get-ChildItem $autoSaves -Filter 'HussHussHuss*' -ErrorAction SilentlyContinue | ForEach-Object { Remove-Item $_.FullName -Force -Confirm:$false }
+        Get-ChildItem $autoSaves -Filter (($placeName -replace '\.rbxl$', '') + '*') -ErrorAction SilentlyContinue | ForEach-Object { Remove-Item $_.FullName -Force -Confirm:$false }
     }
     Write-Host "close: closed $($procs.Count) Studio window(s)"
 }
@@ -49,7 +52,7 @@ function Invoke-Close {
 function Invoke-Build {
     Push-Location $root
     try {
-        & rojo build dev.project.json -o $place
+        & rojo build $project -o $place
         if ($LASTEXITCODE -ne 0) { throw 'rojo build failed' }
     }
     finally { Pop-Location }
@@ -86,5 +89,5 @@ switch ($Action) {
     'backup' { Invoke-Backup }
     'close' { Invoke-Close }
     'open' { Invoke-Open }
-    'cycle' { Invoke-Close; Invoke-Build; Invoke-Backup; Invoke-Open }
+    'cycle' { Invoke-Close; Invoke-Build; if (-not $Lab) { Invoke-Backup }; Invoke-Open }
 }

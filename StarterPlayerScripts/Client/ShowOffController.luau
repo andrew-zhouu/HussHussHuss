@@ -95,23 +95,31 @@ function ShowOffController.request()
 end
 
 -- Camera path for the performer, in the performer's local space (they face -Z, the crowd).
-local function cameraFor(u: number, origin: CFrame, torso: Vector3, moveId: number, scale: number, venueId: string)
+-- frontUntil: for a move performed from choreography (ShowAnim), how long the front view holds,
+-- 0..1. The whole of the move is seen from the front, in one slow drift and no cuts, and the camera
+-- only goes round to the crowd for the HUSSes at the end.
+local function cameraFor(u: number, origin: CFrame, torso: Vector3, moveId: number, scale: number, venueId: string, frontUntil: number?)
 	local function L(x, y, z)
 		-- Indoors the camera has to stay inside the room.
 		return WorldSpec.clampCamera(venueId, origin:PointToWorldSpace(Vector3.new(x * scale, y * scale, z * scale)))
 	end
-	if u < 0.44 then
+	local first = frontUntil or 0.44
+	local second = frontUntil and (first + (1 - first) * 0.55) or 0.8
+	if u < first then
 		-- Front three-quarter, low: the move, with the dark street and court behind.
-		local k = Moves.smooth(0, 1, u / 0.44)
+		local k = Moves.smooth(0, 1, u / first)
+		if frontUntil then
+			return L(lerp(4.5, -4.5, k), lerp(0.2, 1.0, k), -13.5), torso, 54
+		end
 		return L(lerp(7.5, -6.5, k), lerp(-0.6, 1.2, k), -12.5), torso, 58
-	elseif u < 0.8 then
+	elseif u < second then
 		-- Behind and above: the shockwave rolling through the crowd.
-		local k = (u - 0.44) / 0.36
+		local k = (u - first) / (second - first)
 		local height = Moves.heightAt(moveId, u, scale)
 		return L(4.5 - k * 2, 8.5 + k * 3 + math.min(height, 14) * 0.35, 17 + k * 5), L(0, 0.5 + math.min(height, 20) * 0.4, -24), 72
 	end
 	-- Over the shoulder: you, HUSSing, and everyone HUSSing back.
-	local k = (u - 0.8) / 0.2
+	local k = (u - second) / (1 - second)
 	return L(7.5 - k * 2.5, 2.2 + k * 0.8, 8 + k * 1.5), L(-1.5, 1.4, -8), 60
 end
 
@@ -134,6 +142,8 @@ local function runCinematic(info, origin: CFrame, result)
 	-- A move made in Blender brings its own camera: shots, cuts and lens, in the move's own space
 	-- (X = the performer's right, Y = up from the floor, Z = behind them).
 	local clip = Moves.clipOf(info.move)
+	local show = Moves.showOf(info.move)
+	local frontUntil = show and (show.handover / show.length) or nil
 	local shots = clip and clip.camera and rig and clip or nil
 	local reach = shots and rig.humanoid.HipHeight / clip.hipHeight or 1
 	local floorY = rig and (rig.root.Position.Y - rig.humanoid.HipHeight - rig.root.Size.Y / 2) or origin.Position.Y
@@ -158,7 +168,7 @@ local function runCinematic(info, origin: CFrame, result)
 		end
 		local torsoPart = character:FindFirstChild("UpperTorso")
 		local torso = torsoPart and torsoPart.Position or origin.Position
-		local position, lookAt, fov = cameraFor(u, origin, torso, info.move, scale, venueId)
+		local position, lookAt, fov = cameraFor(u, origin, torso, info.move, scale, venueId, frontUntil)
 		camera.CFrame = CFrame.lookAt(position, lookAt)
 		VFX.baseFov = fov
 	end)

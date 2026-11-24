@@ -288,6 +288,25 @@ function commands.clips(mode)
 	return string.format("clips %s | %s", Moves.useClips and "on" or "off", #names > 0 and table.concat(names, ", ") or "none loaded")
 end
 
+-- shows | shows on | shows off: play moves from their choreography (ShowAnim), or the old way.
+function commands.shows(mode)
+	if mode ~= nil then
+		Moves.useShows = not (mode == "off" or mode == false)
+	end
+	local names = {}
+	for id, definition in Moves.list do
+		if definition.show then
+			table.insert(names, string.format("%d = %s (%.2fs)", id, tostring(definition.show.name), definition.show.length))
+		end
+	end
+	return string.format("shows %s | %s", Moves.useShows and "on" or "off", #names > 0 and table.concat(names, ", ") or "none loaded")
+end
+
+-- style | style cross | style classic: which HUSS animation is used (see CharacterFX).
+function commands.style(name)
+	return CharacterFX.setHussStyle(tostring(name))
+end
+
 -- calm | calm on | calm off | calm auto: camera knocks and flashes as with Roblox's Reduce Motion
 -- setting on, off, or following the player's own setting (the default).
 function commands.calm(mode)

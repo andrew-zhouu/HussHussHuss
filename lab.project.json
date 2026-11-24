@@ -1,0 +1,63 @@
+{
+  "name": "HussLab",
+  "globIgnorePaths": [
+    "**/.gitkeep"
+  ],
+  "syncRules": [
+    {
+      "pattern": "*.local.luau",
+      "use": "clientScript",
+      "suffix": ".local.luau"
+    }
+  ],
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": {
+        "StreamingEnabled": false
+      }
+    },
+    "Lighting": {
+      "$className": "Lighting",
+      "$properties": {
+        "Technology": "Future"
+      }
+    },
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "$path": "ReplicatedStorage"
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "LabServer": {
+        "$path": "lab/LabServer.server.luau"
+      },
+      "$properties": {
+        "LoadStringEnabled": true
+      }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "$properties": {
+        "CameraMaxZoomDistance": 60,
+        "CharacterWalkSpeed": 20
+      },
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "Client": {
+          "$path": "StarterPlayerScripts/Client"
+        },
+        "Lab": {
+          "$path": "lab/client"
+        }
+      }
+    },
+    "HttpService": {
+      "$className": "HttpService",
+      "$properties": {
+        "HttpEnabled": true
+      }
+    }
+  }
+}

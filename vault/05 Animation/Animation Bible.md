@@ -19,6 +19,8 @@ The reference for every animation in the game: what exists, how it is made, wher
 
 | Animation | Who | Made by | Note |
 | --- | --- | --- | --- |
+| The crossover HUSS (awaiting review) | Player avatars and the ball | `HussAnim.luau`, `Body.luau` | [[Performed Animation]], [[HUSS Animation]] |
+| Moves 1 to 3 as choreography (awaiting review) | Player avatars and the ball | `ShowAnim.luau`, `Shows/` | [[Performed Animation]], [[SHOW OFF Moves]] |
 | HUSS stance and pump | Player avatars | `CharacterFX.luau` | [[HUSS Animation]] |
 | Dribble, one bounce per HUSS | The ball | `CharacterFX.luau` | [[HUSS Animation]] |
 | Eight show-off moves | Player avatars and the ball | `Moves.luau` | [[SHOW OFF Moves]] |
@@ -81,6 +83,7 @@ The reference for every animation in the game: what exists, how it is made, wher
 ## Rules for replacing an animation
 
 - One animation at a time, behind a switch, with the procedural version kept until the new one is verified in Studio.
+- Look at it in the [[Animation Lab]], not in the game.
 - Write an [[Animation Spec]] first: intent, beats, timing, what the crowd and camera do.
 - Judge it against [[Evaluation Criteria]] and record the result in [[Playtest Log]].
 - Add the source `.blend`, the export and a provenance line as described in [[Blender Asset Pipeline]].

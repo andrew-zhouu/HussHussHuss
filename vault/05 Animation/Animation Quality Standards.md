@@ -1,7 +1,7 @@
 ---
 area: animation
 status: idea
-updated: 2026-11-23
+updated: 2026-11-24
 ---
 # Animation Quality Standards
 
@@ -19,6 +19,14 @@ From the founding brief and the brief for this phase:
 - Investment: *"Invest heavily in the quality of animations, NPC reactions, sound effects, camera effects, and visual presentation."*
 - This phase: *"a comprehensive animation and visual-quality overhaul"* with *"original animations"* and *"custom assets."*
 - Always: *"Use original or appropriately licensed assets and audio."*
+
+From his review of phase 1, 2026-11-23:
+
+- What fell short: *"relatively basic, mechanically constructed Roblox animations rather than professionally choreographed character performances."*
+- What he wants: *"convincing body mechanics, movement flow, expressive poses, weight, timing."* And: *"I don't want technical precision to be confused with good animation."*
+- The HUSS: *"exaggerated breathing, rhythmic physical exertion,"* a *"sense of intense, almost absurd dedication."* *"It should immediately read as HUSSING."*
+- Style: *"Stylized, exaggerated, and energetic,"* the first moves closer to real basketball, later ones less so. Squash, stretch and held poses are welcome.
+- The test: *"The movement itself should look excellent with the camera stationary."*
 
 ## Draft checklist: any animation
 

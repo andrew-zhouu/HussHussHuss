@@ -81,3 +81,7 @@ blendcache_*/
 assets/**/renders/
 assets/**/cache/
 assets/**/tmp/
+
+# --- Animation review recordings (local only; see review/README.md in the working copy) ---
+review/
+HussLab.rbxl

@@ -13,6 +13,8 @@
 //   node tools/devlink.js send client tap 30
 
 const http = require("http");
+const fs = require("fs");
+const path = require("path");
 
 const PORT = 38917;
 const HOST = "127.0.0.1";
@@ -100,6 +102,19 @@ function serve() {
       const result = await done;
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify(result));
+    } else if (req.method === "GET" && url === "/file") {
+      // The animation lab reloads data modules from disk into a running playtest (lab command:
+      // reload). Only files inside this repository, and this server only listens on localhost.
+      const root = path.resolve(__dirname, "..");
+      const wanted = new URL(req.url, "http://localhost").searchParams.get("path") || "";
+      const file = path.resolve(root, wanted);
+      if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+        res.writeHead(404, { "Content-Type": "text/plain" });
+        res.end("no such file in the repository: " + wanted);
+      } else {
+        res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
+        res.end(fs.readFileSync(file, "utf8"));
+      }
     } else if (req.method === "GET" && url === "/status") {
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ up: true, gamePolling: Date.now() - lastPoll < 15000, queued: queue.length }));

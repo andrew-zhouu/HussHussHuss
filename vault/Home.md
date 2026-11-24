@@ -15,16 +15,18 @@ How this vault is organised and the rules for writing in it: [[About This Vault]
 
 A comprehensive animation and visual-quality overhaul. In order:
 
-1. **SHOW OFF animations and cinematics** → [[SHOW OFF Moves]], [[Show-Off Cinematics]]
-2. **Crowd reactions and synchronized animation** → [[Crowd Choreography]]
-3. **Core HUSSING animations** → [[HUSS Animation]]
-4. **UI, VFX, SFX and camera feedback** → [[UI System]], [[VFX]], [[SFX and Music]], [[Camera Feedback]]
-5. **Environment and model improvements** → [[Town Overview]]
+1. **Core HUSSING animations** → [[HUSS Animation]]
+2. **The earliest SHOW OFF moves** → [[SHOW OFF Moves]]
+3. **Early crowd reactions** → [[Crowd Choreography]]
+4. **Higher-tier SHOW OFF moves** → [[SHOW OFF Moves]], [[Show-Off Cinematics]]
+5. **Supporting VFX, SFX and camera work** → [[VFX]], [[SFX and Music]], [[Camera Feedback]]
+
+Andrew revised this order on 2026-11-23 after reviewing phase 1. Interface and environment work ([[UI System]], [[Town Overview]]) are not in the revised list.
 
 The plan and its rules: [[Development Priorities]]. The picture: [[Visual Overhaul Roadmap.canvas]].
 
 > [!todo] Where the phase stands
-> The animation pipeline works: Blender to the running game, proven by measurement ([[Animation Clip Pipeline]]). The first sequence made with it is finished on the `visual-overhaul` branch and waiting for Andrew's review: the Windmill Dunk as an authored move ([[SHOW OFF Moves]]), with its own five-shot camera ([[Show-Off Cinematics]]) and a crowd that watches, reacts as the shockwave reaches it and HUSSes on the performer's beats ([[Crowd Choreography]]). The old version is kept as a fallback. The other seven moves are unchanged. What has and has not been checked is in [[Verification Status]].
+> The animation pipeline works: Blender to the running game, proven by measurement ([[Animation Clip Pipeline]]). The first sequence made with it is finished on the `visual-overhaul` branch and waiting for Andrew's review: the Windmill Dunk as an authored move ([[SHOW OFF Moves]]), with its own five-shot camera ([[Show-Off Cinematics]]) and a crowd that watches, reacts as the shockwave reaches it and HUSSes on the performer's beats ([[Crowd Choreography]]). The old version is kept as a fallback. Andrew reviewed that work and asked for a higher standard of motion, starting with the HUSS and the first moves ([[Decision Log]]). In answer, also on the branch and waiting for his review: an animation lab ([[Animation Lab]]), a whole-body HUSS, and moves 1 to 3 rebuilt as choreography performed at run time ([[Performed Animation]]). Moves 5 to 8 are unchanged. What has and has not been checked is in [[Verification Status]].
 
 ## Map of the vault
 
@@ -53,6 +55,7 @@ The plan and its rules: [[Development Priorities]]. The picture: [[Visual Overha
 ### 5. Animation
 - [[Animation Bible]]: every animation, how it is made, where it falls short
 - [[SHOW OFF Moves]] · [[Show-Off Cinematics]] · [[HUSS Animation]]
+- [[Performed Animation]]: how the HUSS and the first moves are animated now · [[Animation Lab]]: where animation is looked at
 - [[Animation Quality Standards]]: the bar, in draft
 
 ### 6. Crowd

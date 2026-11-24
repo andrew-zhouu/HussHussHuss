@@ -1,7 +1,7 @@
 ---
 area: playtesting
 status: log
-updated: 2026-11-23
+updated: 2026-11-24
 ---
 # Playtest Log
 
@@ -10,6 +10,18 @@ Dated results, newest first. Entries are not rewritten; a correction is a new en
 Numbers here are a record of what was true on the date. The current values live in the code.
 
 ---
+
+## 2026-11-24: the new HUSS and moves 1 to 3, in the lab and once in the game
+
+**Build:** the working tree on `visual-overhaul` (the commit this entry is part of). **Evidence:** frames read by the assistant from full-speed Studio recordings made in the [[Animation Lab]] with effects off and a fixed camera; one run of each in the real game. **No scripted regression run**, by Andrew's rule: nothing here touches progression, saving or the economy.
+
+- **Compiles:** every script in both places compiled (checked in Studio before each run); no script errors in any lab run or in the game run.
+- **The HUSS:** hands stay on the ball through steady taps and with the button held; feet stay planted; the third tap of a streak hops and stomps. Seen from the front and from the gameplay camera.
+- **Basic Crossover, Spin Cycle, Ankle Breaker:** each plays through from the front and from behind, mirrored when the ball starts in the left hand, and hands over to three HUSSes without a visible jump. The Basic Crossover went through four versions; the first two were rejected by the assistant (the sell was a statue, the exit a crouch) and the third was rebuilt from a real crossover watched frame by frame.
+- **The default avatar:** the Basic Crossover and the HUSS were played on Roblox's plain blocky avatar; hands and feet were where they should be.
+- **Straight from HUSSing into a move,** and **HUSSing while walking:** both recorded; the walk was only seen for a few frames.
+- **In the game:** HUSSing on the Lonely Court and all three moves at the party, started with dev commands on a fresh profile. The first run showed an avatar in black almost invisible on the court, the camera cutting away mid-move and the impact flash covering the key pose; a key light, a longer front view and a smaller accent followed, and a second run showed the whole of each move from the front.
+- **Not checked:** how any of it *feels* at speed (that is Andrew's judgement, from the clips in `review/`); other players' characters; more than one avatar shape beyond the two; phones; frame rate; sound; the Ankle Breaker's floor rings after they were made smaller; the full loop after these changes.
 
 ## 2026-11-23: the Windmill Dunk commit from a fresh clone
 

@@ -1,7 +1,7 @@
 ---
 area: architecture
 status: implemented
-updated: 2026-11-23
+updated: 2026-11-24
 ---
 # Source Map
 
@@ -59,7 +59,14 @@ Required by both the server and the client.
 | [Main.local.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Main.local.luau) | Client bootstrap. | [[Architecture Overview]] |
 | [State.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/State.luau) | Client replica of the player's state, with locally predicted energy. | [[Data and Networking]] |
 | [HussController.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/HussController.luau) | HUSS input: tap, click or hold, predicted locally and sent in batches. | [[HUSS Energy]] |
-| [CharacterFX.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/CharacterFX.luau) | Character animation and cosmetics for every avatar: HUSS stance and pump, the basketball, breath puffs, aura, name plate, show-off moves (procedural or from a clip), and the lights on a performer. | [[HUSS Animation]] |
+| [CharacterFX.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/CharacterFX.luau) | Character animation and cosmetics for every avatar: HUSS stance and pump, the basketball, breath puffs, aura, name plate, show-off moves (performed from choreography, from a clip, or procedural), and the lights on a performer. | [[HUSS Animation]] |
+| [Body.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/Body.luau) | The R15 solver: a pose stated as intent (pelvis, chest, head, hands, feet, elbows, knees) becomes joint transforms for this avatar's proportions. | [[Performed Animation]] |
+| [HussAnim.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/HussAnim.luau) | The HUSS, performed: one crossover per tap, ball first, hands to it, body through springs. | [[HUSS Animation]] |
+| [HussStyle.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/HussStyle.luau) | Every number of the HUSS, as plain data the lab can reload. | [[HUSS Animation]] |
+| [ShowAnim.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/ShowAnim.luau) | Performs a show-off move from keyed choreography and hands the body to the HUSS for the finishing beats. | [[Performed Animation]] |
+| [BasicCrossover.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/Shows/BasicCrossover.luau) | The Basic Crossover's choreography. | [[SHOW OFF Moves]] |
+| [SpinCycle.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/Shows/SpinCycle.luau) | The Spin Cycle's choreography. | [[SHOW OFF Moves]] |
+| [AnkleBreaker.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/Shows/AnkleBreaker.luau) | The Ankle Breaker's choreography. | [[SHOW OFF Moves]] |
 | [ClipPlayer.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/ClipPlayer.luau) | Loads and samples animation clips exported from Blender. | [[Animation Clip Pipeline]] |
 | [WindmillDunk.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/Clips/WindmillDunk.luau) | Generated: the Windmill Dunk as one pose per frame. Never edited by hand. | [[SHOW OFF Moves]] |
 | [Moves.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/Moves.luau) | The show-off moves: procedural poses and cues, and for a move with a clip its events, sounds and what it asks of the crowd. | [[SHOW OFF Moves]] |
@@ -105,6 +112,15 @@ Required by both the server and the client.
 | [rig_dump.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/studio/rig_dump.luau) | Measures Roblox's R15 rig in a playtest, as JSON. | [[Rigging and Animation Export]] |
 | [windmill_dunk.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/assets/blender/animations/windmill_dunk.py) | The Windmill Dunk's choreography: every key, its cameras and its events, as a script. | [[SHOW OFF Moves]] |
 | [r15_default.json](https://github.com/andrew-zhouu/HussHussHuss/blob/main/assets/blender/rigs/r15_default.json) | The measured default R15 rig the Blender rig is built from. | [[Rigging and Animation Export]] |
+| [lab.project.json](https://github.com/andrew-zhouu/HussHussHuss/blob/main/lab.project.json) | Builds the animation lab place. | [[Animation Lab]] |
+| [LabServer.server.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/lab/LabServer.server.luau) | The lab's room, avatar swaps, data reload and dev link. | [[Animation Lab]] |
+| [Lab.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/lab/client/Lab.luau) | The lab's cameras, triggers and commands. | [[Animation Lab]] |
+| [LabMain.local.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/lab/client/LabMain.local.luau) | Boots the client modules the lab needs. | [[Animation Lab]] |
+| [take.sh](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/lab/take.sh) | Runs a list of takes in the lab while a recording is running. | [[Animation Lab]] |
+| [cut.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/lab/cut.py) | Cuts a lab recording into one clip per take. | [[Animation Lab]] |
+| [sheet.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/lab/sheet.py) | Lays a take's frames out as one time-stamped picture. | [[Animation Lab]] |
+| [pair.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/lab/pair.py) | Puts two clips side by side with labels. | [[Animation Lab]] |
+| [look.sh](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/lab/look.sh) | Cuts and lays out the newest recording in one step. | [[Animation Lab]] |
 | [README.md](https://github.com/andrew-zhouu/HussHussHuss/blob/main/assets/README.md) | The asset pipeline and rules. | [[Blender Asset Pipeline]] |
 | [SOURCES.md](https://github.com/andrew-zhouu/HussHussHuss/blob/main/assets/SOURCES.md) | Provenance log for every asset. | [[Blender Asset Pipeline]] |
 | [README.md](https://github.com/andrew-zhouu/HussHussHuss/blob/main/README.md) | Setup on a new PC, workflow, venues and zones reference. | [[Build and Tooling]] |

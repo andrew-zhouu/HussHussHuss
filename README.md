@@ -236,7 +236,14 @@ python tools\balance_sim.py compare                            # what each rule 
 python tools\balance_sim.py exploits                           # strategies that must not beat normal play
 python tools\check_vault.py                                    # every link, label and source path in vault\ still holds
 blender --background --python tools\blender\make.py -- windmill_dunk   # rebuild a move in Blender and export its clip
+powershell -ExecutionPolicy Bypass -File tools\dev.ps1 cycle -Lab     # the animation lab: any HUSS or move at once, nothing else
+node tools\devlink.js send client move 1                              # in the lab: play show-off move 1
+node tools\devlink.js send server reload show1                        # in the lab: reload that move's choreography from disk
 ```
+
+Animation work is done in the lab (`HussLab.rbxl`, built from `lab.project.json`), not in the game:
+see `vault/05 Animation/Animation Lab.md`. Do not run `playtest.js` for animation or polish work;
+it is for changes that could affect progression, saving or the economy.
 
 The dev link only exists in Studio and only in builds made from `dev.project.json` (which is what
 `dev.ps1` builds): it turns on HttpService so the game can reach `127.0.0.1`. For a release build

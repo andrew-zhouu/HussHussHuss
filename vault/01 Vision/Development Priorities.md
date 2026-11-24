@@ -1,21 +1,21 @@
 ---
 area: vision
 status: planned
-updated: 2026-11-23
+updated: 2026-11-24
 ---
 # Development Priorities
 
-The current phase is a **comprehensive animation and visual-quality overhaul**. Andrew set the order below on 2026-11-23. When two pieces of work compete, the higher one wins.
-
-The diagram is in [[Visual Overhaul Roadmap.canvas]].
+The current phase is a **comprehensive animation and visual-quality overhaul**. Andrew revised the order on 2026-11-23, after reviewing phase 1 ([[Decision Log]]): the goal is that *"the first 30 seconds of HUSS HUSS HUSS feel polished, engaging, and entertaining."* When two pieces of work compete, the higher one wins.
 
 | # | Priority | Why it is here | Where it is worked out |
 | --- | --- | --- | --- |
-| 1 | **SHOW OFF animations and cinematics** | The moment the game exists for, and the one people would record | [[SHOW OFF Moves]], [[Show-Off Cinematics]] |
-| 2 | **Crowd reactions and synchronized animation** | The reward for a show-off is the crowd changing | [[Crowd Choreography]], [[Crowd System]] |
-| 3 | **Core HUSSING animations** | What the player does most of the time | [[HUSS Animation]] |
-| 4 | **UI, VFX, SFX and camera feedback** | Makes every action land | [[UI System]], [[VFX]], [[SFX and Music]], [[Camera Feedback]], [[Polish Backlog]] |
-| 5 | **Environment and model improvements** | The world that frames all of it | [[Town Overview]], [[Blender Asset Pipeline]] |
+| 1 | **Core HUSSING animations** | The most repeated thing in the game: it has to be enjoyable hundreds of times | [[HUSS Animation]], [[Performed Animation]] |
+| 2 | **The earliest SHOW OFF moves** | Every new player sees them; they must read as real, satisfying basketball | [[SHOW OFF Moves]] |
+| 3 | **Early crowd reactions** | The reward for a show-off is the crowd changing | [[Crowd Choreography]], [[Crowd System]] |
+| 4 | **Higher-tier SHOW OFF moves** | Only once there is a standard worth copying | [[SHOW OFF Moves]], [[Show-Off Cinematics]] |
+| 5 | **Supporting VFX, SFX and camera work** | In support of the motion, never instead of it | [[VFX]], [[SFX and Music]], [[Camera Feedback]], [[Polish Backlog]] |
+
+The order he set first (show-offs and cinematics, crowd, HUSSing, interface and effects, environment) is in the [[Decision Log]] and in [[Visual Overhaul Roadmap.canvas]], which still draws it. Interface and environment work are not in the revised list.
 
 ## What the phase is allowed to use
 
@@ -33,7 +33,7 @@ The diagram is in [[Visual Overhaul Roadmap.canvas]].
 
 1. **SHOW OFF:** eight moves. Seven are hand-written functions of time that pose an R15 avatar and fly the ball, with a shared scripted camera path. **One, the Windmill Dunk, is animated in Blender** with its own camera, effects and sounds on its own timeline: phase 1 of the overhaul, done on the branch on 2026-11-23 and waiting for review. Letterbox and a payout card for all.
 2. **Crowd:** blocky figures made of anchored parts, posed by code. Since phase 1 they watch a show-off, react to it in five different ways as its shockwave reaches them, and HUSS on the performer's beats. The figures themselves are unchanged.
-3. **HUSSING:** a stance and a pump layered over Roblox's default animations, a dribble, breath puffs.
+3. **HUSSING:** a stance and a pump layered over Roblox's default animations, a dribble, breath puffs. **Since 2026-11-24, on the branch and waiting for review:** a whole-body crossover per tap, and moves 1 to 3 as choreography performed at run time ([[Performed Animation]]).
 4. **UI, VFX, SFX:** a code-built HUD in a consistent style, one-shot effects from built-in particle textures, licensed library audio.
 5. **Environment:** a town of about three thousand parts built from primitives at server start.
 
@@ -43,6 +43,7 @@ The diagram is in [[Visual Overhaul Roadmap.canvas]].
 - Keep the working game working. Replace one thing at a time and keep the old path until the new one is verified in Studio. See [[Evaluation Criteria]].
 - Gameplay numbers do not change as a side effect of visual work. If timing changes (a longer move, for example), check [[Balancing]].
 - Record every decision in [[Decision Log]] and every test in [[Playtest Log]].
+- **Since Andrew's review:** animation work is done in the [[Animation Lab]], in short iterations judged from full-speed recordings with a fixed camera and the effects off. No full regression runs unless progression, saving or the economy could be affected. Old versions stay as fallbacks. `visual-overhaul` is not merged into `main` until he says so.
 
 ## Not in this phase
 

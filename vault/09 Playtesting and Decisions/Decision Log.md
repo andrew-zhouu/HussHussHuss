@@ -1,7 +1,7 @@
 ---
 area: playtesting
 status: log
-updated: 2026-11-23
+updated: 2026-11-24
 ---
 # Decision Log
 
@@ -10,6 +10,55 @@ Decisions that shaped the game, newest first, with who made them and why. Entrie
 "Andrew" means a direction he gave. "Claude" means a call made during development that he may want to change.
 
 ---
+
+## 2026-11-24: a light on whoever is HUSSing or performing
+
+**By:** Claude. **Status:** in force; easy to change.
+
+A soft key light now sits between a character and the viewer while it HUSSes or performs a choreographed move. **Why:** in the one run in the real game, an avatar dressed in black was close to invisible on the night court, so none of the new motion could be seen. The fill light that was there is inside the body and lights the floor, not the character. **Cost:** a pool of light follows each HUSSing player, which changes the look of the court a little.
+
+## 2026-11-24: for the choreographed moves the camera holds the front, and the impact is an accent
+
+**By:** Claude. **Status:** in force for moves 1 to 3; Andrew may want it different.
+
+The shared camera plan cut away from the performer part-way through, and the shared impact effect whited out the frame at the key pose. For a move performed from choreography the front view now lasts until the hand-over to the HUSSes, in one slow drift, and the camera goes round to the crowd only then. The impact is a ring on the floor, dust and a few sparks. **Why:** Andrew's rule that weak or strong, the motion must not be hidden behind cuts or flashes. **Cost:** the crowd's first reaction is off screen until the HUSSes; the counter still shows it.
+
+## 2026-11-24: move lengths stay as they were
+
+**By:** Claude. **Status:** in force.
+
+Andrew allowed the early moves' lengths to change. They did not need to: each choreography fits the length it had, so the server's timing and [[Balancing]] are untouched.
+
+## 2026-11-24: the first three show-offs are choreography performed at run time
+
+**By:** Claude, with the autonomy Andrew gave to choose the approach. **Status:** built, awaiting his review. The Blender pipeline stays for moves that need it.
+
+Moves 1 to 3 are keyed as poses on a few controls and solved for each avatar as they play ([[Performed Animation]]), instead of being animated in Blender and exported. **Why:** these are dribbling moves, and the two things that make dribbling look wrong are a hand that is not on the ball and a foot that slides. Solving them for the avatar's own arms and legs fixes both on any body, a change is on screen in a second instead of after an export, and the move can end in real HUSSes. The poses come from real moves watched frame by frame ([[Animation References]]), not from invention. **Cost:** no animator's curves, no upper-body detail beyond the controls, and nothing leaves the ground yet.
+
+## 2026-11-24: a HUSS is one crossover, performed
+
+**By:** Claude, from Andrew's direction that the meme stays the foundation. **Status:** built, awaiting his review.
+
+The meme's character is crossing a ball over, three times and a hold. So one tap is one crossover, every third is the big one, and a show-off's three finishing HUSSes use the meme's quick spacing. It is driven by springs rather than played back, because a tap can come at any moment and at any speed. **Cost:** it cannot be previewed outside the engine.
+
+## 2026-11-23: Andrew's review of phase 1, and how animation work is done from now on
+
+**By:** Andrew. **Status:** in force.
+
+He was not satisfied with the animation quality of phase 1, and said too much time went into full progression tests instead of into the animation. His rules, in his words where quoted:
+
+- No full first-session or LOCK IN regression runs during animation or polish work; only when a change could affect progression, saving or the economy, or for a release milestone.
+- An isolated place to trigger any move at once and replay it ([[Animation Lab]]).
+- *"Prioritize full-speed visual review over numerical frame validation."*
+- Fundamentals first: posing, anticipation, weight, momentum, body mechanics, timing, follow-through, ball handling, transitions.
+- *"The movement itself should look excellent with the camera stationary."* No hiding weak motion behind cuts, particles or flashes.
+- The Blender workflow is to be questioned; other tools and licensed motion references may be used.
+- Short, targeted iterations; several substantial improvements before asking for his judgement.
+- Keep the working animations as fallbacks. Do not merge `visual-overhaul` into `main` yet.
+
+New order of work: the core HUSS, the earliest show-off moves, early crowd reactions, the higher moves, then supporting effects, sound and camera ([[Development Priorities]]). No more time on the Windmill Dunk for now, and no remaking of all eight moves until there is a standard worth copying.
+
+In answer to questions he added: the meme is the creative foundation and the HUSS must read as HUSSing at once; the style is stylised, exaggerated and energetic, with the first moves closer to real basketball and later ones less so; the humour is in how seriously the characters take it; players' own R15 avatars stay; original animations may be uploaded for testing but nothing is published without him; clips for review go in a local folder with clear names, at full speed from a fixed camera, beside the previous version.
 
 ## 2026-11-23: what a show-off earns is announced after the show
 

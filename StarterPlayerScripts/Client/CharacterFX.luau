@@ -2,7 +2,8 @@
 --   * the HUSS stance and pump (layered on top of the default animations via Motor6D.Transform)
 --   * the basketball (carried, dribbled on every HUSS, flown around during show-off moves)
 --   * breath puffs, rank aura, name plate, a soft fill light so avatars read at night
---   * show-off moves from Moves.luau: procedural poses, or clips made in Blender (ClipPlayer.luau)
+--   * show-off moves from Moves.luau: shows performed by ShowAnim.luau, clips made in Blender
+--     (ClipPlayer.luau), or the first procedural poses
 -- Everything here is local to this client; other players are animated from replicated attributes
 -- and the ShowOff event.
 
@@ -15,7 +16,10 @@ local Format = require(ReplicatedStorage.Shared.Format)
 local Signal = require(ReplicatedStorage.Shared.Signal)
 local Venues = require(ReplicatedStorage.Shared.Venues)
 local WorldSpec = require(ReplicatedStorage.Shared.WorldSpec)
+local Body = require(script.Parent.Body)
+local HussAnim = require(script.Parent.HussAnim)
 local Moves = require(script.Parent.Moves)
+local ShowAnim = require(script.Parent.ShowAnim)
 local VFX = require(script.Parent.VFX)
 
 local CharacterFX = {}
@@ -57,12 +61,19 @@ local CLIP_BLEND_IN = 0.12
 local CLIP_BLEND_OUT = 0.2
 local CLIP_BALL_RADIUS = 0.75 -- the ball the clips were authored with (tools/blender/huss_rig.py)
 local SHOW_LIGHT = 1.7 -- brightness of the key light on the performer during a clip
+local PLAY_LIGHT = 1.3 -- the same light during a show performed here (ShowAnim)
+local HUSS_LIGHT = 0.9 -- and, softer, on anyone HUSSing: the town is dark and the motion has to be seen
 local SHOW_LIGHT_IN_SILHOUETTE = 0.2 -- how much of it is left while the backlight is up: a silhouette is dark
 local MOON_SIZE = 19 -- the backlight disc behind a performer in the air, studs across
 local MOON_DISTANCE = 26 -- how far behind them it hangs
 
 -- Studio only: hold every playing move at this many seconds into it (DevTools `freeze`).
 CharacterFX.freezeTime = nil :: number?
+
+-- How a HUSS is performed. "cross" is HussAnim: one crossover per tap, the whole body in it.
+-- "classic" is the first version (a crouch and one pumping arm), kept as the fallback.
+CharacterFX.hussStyle = "cross"
+CharacterFX.holdStance = false -- lab: stay in the stance without tapping
 
 local BALL_LOOKS = {
 	{ color = Color3.fromRGB(176, 92, 44), material = Enum.Material.SmoothPlastic },
@@ -459,7 +470,10 @@ local function buildRig(player: Player, character: Model)
 		owned = {}, -- instances we parented into the character (removed with the rig)
 		isLocal = player == localPlayer,
 		focus = 0,
+		walking = 0,
 	}
+	rig.body = Body.new(character, humanoid, root, joints)
+	rig.hussAnim = HussAnim.new(rig.body, 0.75 * rig.scale)
 	makeBall(rig)
 	buildCosmetics(rig)
 	for _, instance in { rig.puff.Parent, rig.auraSteam, rig.auraFlame, rig.auraSparks, rig.auraLight, rig.focusEmitter, rig.plate, rig.pop, rig.fill, rig.keyPart } do
@@ -493,6 +507,15 @@ function CharacterFX.huss(player: Player, big: boolean, isFinisher: boolean?)
 	rig.lastHuss = clock
 	rig.hussStrength = big and 1.5 or 1
 	rig.bounceFired = false
+	-- A show-off that ends in HUSSes hands the body over for them (move.handed): those are real taps.
+	if CharacterFX.hussStyle == "cross" and rig.body.ok and (not rig.move or rig.move.handed) then
+		rig.hussAnim:tap(big, clock)
+	end
+	if VFX.quiet then
+		-- The lab, with effects off: the motion alone.
+		CharacterFX.hussBeat:Fire(player, big, isFinisher == true)
+		return
+	end
 	rig.puff:Emit(big and 9 or 3)
 	if isFinisher then
 		local label, scale = rig.popLabel, rig.popScale
@@ -590,6 +613,10 @@ function CharacterFX.playMove(player: Player, info, originCFrame: CFrame)
 	end
 	local definition = Moves.get(info.move)
 	local clip = Moves.clipOf(info.move)
+	local showData = rig.body.ok and CharacterFX.hussStyle == "cross" and Moves.showOf(info.move) or nil
+	if showData then
+		clip = nil -- choreography performed here takes precedence
+	end
 	local groundY = rig.root.Position.Y - rig.humanoid.HipHeight - rig.root.Size.Y / 2
 	local camera = workspace.CurrentCamera
 	local ctx = {
@@ -638,12 +665,29 @@ function CharacterFX.playMove(player: Player, info, originCFrame: CFrame)
 		clip = clip, -- nil = the procedural pose function
 		blend = 0,
 	}
-	rig.ballTrail.Enabled = true
+	if showData then
+		-- Which hand has the ball decides which way round the show is played, and if the HUSS
+		-- stance is on screen the show starts from exactly that pose.
+		local anim = rig.hussAnim
+		local fresh = os.clock() - anim.lastStep < 0.25
+		local side = anim.side
+		if fresh and anim.rep then
+			side = anim.rep.u >= HussAnim.style.floorAt and -anim.rep.from or anim.rep.from
+		end
+		local show = ShowAnim.new(rig.body, showData, rig.ballBaseSize.X / 2, side < 0)
+		if fresh and rig.stance > 0.5 then
+			show:takeFrom(anim)
+		end
+		rig.move.show = show
+		ctx.mirror = show.mirror and -1 or 1
+	end
+	rig.ballTrail.Enabled = not VFX.quiet
 	return true
 end
 
 local function endMove(rig)
 	rig.move = nil
+	rig.hussAnim.rate = 1
 	rig.showLight.Brightness = 0
 	if rig.moon then
 		rig.moon.part:Destroy()
@@ -697,7 +741,7 @@ local function animate(dt: number)
 			pump = since < 0.06 and (since / 0.06) or math.exp(-(since - 0.06) * 8)
 			pump *= rig.hussStrength
 		end
-		local wantStance = since < 1.4 and 1 or 0
+		local wantStance = (since < 1.4 or CharacterFX.holdStance) and 1 or 0
 
 		local movePose, weight = nil, 0
 		local move = rig.move
@@ -708,6 +752,30 @@ local function animate(dt: number)
 			end
 			if u >= 1 then
 				endMove(rig)
+			elseif u >= 0 and move.show then
+				-- Choreography: ShowAnim performs it (below, with the joints), then the HUSS takes the
+				-- body for the finishing beats, which are real taps.
+				local show = move.show
+				local data = show.data
+				local t = u * data.length
+				move.showTime = t
+				wantStance = 1
+				if t >= data.handover and not move.handed then
+					move.handed = true
+					local anim = rig.hussAnim
+					show:handTo(anim, clock)
+					anim.rate = data.length / move.duration
+					local beats = data.huss
+					if beats and #beats >= 2 then
+						anim:expect(beats[2] - beats[1])
+					end
+				end
+				local beats = data.huss
+				while beats and move.nextBeat <= #beats and beats[move.nextBeat] <= t do
+					local index = move.nextBeat
+					move.nextBeat += 1
+					CharacterFX.huss(player, index == #beats, true)
+				end
 			elseif u >= 0 and move.clip then
 				-- A clip from Blender: remember which frames we are between; the joints and the
 				-- ball are set from them below and in updateBalls.
@@ -760,7 +828,64 @@ local function animate(dt: number)
 		rig.stance += (wantStance - rig.stance) * math.min(1, dt * (wantStance > rig.stance and 12 or 4))
 		local stance = rig.stance
 		local clipMove = rig.move and rig.move.clip and rig.move.i0 and rig.move
+		local showMove = rig.move and rig.move.show and rig.move.showTime and rig.move
+		if showMove then
+			if not (rig.animator and rig.animator.EvaluationThrottled) then
+				local show = showMove.show
+				local anim = rig.hussAnim
+				local space = rig.body:space()
+				if showMove.handed then
+					anim:step(dt, clock)
+					if anim.bounced then
+						CharacterFX.bounced:Fire(rig.player, space * Vector3.new(anim.ball.X, anim.radius, anim.ball.Z), anim.bigBounce)
+					end
+				else
+					show:step(dt * show.data.length / showMove.duration, showMove.showTime)
+					if show.bounced then
+						local spot = space * show.bouncePoint
+						CharacterFX.bounced:Fire(rig.player, spot, false)
+						VFX.burst(spot - Vector3.new(0, show.radius - 0.3, 0), "smoke", Color3.fromRGB(190, 190, 205), 4, { speed = 7, spread = 80, size = 1.2, grow = 2, lifetime = 0.5, alpha = 0.6, accel = Vector3.new(0, 1, 0) })
+					end
+					if show.caught then
+						CharacterFX.caught:Fire(rig.player, space * show.ball)
+					end
+					local handlers = showMove.definition.showEvents
+					for _, name in show.fired do
+						local handler = handlers and handlers[name]
+						if handler then
+							local camera = workspace.CurrentCamera
+							showMove.ctx.cameraDistance = camera and (camera.CFrame.Position - showMove.ctx.origin.Position).Magnitude or 0
+							task.spawn(handler, showMove.ctx)
+						end
+					end
+				end
+				-- Eased in over whatever was playing; a show that began in the HUSS stance is in at once.
+				rig.body:apply(stance)
+				rig.showLight.Brightness = PLAY_LIGHT * stance
+			end
+			continue
+		end
 		if stance < 0.003 and not movePose and not clipMove then
+			if not rig.move and rig.showLight.Brightness ~= 0 then
+				rig.showLight.Brightness = 0
+			end
+			continue
+		end
+		if CharacterFX.hussStyle == "cross" and rig.body.ok and not movePose and not clipMove then
+			-- The new HUSS takes the whole body, eased in and out over whatever was playing.
+			if not (rig.animator and rig.animator.EvaluationThrottled) then
+				local speed = rig.root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
+				local walking = math.clamp((speed.Magnitude - 1.5) / 5, 0, 1)
+				rig.walking += (walking - rig.walking) * math.min(1, dt * 10)
+				local anim = rig.hussAnim
+				anim:step(dt, clock, rig.walking > 0.01 and { walking = rig.walking, hips = rig.joints.root.Transform } or nil)
+				rig.body:apply(stance, 1 - rig.walking)
+				rig.showLight.Brightness = HUSS_LIGHT * stance
+				if anim.bounced then
+					local floorSpot = rig.body:space() * Vector3.new(anim.ball.X, anim.radius, anim.ball.Z)
+					CharacterFX.bounced:Fire(rig.player, floorSpot, anim.bigBounce)
+				end
+			end
 			continue
 		end
 		computeHussPose(stance, pump, rig.scale)
@@ -871,12 +996,34 @@ local function updateBalls(dt: number)
 			if move.blend > 0.5 then
 				clipRotation = origin.Rotation * track.rot[i0]:Lerp(track.rot[i1], a)
 			end
+		elseif move and move.show and move.showTime then
+			-- A show says exactly where the ball is, and so does the HUSS it hands over to.
+			local show = move.show
+			local point = move.handed and rig.hussAnim.ball or show.ball
+			if show.mirror and rig.leftHand and rig.leftHand.Parent then
+				carry = (rig.leftHand.CFrame * CFrame.new(0, -0.55 * rig.scale - radius * 0.35, -0.2 * rig.scale)).Position
+			end
+			if point then
+				targetPosition = carry:Lerp(rig.body:space() * point, math.min(1, rig.stance * 1.6))
+			end
+			spin = 12
+			snap = 1e6
 		elseif move and pose and pose.ball then
 			local origin = move.ctx.origin
 			local flat = origin:VectorToWorldSpace(Vector3.new(pose.ball.X, 0, pose.ball.Z))
 			targetPosition = Vector3.new(origin.Position.X + flat.X, move.ctx.ground.Y + pose.ball.Y, origin.Position.Z + flat.Z)
 			spin = pose.ballSpin or 8
 			snap = 40
+		elseif not move and CharacterFX.hussStyle == "cross" and rig.body.ok and rig.hussAnim.ball then
+			-- The new HUSS says exactly where the ball is. Out of the stance it is carried in
+			-- whichever hand had it last.
+			local anim = rig.hussAnim
+			if anim.side < 0 and rig.leftHand and rig.leftHand.Parent then
+				carry = (rig.leftHand.CFrame * CFrame.new(0, -0.55 * rig.scale - radius * 0.35, -0.2 * rig.scale)).Position
+			end
+			targetPosition = rig.stance > 0.003 and carry:Lerp(rig.body:space() * anim.ball, math.min(1, rig.stance * 1.6)) or carry
+			spin = anim.rep and 16 or 3
+			snap = 1e6
 		elseif not move then
 			-- Dribble: one hard bounce per HUSS.
 			local since = clock - rig.lastHuss
@@ -982,6 +1129,15 @@ end
 function CharacterFX.showOrigin(position: Vector3, venue): CFrame
 	local floor = (venue or WorldSpec.Party).floorCenter
 	return CFrame.lookAt(position, Vector3.new(floor.X, position.Y, floor.Z))
+end
+
+
+-- Lab and dev tools: switch how a HUSS is performed.
+function CharacterFX.setHussStyle(name: string): string
+	if name == "cross" or name == "classic" then
+		CharacterFX.hussStyle = name
+	end
+	return "huss style: " .. CharacterFX.hussStyle
 end
 
 return CharacterFX

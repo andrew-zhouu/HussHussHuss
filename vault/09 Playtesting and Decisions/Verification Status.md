@@ -1,7 +1,7 @@
 ---
 area: playtesting
 status: reference
-updated: 2026-11-23
+updated: 2026-11-24
 ---
 # Verification Status
 
@@ -33,11 +33,24 @@ The running answer to "do we actually know that works?". Update it whenever some
 | Files routed to Git LFS reach GitHub and come back intact | The Windmill Dunk's `.blend` and `.fbx`: same hashes in a fresh clone | 2026-11-23 |
 | The Windmill Dunk commit rebuilds from GitHub: the same place file, and the same clip from Blender | Fresh clone: file hashes, a headless Blender run | 2026-11-23 |
 | The whole loop from a fresh profile to the second venue and a LOCK IN still passes with the animation work in place | Scripted playtest on the final build | 2026-11-23 |
+| The new HUSS and moves 1 to 3 run without script errors in the lab and in the game, keep hands on the ball and feet on the floor, play mirrored, and hand over to the HUSS | Frames from full-speed Studio recordings, read by the assistant | 2026-11-24 |
+| The same on Roblox's default blocky avatar (Basic Crossover and HUSS only) | The same | 2026-11-24 |
 
 ## Not verified
 
 > [!warning] Unverified
 > Nothing below has been confirmed. Do not describe any of it as working.
+
+**Needs Andrew's eye**
+
+- Whether the new HUSS and moves 1 to 3 ([[Performed Animation]]) are good. They have been read from frames by the assistant and never watched by a person. The clips are in `review/`.
+- Whether the HUSS is pleasant to repeat hundreds of times, and how it looks while walking.
+
+**Not run since the animation work of 2026-11-24**
+
+- The scripted first session and LOCK IN. Deliberately not run (Andrew's rule for visual work); the changes are client-side animation, camera and effects.
+- Other players' characters performing the new HUSS and moves.
+- The Ankle Breaker's impact rings after they were made smaller.
 
 **Needs more than one person**
 

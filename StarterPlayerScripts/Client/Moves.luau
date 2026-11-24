@@ -1,9 +1,11 @@
--- Show-off moves. Each one is either
+-- Show-off moves. Each one is one of
+--   * a show: choreography keyed on the body's controls and performed by ShowAnim.luau (Shows/),
 --   * a clip animated in Blender and exported into Clips/ (see ClipPlayer.luau), or
 --   * procedural animation: a function of normalised time u (0..1) that returns joint transforms
 --     for an R15 rig plus where the ball is.
--- A move with a clip keeps its procedural version as the fallback: set Moves.useClips = false
--- (DevTools: `clips off`) and every move plays the old way. No animation assets are uploaded.
+-- A move with a show or a clip keeps its procedural version as the fallback: set
+-- Moves.useShows = false or Moves.useClips = false (DevTools: `shows off`, `clips off`) and it
+-- plays the old way. No animation assets are uploaded.
 --
 -- Shared timeline for every move:
 --   u 0.00 - 0.58  the move itself (builds up)
@@ -24,6 +26,22 @@ local Moves = {}
 Moves.IMPACT = 0.58
 Moves.HUSS_BEATS = { 0.7, 0.8, 0.9 }
 Moves.useClips = true
+Moves.useShows = true
+
+-- A show that is missing or broken must never take the game down either.
+local function loadShow(name: string)
+	local folder = script.Parent:FindFirstChild("Shows")
+	local module = folder and folder:FindFirstChild(name)
+	if not module then
+		return nil
+	end
+	local ok, result = pcall(require, module)
+	if not ok or type(result) ~= "table" or type(result.length) ~= "number" then
+		warn(string.format("[Moves] show %s failed to load: %s", name, tostring(result)))
+		return nil
+	end
+	return result
+end
 
 -- A clip that is missing or broken must never take the game down: the move falls back to its
 -- procedural pose.
@@ -560,9 +578,38 @@ local windmillEvents = {
 	end,
 }
 
+-- The big moment of a move performed by ShowAnim. The pose is the picture, so nothing here may
+-- cover it: a ring on the floor, dust, a few sparks, a nudge of the camera. No flash, no white-out.
+-- right/back: where it happens, in the move's own space (studs on the reference body).
+local function accent(ctx, strength: number, right: number?, back: number?)
+	local spot = ctx.ground + ctx.origin:VectorToWorldSpace(Vector3.new((right or 0) * (ctx.mirror or 1), 0, back or 0) * ctx.scale)
+	local color = ctx.color
+	-- Small: the camera is a few studs from this spot and low, and a wide ring rolls over the lens.
+	VFX.ring(spot + Vector3.new(0, 0.3, 0), color, 2.5, 12 + strength * 3, 0.4)
+	if strength >= 2 then
+		task.delay(0.1, VFX.ring, spot + Vector3.new(0, 0.32, 0), Color3.new(1, 1, 1), 1.5, 16 + strength * 4, 0.5)
+	end
+	VFX.burst(spot + Vector3.new(0, 0.4, 0), "smoke", Color3.fromRGB(200, 200, 215), 6 + strength * 2, { speed = 10, spread = 84, size = 1.4, grow = 2, lifetime = 0.6, alpha = 0.45, drag = 4, accel = Vector3.new(0, 1, 0) })
+	VFX.burst(spot + Vector3.new(0, 0.6, 0), "spark", color, 10 + strength * 4, { speed = 24, spread = 50, size = 0.7, lifetime = 0.35, drag = 3 })
+	VFX.lightPop(spot + Vector3.new(0, 2, 0), color, 16, 1.5, 0.3)
+	local strengthFelt = felt(ctx)
+	if strengthFelt > 0 then
+		VFX.shake((0.12 + strength * 0.05) * strengthFelt, 0.25)
+		if ctx.isLocal then
+			VFX.fovPunch(2 + strength)
+		end
+	end
+end
+
 Moves.list = {
 	{
 		pose = crossover,
+		show = loadShow("BasicCrossover"),
+		-- Bodies for the events the show names. Bounces and catches are announced by CharacterFX.
+		showEvents = {
+			cross = function(ctx) sound(ctx, "whoosh", 0.5, 1.5) end,
+			impact = function(ctx) accent(ctx, 1, -2.4, -0.3) end,
+		},
 		cues = {
 			{ 0.1, function(ctx) dribbleDust(ctx, Vector3.new(0, 0, -1.3)) end },
 			{ 0.2, function(ctx) dribbleDust(ctx, Vector3.new(0, 0, -1.3)) end },
@@ -574,6 +621,11 @@ Moves.list = {
 	},
 	{
 		pose = spinCycle,
+		show = loadShow("SpinCycle"),
+		showEvents = {
+			spin = function(ctx) sound(ctx, "whoosh", 0.6, 1.2) end,
+			impact = function(ctx) accent(ctx, 2) end,
+		},
 		cues = {
 			{ 0.08, function(ctx) VFX.ring(ctx.ground + Vector3.new(0, 0.3, 0), ctx.color, 3, 16, 0.5) end },
 			{ 0.3, function(ctx) VFX.ring(ctx.ground + Vector3.new(0, 0.3, 0), ctx.color, 3, 20, 0.5) end },
@@ -582,6 +634,13 @@ Moves.list = {
 	},
 	{
 		pose = ankleBreaker,
+		show = loadShow("AnkleBreaker"),
+		showEvents = {
+			burst = function(ctx) sound(ctx, "whoosh", 0.7, 1.1) end,
+			skid = function(ctx) dribbleDust(ctx, Vector3.new(2.5 * (ctx.mirror or 1), 0, -1.4)) end,
+			impact = function(ctx) accent(ctx, 3, 2.7, -1.4) end,
+			land = function(ctx) dribbleDust(ctx, Vector3.zero) sound(ctx, "punch", 0.35, 0.8) end,
+		},
 		cues = {
 			{ 0.2, function(ctx) dribbleDust(ctx, Vector3.new(-2.4, 0, -1)) VFX.shake(ctx.isLocal and 0.15 or 0, 0.2) end },
 			{ 0.33, function(ctx) dribbleDust(ctx, Vector3.new(3.4, 0, -1)) VFX.ring(ctx.ground + ctx.origin:VectorToWorldSpace(Vector3.new(3.4, 0.3, 0)), ctx.color, 2, 18, 0.45) end },
@@ -693,11 +752,40 @@ function Moves.clipOf(id: number)
 	return Moves.useClips and definition and definition.clip or nil
 end
 
+-- The choreography this move is performed from (ShowAnim), or nil when it has none (or shows are
+-- switched off). A show takes precedence over a clip.
+function Moves.showOf(id: number)
+	local definition = Moves.list[id]
+	return Moves.useShows and definition and definition.show or nil
+end
+
+-- The animation lab swaps a show's data for a fresh copy read from disk while it is running.
+function Moves.setShow(id: number, data)
+	local definition = Moves.list[id]
+	if definition and type(data) == "table" and type(data.length) == "number" then
+		definition.show = data
+		return true
+	end
+	return false
+end
+
 -- How this move wants its crowd (see Crowd.onShowOff): when to start watching, when the big moment
 -- lands, the beats to pump on, and the shockwave if it has one. Fractions of the move's length; the
 -- wave's origin is still in the move's own space (right, back). A new table every call.
 function Moves.crowdScript(id: number)
 	local definition = Moves.list[id] or Moves.list[1]
+	local show = Moves.showOf(id)
+	if show then
+		local beats = {}
+		for index, seconds in show.huss or {} do
+			beats[index] = seconds / show.length
+		end
+		return {
+			impactAt = (show.impact or show.length * Moves.IMPACT) / show.length,
+			noticeAt = (show.notice or show.length * 0.14) / show.length,
+			beats = beats,
+		}
+	end
 	local clip = Moves.clipOf(id)
 	if not clip then
 		return { impactAt = Moves.IMPACT, noticeAt = 0.14, beats = table.clone(Moves.HUSS_BEATS) }
@@ -718,6 +806,10 @@ end
 -- When the move's big moment lands, as a fraction of its length. Procedural moves share
 -- Moves.IMPACT; a clip says so itself with its "impact" event.
 function Moves.impactAt(id: number): number
+	local show = Moves.showOf(id)
+	if show then
+		return (show.impact or show.length * Moves.IMPACT) / show.length
+	end
 	local clip = Moves.clipOf(id)
 	local at = clip and clip:eventTime("impact")
 	return at and at / clip.duration or Moves.IMPACT

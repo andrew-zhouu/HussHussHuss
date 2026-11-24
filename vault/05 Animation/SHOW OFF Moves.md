@@ -1,9 +1,13 @@
 ---
 area: animation
 status: mixed
-updated: 2026-11-23
+updated: 2026-11-24
 sources:
   - StarterPlayerScripts/Client/Moves.luau
+  - StarterPlayerScripts/Client/ShowAnim.luau
+  - StarterPlayerScripts/Client/Shows/BasicCrossover.luau
+  - StarterPlayerScripts/Client/Shows/SpinCycle.luau
+  - StarterPlayerScripts/Client/Shows/AnkleBreaker.luau
   - StarterPlayerScripts/Client/CharacterFX.luau
   - StarterPlayerScripts/Client/ClipPlayer.luau
   - StarterPlayerScripts/Client/Clips/WindmillDunk.luau
@@ -33,6 +37,23 @@ The basketball moves a player performs on a stage. **Priority 1** in [[Developme
 | 8 | ASCENSION | Rises with arms spread while the ball grows overhead | Back on the ground | A column of light, expanding rings, a full-screen flash |
 
 The absurdity escalates on purpose: the first three are things a person could do; the last three leave the ground entirely.
+
+## Moves 1 to 3, performed (on the branch, awaiting review)
+
+> [!warning] Built, not yet accepted
+> How they are made is in [[Performed Animation]]. Andrew has not reviewed them. The old versions are the fallback (`shows off`).
+
+Each is choreography in its own file, written from a real move watched frame by frame, played bigger than life, and ending in three real HUSSes. Their lengths are unchanged.
+
+| Move | What he does | File |
+| --- | --- | --- |
+| Basic Crossover | A hard dribble, a tall hesitation, a deep wide lunge that sells one way with the ball hung out at arm's length, the ball whipped across under him, and a rise into one long diagonal lean the other way. Then he stands up as if nothing happened. | `Shows/BasicCrossover.luau` |
+| Spin Cycle | A real spin move, low and closed. He looks left, then right: nobody noticed. So he coils and does two more turns on one toe, and stops dead with the ball held up. | `Shows/SpinCycle.luau` |
+| Ankle Breaker | Two quick crossovers, a hard fake one way, the ball behind his back and a long low burst the other way to a skid, a hop back. Then he stands still, looks down at the floor where a defender would be, and points. | `Shows/AnkleBreaker.luau` |
+
+They get less real in order, as Andrew asked: the first is a real move, the second adds turns no body could do, the third is played against someone who is not there.
+
+For these moves the shared camera plan holds the front view until the HUSSes and only then goes round to the crowd, and the shared impact effect is replaced by a small accent on the floor, so that nothing covers the pose. See [[Show-Off Cinematics]] and [[VFX]].
 
 ## The Windmill Dunk, authored
 
