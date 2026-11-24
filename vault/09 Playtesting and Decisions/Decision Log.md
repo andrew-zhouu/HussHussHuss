@@ -11,6 +11,42 @@ Decisions that shaped the game, newest first, with who made them and why. Entrie
 
 ---
 
+## 2026-11-24: announcements wait for the card on screen
+
+**By:** Claude. **Status:** built, awaiting Andrew's review.
+
+While the payout card or a venue's unlock card holds the centre, banners queue behind it and toasts wait, except warnings, which answer a button just pressed. **Why:** the brief asks for rewards that feel celebratory without stacking into unreadable panels, and the captures showed a rank-up banner hidden behind the unlock card. **Cost:** a banner earned during a show-off appears a few seconds later, once the card is closed.
+
+## 2026-11-24: phones get their own HUD arrangement
+
+**By:** Claude. **Status:** built, awaiting Andrew's review; not yet seen on a real phone.
+
+On a phone the menu moves to the top left in three columns, SHOW OFF sits beside HUSS instead of above it, and the whole HUD is drawn somewhat larger (`Hud.luau`). **Why:** Roblox's thumbstick owns the bottom left and its jump button the bottom right, and a phone's points are physically small. **Cost:** the phone and desktop layouts differ, so both have to be checked ([[UI Lab]]).
+
+## 2026-11-24: the UI lab is the game with dev commands
+
+**By:** Claude. **Status:** in force.
+
+The [[UI Lab]] is the real game in a Studio playtest, set up with commands (progression scenarios, sample announcements, emulated devices), rather than a separate mock-up place. **Why:** the brief asks for the game to use the same components as the lab; this way there is nothing to keep in step. **Cost:** a code change needs a rebuild, and captures are the size of the Studio viewport.
+
+## 2026-11-24: our own kit and icons, not Creator Store packs
+
+**By:** Claude, within Andrew's rules (nothing bought, no untrusted plugins, anything considered inspected). **Status:** built, awaiting his review.
+
+The interface is drawn by our own component kit, and the icons are an original atlas drawn as SVG by a script in the repository and uploaded once. Nothing from the Creator Store was inserted. **Why:** the free packs reviewed ([[UI Store Research]]) do not share one style with each other or with the game, several carry scripts, and their licences vary; the brief asks for a cohesive identity of our own. **Cost:** every new icon is our work, and each revision of the atlas is a new upload with a new id.
+
+## 2026-11-24: the "Courtside Candy" direction
+
+**By:** Claude, with the autonomy Andrew gave to explore directions and choose the strongest. **Status:** built, awaiting his review.
+
+Three directions were mocked over a real frame of the game ([[UI Design System]]); Courtside Candy (royal-blue windows, cream cards, basketball orange, thick ink outlines, hard shadows) was chosen over Neon Night and Sticker Montage. **Why:** most readable against the night town, says basketball at a glance, and gives prices and names the most contrast. **Cost:** solid windows hide more of the world than glass would; panels are modal anyway.
+
+## 2026-11-24: the UI overhaul is the current pass
+
+**By:** Andrew. **Status:** in force.
+
+His brief "HUSS HUSS HUSS — Major UI Overhaul" asks for a cohesive, polished interface: research of the Creator Store and existing tools, a visual identity of our own, a dedicated UI lab, then the main HUD, shops and progression panels, rewards and announcements, and supporting screens, in that order ([[Development Priorities]]). Functionality, progression, currencies, purchases and unlock rules stay as they are; no new venues, economy changes or separate animation work; nothing bought, no untrusted plugins. Work goes on a branch from `visual-overhaul`; `main` is untouched.
+
 ## 2026-11-24: a light on whoever is HUSSing or performing
 
 **By:** Claude. **Status:** in force; easy to change.

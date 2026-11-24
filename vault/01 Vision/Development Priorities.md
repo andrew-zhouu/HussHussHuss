@@ -15,7 +15,20 @@ The current phase is a **comprehensive animation and visual-quality overhaul**. 
 | 4 | **Higher-tier SHOW OFF moves** | Only once there is a standard worth copying | [[SHOW OFF Moves]], [[Show-Off Cinematics]] |
 | 5 | **Supporting VFX, SFX and camera work** | In support of the motion, never instead of it | [[VFX]], [[SFX and Music]], [[Camera Feedback]], [[Polish Backlog]] |
 
-The order he set first (show-offs and cinematics, crowd, HUSSing, interface and effects, environment) is in the [[Decision Log]] and in [[Visual Overhaul Roadmap.canvas]], which still draws it. Interface and environment work are not in the revised list.
+The order he set first (show-offs and cinematics, crowd, HUSSing, interface and effects, environment) is in the [[Decision Log]] and in [[Visual Overhaul Roadmap.canvas]], which still draws it. Interface and environment work were not in the revised list; the interface came back as a pass of its own on 2026-11-24 (below).
+
+## The UI overhaul (Andrew, 2026-11-24)
+
+A major overhaul of the interface, worked on the `ui-overhaul` branch (from `visual-overhaul`) while the animation work waits for review. Its own order:
+
+| # | Priority | Where |
+| --- | --- | --- |
+| 1 | **The main HUD:** energy, power, training zone and focus, HUSS, SHOW OFF, navigation, progression, multipliers | [[HUD and Panels]] |
+| 2 | **Shops, upgrades and progression panels**, on one component library | [[UI Design System]] |
+| 3 | **Rewards and announcements:** celebratory, never stacked into an unreadable pile | [[UI Design System]] |
+| 4 | **Supporting screens** | [[HUD and Panels]] |
+
+Its rules: functionality, progression, currencies, purchases and unlock rules stay as they are; no new venues, no economy changes, no separate animation overhaul; the game uses the same components as the [[UI Lab]]; mobile performance matters; nothing is bought and no untrusted plugin is installed ([[UI Store Research]]).
 
 ## What the phase is allowed to use
 
@@ -34,7 +47,7 @@ The order he set first (show-offs and cinematics, crowd, HUSSing, interface and 
 1. **SHOW OFF:** eight moves. Seven are hand-written functions of time that pose an R15 avatar and fly the ball, with a shared scripted camera path. **One, the Windmill Dunk, is animated in Blender** with its own camera, effects and sounds on its own timeline: phase 1 of the overhaul, done on the branch on 2026-11-23 and waiting for review. Letterbox and a payout card for all.
 2. **Crowd:** blocky figures made of anchored parts, posed by code. Since phase 1 they watch a show-off, react to it in five different ways as its shockwave reaches them, and HUSS on the performer's beats. The figures themselves are unchanged.
 3. **HUSSING:** a stance and a pump layered over Roblox's default animations, a dribble, breath puffs. **Since 2026-11-24, on the branch and waiting for review:** a whole-body crossover per tap, and moves 1 to 3 as choreography performed at run time ([[Performed Animation]]).
-4. **UI, VFX, SFX:** a code-built HUD in a consistent style, one-shot effects from built-in particle textures, licensed library audio.
+4. **UI, VFX, SFX:** a code-built HUD in a consistent style, one-shot effects from built-in particle textures, licensed library audio. **Since 2026-11-24, on the `ui-overhaul` branch and waiting for review:** a design system, an original icon atlas, a rebuilt HUD, restyled panels and announcement cards, and a UI lab ([[UI Design System]], [[UI Lab]]).
 5. **Environment:** a town of about three thousand parts built from primitives at server start.
 
 ## Rules for the phase

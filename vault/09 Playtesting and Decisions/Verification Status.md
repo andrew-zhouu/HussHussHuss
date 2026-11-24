@@ -35,6 +35,8 @@ The running answer to "do we actually know that works?". Update it whenever some
 | The whole loop from a fresh profile to the second venue and a LOCK IN still passes with the animation work in place | Scripted playtest on the final build | 2026-11-23 |
 | The new HUSS and moves 1 to 3 run without script errors in the lab and in the game, keep hands on the ball and feet on the floor, play mirrored, and hand over to the HUSS | Frames from full-speed Studio recordings, read by the assistant | 2026-11-24 |
 | The same on Roblox's default blocky avatar (Basic Crossover and HUSS only) | The same | 2026-11-24 |
+| The UI overhaul draws every HUD element, panel, rewards tab, card and announcement without script errors, on emulated desktop and phone screens (and the HUD on a tablet) | [[UI Lab]] stills from Studio recordings, read by the assistant; before-and-after pairs | 2026-11-24 |
+| Buying through the new panels: upgrades one at a time and as many as affordable, a ball, equipping moves; unaffordable items refused | Dev-link clicks on the real buttons, power and ownership read back | 2026-11-24 |
 
 ## Not verified
 
@@ -45,6 +47,12 @@ The running answer to "do we actually know that works?". Update it whenever some
 
 - Whether the new HUSS and moves 1 to 3 ([[Performed Animation]]) are good. They have been read from frames by the assistant and never watched by a person. The clips are in `review/`.
 - Whether the HUSS is pleasant to repeat hundreds of times, and how it looks while walking.
+- Whether the UI overhaul's look ([[UI Design System]]) is the identity Andrew wants. The direction was chosen without him; stills are in `review/ui/`.
+
+**Not run since the UI overhaul of 2026-11-24**
+
+- The scripted first session and LOCK IN, by the same rule: the change is presentation. LOCK IN, codes and the store's Robux prompts were not pressed through the new buttons.
+- Whether the uploaded icon atlas and stripe tile show for other players. They render in Studio; moderation was not checked from a second account.
 
 **Not run since the animation work of 2026-11-24**
 
@@ -61,7 +69,8 @@ The running answer to "do we actually know that works?". Update it whenever some
 
 - Everything on a phone or tablet: layout, thumb reach, performance, readability.
 - Real frame rate. Studio caps an unfocused window at 15 frames a second.
-- Whether our HUD overlaps Roblox's player list, chat or mobile controls. Captures do not include them.
+- Whether our HUD overlaps Roblox's player list, chat or mobile controls. Captures do not include them; the [[UI Lab]] overlay marks them approximately.
+- The safe-area probe on a notched phone: only emulated insets have been tried.
 
 **Needs ears**
 

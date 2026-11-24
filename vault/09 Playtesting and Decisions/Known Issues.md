@@ -31,7 +31,11 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 
 **The store sells nothing.** Game passes and developer products have id `0`, so they show as coming soon. Creating them is Andrew's call. *By design.*
 
-**Two generations of UI.** Newer screens use the design foundations, older ones do not. A full redesign is planned as its own pass. See [[UI System]].
+**Parts of the UI were not redesigned in the overhaul:** the onboarding arrow and the intro card (new fonts and colours only), and the VENUES panel's cards, which keep their earlier layout drawn by the new kit. *2026-11-24.* See [[HUD and Panels]].
+
+**Some UI text still contains emoji,** such as the venue cards' bonus pills and the nudge on a locked menu button. Emoji passed as icons are drawn as our icons; inside a sentence they are still emoji, which the [[UI Design System]] rules out. *From the code, 2026-11-24.*
+
+**A toast can still sit under a card:** one that arrives in the moment before the payout or unlock card opens is already on screen and stays under it until it fades. Banners and later toasts wait. *From the code, 2026-11-24.*
 
 **A performer can still walk during a show-off,** and with the choreographed moves the planted feet would then slide. *From reading the code, 2026-11-24; not seen.* See [[Performed Animation]].
 

@@ -23,6 +23,7 @@ local card
 local token = 0
 
 function Results.hide()
+	Hud.setModal("results", false)
 	if card then
 		card:Destroy()
 		card = nil
@@ -39,6 +40,7 @@ function Results.show(result, info)
 	token += 1
 	local myToken = token
 	Results.visible = true
+	Hud.setModal("results", true)
 	Hud.suppressShowButton = true
 	local move = Config.Moves[info.move]
 	local venue = Venues.get(result.venue or info.venue) or Venues.list[1]
@@ -67,22 +69,23 @@ function Results.show(result, info)
 	end
 
 	local height = 150 + #lines * 34 + 96
+	-- The card is a button (a tap anywhere on it closes it) holding a window.
 	card = Kit.make("TextButton", {
 		Name = "Results",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.46),
-		Size = UDim2.fromOffset(520, height),
-		BackgroundColor3 = C.panel,
+		Position = UDim2.fromScale(0.5, 0.54),
+		Size = UDim2.fromOffset(540, height),
+		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		AutoButtonColor = false,
 		Text = "",
 		ZIndex = 25,
 		Parent = Hud.elements().root,
 	})
-	Kit.corner(card, 24)
-	Kit.stroke(card, C.stroke, 5)
-	local title = Kit.text({ Position = UDim2.fromOffset(0, 12), Size = UDim2.new(1, 0, 0, 56), Font = Theme.fontComic, Text = result.townBonus > 1 and (string.upper(venue.name) .. " LOCKED IN!") or ((result.firstHere and venue.order > 1) and (venue.name .. " DEBUT!") or (result.inspired >= 10 and "THEY'RE HUSSING!" or "SHOWED OFF!")), TextSize = 54, TextColor3 = C.orange, ZIndex = 26, Parent = card })
-	Kit.textStroke(title, C.stroke, 4)
+	local titleText = result.townBonus > 1 and (string.upper(venue.name) .. " LOCKED IN!") or ((result.firstHere and venue.order > 1) and (venue.name .. " DEBUT!") or (result.inspired >= 10 and "THEY'RE HUSSING!" or "SHOWED OFF!"))
+	local window = Kit.window({ Name = "Frame", Size = UDim2.fromScale(1, 1), Position = UDim2.fromScale(0.5, 0.5), Title = titleText, Icon = "trophy", TitleColor = "gold", ZIndex = 20, Parent = card })
+	window.close.Visible = false
+	window.title.TextSize = 36
 	local scale = Kit.scaleOf(card)
 	scale.Scale = 0.6
 	Kit.tween(scale, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
@@ -90,16 +93,27 @@ function Results.show(result, info)
 	local rows = {}
 	for index, line in lines do
 		local y = 78 + (index - 1) * 34
-		local name = Kit.text({ Position = UDim2.fromOffset(34, y), Size = UDim2.new(1, -190, 0, 30), Text = line[1], TextSize = 20, TextXAlignment = Enum.TextXAlignment.Left, TextTransparency = 1, ZIndex = 26, Parent = card })
-		local value = Kit.text({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -34, 0, y), Size = UDim2.fromOffset(150, 30), Font = Theme.fontNumber, Text = line[2], TextSize = 22, TextColor3 = line[3], TextXAlignment = Enum.TextXAlignment.Right, TextTransparency = 1, ZIndex = 26, Parent = card })
-		Kit.textStroke(value, C.stroke, 2)
+		local name = Kit.label({ Position = UDim2.fromOffset(34, y), Size = UDim2.new(1, -190, 0, 30), Text = line[1], TextSize = 20, TextXAlignment = Enum.TextXAlignment.Left, TextTransparency = 1, ZIndex = 26, Parent = card })
+		local value = Kit.label({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -34, 0, y), Size = UDim2.fromOffset(150, 30), Font = Theme.fontNumber, Text = line[2], TextSize = 24, TextColor3 = line[3], TextXAlignment = Enum.TextXAlignment.Right, TextTransparency = 1, ZIndex = 26, Parent = card })
 		rows[index] = { name, value }
 	end
 	local totalY = 78 + #lines * 34 + 12
-	local divider = Kit.frame({ Position = UDim2.fromOffset(30, totalY), Size = UDim2.new(1, -60, 0, 3), BackgroundColor3 = C.panelLighter, ZIndex = 26, Parent = card })
+	local divider = Kit.frame({ Position = UDim2.fromOffset(30, totalY), Size = UDim2.new(1, -60, 0, 4), BackgroundColor3 = Theme.surface.panelDeep, ZIndex = 26, Parent = card })
 	Kit.corner(divider, 2)
-	local total = Kit.text({ Position = UDim2.fromOffset(0, totalY + 10), Size = UDim2.new(1, 0, 0, 60), Font = Theme.fontComic, Text = "", TextSize = 60, TextColor3 = C.power, ZIndex = 26, Parent = card })
-	Kit.textStroke(total, C.stroke, 4)
+	-- Rays turning behind the total.
+	local rays = Kit.icon("fx_rays", { Size = 300, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, totalY + 42), Color = C.power, ZIndex = 26, Parent = card })
+	rays.ImageTransparency = 0.6
+	task.spawn(function()
+		local started = os.clock()
+		while token == myToken and rays.Parent do
+			rays.Rotation = (os.clock() - started) * 20
+			RunService.RenderStepped:Wait()
+		end
+	end)
+	local totalRow = Kit.frame({ Position = UDim2.fromOffset(0, totalY + 10), Size = UDim2.new(1, 0, 0, 64), ZIndex = 27, Parent = card })
+	Kit.list(totalRow, Enum.FillDirection.Horizontal, 4, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
+	Kit.icon("power", { Size = 70, LayoutOrder = 2, ZIndex = 28, Parent = totalRow })
+	local total = Kit.label({ Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Font = Theme.fontUI, Text = "", TextSize = 60, TextColor3 = C.power, LayoutOrder = 1, ZIndex = 28, Parent = totalRow })
 	local caption = Kit.text({ Position = UDim2.fromOffset(0, totalY + 70), Size = UDim2.new(1, 0, 0, 22), Font = Theme.fontBody, Text = "HUSS POWER", TextSize = 16, TextColor3 = C.sub, ZIndex = 26, Parent = card })
 	local tapHint = Kit.text({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.new(1, 0, 0, 20), Font = Theme.fontBody, Text = "tap to continue", TextSize = 14, TextColor3 = C.sub, TextTransparency = 1, ZIndex = 26, Parent = card })
 	caption.TextTransparency = 0
@@ -126,13 +140,13 @@ function Results.show(result, info)
 		local duration = 0.7
 		while token == myToken and os.clock() - start < duration do
 			local k = (os.clock() - start) / duration
-			total.Text = "+" .. Format.number(result.payout * (1 - (1 - k) ^ 3)) .. " ⚡"
+			total.Text = "+" .. Format.number(result.payout * (1 - (1 - k) ^ 3))
 			RunService.RenderStepped:Wait()
 		end
 		if token ~= myToken then
 			return
 		end
-		total.Text = "+" .. Format.number(result.payout) .. " ⚡"
+		total.Text = "+" .. Format.number(result.payout)
 		Kit.pop(total, 0.35, 0.3)
 		Audio.play("chime")
 		Kit.tween(tapHint, 0.3, { TextTransparency = 0.2 })

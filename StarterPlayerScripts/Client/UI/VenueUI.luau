@@ -66,8 +66,10 @@ local function buildTracker()
 	local root = Hud.elements().hud
 	local panel, holder = Kit.card({
 		Name = "VenueTracker",
-		Position = UDim2.fromOffset(16, 140),
-		Size = UDim2.fromOffset(236, 66),
+		-- Top right, over the boost chips: the next goal, where trackers live in every simulator.
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -18, 0, 70),
+		Size = UDim2.fromOffset(250, 70),
 		Color = C.panelLight,
 		Radius = 14,
 		Shadow = 4,
@@ -344,7 +346,7 @@ function VenueUI.celebrate(venue, zones)
 	local panel, holder = Kit.card({
 		Name = "VenueUnlocked",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.48),
+		Position = UDim2.fromScale(0.5, 0.54),
 		Size = UDim2.fromOffset(540, 326 + extra),
 		Color = C.panelLight,
 		Radius = 24,
@@ -353,6 +355,17 @@ function VenueUI.celebrate(venue, zones)
 		Parent = root,
 	})
 	celebration = holder
+	Hud.setModal("celebrate", true)
+	-- Rays turning behind the venue's badge.
+	local rays = Kit.icon("fx_rays", { Size = 330, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 88), Color = venue.color, ZIndex = 27, Parent = panel })
+	rays.ImageTransparency = 0.45
+	task.spawn(function()
+		local started = os.clock()
+		while rays.Parent do
+			rays.Rotation = (os.clock() - started) * 22
+			task.wait()
+		end
+	end)
 	Kit.ribbon({ Text = "YOU'RE ON THE LIST!", Color = venue.color, Height = 52, TextSize = 36, ZIndex = 29, Parent = panel })
 	Kit.badge({ Size = 96, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 40), Icon = venue.icon, Color = venue.color, ZIndex = 28, Parent = panel })
 	local name = Kit.text({ Position = UDim2.fromOffset(0, 140), Size = UDim2.new(1, 0, 0, 48), Font = Theme.fontComic, Text = venue.name, TextSize = 52, TextColor3 = venue.color, ZIndex = 28, Parent = panel })
@@ -370,6 +383,7 @@ function VenueUI.celebrate(venue, zones)
 	local function close()
 		if celebration == token then
 			celebration = nil
+			Hud.setModal("celebrate", false)
 		end
 		token:Destroy()
 	end

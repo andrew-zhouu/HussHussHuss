@@ -1,7 +1,7 @@
 ---
 area: references
 status: reference
-updated: 2026-11-23
+updated: 2026-11-24
 ---
 # UI References
 
@@ -68,11 +68,8 @@ A shop panel over a plain test world, with a HUD around it.
 
 ## Where we stand against them
 
-> [!success] Implemented
-> Points 1, 2, 3 and 5 are what the design foundations in `Kit.luau` already do, built from plain frames. See [[UI System]].
-
-> [!todo] Planned
-> Points 4, 6 and 7 are not possible without art: illustrated icons, patterned fills, badges. They wait for the UI pass and for a decision on bringing image assets into a UI that is code-only today. See [[Polish Backlog]].
+> [!success] Implemented on the `ui-overhaul` branch, 2026-11-24 (awaiting Andrew's review)
+> Points 1 to 6: ink outlines, lips and gloss, one colour per meaning, our own illustrated icons in place of emoji, heavy rounded type with outlines, prices on their own buttons with the power icon. Point 7 only in the store tab, where game passes are gold and products cream. See [[UI Design System]]; what the Creator Store offers is in [[UI Store Research]].
 
 ## What we are not taking
 

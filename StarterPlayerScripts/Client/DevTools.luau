@@ -408,6 +408,260 @@ function commands.scroll(fraction)
 	return "scrolled " .. moved .. " list(s)"
 end
 
+
+-- ---- The UI lab ------------------------------------------------------------------------------------
+-- The game itself is the UI lab: the server puts the profile in a preset state (server command
+-- `scenario`), these commands frame the interface as a device and mark the moment to capture.
+-- tools/uilab/ runs shot lists and turns the recording into stills. See the vault's UI Lab note.
+--   device <phone|phoneSmall|tablet|laptop|desktop|off>   lay the UI out as that screen
+--   overlay on|off      where Roblox's own controls sit (the captures cannot show them)
+--   uisync              flash the corner square: "capture this"
+--   results             the payout card with sample numbers
+local Screen = require(script.Parent.UI.Screen)
+local Results = require(script.Parent.UI.Results)
+
+local labGui, labMask, labOverlay, labSync
+local overlayOn = false
+
+local function zone(parent, name: string, position: UDim2, size: UDim2, round: boolean?)
+	local frame = Instance.new("Frame")
+	frame.Name = name
+	frame.Position = position
+	frame.Size = size
+	frame.BackgroundColor3 = Color3.fromRGB(255, 40, 80)
+	frame.BackgroundTransparency = 0.72
+	frame.BorderSizePixel = 0
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.fromRGB(255, 40, 80)
+	stroke.Thickness = 2
+	stroke.Parent = frame
+	if round then
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(1, 0)
+		corner.Parent = frame
+	end
+	frame.Parent = parent
+	return frame
+end
+
+local function layoutLab()
+	if not labGui then
+		return
+	end
+	local position, size, k = Screen.rect()
+	local viewport = workspace.CurrentCamera.ViewportSize
+	local bars = labMask:GetChildren()
+	-- left, right, top, bottom
+	bars[1].Position, bars[1].Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(position.X, viewport.Y)
+	bars[2].Position, bars[2].Size = UDim2.fromOffset(position.X + size.X, 0), UDim2.fromOffset(viewport.X - position.X - size.X, viewport.Y)
+	bars[3].Position, bars[3].Size = UDim2.fromOffset(0, 0), UDim2.fromOffset(viewport.X, position.Y)
+	bars[4].Position, bars[4].Size = UDim2.fromOffset(0, position.Y + size.Y), UDim2.fromOffset(viewport.X, viewport.Y - position.Y - size.Y)
+	labOverlay:ClearAllChildren()
+	labOverlay.Position = UDim2.fromOffset(position.X, position.Y)
+	labOverlay.Size = UDim2.fromOffset(size.X, size.Y)
+	labOverlay.Visible = overlayOn
+	if not overlayOn then
+		return
+	end
+	local device = Screen.device
+	local points = size / k
+	local function px(v: number): number
+		return v * k
+	end
+	-- Roblox's top bar: its menu, chat and more buttons, top left, on every device.
+	zone(labOverlay, "Topbar", UDim2.fromOffset(px(8), px(6)), UDim2.fromOffset(px(176), px(46)))
+	if device and device.touch then
+		local small = math.min(points.X, points.Y) <= 500
+		-- The jump button (Roblox's TouchGui) and the thumbstick's resting place.
+		if small then
+			zone(labOverlay, "Jump", UDim2.fromOffset(px(points.X - 95), px(points.Y - 90)), UDim2.fromOffset(px(70), px(70)), true)
+			zone(labOverlay, "Thumbstick", UDim2.fromOffset(px(points.X * 0.04 + 10), px(points.Y - 130)), UDim2.fromOffset(px(110), px(110)), true)
+		else
+			zone(labOverlay, "Jump", UDim2.fromOffset(px(points.X - 170), px(points.Y - 210)), UDim2.fromOffset(px(120), px(120)), true)
+			zone(labOverlay, "Thumbstick", UDim2.fromOffset(px(60), px(points.Y - 230)), UDim2.fromOffset(px(160), px(160)), true)
+		end
+		local insets = device.insets
+		if insets[1] > 0 then
+			zone(labOverlay, "NotchLeft", UDim2.fromOffset(0, 0), UDim2.fromOffset(px(insets[1]), size.Y))
+			zone(labOverlay, "NotchRight", UDim2.fromOffset(size.X - px(insets[3]), 0), UDim2.fromOffset(px(insets[3]), size.Y))
+		end
+		if insets[4] > 0 then
+			zone(labOverlay, "HomeIndicator", UDim2.fromOffset(0, size.Y - px(insets[4])), UDim2.fromOffset(size.X, px(insets[4])))
+		end
+	end
+end
+
+local function ensureLab()
+	if labGui then
+		return
+	end
+	labGui = Instance.new("ScreenGui")
+	labGui.Name = "UILab"
+	labGui.IgnoreGuiInset = true
+	labGui.ResetOnSpawn = false
+	labGui.DisplayOrder = 1000
+	labMask = Instance.new("Folder")
+	labMask.Name = "Mask"
+	labMask.Parent = labGui
+	for i = 1, 4 do
+		local bar = Instance.new("Frame")
+		bar.Name = "Bar" .. i
+		bar.BackgroundColor3 = Color3.new(0, 0, 0)
+		bar.BorderSizePixel = 0
+		bar.Parent = labMask
+	end
+	labOverlay = Instance.new("Frame")
+	labOverlay.Name = "Overlay"
+	labOverlay.BackgroundTransparency = 1
+	labOverlay.Parent = labGui
+	labSync = Instance.new("Frame")
+	labSync.Name = "Sync"
+	labSync.Size = UDim2.fromOffset(14, 14)
+	labSync.BackgroundColor3 = Color3.new(1, 1, 1)
+	labSync.BorderSizePixel = 0
+	labSync.Visible = false
+	labSync.ZIndex = 10
+	labSync.Parent = labGui
+	labGui.Parent = localPlayer.PlayerGui
+	Screen.changed:Connect(layoutLab)
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(layoutLab)
+end
+
+function commands.device(name)
+	ensureLab()
+	local device = Screen.emulate(name ~= "off" and name or nil)
+	layoutLab()
+	local position, size, k = Screen.rect()
+	return string.format("%s | rect %d %d %d %d | %.3f px per point", device and device.label or "real screen", position.X, position.Y, size.X, size.Y, k)
+end
+
+function commands.overlay(mode)
+	ensureLab()
+	overlayOn = mode == "on" or mode == true
+	layoutLab()
+	return "overlay " .. (overlayOn and "on" or "off")
+end
+
+function commands.uisync()
+	ensureLab()
+	labSync.Visible = true
+	task.delay(0.12, function()
+		labSync.Visible = false
+	end)
+	return "sync"
+end
+
+-- gallery on|off: every component in every colour and state, every icon, the type: the design
+-- system on one screen, built by the same Kit the game uses.
+local galleryGui
+function commands.gallery(mode)
+	if galleryGui then
+		galleryGui:Destroy()
+		galleryGui = nil
+	end
+	if mode == "off" or mode == false then
+		return "gallery off"
+	end
+	local Kit = require(script.Parent.UI.Kit)
+	local Theme = require(script.Parent.UI.Theme)
+	local Icons = require(script.Parent.UI.Icons)
+	galleryGui = Instance.new("ScreenGui")
+	galleryGui.Name = "UILabGallery"
+	galleryGui.IgnoreGuiInset = true
+	galleryGui.ResetOnSpawn = false
+	galleryGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	galleryGui.DisplayOrder = 900
+	local back = Kit.frame({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(24, 22, 44), Parent = galleryGui })
+	Kit.gradient(back, Color3.fromRGB(44, 40, 86), Color3.fromRGB(16, 14, 34), 90)
+	local root = Kit.frame({ Size = UDim2.fromOffset(1280, 720), Parent = back })
+	local scale = Instance.new("UIScale")
+	scale.Parent = root
+	local function fit()
+		local v = workspace.CurrentCamera.ViewportSize
+		local k = math.min(v.X / 1280, v.Y / 720)
+		scale.Scale = k
+		root.Position = UDim2.fromOffset((v.X - 1280 * k) / 2, (v.Y - 720 * k) / 2)
+	end
+	fit()
+	local function caption(text, x, y)
+		Kit.label({ Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(400, 20), Font = Theme.fontBodyHeavy, Text = text, TextSize = 13, TextColor3 = Color3.fromRGB(200, 210, 255), TextXAlignment = Enum.TextXAlignment.Left, Parent = root })
+	end
+	-- Type.
+	caption("TYPE  ·  display (Luckiest Guy), UI (Fredoka One), body (Montserrat Bold)", 24, 12)
+	local title = Kit.label({ Position = UDim2.fromOffset(24, 30), Size = UDim2.fromOffset(520, 70), Font = Theme.fontDisplay, Text = "HUSS HUSS HUSS", TextSize = 64, TextXAlignment = Enum.TextXAlignment.Left, Parent = root })
+	local fill = Instance.new("UIGradient")
+	fill.Rotation = 90
+	fill.Color = ColorSequence.new(Color3.new(1, 1, 1), Theme.colors.power)
+	fill.Parent = title
+	Kit.label({ Position = UDim2.fromOffset(560, 40), Size = UDim2.fromOffset(200, 50), Text = "2.4M", TextSize = 46, TextXAlignment = Enum.TextXAlignment.Left, Parent = root })
+	Kit.label({ Position = UDim2.fromOffset(700, 48), Size = UDim2.fromOffset(560, 40), Font = Theme.fontBody, Text = "Sentences stay in a plain, heavy sans so they read small.", TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left, Parent = root })
+	-- Buttons, one per colour, and the disabled state.
+	caption("CHUNKY BUTTONS  ·  one construction, one colour per meaning", 24, 110)
+	local palettes = { { "green", "upgrades", "BUY" }, { "orange", "ball", "BALLS" }, { "purple", "moves", "EQUIP" }, { "pink", "venues", "SHOW OFF" }, { "red", "lockin", "LOCK IN" }, { "gold", "rewards", "CLAIM" }, { "blue", "check", "IN HAND" }, { "cyan", "energy", "ENERGY" }, { "navy", "gear", "TAB" } }
+	for i, entry in palettes do
+		Kit.chunky({ Position = UDim2.fromOffset(24 + (i - 1) * 136, 132), Size = UDim2.fromOffset(128, 56), Color = entry[1], Icon = entry[2], IconSize = 34, Text = entry[3], TextSize = 17, Parent = root })
+	end
+	Kit.setChunky(Kit.chunky({ Position = UDim2.fromOffset(24 + 9 * 136, 132), Size = UDim2.fromOffset(128, 56), Icon = "locked", IconSize = 34, Text = "13.2M", TextSize = 17, Parent = root }), { Enabled = false })
+	for i, entry in { { "green", "upgrades", "UPGRADES" }, { "orange", "ball", "BALLS" }, { "purple", "moves", "MOVES" }, { "pink", "venues", "VENUES" }, { "red", "lockin", "LOCK IN" }, { "gold", "rewards", "REWARDS" } } do
+		Kit.chunky({ Position = UDim2.fromOffset(24 + (i - 1) * 98, 204), Size = UDim2.fromOffset(88, 96), Color = entry[1], Icon = entry[2], IconLayout = "top", IconSize = 64, Text = entry[3], TextSize = 14, Radius = 20, Lip = 7, Parent = root })
+	end
+	Kit.chunky({ Position = UDim2.fromOffset(630, 196), Size = UDim2.fromOffset(150, 158), Color = "orange", Font = Theme.fontDisplay, Text = "HUSS!", TextSize = 46, Sub = "TAP / HOLD", SubSize = 11, SubOffset = 16, Radius = 75, Lip = 8, StrokeThickness = 5, Parent = root })
+	Kit.chunky({ Position = UDim2.fromOffset(800, 230), Size = UDim2.fromOffset(268, 96), Color = "pink", Font = Theme.fontDisplay, Text = "SHOW OFF!", TextSize = 34, TextScaled = true, Icon = "venues", IconSize = 70, Sub = "+18.4K POWER  ·  27 PARTYGOERS", SubSize = 12, Radius = 24, Lip = 8, StrokeThickness = 5, Parent = root })
+	-- Cards in their four tones.
+	caption("ITEM CARDS  ·  cream, owned, equipped, locked", 24, 318)
+	for i, entry in { { "cream", "lungs", "pink" }, { "owned", "battery", "blue" }, { "equipped", "auto", "purple" }, { "locked", "aura", "gold" } } do
+		local face = Kit.item({ Position = UDim2.fromOffset(24 + (i - 1) * 196, 340), Size = UDim2.fromOffset(184, 104), Tone = entry[1], Parent = root })
+		Kit.tile({ Position = UDim2.fromOffset(10, 10), Size = 76, Color = entry[3], Icon = entry[2], Parent = face })
+		Kit.text({ Position = UDim2.fromOffset(94, 14), Size = UDim2.fromOffset(84, 22), Font = Theme.fontDisplay, Text = string.upper(entry[1]), TextSize = 17, TextColor3 = Theme.ink, TextXAlignment = Enum.TextXAlignment.Left, Parent = face })
+		Kit.text({ Position = UDim2.fromOffset(94, 40), Size = UDim2.fromOffset(84, 40), Font = Theme.fontBody, Text = "A line of description.", TextSize = 12, TextWrapped = true, TextColor3 = Theme.textSoft, TextXAlignment = Enum.TextXAlignment.Left, Parent = face })
+	end
+	-- Chips, pills, dots, meters.
+	caption("CHIPS, PILLS, METERS", 820, 318)
+	local chips = { { "gold", "power", "x2 POWER", "11:42" }, { "cyan", "energy", "x2 ENERGY", "4:10" }, { "red", "lockin", "x6", "LOCK IN" }, { "pink", "megaphone", "SERVER HYPE x2", nil } }
+	for i, entry in chips do
+		local chip = Kit.chip({ Icon = entry[2], Text = entry[3], Note = entry[4], Color = entry[1], TextSize = 16, Height = 32, Parent = root })
+		chip.Position = UDim2.fromOffset(840 + ((i - 1) % 2) * 210, 346 + math.floor((i - 1) / 2) * 44)
+	end
+	for i, entry in { { "cyan", 0.62, "128K / 264K", "energy" }, { "gold", 1, "FULL!  GO SHOW OFF  >>", "energy" }, { "red", 0.4, "16M / 75B", "power" } } do
+		local meter = Kit.meter({ Position = UDim2.fromOffset(880, 438 + (i - 1) * 50), Size = UDim2.fromOffset(370, 36), Color = entry[1], Icon = entry[4], IconSize = 64, TextSize = 17, Parent = root })
+		meter.set(entry[2], entry[3])
+	end
+	-- Every icon.
+	caption("ICONS  ·  " .. tostring(#(function() local t = {} for k in Icons.rects do if string.sub(k, 1, 3) ~= "fx_" then table.insert(t, k) end end return t end)()) .. " in one atlas", 24, 458)
+	local names = {}
+	for name in Icons.rects do
+		if string.sub(name, 1, 3) ~= "fx_" then
+			table.insert(names, name)
+		end
+	end
+	table.sort(names)
+	for i, name in names do
+		local x, y = 24 + ((i - 1) % 20) * 41, 480 + math.floor((i - 1) / 20) * 41
+		Kit.icon(name, { Position = UDim2.fromOffset(x, y), Size = 40, Parent = root })
+	end
+	-- The effect sprites.
+	caption("EFFECT SPRITES  ·  rays and glow, tinted", 880, 600)
+	local glow = Kit.icon("fx_glow", { Position = UDim2.fromOffset(960, 668), Size = 110, AnchorPoint = Vector2.new(0.5, 0.5), Color = Theme.colors.energy, Parent = root })
+	glow.ImageTransparency = 0.2
+	local rays = Kit.icon("fx_rays", { Position = UDim2.fromOffset(1120, 668), Size = 120, AnchorPoint = Vector2.new(0.5, 0.5), Color = Theme.colors.power, Parent = root })
+	rays.ImageTransparency = 0.3
+	Kit.icon("trophy", { Position = UDim2.fromOffset(1120, 668), Size = 64, AnchorPoint = Vector2.new(0.5, 0.5), Parent = root })
+	galleryGui.Parent = localPlayer.PlayerGui
+	return "gallery on"
+end
+
+-- The payout card after a show-off, with sample numbers.
+function commands.results(moveId)
+	local id = math.clamp(math.floor(tonumber(moveId) or State.get("move") or 1), 1, #Config.Moves)
+	local venue = Venues.list[1]
+	local move = Config.Moves[id]
+	Results.show({
+		venue = venue.id, spent = 1840, base = 1840, conversion = 1.4, movePower = move.power, inspired = 27, npcCount = 42, rehyped = 3,
+		crowdMult = 2.08, fullMult = 1.25, powerMult = 1.6, chainMult = 1, townBonus = 1, venueMult = venue.powerMult, payout = 18420, firstShow = false,
+	}, { move = id, venue = venue.id, inspired = 27 })
+	return "results card"
+end
+
 function DevTools.init()
 	if not RunService:IsStudio() then
 		return

@@ -214,6 +214,164 @@ function commands.reset(session)
 	Profiles.refreshUnlocks(session, false)
 end
 
+-- ---- The UI lab: progression states without playing to them -----------------------------------------
+-- scenario <name>: the profile as a player at that point would have it. Everything else (the HUD,
+-- the panels, purchases, unlock rules) is the real game reacting to it. See the vault's UI Lab note.
+local SCENARIOS = {
+	-- First minutes: a few hundred HUSS Power, one upgrade bought.
+	starter = { power = 140, total = 260, energy = 0.55, upgrades = { lungs = 1 }, ball = 1, move = 1 },
+	-- A first session's end: both early moves, the second ball, a handful of upgrades.
+	early = { power = 6400, total = 9800, energy = 0.8, upgrades = { lungs = 8, capacity = 6, auto = 2, presence = 2, showmanship = 1 }, ball = 2, move = 2 },
+	-- Hours in: the club and every zone open, a power boost running.
+	mid = { power = 2.4e6, total = 1.6e7, energy = 0.45, upgrades = { lungs = 40, capacity = 34, auto = 12, presence = 10, showmanship = 8, focus = 2 }, ball = 4, move = 4, open = true, boostPower = 12 },
+	-- Several LOCK INs later, both boosts running.
+	late = { power = 3.1e12, total = 9e13, rebirths = 4, energy = 0.7, upgrades = { lungs = 160, capacity = 150, auto = 18, presence = 60, showmanship = 50, focus = 8 }, ball = 9, move = 7, open = true, boostPower = 6, boostEnergy = 9 },
+	-- Mid progression with nothing to spend: every price is out of reach.
+	broke = { power = 12, total = 1.6e7, energy = 0.1, upgrades = { lungs = 40, capacity = 34, auto = 12, presence = 10, showmanship = 8, focus = 2 }, ball = 4, move = 4, open = true },
+	-- Everything bought.
+	max = { power = 9.9e21, total = 9.9e21, rebirths = 12, energy = 1, upgrades = { lungs = 250, capacity = 250, auto = 20, presence = 100, showmanship = 100, focus = 25 }, ball = 12, move = 8, open = true },
+}
+
+function commands.scenario(session, name)
+	if name == "fresh" then
+		commands.reset(session)
+		return "fresh profile"
+	end
+	local preset = SCENARIOS[name]
+	if not preset then
+		local names = { "fresh" }
+		for key in SCENARIOS do
+			table.insert(names, key)
+		end
+		table.sort(names)
+		return "scenarios: " .. table.concat(names, ", ")
+	end
+	commands.reset(session)
+	local profile = session.profile
+	profile.tutorial = Config.Tutorial.DONE
+	profile.power = preset.power
+	profile.totalPower = preset.total
+	profile.runPower = preset.total
+	profile.rebirths = preset.rebirths or 0
+	for id, level in preset.upgrades or {} do
+		local upgrade = Config.getUpgrade(id)
+		if upgrade then
+			profile.upgrades[id] = math.min(level, upgrade.max)
+		end
+	end
+	profile.ball = math.min(preset.ball or 1, #Config.Balls)
+	profile.move = math.min(preset.move or 1, #Config.Moves)
+	profile.moveMax = profile.move
+	profile.stats.husses = math.floor(preset.total / 3)
+	profile.stats.showOffs = math.floor(math.log10(preset.total + 1) * 6)
+	profile.stats.bestShow = math.floor(preset.total / 40)
+	if preset.open then
+		for _, venue in Venues.list do
+			profile.venues.unlocked[venue.id] = true
+			profile.venues.seen[venue.id] = true
+			profile.venues.shows[venue.id] = 3
+		end
+		for _, zone in TrainingZones.list do
+			profile.zones.unlocked[zone.id] = true
+			profile.zones.seen[zone.id] = true
+		end
+	end
+	for key in profile do
+		session.dirty[key] = true
+	end
+	session.stats = nil -- no "RANK UP!" for arriving at a preset
+	Profiles.recompute(session)
+	profile.energy = session.stats.capacity * (preset.energy or 0)
+	if preset.boostPower then
+		Profiles.addBoost(session, "power", preset.boostPower)
+	end
+	if preset.boostEnergy then
+		Profiles.addBoost(session, "energy", preset.boostEnergy)
+	end
+	Profiles.dirty(session, "energy")
+	local character = session.player.Character
+	if character then
+		require(script.Parent.Cosmetics).refresh(character, profile.rebirths)
+	end
+	return string.format("scenario %s | power %s | total %s | rank %d | ball %d | move %d | rebirths %d", name, Format.number(profile.power), Format.number(profile.totalPower), Formulas.rankIndex(profile.totalPower), profile.ball, profile.move, profile.rebirths)
+end
+
+-- notify <kind> [arg]: what the server announces, with sample contents, to see how it is shown.
+-- kinds: toast rank ball move venue zone discovered lockin hype reward cheer townlock burst
+function commands.notify(session, kind, arg)
+	local player = session.player
+	local profile = session.profile
+	local rank = math.max(2, Formulas.rankIndex(profile.totalPower))
+	local senders = {
+		toast = function()
+			Profiles.notify(player, "toast", { text = tostring(arg or "Daily drill done!  +500 HUSS Power"), tone = "good" })
+		end,
+		rank = function()
+			local index = math.clamp(tonumber(arg) or rank, 1, #Config.Ranks)
+			Profiles.notify(player, "rank", { index = index, name = Config.Ranks[index].name })
+		end,
+		ball = function()
+			local id = math.clamp(tonumber(arg) or math.min(profile.ball + 1, #Config.Balls), 1, #Config.Balls)
+			Profiles.notify(player, "unlock", { kind = "ball", id = id, name = Config.Balls[id].name })
+		end,
+		move = function()
+			local id = math.clamp(tonumber(arg) or math.min(profile.moveMax + 1, #Config.Moves), 1, #Config.Moves)
+			Profiles.notify(player, "unlock", { kind = "move", id = id, name = Config.Moves[id].name })
+		end,
+		venue = function()
+			local venue = Venues.get(arg) or Venues.list[#Venues.list]
+			local zones = {}
+			for _, zone in TrainingZones.list do
+				if zone.venue == venue.id then
+					table.insert(zones, zone.id)
+				end
+			end
+			Profiles.notify(player, "venueUnlocked", { venue = venue.id, zones = zones })
+		end,
+		zone = function()
+			local zone = TrainingZones.get(arg) or TrainingZones.list[#TrainingZones.list]
+			Profiles.notify(player, "zoneUnlocked", { zone = zone.id })
+		end,
+		discovered = function()
+			local venue = Venues.get(arg) or Venues.list[#Venues.list]
+			Profiles.notify(player, "venueDiscovered", { venue = venue.id, reward = 1500, unlocked = arg ~= "locked" })
+		end,
+		lockin = function()
+			Profiles.notify(player, "rebirth", { uid = player.UserId, name = player.DisplayName, level = profile.rebirths + 1, form = Formulas.transformation(profile.rebirths + 1).name })
+		end,
+		hype = function()
+			Profiles.notify(player, "serverHype", { by = "HoopFan_2009", mult = 2, minutes = 10 })
+		end,
+		reward = function()
+			Profiles.notify(player, "reward", { title = "DAILY BONUS!", text = "Day 3 streak  ·  +2,500 HUSS Power" })
+		end,
+		cheer = function()
+			Profiles.notify(player, "cheer", { to = player.UserId, fromName = "HoopFan_2009", bonus = 420 })
+		end,
+		townlock = function()
+			Profiles.notify(player, "venueLocked", { venue = (Venues.get(arg) or Venues.list[1]).id, by = player.DisplayName, mult = Config.TOWN_BONUS, seconds = 20 })
+		end,
+	}
+	if kind == "burst" then
+		-- Several at once, as after a big show-off: they have to queue, not pile up.
+		for _, name in { "rank", "ball", "reward", "toast" } do
+			senders[name]()
+		end
+		return "burst: rank, ball, reward, toast"
+	end
+	local send = senders[kind]
+	if not send then
+		local names = {}
+		for key in senders do
+			table.insert(names, key)
+		end
+		table.sort(names)
+		return "kinds: burst, " .. table.concat(names, ", ")
+	end
+	send()
+	return "sent " .. kind
+end
+
 function commands.tutorial(session, step)
 	session.profile.tutorial = math.clamp(math.floor(tonumber(step) or 1), 1, Config.Tutorial.DONE)
 	Profiles.dirty(session, "tutorial")

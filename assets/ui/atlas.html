@@ -1,0 +1,58 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>HUSS icon atlas</title>
+<style>
+body { margin: 0; background: repeating-conic-gradient(#30344a 0% 25%, #262a3d 0% 50%) 0 0 / 32px 32px; color: #fff; font: 14px sans-serif; }
+canvas { display: block; }
+#log { position: fixed; right: 8px; top: 8px; background: #000a; padding: 6px 10px; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1024" height="1024"></canvas>
+<div id="log">rendering</div>
+<script>
+// Renders the SVG icons in icons/ into the game's texture atlas (1024 x 1024, 128-pixel cells),
+// and saves build/atlas.png, build/atlas.json and the separate tiles through tools/ui/serve.py.
+// ?save=1 saves; without it the page only shows the atlas.
+const ICONS = ["power", "energy", "ball", "upgrades", "moves", "venues", "lockin", "rewards",
+  "timer", "trophy", "star", "fire", "check", "locked", "lungs", "battery",
+  "auto", "aura", "mic", "focus", "crown", "gem", "calendar", "whistle",
+  "key", "gear", "music", "speaker", "party", "headphones", "hoop", "bricks",
+  "megaphone", "drink", "moneybag", "vault", "plus", "close", "arrow", "ballwhite"];
+const EFFECTS = [["rays", 0, 640, 256], ["glow", 256, 640, 256]];
+const CELL = 128;
+const load = (src) => new Promise((ok, fail) => { const img = new Image(); img.onload = () => ok(img); img.onerror = fail; img.src = src + "?v=" + Date.now(); });
+async function save(path, blobOrText) {
+  const r = await fetch("/save?path=" + encodeURIComponent(path), { method: "POST", body: blobOrText });
+  return r.ok;
+}
+(async () => {
+  const c = document.getElementById("c"), g = c.getContext("2d");
+  const rects = {};
+  for (let i = 0; i < ICONS.length; i++) {
+    const x = (i % 8) * CELL, y = Math.floor(i / 8) * CELL;
+    g.drawImage(await load("icons/" + ICONS[i] + ".svg"), x, y, CELL, CELL);
+    rects[ICONS[i]] = [x, y, CELL, CELL];
+  }
+  for (const [name, x, y, size] of EFFECTS) {
+    g.drawImage(await load("icons/fx_" + name + ".svg"), x, y, size, size);
+    rects["fx_" + name] = [x, y, size, size];
+  }
+  const log = document.getElementById("log");
+  if (new URLSearchParams(location.search).get("save")) {
+    const blob = await new Promise((ok) => c.toBlob(ok, "image/png"));
+    const tile = document.createElement("canvas"); tile.width = tile.height = 64;
+    tile.getContext("2d").drawImage(await load("icons/fx_stripes.svg"), 0, 0, 64, 64);
+    const stripes = await new Promise((ok) => tile.toBlob(ok, "image/png"));
+    const ok = await save("build/atlas.png", blob) && await save("build/stripes.png", stripes)
+      && await save("build/atlas.json", JSON.stringify({ size: [1024, 1024], cell: CELL, rects }, null, 1));
+    log.textContent = ok ? "saved atlas.png, atlas.json, stripes.png" : "save failed";
+  } else {
+    log.textContent = "rendered " + Object.keys(rects).length + " (add ?save=1 to save)";
+  }
+})();
+</script>
+</body>
+</html>

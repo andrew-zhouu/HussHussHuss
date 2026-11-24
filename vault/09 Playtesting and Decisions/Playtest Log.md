@@ -11,6 +11,16 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-11-24: the UI overhaul, in the UI lab
+
+**Build:** the working tree on `ui-overhaul` (the commit this entry is part of). **Evidence:** stills cut from Studio recordings of the real game in a playtest, set up with [[UI Lab]] commands and read by the assistant; dev commands for purchases; the Studio console. **No scripted regression run:** the change is presentation, and purchases were checked directly instead.
+
+- **Compiles and runs:** all 61 scripts compiled; no script errors in any run. The console's only warning is an older one, about the type of an existing asset.
+- **Every screen in its new look,** on the emulated desktop and phone, and the HUD on the emulated tablet: the HUD at the court and at the party, every menu panel and rewards tab, the payout card, the unlock card, each kind of banner and toast, a burst of four at once, a fresh profile's onboarding, a broke and a maxed profile. Before-and-after pairs of 21 screens were made against stills captured before any change; four are in [[Baseline Screenshots]].
+- **Fixed from what the stills showed:** the venue tracker over the menu, a banner hidden behind the unlock card, toasts over the payout card, a caption squeezed inside the training strip, a subtitle under a toggle, a ball card's text under its button, SHOW OFF's label wrapping.
+- **Purchases through the new buttons:** an upgrade bought one at a time and as many as affordable, a ball bought, moves equipped; items the profile could not afford were refused. Power went down by the expected amounts.
+- **Not checked:** a real phone or tablet, and the safe-area probe on a notched screen; Roblox's own controls against ours, beyond the lab's approximate overlay; whether the uploaded images show for other players; frame rate on a phone; LOCK IN, codes and the store's Robux prompts through the new buttons; how it feels to play (Andrew's judgement).
+
 ## 2026-11-24: the new HUSS and moves 1 to 3, in the lab and once in the game
 
 **Build:** the working tree on `visual-overhaul` (the commit this entry is part of). **Evidence:** frames read by the assistant from full-speed Studio recordings made in the [[Animation Lab]] with effects off and a fixed camera; one run of each in the real game. **No scripted regression run**, by Andrew's rule: nothing here touches progression, saving or the economy.

@@ -1,7 +1,7 @@
 ---
 area: references
 status: reference
-updated: 2026-11-23
+updated: 2026-11-24
 ---
 # Visual References
 
@@ -36,6 +36,7 @@ A reference shows a quality or an idea to aim at. It is never a thing to copy: o
 | Note | Covers | State |
 | --- | --- | --- |
 | [[UI References]] | Interface style | Four references from Andrew, described |
+| [[UI Store Research]] | Creator Store UI assets, fonts, plugins; simulator UI principles; Roblox UI docs | Researched 2026-11-24, nothing bought |
 | [[Animation References]] | Show-offs, HUSSing, crowd motion, camera | Empty: waiting for references |
 | [[Baseline Screenshots]] | How our own game looks before the overhaul | Twenty captures |
 

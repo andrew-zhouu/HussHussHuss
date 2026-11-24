@@ -1,7 +1,7 @@
 ---
 area: meta
 status: reference
-updated: 2026-11-23
+updated: 2026-11-24
 ---
 # HUSS HUSS HUSS Simulator
 
@@ -27,6 +27,10 @@ The plan and its rules: [[Development Priorities]]. The picture: [[Visual Overha
 
 > [!todo] Where the phase stands
 > The animation pipeline works: Blender to the running game, proven by measurement ([[Animation Clip Pipeline]]). The first sequence made with it is finished on the `visual-overhaul` branch and waiting for Andrew's review: the Windmill Dunk as an authored move ([[SHOW OFF Moves]]), with its own five-shot camera ([[Show-Off Cinematics]]) and a crowd that watches, reacts as the shockwave reaches it and HUSSes on the performer's beats ([[Crowd Choreography]]). The old version is kept as a fallback. Andrew reviewed that work and asked for a higher standard of motion, starting with the HUSS and the first moves ([[Decision Log]]). In answer, also on the branch and waiting for his review: an animation lab ([[Animation Lab]]), a whole-body HUSS, and moves 1 to 3 rebuilt as choreography performed at run time ([[Performed Animation]]). Moves 5 to 8 are unchanged. What has and has not been checked is in [[Verification Status]].
+
+## Now: the UI overhaul
+
+Andrew's brief of 2026-11-24 made a major UI overhaul the current pass ([[Development Priorities]]). On the `ui-overhaul` branch and waiting for his review: a visual identity and component kit ([[UI Design System]]), original icons, a rebuilt HUD for desktop and phone, restyled panels, payout and unlock cards and announcements ([[HUD and Panels]]), and a [[UI Lab]] for looking at any screen in any state on any device. The Creator Store research is in [[UI Store Research]].
 
 ## Map of the vault
 
@@ -63,7 +67,8 @@ The plan and its rules: [[Development Priorities]]. The picture: [[Visual Overha
 - [[Crowd System]]: how crowds are built and driven
 
 ### 7. UI, VFX, SFX
-- [[UI System]]: components and style · [[HUD and Panels]]: what is on screen
+- [[UI System]]: how the UI is built · [[HUD and Panels]]: what is on screen
+- [[UI Design System]]: the look and its rules · [[UI Lab]]: where UI is looked at
 - [[VFX]] · [[SFX and Music]] · [[Camera Feedback]]
 - [[Polish Backlog]]: ideas, not commitments
 
@@ -83,6 +88,7 @@ The plan and its rules: [[Development Priorities]]. The picture: [[Visual Overha
 ### 10. References
 - [[Visual References]]: the rules and the index
 - [[UI References]] · [[Animation References]]
+- [[UI Store Research]]: Creator Store candidates and simulator UI principles
 - [[Baseline Screenshots]]: the game before the overhaul
 
 ## Diagrams

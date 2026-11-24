@@ -1,6 +1,8 @@
--- Modal panels: UPGRADES, BALLS, MOVES, LOCK IN and REWARDS. One window, content swapped per panel.
--- Other modules can add whole panels with Panels.register (VENUES does) and tabs to the REWARDS
--- panel with Panels.registerRewardsTab.
+-- Modal panels: UPGRADES, BALLS, MOVES, LOCK IN and REWARDS. One window (Kit.window), its title,
+-- colour and icon changing with the panel, content swapped per panel. Things to buy are cards in
+-- a grid (Kit.item), each with an illustrated badge and a chunky price button. Other modules can
+-- add whole panels with Panels.register (VENUES does) and tabs to the REWARDS panel with
+-- Panels.registerRewardsTab.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,6 +16,7 @@ local TrainingZones = require(ReplicatedStorage.Shared.TrainingZones)
 local Audio = require(script.Parent.Parent.Audio)
 local State = require(script.Parent.Parent.State)
 local Hud = require(script.Parent.Hud)
+local Icons = require(script.Parent.Icons)
 local Kit = require(script.Parent.Kit)
 local Theme = require(script.Parent.Theme)
 
@@ -24,26 +27,38 @@ Panels.closed = Signal.new()
 Panels.current = nil
 
 local C = Theme.colors
+local INK = Theme.ink
 local actionRemote = Net.func("Action")
 
-local gui, backdrop, window, titleLabel, content
+local backdrop, frame, content
 local builders = {}
 local refreshers = {} -- functions to call when state changes while a panel is open
 local buyAmount = 1
 local rewardsTabs = {}
 
+-- Each panel's title, icon and colour (the colour of its menu button).
 local TITLES = {
-	upgrades = "⬆️  UPGRADES",
-	balls = "🏀  BASKETBALLS",
-	moves = "🌀  SHOW-OFF MOVES",
-	lockin = "🔒  LOCK IN",
-	more = "🎁  REWARDS",
+	upgrades = { "UPGRADES", "upgrades", "green" },
+	balls = { "BASKETBALLS", "ball", "orange" },
+	moves = { "SHOW-OFF MOVES", "moves", "purple" },
+	lockin = { "LOCK IN", "lockin", "red" },
+	more = { "REWARDS", "rewards", "gold" },
 }
 
+-- "🗺️  VENUES" -> "VENUES" and the icon the emoji stands for.
+local function splitTitle(title: string): (string, string?)
+	local first, rest = string.match(title, "^([^%w%s%p]+)%s*(.*)$")
+	if first and Icons.resolve(first) then
+		return rest, Icons.resolve(first)
+	end
+	return title, nil
+end
+
 -- Adds a panel. build(content, refreshers) fills the window; functions put in `refreshers` run
--- whenever the panel should redraw.
-function Panels.register(name: string, title: string, build)
-	TITLES[name] = title
+-- whenever the panel should redraw. title may start with an emoji: it becomes the panel's icon.
+function Panels.register(name: string, title: string, build, color: string?)
+	local text, icon = splitTitle(title)
+	TITLES[name] = { text, icon, color or "pink" }
 	builders[name] = function()
 		build(content, refreshers)
 	end
@@ -75,82 +90,92 @@ local function clearContent()
 	end
 end
 
-local function scroller()
-	local frame = Kit.make("ScrollingFrame", {
+-- A scrolling area for a panel's cards, laid out as a list (cell nil) or a grid of `columns`.
+local function scroller(parent, columns: number?, cellHeight: number?)
+	local list = Kit.make("ScrollingFrame", {
 		Name = "List",
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		ScrollBarThickness = 8,
-		ScrollBarImageColor3 = C.panelLighter,
+		ScrollBarThickness = 10,
+		ScrollBarImageColor3 = Color3.fromRGB(190, 220, 255),
+		ScrollBarImageTransparency = 0.15,
 		CanvasSize = UDim2.new(),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		ScrollingDirection = Enum.ScrollingDirection.Y,
-		Parent = content,
+		Parent = parent or content,
 	})
-	Kit.list(frame, Enum.FillDirection.Vertical, 10)
-	Kit.padding(frame, 4, 4, 14, 8)
-	return frame
+	if columns then
+		local grid = Instance.new("UIGridLayout")
+		grid.CellSize = UDim2.new(1 / columns, -12, 0, cellHeight or 156)
+		grid.CellPadding = UDim2.fromOffset(12, 14)
+		grid.SortOrder = Enum.SortOrder.LayoutOrder
+		grid.HorizontalAlignment = Enum.HorizontalAlignment.Left
+		grid.Parent = list
+	else
+		Kit.list(list, Enum.FillDirection.Vertical, 12)
+	end
+	Kit.padding(list, 4, 6, 18, 12)
+	return list
 end
 
--- Generic row: icon | title + subtitle + detail | button
-local function row(parent, order: number, height: number?)
-	local frame = Kit.frame({
-		Name = "Row",
-		Size = UDim2.new(1, 0, 0, height or 88),
-		BackgroundColor3 = C.panelLight,
-		LayoutOrder = order,
-		Parent = parent,
-	})
-	Kit.corner(frame, 14)
-	Kit.stroke(frame, C.stroke, 2.5)
-	local icon = Kit.text({ Name = "Icon", Position = UDim2.fromOffset(8, 0), Size = UDim2.new(0, 64, 1, 0), TextSize = 38, Parent = frame })
-	local title = Kit.text({
-		Name = "Title",
-		Position = UDim2.fromOffset(80, 8),
-		Size = UDim2.new(1, -270, 0, 26),
-		TextSize = 23,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Parent = frame,
-	})
-	Kit.textStroke(title, C.stroke, 2)
-	local subtitle = Kit.text({
-		Name = "Subtitle",
-		Position = UDim2.fromOffset(80, 34),
-		Size = UDim2.new(1, -270, 0, 20),
-		Font = Theme.fontBody,
-		TextSize = 14,
-		TextColor3 = C.sub,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextTruncate = Enum.TextTruncate.AtEnd,
-		Parent = frame,
-	})
-	local detail = Kit.text({
-		Name = "Detail",
-		Position = UDim2.fromOffset(80, 56),
-		Size = UDim2.new(1, -270, 0, 22),
-		Font = Theme.fontNumber,
-		TextSize = 16,
-		TextColor3 = C.energy,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		RichText = true,
-		Parent = frame,
-	})
-	return frame, icon, title, subtitle, detail
+-- An item card: a badge (an icon on a coloured tile) on the left, a title, a line of description,
+-- a detail line (green: what it does), and a chunky button. Returns the parts.
+-- layout "wide": badge left, button along the bottom (two to a row). "tall": badge on top,
+-- everything centred (three or four to a row).
+local function itemCard(parent, order: number, layout: string?, badgeColor, icon: string?)
+	local face, holder = Kit.item({ Name = "Card", Size = UDim2.fromScale(1, 1), LayoutOrder = order, Parent = parent })
+	local tall = layout == "tall"
+	local badge = Kit.tile({ Name = "Badge", Size = tall and 92 or 84, Color = badgeColor or "blue", Icon = icon or "", ZIndex = 3, Parent = face })
+	local title = Kit.text({ Name = "Title", Font = Theme.fontDisplay, TextSize = tall and 21 or 23, TextColor3 = INK, TextXAlignment = tall and Enum.TextXAlignment.Center or Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, RichText = true, ZIndex = 3, Parent = face })
+	local subtitle = Kit.text({ Name = "Subtitle", Font = Theme.fontBody, TextSize = 13, TextColor3 = Theme.textSoft, TextWrapped = true, TextXAlignment = tall and Enum.TextXAlignment.Center or Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 3, Parent = face })
+	local detail = Kit.text({ Name = "Detail", Font = Theme.fontUI, TextSize = 16, TextColor3 = Theme.good, RichText = true, TextXAlignment = tall and Enum.TextXAlignment.Center or Enum.TextXAlignment.Left, ZIndex = 3, Parent = face })
+	if tall then
+		badge.AnchorPoint = Vector2.new(0.5, 0)
+		badge.Position = UDim2.new(0.5, 0, 0, 10)
+		title.Position = UDim2.fromOffset(8, 106)
+		title.Size = UDim2.new(1, -16, 0, 24)
+		subtitle.Position = UDim2.fromOffset(10, 130)
+		subtitle.Size = UDim2.new(1, -20, 0, 30)
+		detail.Position = UDim2.fromOffset(8, 162)
+		detail.Size = UDim2.new(1, -16, 0, 20)
+	else
+		badge.Position = UDim2.fromOffset(12, 12)
+		title.Position = UDim2.fromOffset(110, 12)
+		title.Size = UDim2.new(1, -122, 0, 26)
+		subtitle.Position = UDim2.fromOffset(110, 38)
+		subtitle.Size = UDim2.new(1, -122, 0, 30)
+		detail.Position = UDim2.fromOffset(110, 68)
+		detail.Size = UDim2.new(1, -122, 0, 20)
+	end
+	return face, holder, badge, title, subtitle, detail
 end
 
-local function rowButton(frame, name: string, onClick)
-	return Kit.button({
+-- The card's button, along its bottom.
+local function cardButton(face, name: string, layout: string?, onClick)
+	local tall = layout == "tall"
+	return Kit.chunky({
 		Name = name,
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -12, 0.5, 0),
-		Size = UDim2.fromOffset(168, 60),
-		Color = C.green,
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, tall and 0 or 49, 1, -10),
+		Size = tall and UDim2.new(1, -20, 0, 50) or UDim2.new(1, -122, 0, 50),
+		Color = "green",
+		Icon = "power",
+		IconSize = 32,
 		Text = "",
-		TextSize = 20,
-		RichText = true,
-		Parent = frame,
+		TextSize = 21,
+		Radius = 15,
+		ZIndex = 4,
+		Parent = face,
 	}, onClick)
+end
+
+-- A level tag under a card's badge ("Lv 40").
+local function levelTag(face)
+	local tag = Kit.pill({ Name = "Level", Text = "", Color = "navy", TextSize = 14, Height = 22, ZIndex = 5, Parent = face })
+	tag.AnchorPoint = Vector2.new(0.5, 0.5)
+	tag.Position = UDim2.fromOffset(54, 96)
+	return tag
 end
 
 -- UPGRADES -------------------------------------------------------------------------------------------
@@ -158,7 +183,7 @@ local function upgradeDetail(id: string, level: number, derived): string
 	local now = Formulas.upgradeEffect(id, level)
 	local after = Formulas.upgradeEffect(id, level + 1)
 	local function span(a: string, b: string): string
-		return string.format('%s  <font color="#7CFFA0">»  %s</font>', a, b)
+		return string.format('%s  <font color="#0B6B1E">»  %s</font>', a, b)
 	end
 	if id == "lungs" then
 		local ratio = derived.energyPerHuss / Formulas.lungs(level)
@@ -195,23 +220,33 @@ local function upgradeQuote(id: string, level: number, max: number, power: numbe
 	return total, count
 end
 
+-- What you have to spend, top left of a shop panel.
+local function wallet(parent)
+	local chip, label = Kit.chip({ Name = "Wallet", Icon = "power", Text = Format.number(State.get("power") or 0), Note = "HUSS POWER", Color = "navy", TextSize = 20, Height = 36, ZIndex = 3, Parent = parent })
+	chip.AnchorPoint = Vector2.new(0, 0.5)
+	chip.Position = UDim2.new(0, 14, 0.5, 0)
+	table.insert(refreshers, function()
+		label.Text = Format.number(State.get("power") or 0)
+	end)
+	return chip
+end
+
+local UPGRADE_LOOK = {
+	lungs = { "lungs", "pink" },
+	capacity = { "battery", "blue" },
+	auto = { "auto", "purple" },
+	presence = { "aura", "gold" },
+	showmanship = { "mic", "orange" },
+	focus = { "focus", "red" },
+}
+
 builders.upgrades = function()
-	local header = Kit.frame({ Name = "Header", Size = UDim2.new(1, 0, 0, 40), Parent = content })
-	local hint = Kit.text({
-		Position = UDim2.fromOffset(6, 0),
-		Size = UDim2.new(1, -260, 1, 0),
-		Font = Theme.fontBody,
-		Text = "Spend HUSS Power. Earn more by showing off at the party.",
-		TextSize = 15,
-		TextColor3 = C.sub,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Parent = header,
-	})
-	hint.TextWrapped = true
+	local header = Kit.frame({ Name = "Header", Size = UDim2.new(1, 0, 0, 44), Parent = content })
+	wallet(header)
 	local amountButtons = {}
 	local function refreshAmounts()
 		for value, button in amountButtons do
-			button.BackgroundColor3 = (value == buyAmount) and C.orange or C.panelLighter
+			Kit.setChunky(button, { Color = (value == buyAmount) and "orange" or "navy" })
 		end
 	end
 	local list
@@ -226,30 +261,32 @@ builders.upgrades = function()
 		for _, entry in rows do
 			local upgrade = entry.upgrade
 			local level = upgrades[upgrade.id] or 0
-			entry.title.Text = string.format("%s   <font color=\"#A8B2D2\" size=\"17\">Lv %d</font>", upgrade.name, level)
+			entry.title.Text = string.upper(upgrade.name)
+			entry.level.Label.Text = "Lv " .. level
 			if level >= upgrade.max then
 				entry.detail.Text = "MAXED OUT"
-				Kit.setButtonText(entry.button, "MAX")
-				Kit.setButtonEnabled(entry.button, false)
+				Kit.setChunky(entry.button, { Text = "MAXED", Icon = "star", Color = "gold", Enabled = true })
+				entry.button.Active = false
 			else
 				entry.detail.Text = upgradeDetail(upgrade.id, level, derived)
 				local cost, count = upgradeQuote(upgrade.id, level, upgrade.max, power)
 				local affordable = power >= cost
-				Kit.setButtonText(entry.button, string.format("%s⚡ %s", count > 1 and ("+" .. count .. "  ") or "", Format.number(cost)))
-				Kit.setButtonEnabled(entry.button, affordable, C.green)
+				Kit.setChunky(entry.button, { Text = string.format("%s%s", count > 1 and ("+" .. count .. "  ") or "", Format.number(cost)), Icon = "power", Color = "green", Enabled = affordable })
 			end
 		end
 	end
 	for index, value in { 1, 10, "max" } do
-		local button = Kit.button({
+		local button = Kit.chunky({
 			Name = "Amount_" .. tostring(value),
 			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -8 - (3 - index) * 78, 0.5, 0),
-			Size = UDim2.fromOffset(70, 34),
-			Color = C.panelLighter,
+			Position = UDim2.new(1, -20 - (3 - index) * 80, 0.5, 0),
+			Size = UDim2.fromOffset(72, 40),
+			Color = "navy",
 			Text = value == "max" and "MAX" or ("x" .. value),
-			TextSize = 17,
-			Radius = 10,
+			TextSize = 18,
+			Radius = 12,
+			Lip = 5,
+			StrokeThickness = 3,
 			Parent = header,
 		}, function()
 			buyAmount = value
@@ -260,34 +297,20 @@ builders.upgrades = function()
 	end
 	refreshAmounts()
 
-	local holder = Kit.frame({ Name = "Holder", Position = UDim2.fromOffset(0, 46), Size = UDim2.new(1, 0, 1, -46), Parent = content })
-	list = Kit.make("ScrollingFrame", {
-		Name = "List",
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		ScrollBarThickness = 8,
-		ScrollBarImageColor3 = C.panelLighter,
-		CanvasSize = UDim2.new(),
-		AutomaticCanvasSize = Enum.AutomaticSize.Y,
-		ScrollingDirection = Enum.ScrollingDirection.Y,
-		Parent = holder,
-	})
-	Kit.list(list, Enum.FillDirection.Vertical, 10)
-	Kit.padding(list, 4, 4, 14, 8)
+	local holder = Kit.frame({ Name = "Holder", Position = UDim2.fromOffset(0, 54), Size = UDim2.new(1, 0, 1, -54), Parent = content })
+	list = scroller(holder, 2, 160)
 
 	for index, upgrade in Config.Upgrades do
-		local frame, icon, title, subtitle, detail = row(list, index)
-		icon.Text = upgrade.icon
-		title.RichText = true
+		local look = UPGRADE_LOOK[upgrade.id] or { upgrade.icon, "blue" }
+		local face, card, _, title, subtitle, detail = itemCard(list, index, "wide", look[2], look[1])
 		subtitle.Text = upgrade.desc
-		local entry = { upgrade = upgrade, title = title, detail = detail, frame = frame }
-		entry.button = rowButton(frame, "Buy_" .. upgrade.id, function()
+		local entry = { upgrade = upgrade, title = title, detail = detail, frame = card, level = levelTag(face) }
+		entry.button = cardButton(face, "Buy_" .. upgrade.id, "wide", function()
 			local amount = buyAmount == "max" and 200 or buyAmount
 			if Panels.action("buyUpgrade", upgrade.id, amount) then
 				Audio.play("buy")
 				Audio.play("chime", { pitch = 1 + math.random() * 0.15 })
-				Kit.pop(frame, 0.03, 0.2)
+				Kit.pop(card, 0.04, 0.22)
 			end
 		end)
 		table.insert(rows, entry)
@@ -304,23 +327,23 @@ local BALL_SWATCH = {
 }
 
 builders.balls = function()
-	local list = scroller()
+	local header = Kit.frame({ Name = "Header", Size = UDim2.new(1, 0, 0, 44), Parent = content })
+	wallet(header)
+	Kit.label({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -20, 0.5, 0), Size = UDim2.fromOffset(380, 30), Font = Theme.fontBody, Text = "Every ball multiplies every HUSS. Your best one is always in your hands.", TextSize = 13, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Right, Parent = header })
+	local holder = Kit.frame({ Name = "Holder", Position = UDim2.fromOffset(0, 54), Size = UDim2.new(1, 0, 1, -54), Parent = content })
+	local list = scroller(holder, 3, 256)
 	local rows = {}
 	for index, ball in Config.Balls do
-		local frame, icon, title, subtitle, detail = row(list, index)
-		icon.Text = ""
-		local swatch = Kit.frame({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(50, 50), BackgroundColor3 = BALL_SWATCH[index], Parent = icon })
-		Kit.round(swatch)
-		Kit.stroke(swatch, C.stroke, 3)
-		Kit.gradient(swatch, Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 150), 60)
-		title.Text = ball.name
+		local face, card, badge, title, subtitle, detail = itemCard(list, index, "tall", "navy", "ballwhite")
+		badge.Glyph.ImageColor3 = BALL_SWATCH[index] or Color3.new(1, 1, 1)
+		title.Text = string.upper(ball.name)
 		subtitle.Text = ball.desc
-		detail.Text = Format.mult(ball.mult) .. " HUSS (energy + capacity)"
-		detail.TextColor3 = C.power
-		local entry = { ball = ball, frame = frame, title = title, subtitle = subtitle }
-		entry.button = rowButton(frame, "BuyBall_" .. index, function()
+		detail.Text = Format.mult(ball.mult) .. " HUSS"
+		local entry = { ball = ball, frame = card, title = title, subtitle = subtitle }
+		entry.button = cardButton(face, "BuyBall_" .. index, "tall", function()
 			if Panels.action("buyBall") then
 				Audio.play("shimmer")
+				Kit.pop(card, 0.05, 0.25)
 			end
 		end)
 		table.insert(rows, entry)
@@ -331,18 +354,15 @@ builders.balls = function()
 		for _, entry in rows do
 			local id = entry.ball.id
 			if id <= owned then
-				Kit.setButtonText(entry.button, id == owned and "EQUIPPED" or "OWNED")
-				Kit.setButtonEnabled(entry.button, false)
-				entry.button.BackgroundColor3 = id == owned and C.energyDark or C.disabled
-				entry.frame.BackgroundTransparency = 0
+				Kit.setItemTone(entry.frame, id == owned and "equipped" or "owned")
+				Kit.setChunky(entry.button, { Text = id == owned and "IN HAND" or "OWNED", Icon = "check", Color = id == owned and "blue" or "grey", Enabled = true })
+				entry.button.Active = false
 			elseif id == owned + 1 then
-				Kit.setButtonText(entry.button, "⚡ " .. Format.number(entry.ball.cost))
-				Kit.setButtonEnabled(entry.button, power >= entry.ball.cost, C.green)
-				entry.frame.BackgroundTransparency = 0
+				Kit.setItemTone(entry.frame, "cream")
+				Kit.setChunky(entry.button, { Text = Format.number(entry.ball.cost), Icon = "power", Color = "green", Enabled = power >= entry.ball.cost })
 			else
-				Kit.setButtonText(entry.button, "🔒 " .. Format.number(entry.ball.cost))
-				Kit.setButtonEnabled(entry.button, false)
-				entry.frame.BackgroundTransparency = 0.45
+				Kit.setItemTone(entry.frame, "locked")
+				Kit.setChunky(entry.button, { Text = Format.number(entry.ball.cost), Icon = "locked", Enabled = false })
 			end
 		end
 	end
@@ -352,20 +372,21 @@ end
 
 -- MOVES ----------------------------------------------------------------------------------------------
 builders.moves = function()
-	local list = scroller()
+	local header = Kit.frame({ Name = "Header", Size = UDim2.new(1, 0, 0, 44), Parent = content })
+	wallet(header)
+	Kit.label({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -20, 0.5, 0), Size = UDim2.fromOffset(380, 30), Font = Theme.fontBody, Text = "Bigger moves pay more and reach further into the crowd.", TextSize = 13, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Right, Parent = header })
+	local holder = Kit.frame({ Name = "Holder", Position = UDim2.fromOffset(0, 54), Size = UDim2.new(1, 0, 1, -54), Parent = content })
+	local list = scroller(holder, 2, 160)
 	local rows = {}
 	for index, move in Config.Moves do
-		local frame, icon, title, subtitle, detail = row(list, index)
-		icon.Text = tostring(index)
-		icon.Font = Theme.fontComic
-		icon.TextSize = 44
-		icon.TextColor3 = C.purple
-		title.Text = move.name
+		local face, frame, badge, title, subtitle, detail = itemCard(list, index, "wide", "purple", "moves")
+		Kit.dot({ Name = "Number", Text = tostring(index), Size = 30, Position = UDim2.new(1, -2, 1, -2), ZIndex = 6, Parent = badge })
+		badge.Number.BackgroundColor3 = Color3.new(1, 1, 1)
+		title.Text = string.upper(move.name)
 		subtitle.Text = move.desc
-		detail.Text = string.format("%s power   ·   %s crowd reach", Format.mult(move.power), Format.mult(move.wow))
-		detail.TextColor3 = C.pink
+		detail.Text = string.format("%s power  ·  %s crowd reach", Format.mult(move.power), Format.mult(move.wow))
 		local entry = { move = move, frame = frame }
-		entry.button = rowButton(frame, "Move_" .. index, function()
+		entry.button = cardButton(face, "Move_" .. index, "wide", function()
 			local max = State.get("moveMax")
 			if index <= max then
 				if Panels.action("equipMove", index) then
@@ -384,22 +405,18 @@ builders.moves = function()
 		for _, entry in rows do
 			local id = entry.move.id
 			if id == equipped then
-				Kit.setButtonText(entry.button, "EQUIPPED")
-				Kit.setButtonEnabled(entry.button, false)
-				entry.button.BackgroundColor3 = C.energyDark
-				entry.frame.BackgroundTransparency = 0
+				Kit.setItemTone(entry.frame, "equipped")
+				Kit.setChunky(entry.button, { Text = "EQUIPPED", Icon = "check", Color = "blue", Enabled = true })
+				entry.button.Active = false
 			elseif id <= max then
-				Kit.setButtonText(entry.button, "EQUIP")
-				Kit.setButtonEnabled(entry.button, true, C.purple)
-				entry.frame.BackgroundTransparency = 0
+				Kit.setItemTone(entry.frame, "owned")
+				Kit.setChunky(entry.button, { Text = "EQUIP", Icon = "moves", Color = "purple", Enabled = true })
 			elseif id == max + 1 then
-				Kit.setButtonText(entry.button, "⚡ " .. Format.number(entry.move.cost))
-				Kit.setButtonEnabled(entry.button, power >= entry.move.cost, C.green)
-				entry.frame.BackgroundTransparency = 0
+				Kit.setItemTone(entry.frame, "cream")
+				Kit.setChunky(entry.button, { Text = Format.number(entry.move.cost), Icon = "power", Color = "green", Enabled = power >= entry.move.cost })
 			else
-				Kit.setButtonText(entry.button, "🔒 " .. Format.number(entry.move.cost))
-				Kit.setButtonEnabled(entry.button, false)
-				entry.frame.BackgroundTransparency = 0.45
+				Kit.setItemTone(entry.frame, "locked")
+				Kit.setChunky(entry.button, { Text = Format.number(entry.move.cost), Icon = "locked", Enabled = false })
 			end
 		end
 	end
@@ -410,49 +427,49 @@ end
 -- LOCK IN (rebirth) ----------------------------------------------------------------------------------
 builders.lockin = function()
 	local holder = Kit.frame({ Name = "LockIn", Size = UDim2.fromScale(1, 1), Parent = content })
-	local headline = Kit.text({ Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, 0, 0, 44), Font = Theme.fontComic, Text = "", TextSize = 40, TextColor3 = C.orange, Parent = holder })
-	Kit.textStroke(headline, C.stroke, 3)
+	local face = Kit.item({ Name = "Card", Position = UDim2.fromOffset(6, 8), Size = UDim2.new(1, -12, 0, 250), Parent = holder })
+	Kit.icon("lockin", { Size = 120, Position = UDim2.fromOffset(18, 16), ZIndex = 3, Parent = face })
+	local headline = Kit.text({ Position = UDim2.fromOffset(150, 14), Size = UDim2.new(1, -170, 0, 40), Font = Theme.fontDisplay, Text = "", TextSize = 34, TextColor3 = Color3.fromRGB(200, 20, 50), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3, Parent = face })
 	local body = Kit.text({
-		Position = UDim2.fromOffset(30, 56),
-		Size = UDim2.new(1, -60, 0, 110),
+		Position = UDim2.fromOffset(150, 56),
+		Size = UDim2.new(1, -170, 0, 120),
 		Font = Theme.fontBody,
-		TextSize = 18,
+		TextSize = 15,
 		TextWrapped = true,
 		RichText = true,
 		TextYAlignment = Enum.TextYAlignment.Top,
-		TextColor3 = C.sub,
-		Parent = holder,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextColor3 = Theme.textDark,
+		ZIndex = 3,
+		Parent = face,
 	})
-	local bar = Kit.frame({ Position = UDim2.new(0.5, 0, 0, 190), AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.new(1, -80, 0, 38), BackgroundColor3 = C.bg, Parent = holder })
-	Kit.corner(bar, 12)
-	Kit.stroke(bar, C.stroke, 3)
-	local fill = Kit.frame({ Position = UDim2.fromOffset(4, 4), Size = UDim2.new(0, 0, 1, -8), BackgroundColor3 = Color3.new(1, 1, 1), Parent = bar })
-	Kit.corner(fill, 9)
-	Kit.gradient(fill, C.power, C.red, 0)
-	local barLabel = Kit.text({ Size = UDim2.fromScale(1, 1), Font = Theme.fontNumber, TextSize = 18, ZIndex = 2, Parent = bar })
-	Kit.textStroke(barLabel, C.stroke, 2.5)
+	local meter = Kit.meter({ Name = "Run", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -18), Size = UDim2.new(1, -60, 0, 36), Color = "red", Icon = "power", IconSize = 58, TextSize = 17, ZIndex = 3, Parent = face })
+	local barLabel = meter.label
 	local confirm = false
 	local button
-	button = Kit.button({
+	button = Kit.chunky({
 		Name = "LockInButton",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 256),
-		Size = UDim2.fromOffset(380, 84),
-		Color = C.red,
-		Font = Theme.fontComic,
-		Text = "🔒 LOCK IN",
+		Position = UDim2.new(0.5, 0, 0, 282),
+		Size = UDim2.fromOffset(400, 92),
+		Color = "red",
+		Font = Theme.fontDisplay,
+		Icon = "lockin",
+		IconSize = 66,
+		Text = "LOCK IN",
 		TextSize = 42,
-		Radius = 20,
+		Radius = 24,
+		Lip = 8,
 		StrokeThickness = 5,
 		Parent = holder,
 	}, function()
 		if not confirm then
 			confirm = true
-			Kit.setButtonText(button, "TAP AGAIN TO CONFIRM")
+			Kit.setChunky(button, { Text = "TAP AGAIN!" })
 			task.delay(4, function()
 				if confirm then
 					confirm = false
-					Kit.setButtonText(button, "🔒 LOCK IN")
+					Kit.setChunky(button, { Text = "LOCK IN" })
 				end
 			end)
 			return
@@ -469,20 +486,19 @@ builders.lockin = function()
 		local nextForm = Formulas.transformation(rebirths + 1)
 		headline.Text = rebirths == 0 and "READY TO REALLY LOCK IN?" or ("LOCK-IN LEVEL " .. rebirths)
 		body.Text = string.format(
-			"Start your training arc over and come back <font color=\"#FFCD50\">permanently stronger</font>.\n"
-				.. "• HUSS multiplier  <font color=\"#FFFFFF\">%s  »  %s</font>\n"
-				.. "• Transformation: <font color=\"#FF8228\">%s</font> (you also get bigger)\n"
+			"Start your training arc over and come back <font color=\"#C4122E\">permanently stronger</font>.\n"
+				.. "• HUSS multiplier  <font color=\"#1B1035\">%s  »  %s</font>\n"
+				.. "• Transformation: <font color=\"#D9530B\">%s</font> (you also get bigger)\n"
 				.. "• Resets: HUSS Power, upgrades, basketball and moves.\n"
-					.. "• <font color=\"#7CFFA0\">Keeps: your venues and training zones</font>, rank and stats.",
+					.. "• <font color=\"#0B6B1E\">Keeps: your venues and training zones</font>, rank and stats.",
 			Format.mult(Formulas.rebirthMult(rebirths)),
 			Format.mult(Formulas.rebirthMult(rebirths + 1)),
 			nextForm.name
 		)
 		local ratio = math.clamp(run / requirement, 0, 1)
-		fill.Size = UDim2.new(ratio, -8 * ratio, 1, -8)
-		barLabel.Text = string.format("%s / %s HUSS Power earned this run", Format.number(run), Format.number(requirement))
+		meter.set(ratio, string.format("%s / %s earned this run", Format.number(run), Format.number(requirement)))
 		if not confirm then
-			Kit.setButtonEnabled(button, ratio >= 1, C.red)
+			Kit.setChunky(button, { Enabled = ratio >= 1, Color = "red" })
 		end
 	end
 	table.insert(refreshers, refresh)
@@ -501,44 +517,46 @@ local currentRewardsTab
 
 local function buildSettings(parent)
 	local list = Kit.frame({ Size = UDim2.fromScale(1, 1), Parent = parent })
-	Kit.list(list, Enum.FillDirection.Vertical, 12)
+	local grid = Instance.new("UIGridLayout")
+	grid.CellSize = UDim2.new(0.5, -10, 0, 110)
+	grid.CellPadding = UDim2.fromOffset(14, 14)
+	grid.SortOrder = Enum.SortOrder.LayoutOrder
+	grid.Parent = list
+	Kit.padding(list, 6, 6, 6, 6)
 	for index, key in { "music", "sfx" } do
-		local frame, icon, title, subtitle, detail = row(list, index, 72)
-		icon.Text = key == "music" and "🎵" or "🔊"
-		title.Text = key == "music" and "Music" or "Sound effects"
+		local face, _, _, title, subtitle = itemCard(list, index, "wide", key == "music" and "purple" or "blue", key == "music" and "music" or "speaker")
+		title.Text = key == "music" and "MUSIC" or "SOUND EFFECTS"
 		subtitle.Text = key == "music" and "The party, the lonely court, the lock-in." or "HUSSes, dribbles and booms."
-		detail.Text = ""
+		subtitle.Size = UDim2.new(1, -250, 0, 30)
 		local button
 		local function refresh()
 			local on = (State.get("settings") or {})[key] ~= false
-			Kit.setButtonText(button, on and "ON" or "OFF")
-			button.BackgroundColor3 = on and C.green or C.disabled
+			Kit.setChunky(button, { Text = on and "ON" or "OFF", Icon = on and "check" or "close", Color = on and "green" or "grey", Enabled = true })
 		end
-		button = rowButton(frame, "Setting_" .. key, function()
+		button = Kit.chunky({ Name = "Setting_" .. key, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -12, 1, -10), Size = UDim2.fromOffset(120, 46), Color = "green", Icon = "check", IconSize = 28, Text = "ON", TextSize = 20, Radius = 14, ZIndex = 4, Parent = face }, function()
 			local on = (State.get("settings") or {})[key] ~= false
 			Panels.action("setSetting", key, not on)
 		end)
 		table.insert(refreshers, refresh)
 		refresh()
 	end
-	local credit = Kit.text({
+	Kit.label({
 		Size = UDim2.new(1, 0, 0, 60),
 		LayoutOrder = 10,
 		Font = Theme.fontBody,
-		Text = Config.GAME_NAME .. "\nby " .. Config.STUDIO_NAME,
-		TextSize = 16,
-		TextColor3 = C.sub,
+		Text = Config.GAME_NAME .. "  ·  by " .. Config.STUDIO_NAME,
+		TextSize = 15,
+		TextColor3 = Color3.fromRGB(220, 232, 255),
 		Parent = list,
 	})
-	credit.TextWrapped = true
 end
 
 builders.more = function()
 	local tabs = table.clone(rewardsTabs)
 	table.insert(tabs, { name = "settings", label = "⚙️ SETTINGS", order = 99, build = buildSettings })
-	local tabBar = Kit.frame({ Name = "Tabs", Size = UDim2.new(1, 0, 0, 44), Parent = content })
+	local tabBar = Kit.frame({ Name = "Tabs", Size = UDim2.new(1, 0, 0, 52), Parent = content })
 	Kit.list(tabBar, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
-	local body = Kit.frame({ Name = "Body", Position = UDim2.fromOffset(0, 52), Size = UDim2.new(1, 0, 1, -52), Parent = content })
+	local body = Kit.frame({ Name = "Body", Position = UDim2.fromOffset(0, 62), Size = UDim2.new(1, 0, 1, -62), Parent = content })
 	local buttons = {}
 	local function select(name: string)
 		currentRewardsTab = name
@@ -547,7 +565,7 @@ builders.more = function()
 			child:Destroy()
 		end
 		for tabName, button in buttons do
-			button.BackgroundColor3 = tabName == name and C.orange or C.panelLighter
+			Kit.setChunky(button, { Color = tabName == name and "orange" or "navy" })
 		end
 		for _, tab in tabs do
 			if tab.name == name then
@@ -556,13 +574,19 @@ builders.more = function()
 		end
 	end
 	for index, tab in tabs do
-		buttons[tab.name] = Kit.button({
+		local text, icon = splitTitle(tab.label)
+		buttons[tab.name] = Kit.chunky({
 			Name = "Tab_" .. tab.name,
-			Size = UDim2.new(1 / #tabs, -8, 0, 38),
-			Color = C.panelLighter,
-			Text = tab.label,
+			Size = UDim2.new(1 / #tabs, -8, 0, 48),
+			Color = "navy",
+			Icon = icon,
+			IconSize = 34,
+			Text = text,
 			TextSize = 15,
-			Radius = 10,
+			TextScaled = true,
+			Radius = 14,
+			Lip = 5,
+			StrokeThickness = 3,
 			LayoutOrder = index,
 			Parent = tabBar,
 		}, function()
@@ -598,13 +622,16 @@ function Panels.open(name: string, tab: string?)
 	end
 	clearContent()
 	Panels.current = name
-	titleLabel.Text = TITLES[name] or name
+	local title = TITLES[name] or { name }
+	frame.title.Text = title[1]
+	Icons.apply(frame.icon, title[2] or "star")
+	Kit.shade(frame.titleTab, Theme.paletteOf(title[3] or "orange"))
 	backdrop.Visible = true
 	builders[name]()
 	Audio.play("open")
-	local scale = Kit.scaleOf(window)
+	local scale = Kit.scaleOf(frame.holder)
 	scale.Scale = 0.86
-	Kit.tween(scale, 0.2, { Scale = 1 }, Enum.EasingStyle.Back)
+	Kit.tween(scale, 0.22, { Scale = 1 }, Enum.EasingStyle.Back)
 	Panels.opened:Fire(name)
 end
 
@@ -624,12 +651,11 @@ end
 
 function Panels.init()
 	local elements = Hud.elements()
-	gui = elements.gui
 	backdrop = Kit.make("TextButton", {
 		Name = "PanelBackdrop",
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Color3.new(0, 0, 0),
-		BackgroundTransparency = 0.45,
+		BackgroundColor3 = Theme.surface.dim,
+		BackgroundTransparency = 0.4,
 		BorderSizePixel = 0,
 		AutoButtonColor = false,
 		Text = "",
@@ -638,38 +664,19 @@ function Panels.init()
 		Parent = elements.root,
 	})
 	backdrop.Activated:Connect(Panels.close)
-	window = Kit.make("TextButton", { -- a button so clicks inside don't fall through to the backdrop
-		Name = "Window",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(760, 540),
-		BackgroundColor3 = C.panel,
-		BorderSizePixel = 0,
-		AutoButtonColor = false,
-		Text = "",
-		ZIndex = 31,
-		Parent = backdrop,
-	})
-	Kit.corner(window, 22)
-	Kit.stroke(window, C.stroke, 5)
-	local header = Kit.frame({ Name = "Header", Size = UDim2.new(1, 0, 0, 64), BackgroundColor3 = C.panelLight, ZIndex = 32, Parent = window })
-	Kit.corner(header, 22)
-	Kit.frame({ Name = "Square", Position = UDim2.new(0, 0, 1, -22), Size = UDim2.new(1, 0, 0, 22), BackgroundColor3 = C.panelLight, ZIndex = 32, Parent = header })
-	titleLabel = Kit.text({ Name = "Title", Position = UDim2.fromOffset(24, 0), Size = UDim2.new(1, -110, 1, 0), Font = Theme.fontComic, TextSize = 38, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 33, Parent = header })
-	Kit.textStroke(titleLabel, C.stroke, 3)
-	Kit.button({
-		Name = "PanelClose",
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -12, 0.5, 0),
-		Size = UDim2.fromOffset(48, 44),
-		Color = C.red,
-		Text = "X",
-		TextSize = 24,
-		Font = Theme.fontNumber,
-		ZIndex = 33,
-		Parent = header,
-	}, Panels.close)
-	content = Kit.frame({ Name = "Content", Position = UDim2.fromOffset(18, 78), Size = UDim2.new(1, -36, 1, -94), ZIndex = 32, Parent = window })
+	frame = Kit.window({ Name = "Window", Size = UDim2.fromOffset(800, 540), Position = UDim2.new(0.5, 0, 0.5, 24), Title = "", Icon = "star", ZIndex = 31, Parent = backdrop, OnClose = Panels.close })
+	-- A button under the window so clicks inside it don't fall through to the backdrop.
+	Kit.make("TextButton", { Name = "Catch", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = 31, Parent = frame.holder })
+	content = frame.content
+	content.Position = UDim2.fromOffset(24, 52)
+	content.Size = UDim2.new(1, -48, 1, -70)
+	-- On a short screen (a phone) the window keeps a margin above and below.
+	local function fit()
+		local available = elements.root.AbsoluteSize.Y / math.max(0.01, elements.root.UIScale.Scale)
+		frame.holder.Size = UDim2.fromOffset(800, math.clamp(available - 96, 380, 530))
+	end
+	elements.root:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
 
 	Hud.onMenu = Panels.toggle
 

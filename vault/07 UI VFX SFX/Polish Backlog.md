@@ -1,7 +1,7 @@
 ---
 area: ui-vfx-sfx
 status: idea
-updated: 2026-11-23
+updated: 2026-11-24
 ---
 # Polish Backlog
 
@@ -36,10 +36,11 @@ One line: what, why it would help, and where it came from (a playtest, a referen
 
 ## Priority 4: UI
 
-- Re-skin the older panels with the design foundations. Source: [[UI System]].
-- Illustrated icons in place of emoji. Source: [[UI References]].
-- A store that looks like a store, before any pass or product goes live. Source: [[UI References]].
-- A clearer currency treatment for HUSS Energy and HUSS Power. Source: [[UI References]].
+- Done in the UI overhaul (2026-11-24, awaiting review): the older panels re-skinned, illustrated icons in place of emoji, a currency treatment for HUSS Energy and HUSS Power. See [[UI Design System]].
+- A store that looks like a store, with a featured offer, before any pass or product goes live. Source: [[UI References]].
+- The last emoji in UI text replaced with icons. Source: [[Known Issues]].
+- The onboarding arrow, the intro card and the VENUES panel's cards in the new style. Source: [[Known Issues]].
+- Sound for the new UI: hover, press and banner stingers matched to the look ([[SFX and Music]]). Source: the UI overhaul, 2026-11-24.
 
 ## Priority 4: VFX
 

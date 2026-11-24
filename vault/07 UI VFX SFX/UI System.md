@@ -1,82 +1,49 @@
 ---
 area: ui-vfx-sfx
-status: mixed
-updated: 2026-11-23
+status: implemented
+updated: 2026-11-24
 sources:
   - StarterPlayerScripts/Client/UI/Kit.luau
   - StarterPlayerScripts/Client/UI/Theme.luau
+  - StarterPlayerScripts/Client/UI/Icons.luau
+  - StarterPlayerScripts/Client/UI/Screen.luau
   - StarterPlayerScripts/Client/UI/Hud.luau
 ---
 # UI System
 
-How the interface is built, the reusable pieces, and the style new UI should follow. Part of priority 4 in [[Development Priorities]]. What is on screen is listed in [[HUD and Panels]].
+How the interface is built and the pieces it is built from. The look and its rules are in [[UI Design System]]; what is on screen is in [[HUD and Panels]]; where it is looked at is the [[UI Lab]].
+
+> [!warning] Built, not yet accepted
+> The UI overhaul of 2026-11-24 is on the `ui-overhaul` branch, seen in Studio on emulated desktop, tablet and phone screens, and waiting for Andrew's review. It is not on `main`. See [[Verification Status]].
 
 ## How it is built
 
 > [!success] Implemented
 
-- **All UI is created from code.** There are no image assets: every panel, button and icon is a frame, a gradient, a stroke or a piece of text. Icons are emoji.
-- **One design space.** The HUD is laid out for 1280 by 720 and scaled as a whole to the screen, within limits, so proportions hold from phone to desktop.
-- **Touch layout.** On touch screens the HUSS button moves up clear of Roblox's jump button and the two-column menu moves to the top right.
-- **Helpers** are in [StarterPlayerScripts/Client/UI/Kit.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Kit.luau); fonts and colours in [Theme.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Theme.luau).
+- **Built from code, with two images.** Panels, buttons, meters and type are frames, gradients, strokes and text. The icons and two effect sprites come from one original atlas image; panel backgrounds use one small stripe tile. Both were drawn for the game and uploaded once ([[UI Design System]] has the pipeline).
+- **One kit.** Every screen is made from the components in [Kit.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Kit.luau); colours and fonts are in [Theme.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Theme.luau); icon names in `Icons.luau`. The kit's older function names build the new parts, so code written for the old kit draws in the new style.
+- **One design space.** The HUD is laid out for 1280 by 720 and scaled as a whole to the screen; phones get it a little larger, and their own arrangement of the menu and buttons (`Hud.luau`).
+- **Safe areas.** Controls are placed inside the device's safe area, measured with a probe screen that uses Roblox's `DeviceSafeInsets`; full-screen effects ignore it.
+- **Emoji still work.** Older code passes emoji as icons; `Icons.EMOJI` maps each to a drawn icon, so nothing has to be rewritten at once.
+- **Device emulation** (`Screen.luau`) lays the UI out as a named device inside the Studio viewport, for the [[UI Lab]]. In a normal session it does nothing.
 
-## The visual language
+## Components
 
-From `Theme.luau`: night-court navy panels, basketball orange, electric cyan for HUSS Energy, gold for HUSS Power, party pink for the loud things. Four fonts: a rounded display face for general UI, a heavy one for numbers, a comic one for shouting, and a bold body face.
+The table and the construction rules are in [[UI Design System]]. Which screens use what is in [[HUD and Panels]].
 
-Colour has meaning and should keep it:
+## The overhaul's open questions, answered
 
-| Colour | Means |
-| --- | --- |
-| Cyan | HUSS Energy, training |
-| Gold | HUSS Power, OVERTIME |
-| Orange | HUSSing, "locked in" |
-| Pink | The party, show-off |
-| Green | Buy, confirm, yours |
-| Red | LOCK IN, locked, warnings |
-
-## Reusable components
-
-> [!success] Implemented
-> The "design foundations" section of `Kit.luau`, added with the venue work and used by the newer UI. In the file's words: chunky and toy-like, a saturated face that is lighter at the top, a darker lip underneath, a thick navy outline, a soft shine and outlined text.
-
-| Component | What it is | Used by |
-| --- | --- | --- |
-| `Kit.button3d` | A raised button whose face sinks into its lip when pressed | Guide buttons, the unlock card |
-| `Kit.card` | A panel with a thick outline and a drop shadow | Venue and zone cards, the tracker, the unlock card |
-| `Kit.badge` | A square, glossy badge holding an icon | Venue and zone icons |
-| `Kit.pill` | A small rounded label for a stat or price | Multipliers, status, the training caption |
-| `Kit.progress` | A chunky progress bar with a label | Venue requirements |
-| `Kit.ribbon` | A header ribbon across the top of a card | "You're on the list!" |
-
-Older building blocks in the same file: `Kit.button` (flat), `frame`, `text`, `stroke`, `textStroke`, `gradient`, `corner`, `list`, `padding`, `tween`, `pop`.
-
-## Two generations of UI
-
-> [!warning] Inconsistent on purpose, for now
-> The newer screens (VENUES panel, venue tracker, unlock card, training strip) use the design foundations. The older ones (upgrade, ball and move lists, LOCK IN, rewards, the menu buttons, the HUSS and SHOW OFF buttons) use the flat `Kit.button` and plain frames. Andrew asked for the full redesign to be its own pass rather than done piecemeal.
-
-## The target style
-
-> [!todo] Planned
-> A dedicated UI overhaul following the references Andrew supplied. Observations from them are in [[UI References]].
-
-The short version of what those references have that we lack: **illustrated icons** in place of emoji, **patterned and gradient backgrounds** on cards, **bolder outlined type**, a clear **currency and price treatment**, and a **shop that looks like a shop**.
+> [!success] Decided 2026-11-24 ([[Decision Log]])
+> - **Code only, or images?** Code for everything that can be drawn with frames; one original icon atlas for the rest. No store kits.
+> - **Which fonts?** Luckiest Guy, Fredoka One and Montserrat, all built into Roblox.
+> - **Re-skin or re-layout?** Both: the HUD was laid out again around what a player looks at most.
 
 > [!question] Open questions
-> - Do we stay code-only, or bring in image assets for icons and backgrounds? Illustrated icons cannot be drawn with frames. Images would be original art, made and logged through the [[Blender Asset Pipeline]] or a 2D equivalent.
-> - Which font family, if the current four change?
-> - Does the HUD keep its layout and get re-skinned, or is the layout redesigned too?
-
-## Rules for new UI until the overhaul
-
-- Build from the design foundations, not from bare frames.
-- Keep it usable with a thumb at the smallest scale; check with the touch layout.
-- Text placed over the bright skyline needs a backing. This was learned the hard way with the training caption.
-- Check against Roblox's own interface (player list, chat, mobile controls), which our captures cannot show. See [[Visual Verification]].
+> - Are the uploaded images approved for other players? They render in Studio; moderation has not been checked from a second account.
+> - Does the safe-area probe give the right insets on a real notched phone?
 
 ## Related
 
-- [[HUD and Panels]]
-- [[UI References]]
-- [[Polish Backlog]]
+- [[UI Design System]] · [[HUD and Panels]] · [[UI Lab]]
+- [[UI References]] · [[UI Store Research]]
+- [[Polish Backlog]] · [[Visual Verification]]

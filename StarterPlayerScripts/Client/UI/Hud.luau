@@ -1,5 +1,9 @@
--- The always-on HUD: energy bar, training strip, HUSS Power, rank, menu, the HUSS and SHOW OFF
--- buttons, floating popups, toasts, banners and the cinematic overlay used during show-offs.
+-- The always-on HUD: HUSS Power and rank at the top, boosts top right, the menu on the left, the
+-- HUSS Energy tank at the bottom with the training strip over it, the HUSS and SHOW OFF buttons
+-- bottom right, floating popups, toasts, banners and the cinematic overlay used during show-offs.
+-- Built from Kit's components (see the vault's UI Design System note) in a 1280 x 720 design space
+-- that is scaled to the screen; on phones a little larger, and laid out to keep clear of Roblox's
+-- own controls.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -15,12 +19,17 @@ local Audio = require(script.Parent.Parent.Audio)
 local HussController = require(script.Parent.Parent.HussController)
 local State = require(script.Parent.Parent.State)
 local VFX = require(script.Parent.Parent.VFX)
+local Icons = require(script.Parent.Icons)
+local Screen = require(script.Parent.Screen)
 local Kit = require(script.Parent.Kit)
 local Theme = require(script.Parent.Theme)
 
 local Hud = {}
 
 local C = Theme.colors
+local P = Theme.palette
+local INK = Theme.ink
+local WHITE = Color3.new(1, 1, 1)
 local localPlayer = Players.LocalPlayer
 
 Hud.onShowOffPressed = nil -- set by ShowOffController
@@ -32,14 +41,27 @@ Hud.cinematic = false
 Hud.suppressShowButton = false -- the payout card sets this while it is up
 Hud.trainingZone = nil -- the training zone you are standing in (set by Training)
 Hud.trainingUnlocked = false -- ... and you get its bonus
+Hud.touchLayout = false
+Hud.phoneLayout = false
+Hud.modals = {} -- cards that hold the centre of the screen until dismissed (the payout, a venue unlock)
 
-local gui, root, hudLayer, popLayer, toastLayer, overlayLayer
-local energyFill, energyLabel, energyBar, focusBar, focusFill, focusLabel, focusGradient
-local trainStrip, trainPill, trainTint, trainName, trainCaption, trainLocked
+-- While one of these is up, announcements and toasts wait their turn instead of landing on it.
+function Hud.setModal(key: string, open: boolean)
+	Hud.modals[key] = open or nil
+end
+
+function Hud.modalOpen(): boolean
+	return next(Hud.modals) ~= nil
+end
+
+local gui, root, hudLayer, popLayer, toastLayer, overlayLayer, uiScale, safeProbe
+local energyMeter, energyBar, energyFill, energyLabel
+local focusMeter, focusLabel
+local trainStrip, trainPill, trainCaption, trainLocked
 local trainShownUntil = 0
 local trainKey = nil
 local trainHot = false
-local powerLabel, rankLabel, rankFill, chipHolder
+local powerHolder, powerLabel, rankLabel, rankMeter, chipHolder
 local hussButton, showButton, showSub, hintLabel
 local letterTop, letterBottom, titleSlam, titleStroke, inspireLabel, cheerButton
 local menuButtons = {}
@@ -52,325 +74,138 @@ local vignetteStrength = -1
 local displayedPower = 0
 local popPool = {}
 local popCursor = 0
-local hintText = nil
+
+-- An emoji at the start of a line of text becomes an icon in front of it.
+local function leadingIcon(text: string): (string?, string)
+	local first, rest = string.match(text, "^([^%w%s%p]+)%s*(.*)$")
+	local icon = first and Icons.resolve(first)
+	if icon then
+		return icon, rest
+	end
+	return nil, text
+end
 
 -- Layout ---------------------------------------------------------------------------------------------
-local function buildBars()
-	energyBar = Kit.frame({
-		Name = "EnergyBar",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 16),
-		Size = UDim2.fromOffset(470, 46),
-		BackgroundColor3 = C.panel,
-		Parent = hudLayer,
-	})
-	Kit.corner(energyBar, 14)
-	Kit.stroke(energyBar, C.stroke, 3)
-	local track = Kit.frame({
-		Name = "Track",
-		Position = UDim2.fromOffset(5, 5),
-		Size = UDim2.new(1, -10, 1, -10),
-		BackgroundColor3 = C.bg,
-		ClipsDescendants = true,
-		Parent = energyBar,
-	})
-	Kit.corner(track, 10)
-	energyFill = Kit.frame({
-		Name = "Fill",
-		Size = UDim2.fromScale(0, 1),
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		Parent = track,
-	})
-	Kit.corner(energyFill, 10)
-	Kit.gradient(energyFill, C.energy, C.energyDark, 0)
-	energyLabel = Kit.text({
-		Name = "Label",
-		Size = UDim2.fromScale(1, 1),
-		Font = Theme.fontNumber,
-		TextSize = 20,
-		Text = "0 / 30",
-		ZIndex = 3,
-		Parent = energyBar,
-	})
-	Kit.textStroke(energyLabel, C.stroke, 2.5)
-	local caption = Kit.text({
-		Name = "Caption",
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 10, 0, 2),
-		Size = UDim2.fromOffset(160, 16),
-		Text = "💨 HUSS ENERGY",
-		TextSize = 14,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = C.energy,
-		Parent = energyBar,
-	})
-	Kit.textStroke(caption, C.stroke, 2)
-
-	-- Training strip: the zone you are in, the lock-in meter, and what a HUSS is worth right now.
-	trainStrip = Kit.frame({
-		Name = "TrainingStrip",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 68),
-		Size = UDim2.fromOffset(470, 30),
-		Visible = false,
-		Parent = hudLayer,
-	})
-	trainPill = Kit.frame({ Name = "Zone", Size = UDim2.fromOffset(180, 30), BackgroundColor3 = Color3.new(1, 1, 1), Parent = trainStrip })
-	Kit.corner(trainPill, 10)
-	Kit.stroke(trainPill, C.stroke, 2.5)
-	trainTint = Kit.gradient(trainPill, C.orange, C.orangeDark, 90)
-	trainName = Kit.text({
-		Name = "Label",
-		Position = UDim2.fromOffset(8, 0),
-		Size = UDim2.new(1, -16, 1, 0),
-		Font = Theme.fontComic,
-		Text = "",
-		TextSize = 21,
-		TextScaled = true,
-		Parent = trainPill,
-	})
-	Kit.make("UITextSizeConstraint", { MaxTextSize = 21, MinTextSize = 11, Parent = trainName })
-	Kit.textStroke(trainName, C.stroke, 2.5)
-	focusBar = Kit.frame({
-		Name = "Meter",
-		Position = UDim2.fromOffset(190, 5),
-		Size = UDim2.fromOffset(196, 20),
-		BackgroundColor3 = C.bg,
-		Parent = trainStrip,
-	})
-	Kit.corner(focusBar, 9)
-	Kit.stroke(focusBar, C.stroke, 2.5)
-	focusFill = Kit.frame({
-		Name = "Fill",
-		Position = UDim2.fromOffset(3, 3),
-		Size = UDim2.new(0, 0, 1, -6),
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		Parent = focusBar,
-	})
-	Kit.corner(focusFill, 6)
-	focusGradient = Kit.gradient(focusFill, Color3.fromRGB(255, 255, 255), C.energy, 0)
-	focusLabel = Kit.text({
-		Name = "Mult",
-		Position = UDim2.fromOffset(394, 0),
-		Size = UDim2.fromOffset(76, 30),
-		Font = Theme.fontComic,
-		TextSize = 30,
-		Text = "x1",
-		TextColor3 = C.energy,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Parent = trainStrip,
-	})
-	Kit.textStroke(focusLabel, C.stroke, 2.5)
-	trainLocked = Kit.text({
-		Name = "Locked",
-		Position = UDim2.fromOffset(190, 0),
-		Size = UDim2.fromOffset(280, 30),
-		Font = Theme.fontBody,
-		TextSize = 14,
-		Text = "",
-		TextWrapped = true,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Visible = false,
-		Parent = trainStrip,
-	})
-	Kit.textStroke(trainLocked, C.stroke, 2)
-	local captionPill = Kit.pill({ Name = "Caption", Text = "", Color = C.bg, TextColor = Color3.fromRGB(214, 222, 246), TextSize = 13, Height = 20, Parent = trainStrip })
-	captionPill.AnchorPoint = Vector2.new(0.5, 0)
-	captionPill.Position = UDim2.new(0.5, 0, 1, 4)
-	captionPill.BackgroundTransparency = 0.12
-	captionPill.Label.Font = Theme.fontBody
-	trainCaption = captionPill.Label
-end
-
+-- HUSS Power, the currency: the loudest number on the screen. The rank, with the way to the next
+-- one, hangs under it.
 local function buildPower()
-	local pill = Kit.frame({
-		Name = "PowerPill",
-		Position = UDim2.fromOffset(16, 16),
-		Size = UDim2.fromOffset(214, 46),
-		BackgroundColor3 = C.panel,
-		Parent = hudLayer,
-	})
-	Kit.corner(pill, 14)
-	Kit.stroke(pill, C.stroke, 3)
-	Kit.text({
-		Name = "Icon",
-		Position = UDim2.fromOffset(8, 0),
-		Size = UDim2.fromOffset(34, 46),
-		Text = "⚡",
-		TextSize = 26,
-		Parent = pill,
-	})
-	powerLabel = Kit.text({
-		Name = "Value",
-		Position = UDim2.fromOffset(44, 0),
-		Size = UDim2.new(1, -54, 1, 0),
-		Font = Theme.fontNumber,
-		TextSize = 24,
-		Text = "0",
-		TextColor3 = C.power,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Parent = pill,
-	})
-	Kit.textStroke(powerLabel, C.stroke, 2.5)
-	local caption = Kit.text({
-		Name = "Caption",
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 10, 0, 2),
-		Size = UDim2.fromOffset(160, 16),
-		Text = "HUSS POWER",
-		TextSize = 14,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = C.power,
-		Parent = pill,
-	})
-	Kit.textStroke(caption, C.stroke, 2)
+	powerHolder = Kit.frame({ Name = "Power", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 14), Size = UDim2.fromOffset(0, 62), AutomaticSize = Enum.AutomaticSize.X, Parent = hudLayer })
+	local body = Kit.frame({ Name = "Body", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = WHITE, ZIndex = 1, Parent = powerHolder })
+	Kit.corner(body, 20)
+	Kit.stroke(body, INK, Theme.stroke)
+	Kit.shade(body, P.navy)
+	Kit.gloss(body, 20, 2, 0.3).BackgroundTransparency = 0.86
+	Kit.make("UISizeConstraint", { MinSize = Vector2.new(170, 62), Parent = body })
+	Kit.padding(body, 70, 0, 26, 0)
+	powerLabel = Kit.label({ Name = "Value", Size = UDim2.new(0, 0, 1, 2), AutomaticSize = Enum.AutomaticSize.X, TextSize = 42, Text = "0", TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3, Parent = body })
+	Kit.icon("power", { Name = "Glyph", Size = 88, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 14, 0.5, -4), ZIndex = 4, Parent = powerHolder })
+	local tab = Kit.pill({ Name = "Caption", Text = "HUSS POWER", Color = "gold", TextSize = 12, Height = 20, ZIndex = 5, Parent = powerHolder })
+	tab.AnchorPoint = Vector2.new(0, 0.5)
+	tab.Position = UDim2.new(0, 66, 1, 0)
 
-	local rank = Kit.frame({
-		Name = "Rank",
-		Position = UDim2.fromOffset(16, 68),
-		Size = UDim2.fromOffset(214, 30),
-		BackgroundColor3 = C.panel,
-		Parent = hudLayer,
-	})
-	Kit.corner(rank, 10)
-	Kit.stroke(rank, C.stroke, 2.5)
-	rankFill = Kit.frame({
-		Name = "Fill",
-		Position = UDim2.fromOffset(3, 3),
-		Size = UDim2.new(0, 0, 1, -6),
-		BackgroundColor3 = C.panelLighter,
-		Parent = rank,
-	})
-	Kit.corner(rankFill, 7)
-	rankLabel = Kit.text({
-		Name = "Label",
-		Size = UDim2.fromScale(1, 1),
-		Font = Theme.fontComic,
-		TextSize = 19,
-		Text = "BENCHWARMER",
-		ZIndex = 2,
-		Parent = rank,
-	})
-	Kit.textStroke(rankLabel, C.stroke, 2)
+	local rank = Kit.frame({ Name = "Rank", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 92), Size = UDim2.fromOffset(0, 32), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = WHITE, Parent = hudLayer })
+	Kit.corner(rank, 16)
+	Kit.stroke(rank, INK, Theme.strokeSmall)
+	Kit.shade(rank, P.navy)
+	local row = Kit.frame({ Name = "Row", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 2, Parent = rank })
+	Kit.list(row, Enum.FillDirection.Horizontal, 10, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
+	Kit.padding(row, 40, 0, 12, 0)
+	rankLabel = Kit.label({ Name = "Label", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextSize = 17, Text = "BENCHWARMER", LayoutOrder = 1, ZIndex = 3, Parent = row })
+	rankMeter = Kit.meter({ Name = "ToNext", Size = UDim2.fromOffset(110, 14), Color = "gold", LayoutOrder = 2, ZIndex = 3, Parent = row })
+	Kit.icon("trophy", { Name = "Glyph", Size = 46, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 14, 0.5, -3), ZIndex = 4, Parent = rank })
 
-	chipHolder = Kit.frame({
-		Name = "Chips",
-		Position = UDim2.fromOffset(16, 104),
-		Size = UDim2.fromOffset(300, 26),
-		Parent = hudLayer,
-	})
-	Kit.list(chipHolder, Enum.FillDirection.Horizontal, 6, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
+	-- Boosts and multipliers, top right, one chip each.
+	chipHolder = Kit.frame({ Name = "Chips", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -18, 0, 156), Size = UDim2.fromOffset(360, 300), Parent = hudLayer })
+	Kit.list(chipHolder, Enum.FillDirection.Vertical, 10, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Top)
 end
 
+-- The HUSS Energy tank: what HUSSing fills and a show-off spends, bottom centre. The training
+-- strip (the zone, the lock-in meter, the multiplier) sits on top of it while you are in a zone.
+local function buildBars()
+	energyMeter = Kit.meter({ Name = "EnergyBar", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -20), Size = UDim2.fromOffset(560, 50), Color = "cyan", Icon = "energy", IconSize = 104, TextSize = 26, ZIndex = 2, Parent = hudLayer })
+	energyBar, energyFill, energyLabel = energyMeter.frame, energyMeter.fill, energyMeter.label
+	energyMeter.icon.Position = UDim2.new(0, 6, 0.5, -6)
+	local tab = Kit.pill({ Name = "Caption", Text = "HUSS ENERGY", Color = "cyan", TextSize = 12, Height = 20, ZIndex = 6, Parent = energyBar })
+	tab.AnchorPoint = Vector2.new(0, 0.5)
+	tab.Position = UDim2.new(0, 64, 0, -1)
+
+	trainStrip = Kit.frame({ Name = "TrainingStrip", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -88), Size = UDim2.fromOffset(0, 36), AutomaticSize = Enum.AutomaticSize.X, Visible = false, Parent = hudLayer })
+	Kit.list(trainStrip, Enum.FillDirection.Horizontal, 12, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
+	trainPill = Kit.pill({ Name = "Zone", Text = "", Color = "orange", Icon = "hoop", TextSize = 18, Height = 34, LayoutOrder = 1, Parent = trainStrip })
+	trainPill.Label.Font = Theme.fontDisplay
+	focusMeter = Kit.meter({ Name = "Meter", Size = UDim2.fromOffset(170, 22), Color = "cyan", LayoutOrder = 2, Parent = trainStrip })
+	focusLabel = Kit.label({ Name = "Mult", Size = UDim2.fromOffset(84, 36), AutomaticSize = Enum.AutomaticSize.X, Font = Theme.fontDisplay, TextSize = 32, Text = "x1", TextColor3 = C.energy, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 3, Parent = trainStrip })
+	trainLocked = Kit.label({ Name = "Locked", Size = UDim2.fromOffset(0, 36), AutomaticSize = Enum.AutomaticSize.X, Font = Theme.fontBody, TextSize = 15, Text = "", LayoutOrder = 4, Visible = false, Parent = trainStrip })
+	-- The caption rides over the strip (a sibling: the strip lays its children out in a row).
+	trainCaption = Kit.label({ Name = "TrainingCaption", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -128), Size = UDim2.fromOffset(640, 18), Font = Theme.fontBody, TextSize = 14, Text = "", TextColor3 = Color3.fromRGB(220, 232, 255), Visible = false, Parent = hudLayer })
+end
+
+-- The menu: one chunky button per panel, with an illustrated icon breaking out of its top.
 local MENU = {
-	{ name = "upgrades", icon = "⬆️", label = "UPGRADES", color = C.green },
-	{ name = "balls", icon = "🏀", label = "BALLS", color = C.orange },
-	{ name = "moves", icon = "🌀", label = "MOVES", color = C.purple },
-	{ name = "venues", icon = "🗺️", label = "VENUES", color = C.power },
-	{ name = "lockin", icon = "🔒", label = "LOCK IN", color = C.red },
-	{ name = "more", icon = "🎁", label = "REWARDS", color = C.pink },
+	{ name = "upgrades", icon = "upgrades", label = "UPGRADES", color = "green" },
+	{ name = "balls", icon = "ball", label = "BALLS", color = "orange" },
+	{ name = "moves", icon = "moves", label = "MOVES", color = "purple" },
+	{ name = "venues", icon = "venues", label = "VENUES", color = "pink" },
+	{ name = "lockin", icon = "lockin", label = "LOCK IN", color = "red" },
+	{ name = "more", icon = "rewards", label = "REWARDS", color = "gold" },
 }
 
 local function buildMenu()
-	local holder = Kit.frame({
-		Name = "Menu",
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -14, 0.5, -44),
-		Size = UDim2.fromOffset(156, math.ceil(#MENU / 2) * 82),
-		Parent = hudLayer,
-	})
-	menuHolder = holder
-	-- Two columns: short enough to clear the top-right corner and the HUSS button. On touch
-	-- screens it moves up, because the right edge is shared with the HUSS and jump buttons.
+	menuHolder = Kit.frame({ Name = "Menu", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 18, 0.5, 0), Size = UDim2.fromOffset(196, 324), Parent = hudLayer })
 	menuGrid = Instance.new("UIGridLayout")
-	menuGrid.CellSize = UDim2.fromOffset(74, 74)
-	menuGrid.CellPadding = UDim2.fromOffset(8, 8)
+	menuGrid.CellSize = UDim2.fromOffset(88, 96)
+	menuGrid.CellPadding = UDim2.fromOffset(12, 14)
 	menuGrid.FillDirection = Enum.FillDirection.Horizontal
 	menuGrid.FillDirectionMaxCells = 2
-	menuGrid.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	menuGrid.HorizontalAlignment = Enum.HorizontalAlignment.Left
 	menuGrid.VerticalAlignment = Enum.VerticalAlignment.Top
 	menuGrid.SortOrder = Enum.SortOrder.LayoutOrder
-	menuGrid.Parent = holder
+	menuGrid.Parent = menuHolder
 	for index, entry in MENU do
-		local button = Kit.button({
+		local button = Kit.chunky({
 			Name = "Menu_" .. entry.name,
-			Size = UDim2.fromOffset(74, 74),
-			Color = C.panelLight,
-			Text = entry.icon,
-			TextSize = 32,
-			TextStroke = false,
-			Radius = 18,
+			Size = UDim2.fromOffset(88, 96),
+			Color = entry.color,
+			Icon = entry.icon,
+			IconLayout = "top",
+			IconSize = 64,
+			Text = entry.label,
+			TextSize = 14,
+			Radius = 20,
+			Lip = 7,
 			LayoutOrder = index,
-			Parent = holder,
+			Parent = menuHolder,
 		}, function()
 			if Hud.onMenu then
 				Hud.onMenu(entry.name)
 			end
 		end)
-		button.Label.Position = UDim2.fromScale(0.5, 0.42)
-		local caption = Kit.text({
-			Name = "Caption",
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 1, -4),
-			Size = UDim2.new(1, 8, 0, 14),
-			Text = entry.label,
-			TextSize = 12,
-			TextColor3 = entry.color,
-			ZIndex = 3,
-			Parent = button,
-		})
-		Kit.textStroke(caption, C.stroke, 2)
-		local dot = Kit.frame({
-			Name = "Dot",
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, 6, 0, -6),
-			Size = UDim2.fromOffset(22, 22),
-			BackgroundColor3 = C.red,
-			Visible = false,
-			ZIndex = 4,
-			Parent = button,
-		})
-		Kit.round(dot)
-		Kit.stroke(dot, C.stroke, 2.5)
-		Kit.text({ Size = UDim2.fromScale(1, 1), Text = "!", TextSize = 16, Font = Theme.fontNumber, ZIndex = 5, Parent = dot })
+		button.Label.Size = UDim2.new(1, 10, 0, 22)
 		menuButtons[entry.name] = button
-		menuDots[entry.name] = dot
+		menuDots[entry.name] = Kit.dot({ Name = "Dot", Size = 26, Position = UDim2.new(1, -4, 0, 4), Visible = false, ZIndex = 8, Parent = button })
 	end
 end
 
 local function buildActionButtons()
-	hussButton = Kit.make("TextButton", {
+	-- HUSS: the button a phone player presses thousands of times. Mouse players can click
+	-- anywhere or press F; the button is still there for them.
+	hussButton = Kit.chunky({
 		Name = "HussButton",
 		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -30, 1, -30),
-		Size = UDim2.fromOffset(156, 156),
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		BorderSizePixel = 0,
-		AutoButtonColor = false,
-		Text = "",
+		Position = UDim2.new(1, -28, 1, -24),
+		Size = UDim2.fromOffset(160, 168),
+		Color = "orange",
+		Font = Theme.fontDisplay,
+		Text = "HUSS!",
+		TextSize = 50,
+		Sub = "CLICK / HOLD  [F]",
+		SubSize = 11,
+		SubOffset = 16,
+		Radius = 80,
+		Lip = 8,
+		StrokeThickness = 5,
+		Silent = true,
 		Parent = hudLayer,
-	})
-	Kit.round(hussButton)
-	Kit.stroke(hussButton, C.stroke, 5)
-	Kit.gradient(hussButton, C.orange, C.orangeDark, 90)
-	local hussText = Kit.text({
-		Name = "Label",
-		Size = UDim2.fromScale(1, 0.62),
-		Position = UDim2.fromScale(0, 0.16),
-		Font = Theme.fontComic,
-		Text = "HUSS",
-		TextSize = 60,
-		Parent = hussButton,
-	})
-	Kit.textStroke(hussText, C.stroke, 4)
-	Kit.text({
-		Name = "Sub",
-		Size = UDim2.fromScale(1, 0.2),
-		Position = UDim2.fromScale(0, 0.68),
-		Text = "TAP / HOLD",
-		TextSize = 14,
-		TextTransparency = 0.15,
-		Parent = hussButton,
 	})
 	local scale = Kit.scaleOf(hussButton)
 	local pressing = false
@@ -379,7 +214,7 @@ local function buildActionButtons()
 			if not pressing then
 				pressing = true
 				HussController.holdBegin()
-				Kit.tween(scale, 0.06, { Scale = 0.9 })
+				Kit.tween(scale, 0.06, { Scale = 0.93 })
 			end
 		end
 	end)
@@ -397,16 +232,23 @@ local function buildActionButtons()
 		HussController.tap()
 	end
 
-	showButton = Kit.button({
+	-- SHOW OFF: only on a stage. Pink, the ticket icon, and what the show would pay.
+	showButton = Kit.chunky({
 		Name = "ShowOffButton",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -34),
-		Size = UDim2.fromOffset(380, 96),
-		Color = C.pink,
-		Font = Theme.fontComic,
-		Text = "🏀 SHOW OFF!",
-		TextSize = 46,
-		Radius = 22,
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -28, 1, -206),
+		Size = UDim2.fromOffset(268, 96),
+		Color = "pink",
+		Font = Theme.fontDisplay,
+		Text = "SHOW OFF!",
+		TextSize = 34,
+		TextScaled = true,
+		Icon = "venues",
+		IconSize = 70,
+		Sub = "",
+		SubSize = 12,
+		Radius = 24,
+		Lip = 8,
 		StrokeThickness = 5,
 		Parent = hudLayer,
 	}, function()
@@ -414,51 +256,35 @@ local function buildActionButtons()
 			Hud.onShowOffPressed()
 		end
 	end)
-	Kit.gradient(showButton, Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 190, 150), 90)
-	showButton.Label.Size = UDim2.new(1, -8, 0.62, 0)
-	showButton.Label.Position = UDim2.fromScale(0.5, 0.38)
-	showSub = Kit.text({
-		Name = "Sub",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -8),
-		Size = UDim2.new(1, -16, 0, 22),
-		Font = Theme.fontBody,
-		Text = "",
-		TextSize = 16,
-		ZIndex = 3,
-		Parent = showButton,
-	})
-	Kit.textStroke(showSub, C.stroke, 2)
+	showSub = showButton.Sub
 	showSub.TextScaled = true
-	Kit.make("UITextSizeConstraint", { MaxTextSize = 16, MinTextSize = 10, Parent = showSub })
+	Kit.make("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 9, Parent = showSub })
 	showButton.Visible = false
 
-	hintLabel = Kit.text({
+	hintLabel = Kit.label({
 		Name = "Hint",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -150),
 		Size = UDim2.fromOffset(760, 44),
-		Font = Theme.fontComic,
+		Font = Theme.fontDisplay,
 		Text = "",
 		TextSize = 34,
 		TextColor3 = Color3.fromRGB(255, 240, 200),
 		Visible = false,
 		Parent = hudLayer,
 	})
-	Kit.textStroke(hintLabel, C.stroke, 3.5)
 end
 
 -- Orange glow creeping in from the screen edges while the lock-in meter is high.
 local function buildVignette()
-	vignette = Kit.frame({ Name = "LockInVignette", Size = UDim2.fromScale(1, 1), ZIndex = 0, Parent = hudLayer })
+	vignette = Kit.frame({ Name = "LockInVignette", Size = UDim2.fromScale(1, 1), ZIndex = 0, Parent = root })
 	for _, side in {
 		{ UDim2.new(1, 0, 0, 150), UDim2.new(), Vector2.zero, 90 },
 		{ UDim2.new(1, 0, 0, 150), UDim2.fromScale(0, 1), Vector2.new(0, 1), -90 },
 		{ UDim2.new(0, 190, 1, 0), UDim2.new(), Vector2.zero, 0 },
 		{ UDim2.new(0, 190, 1, 0), UDim2.fromScale(1, 0), Vector2.new(1, 0), 180 },
 	} do
-		local edge = Kit.frame({ Size = side[1], Position = side[2], AnchorPoint = side[3], BackgroundColor3 = C.orange, BackgroundTransparency = 1, ZIndex = 0, Parent = vignette })
-		edge.BackgroundTransparency = 0
+		local edge = Kit.frame({ Size = side[1], Position = side[2], AnchorPoint = side[3], BackgroundColor3 = C.orange, ZIndex = 0, Parent = vignette })
 		local gradient = Instance.new("UIGradient")
 		gradient.Rotation = side[4]
 		gradient.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 1) })
@@ -478,45 +304,40 @@ local function setVignette(strength: number)
 	end
 end
 
+-- Display text that runs from white at the top into a colour, with its ink outline.
+local function shout(props)
+	local color = props.Color or C.power
+	props.Color = nil
+	props.Font = props.Font or Theme.fontDisplay
+	props.TextColor3 = WHITE
+	local label = Kit.text(props)
+	local stroke = Kit.textStroke(label, INK, props.Stroke or math.clamp(props.TextSize * 0.08, 3, 7))
+	local gradient = Instance.new("UIGradient")
+	gradient.Name = "Fill"
+	gradient.Rotation = 90
+	gradient.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, WHITE), ColorSequenceKeypoint.new(0.45, WHITE:Lerp(color, 0.35)), ColorSequenceKeypoint.new(1, color) })
+	gradient.Parent = label
+	return label, stroke, gradient
+end
+
 local function buildOverlay()
 	letterTop = Kit.frame({ Name = "LetterTop", Size = UDim2.new(1, 0, 0, 0), BackgroundColor3 = Color3.new(0, 0, 0), Parent = overlayLayer })
 	letterBottom = Kit.frame({ Name = "LetterBottom", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 0), BackgroundColor3 = Color3.new(0, 0, 0), Parent = overlayLayer })
-	titleSlam = Kit.text({
-		Name = "Title",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 84),
-		Size = UDim2.fromOffset(900, 90),
-		Font = Theme.fontComic,
-		Text = "",
-		TextSize = 84,
-		TextColor3 = Color3.fromRGB(255, 255, 255),
-		Visible = false,
-		Parent = overlayLayer,
-	})
-	titleStroke = Kit.textStroke(titleSlam, C.orangeDark, 6)
-	inspireLabel = Kit.text({
-		Name = "Inspired",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -96),
-		Size = UDim2.fromOffset(900, 70),
-		Font = Theme.fontComic,
-		Text = "",
-		TextSize = 60,
-		TextColor3 = C.power,
-		Visible = false,
-		Parent = overlayLayer,
-	})
-	Kit.textStroke(inspireLabel, C.stroke, 5)
-	cheerButton = Kit.button({
+	titleSlam, titleStroke = shout({ Name = "Title", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 84), Size = UDim2.fromOffset(1000, 96), Text = "", TextSize = 84, Color = C.orange, Visible = false, Parent = overlayLayer })
+	inspireLabel = shout({ Name = "Inspired", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -96), Size = UDim2.fromOffset(900, 70), Text = "", TextSize = 58, Color = C.power, Visible = false, Parent = overlayLayer })
+	cheerButton = Kit.chunky({
 		Name = "CheerButton",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -150),
-		Size = UDim2.fromOffset(300, 84),
-		Color = C.power,
-		Font = Theme.fontComic,
-		Text = "🔥 HYPE THEM UP!",
-		TextSize = 34,
-		Radius = 20,
+		Size = UDim2.fromOffset(330, 88),
+		Color = "gold",
+		Font = Theme.fontDisplay,
+		Text = "HYPE THEM UP!",
+		TextSize = 32,
+		Icon = "fire",
+		IconSize = 64,
+		Radius = 22,
+		Lip = 8,
 		StrokeThickness = 5,
 		Parent = overlayLayer,
 	}, function()
@@ -533,8 +354,8 @@ local function getPop()
 	popCursor = popCursor % 28 + 1
 	local pop = popPool[popCursor]
 	if not pop then
-		local label = Kit.text({ Name = "Pop", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(320, 80), Font = Theme.fontComic, Parent = popLayer })
-		local stroke = Kit.textStroke(label, C.stroke, 3)
+		local label = Kit.text({ Name = "Pop", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(320, 80), Font = Theme.fontDisplay, Parent = popLayer })
+		local stroke = Kit.textStroke(label, INK, 4)
 		pop = { label = label, stroke = stroke, token = 0 }
 		popPool[popCursor] = pop
 	end
@@ -552,8 +373,8 @@ local function characterScreenPoint(yOffset: number): Vector2?
 	if not visible then
 		return nil
 	end
-	local scale = root.UIScale.Scale
-	return Vector2.new(point.X / scale, point.Y / scale)
+	local scale = uiScale.Scale
+	return (Vector2.new(point.X, point.Y) - root.AbsolutePosition) / scale
 end
 
 -- Floating text. position is in HUD (pre-scale) pixels.
@@ -564,6 +385,7 @@ function Hud.pop(text: string, color: Color3, size: number, position: Vector2, o
 	local token = pop.token
 	local label = pop.label
 	label.Text = text
+	label.Font = options.font or Theme.fontDisplay
 	label.TextColor3 = color
 	label.TextSize = size
 	label.Rotation = options.rotation or 0
@@ -571,7 +393,8 @@ function Hud.pop(text: string, color: Color3, size: number, position: Vector2, o
 	label.Position = UDim2.fromOffset(position.X, position.Y)
 	label.Visible = true
 	pop.stroke.Transparency = 0
-	pop.stroke.Color = options.strokeColor or C.stroke
+	pop.stroke.Color = options.strokeColor or INK
+	pop.stroke.Thickness = math.clamp(size * 0.09, 2.5, 6)
 	local rise = options.rise or 70
 	local life = options.life or 0.7
 	local drift = options.drift or 0
@@ -599,12 +422,12 @@ function Hud.pop(text: string, color: Color3, size: number, position: Vector2, o
 end
 
 local HUSS_COLORS = { Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 232, 140), Color3.fromRGB(255, 150, 50) }
-local HUSS_SIZES = { 40, 52, 84 }
+local HUSS_SIZES = { 42, 54, 86 }
 
 local function onTapped(gain: number, triple: boolean, beat: number)
 	local point = characterScreenPoint(1.2)
 	if not point then
-		local size = root.AbsoluteSize / root.UIScale.Scale
+		local size = root.AbsoluteSize / uiScale.Scale
 		point = Vector2.new(size.X * 0.5, size.Y * 0.45)
 	end
 	local side = (math.random() < 0.5) and -1 or 1
@@ -614,17 +437,18 @@ local function onTapped(gain: number, triple: boolean, beat: number)
 		life = triple and 0.75 or 0.5,
 		drift = side * 24,
 		punch = true,
-		strokeColor = triple and C.orangeDark or C.stroke,
+		strokeColor = triple and Color3.fromRGB(120, 30, 0) or INK,
 	})
-	Hud.pop("+" .. Format.number(gain), triple and C.power or C.energy, triple and 30 or 24, point + Vector2.new(math.random(-36, 36), -66), {
+	Hud.pop("+" .. Format.number(gain), triple and C.power or C.energy, triple and 32 or 26, point + Vector2.new(math.random(-36, 36), -66), {
 		rise = 80,
 		life = 0.8,
+		font = Theme.fontUI,
 	})
 	if triple then
 		VFX.fovPunch(1.6)
 		Kit.pop(hussButton, 0.1, 0.2)
 	end
-	Kit.pop(energyBar, triple and 0.05 or 0.02, 0.15)
+	Kit.pop(energyBar, triple and 0.04 or 0.015, 0.15)
 end
 
 -- Training strip ------------------------------------------------------------------------------------
@@ -633,6 +457,8 @@ local function titleCase(text: string): string
 		return string.upper(first) .. rest
 	end))
 end
+
+local ZONE_ICONS = { court = "hoop", alley = "bricks" }
 
 -- Called by Training when you walk into or out of a training zone (or earn the one you are in).
 function Hud.setTraining(zone, unlocked: boolean)
@@ -656,40 +482,44 @@ function Hud.setTraining(zone, unlocked: boolean)
 	end
 	trainHot = false
 	if unlocked then
-		trainTint.Color = ColorSequence.new(Kit.lighter(zone.color, 0.12), Kit.darker(zone.color, 0.3))
-		trainName.Text = zone.icon .. " " .. zone.name
+		trainPill.BackgroundColor3 = zone.color
+		Icons.apply(trainPill.Glyph, ZONE_ICONS[zone.id] or "whistle")
+		trainPill.Label.Text = string.upper(zone.name)
 	else
-		trainTint.Color = ColorSequence.new(C.disabled, Kit.darker(C.disabled, 0.25))
-		trainName.Text = "🔒 " .. zone.name
+		trainPill.BackgroundColor3 = C.disabled
+		Icons.apply(trainPill.Glyph, "locked")
+		trainPill.Label.Text = string.upper(zone.name)
 		trainLocked.Text = string.format("x%s HUSS Energy here once you %s", tostring(zone.energyMult), string.lower(string.sub(TrainingZones.requirementText(zone), 1, 1)) .. string.sub(TrainingZones.requirementText(zone), 2))
 		trainCaption.Text = "You can still HUSS here, at x1"
 	end
-	focusBar.Visible = unlocked
+	focusMeter.frame.Visible = unlocked
 	focusLabel.Visible = unlocked
 	trainLocked.Visible = not unlocked
 	trainStrip.Visible = not Hud.cinematic
-	-- Drop in from behind the energy bar.
-	trainStrip.Position = UDim2.new(0.5, 0, 0, 46)
-	Kit.tween(trainStrip, 0.26, { Position = UDim2.new(0.5, 0, 0, 68) }, Enum.EasingStyle.Back)
+	-- Rise up out of the tank.
+	trainStrip.Position = UDim2.new(0.5, 0, 1, -60)
+	Kit.tween(trainStrip, 0.26, { Position = UDim2.new(0.5, 0, 1, -88) }, Enum.EasingStyle.Back)
 	Kit.pop(trainPill, 0.16, 0.3)
 end
 
 -- The meter just filled.
 function Hud.trainingLockedIn()
 	Kit.pop(focusLabel, 0.3, 0.3)
-	Kit.pop(focusBar, 0.06, 0.25)
+	Kit.pop(focusMeter.frame, 0.06, 0.25)
 end
 
--- Per frame: the meter, the multiplier and the caption under them.
+-- Per frame: the meter, the multiplier and the caption over them.
 local function updateTraining(derived)
 	local focus = State.get("focus") or 0
 	local zone = Hud.trainingZone
 	local showing = zone ~= nil or focus > 0.02 or os.clock() < trainShownUntil
 	if not showing or Hud.cinematic then
 		trainStrip.Visible = false
+		trainCaption.Visible = false
 		return focus
 	end
 	trainStrip.Visible = true
+	trainCaption.Visible = true
 	if zone and not Hud.trainingUnlocked then
 		return focus
 	end
@@ -698,19 +528,18 @@ local function updateTraining(derived)
 		cap = TrainingZones.mult(zone, derived.focusLevel or 0) -- no waiting for the server to say so
 	end
 	local mult = 1 + focus * (cap - 1)
-	focusFill.Size = UDim2.new(focus, -6 * focus, 1, -6)
-	focusFill.Visible = focus > 0.01
+	focusMeter.set(focus)
 	focusLabel.Text = Format.mult(math.floor(mult * 100 + 0.5) / 100)
 	local hot = focus >= 0.99
 	if hot ~= trainHot then
 		trainHot = hot
-		focusGradient.Color = hot and ColorSequence.new(C.power, C.orange) or ColorSequence.new(Color3.fromRGB(255, 255, 255), C.energy)
+		Kit.shade(focusMeter.fill, hot and P.gold or P.cyan)
 		focusLabel.TextColor3 = hot and C.power or C.energy
 	end
 	if not zone then
 		trainCaption.Text = "Left the training zone  ·  back to x1"
 	elseif hot then
-		trainCaption.Text = string.format("🔥 LOCKED IN  ·  every HUSS is worth %s", Format.mult(cap))
+		trainCaption.Text = string.format("LOCKED IN  ·  every HUSS is worth %s", Format.mult(cap))
 	else
 		trainCaption.Text = string.format("HUSS to lock in  ·  up to %s HUSS Energy in the %s", Format.mult(cap), titleCase(zone.name))
 	end
@@ -718,54 +547,71 @@ local function updateTraining(derived)
 end
 
 -- Toasts and banners ---------------------------------------------------------------------------------
+-- A one-line note under the rank, in its tone's colour, gone after a few seconds.
 function Hud.toast(text: string, tone: string?)
-	local color = tone == "warn" and C.red or (tone == "good" and C.green or C.panelLight)
-	local toast = Kit.frame({
-		Name = "Toast",
-		Size = UDim2.fromOffset(560, 40),
-		BackgroundColor3 = color,
-		Parent = toastLayer,
-	})
-	Kit.corner(toast, 12)
-	Kit.stroke(toast, C.stroke, 3)
-	local label = Kit.text({ Size = UDim2.new(1, -20, 1, 0), Position = UDim2.fromOffset(10, 0), Text = text, TextSize = 19, TextWrapped = true, Parent = toast })
-	Kit.textStroke(label, C.stroke, 2)
-	Kit.pop(toast, 0.12, 0.25)
+	if tone ~= "warn" and Hud.modalOpen() then
+		-- Not on top of a card: after it. (Warnings answer something just pressed: they go now.)
+		task.spawn(function()
+			local deadline = os.clock() + 8
+			while Hud.modalOpen() and os.clock() < deadline do
+				task.wait(0.25)
+			end
+			Hud.toast(text, "later:" .. tostring(tone))
+		end)
+		return
+	end
+	if tone and string.sub(tone, 1, 6) == "later:" then
+		tone = string.sub(tone, 7)
+	end
+	local icon, body = leadingIcon(text)
+	local palette = tone == "warn" and "red" or (tone == "good" and "green" or "navy")
+	icon = icon or (tone == "warn" and "locked" or (tone == "good" and "check" or nil))
+	local toast = Kit.chip({ Name = "Toast", Icon = icon, Text = body, Color = palette, TextSize = 18, Height = 40, Parent = toastLayer })
+	local scale = Kit.scaleOf(toast)
+	scale.Scale = 0.5
+	Kit.tween(scale, 0.28, { Scale = 1 }, Enum.EasingStyle.Back)
 	task.delay(3.2, function()
-		Kit.tween(toast, 0.25, { BackgroundTransparency = 1 })
-		Kit.tween(label, 0.25, { TextTransparency = 1 })
-		task.wait(0.26)
+		Kit.tween(scale, 0.22, { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+		task.wait(0.24)
 		toast:Destroy()
 	end)
 end
 
--- Big centre-screen announcement.
+-- Big centre-screen announcement: the title slams in over turning rays of its colour, the
+-- subtitle in a pill under it.
 function Hud.banner(title: string, subtitle: string?, color: Color3?, duration: number?)
-	local holder = Kit.frame({
-		Name = "Banner",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.3),
-		Size = UDim2.fromOffset(1000, 150),
-		ZIndex = 20,
-		Parent = overlayLayer,
-	})
-	local main = Kit.text({ Size = UDim2.new(1, 0, 0, 96), Font = Theme.fontComic, Text = title, TextSize = 88, TextColor3 = color or C.power, ZIndex = 20, Parent = holder })
-	Kit.textStroke(main, C.stroke, 6)
+	color = color or C.power
+	local holder = Kit.frame({ Name = "Banner", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.33), Size = UDim2.fromOffset(1000, 200), ZIndex = 20, Parent = overlayLayer })
+	local glow = Kit.icon("fx_glow", { Name = "Glow", Size = 560, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Color = color, ZIndex = 20, Parent = holder })
+	glow.ImageTransparency = 0.45
+	local rays = Kit.icon("fx_rays", { Name = "Rays", Size = 520, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Color = color, ZIndex = 20, Parent = holder })
+	rays.ImageTransparency = 0.55
+	local main, mainStroke = shout({ Size = UDim2.new(1, 0, 0, 100), Text = title, TextSize = 90, Color = color, ZIndex = 21, Parent = holder })
 	local sub
 	if subtitle then
-		sub = Kit.text({ Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 100), Font = Theme.font, Text = subtitle, TextSize = 28, ZIndex = 20, Parent = holder })
-		Kit.textStroke(sub, C.stroke, 3)
+		local icon, body = leadingIcon(subtitle)
+		sub = Kit.chip({ Name = "Sub", Icon = icon, Text = body, Color = "navy", TextSize = 22, Height = 42, ZIndex = 22, Parent = holder })
+		sub.AnchorPoint = Vector2.new(0.5, 0)
+		sub.Position = UDim2.new(0.5, 0, 0, 108)
 	end
 	local scale = Kit.scaleOf(holder)
-	scale.Scale = 2.4
-	Kit.tween(scale, 0.28, { Scale = 1 }, Enum.EasingStyle.Back)
+	scale.Scale = 2.2
+	Kit.tween(scale, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
+	local started = os.clock()
+	local spin = RunService.RenderStepped:Connect(function()
+		rays.Rotation = (os.clock() - started) * 24
+	end)
 	task.delay(duration or 2.6, function()
-		Kit.tween(main, 0.35, { TextTransparency = 1 })
+		Kit.tween(main, 0.3, { TextTransparency = 1 })
+		Kit.tween(mainStroke, 0.3, { Transparency = 1 })
+		Kit.tween(rays, 0.3, { ImageTransparency = 1 })
+		Kit.tween(glow, 0.3, { ImageTransparency = 1 })
+		Kit.tween(scale, 0.3, { Scale = sub and 1.08 or 1.2 })
 		if sub then
-			Kit.tween(sub, 0.35, { TextTransparency = 1 })
+			Kit.tween(Kit.scaleOf(sub), 0.22, { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
 		end
-		Kit.tween(scale, 0.35, { Scale = 1.25 })
-		task.wait(0.4)
+		task.wait(0.32)
+		spin:Disconnect()
 		holder:Destroy()
 	end)
 end
@@ -816,7 +662,6 @@ end
 
 -- Onboarding helpers ---------------------------------------------------------------------------------
 function Hud.setHint(text: string?)
-	hintText = text
 	hintLabel.Text = text or ""
 	hintLabel.Visible = text ~= nil
 end
@@ -842,7 +687,8 @@ end
 -- State -> HUD ---------------------------------------------------------------------------------------
 local chips = {}
 
-local function setChip(key: string, text: string?, color: Color3?)
+-- One chip per boost or multiplier. text nil removes it.
+local function setChip(key: string, text: string?, palette: string?, icon: string?, note: string?)
 	local chip = chips[key]
 	if not text then
 		if chip then
@@ -852,15 +698,14 @@ local function setChip(key: string, text: string?, color: Color3?)
 		return
 	end
 	if not chip then
-		chip = Kit.frame({ Name = "Chip", Size = UDim2.fromOffset(120, 26), BackgroundColor3 = color or C.panelLight, AutomaticSize = Enum.AutomaticSize.X, Parent = chipHolder })
-		Kit.corner(chip, 9)
-		Kit.stroke(chip, C.stroke, 2.5)
-		local label = Kit.text({ Name = "Label", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextSize = 15, Parent = chip })
-		Kit.padding(label, 9, 0, 9, 0)
-		Kit.textStroke(label, C.stroke, 2)
+		chip = Kit.chip({ Name = "Chip_" .. key, Icon = icon, Text = text, Note = note, Color = palette or "navy", TextSize = 16, Height = 32, Parent = chipHolder })
 		chips[key] = chip
+		Kit.pop(chip, 0.2, 0.3)
 	end
-	chip.Label.Text = text
+	local row = chip.Row
+	row.Label.Text = text
+	row.Note.Text = note or ""
+	row.Note.Visible = note ~= nil
 end
 
 local function refreshEnergy()
@@ -870,15 +715,13 @@ local function refreshEnergy()
 	end
 	local energy = State.get("energy")
 	local ratio = math.clamp(energy / derived.capacity, 0, 1)
-	energyFill.Size = UDim2.fromScale(ratio, 1)
 	local full = ratio >= 0.999
-	local gradient = energyFill:FindFirstChildOfClass("UIGradient")
 	if full then
-		gradient.Color = ColorSequence.new(C.power, C.orange)
-		energyLabel.Text = Hud.inShowZone and "FULL!  SHOW OFF NOW!" or "FULL!  GO SHOW OFF  >>"
+		Kit.shade(energyFill, P.gold)
+		energyMeter.set(ratio, Hud.inShowZone and "FULL!  SHOW OFF NOW!" or "FULL!  GO SHOW OFF  >>")
 	else
-		gradient.Color = ColorSequence.new(C.energy, C.energyDark)
-		energyLabel.Text = Format.number(energy) .. " / " .. Format.number(derived.capacity)
+		Kit.shade(energyFill, P.cyan)
+		energyMeter.set(ratio, Format.number(energy) .. " / " .. Format.number(derived.capacity))
 	end
 end
 
@@ -896,8 +739,8 @@ local function refreshRank()
 	if nextRank then
 		progress = math.clamp((State.get("totalPower") - rank.need) / (nextRank.need - rank.need), 0, 1)
 	end
-	rankFill.Size = UDim2.new(progress, -6 * progress, 1, -6)
-	rankFill.BackgroundColor3 = rank.color:Lerp(C.panel, 0.55)
+	rankMeter.set(progress)
+	rankMeter.frame.Visible = nextRank ~= nil
 end
 
 local function refreshShowButton()
@@ -911,31 +754,19 @@ local function refreshShowButton()
 	if not Venues.unlocked(venue, State.data) then
 		-- Closed to you for now: say what gets you on the list. (Still pressable, for the nudge.)
 		local counter = Venues.requirementCounter(venue, State.data)
-		Kit.setButtonEnabled(showButton, true, C.disabled)
-		Kit.setButtonText(showButton, "🔒 GUEST LIST ONLY")
-		showSub.Text = string.format("%s to perform at %s%s", Venues.requirementText(venue), venue.name, counter and ("   ·   " .. counter) or "")
+		Kit.setChunky(showButton, { Enabled = true, Color = "grey", Text = "GUEST LIST", Icon = "locked" })
+		showSub.Text = string.format("%s%s", Venues.requirementText(venue), counter and ("  ·  " .. counter) or "")
 		return
 	end
 	local energy = State.get("energy")
 	local enough = energy >= derived.capacity * Config.SHOWOFF_MIN_FRACTION
 	if enough then
 		local preview = Formulas.previewShow(derived, energy, venue)
-		local best = Venues.best(State.data)
-		Kit.setButtonEnabled(showButton, true, C.pink)
-		Kit.setButtonText(showButton, "🏀 SHOW OFF!")
-		showSub.Text = string.format(
-			"+%s ⚡   ·   inspire %d %s%s%s%s",
-			Format.number(preview.payout),
-			preview.inspired,
-			venue.crowdNoun,
-			venue.powerMult > 1 and string.format("   ·   %s x%s", venue.name, tostring(venue.powerMult)) or "",
-			preview.full and "   ·   FULL SEND!" or "",
-			best.order > venue.order and string.format("   ·   %s pays x%s", best.name, tostring(best.powerMult)) or ""
-		)
+		Kit.setChunky(showButton, { Enabled = true, Color = "pink", Text = "SHOW OFF!", Icon = "venues" })
+		showSub.Text = string.format("+%s POWER  ·  %d %s%s", Format.number(preview.payout), preview.inspired, string.upper(venue.crowdNoun), preview.full and "  ·  FULL SEND!" or "")
 	else
-		Kit.setButtonEnabled(showButton, false)
-		Kit.setButtonText(showButton, "NOT ENOUGH ENERGY")
-		showSub.Text = string.format("Fill at least %d%% - go HUSS in a training zone", math.floor(Config.SHOWOFF_MIN_FRACTION * 100))
+		Kit.setChunky(showButton, { Enabled = false, Text = "NEED ENERGY", Icon = "energy" })
+		showSub.Text = string.format("FILL %d%% FIRST: GO HUSS", math.floor(Config.SHOWOFF_MIN_FRACTION * 100))
 	end
 end
 
@@ -961,33 +792,60 @@ local function refreshChips()
 	local boosts = State.get("boosts") or {}
 	local energyLeft = (boosts.energy or 0) - now
 	local powerLeft = (boosts.power or 0) - now
-	setChip("energy", energyLeft > 0 and ("💨 x2  " .. Format.duration(energyLeft)) or nil, C.energyDark)
-	setChip("power", powerLeft > 0 and ("⚡ x2  " .. Format.duration(powerLeft)) or nil, C.orangeDark)
+	setChip("energy", energyLeft > 0 and "x2 ENERGY" or nil, "cyan", "energy", energyLeft > 0 and Format.duration(energyLeft) or nil)
+	setChip("power", powerLeft > 0 and "x2 POWER" or nil, "gold", "power", powerLeft > 0 and Format.duration(powerLeft) or nil)
 	local server = State.get("server") or {}
 	local serverNow = workspace:GetServerTimeNow()
 	local hypeLeft = (server.hypeUntil or 0) - serverNow
 	-- Locked-in venues boost the whole server: show the one that counts (or the whole town).
-	local eventText
+	local eventText, eventLeft
 	if server.wholeTown and (server.townUntil or 0) > serverNow then
-		eventText = string.format("🔥 WHOLE TOWN LOCKED IN x%s  %s", tostring(Config.WHOLE_TOWN_MULT), Format.duration(server.townUntil - serverNow))
+		eventText, eventLeft = string.format("WHOLE TOWN x%s", tostring(Config.WHOLE_TOWN_MULT)), server.townUntil - serverNow
 	else
-		local bestVenue, bestLeft
+		local bestVenue
 		for id, untilTime in server.events or {} do
 			local venue = Venues.get(id)
 			local left = untilTime - serverNow
 			if venue and left > 0 and (not bestVenue or venue.eventMult > bestVenue.eventMult) then
-				bestVenue, bestLeft = venue, left
+				bestVenue, eventLeft = venue, left
 			end
 		end
 		if bestVenue then
-			eventText = string.format("🔥 %s LOCKED IN x%s  %s", bestVenue.name, tostring(bestVenue.eventMult), Format.duration(bestLeft))
+			eventText = string.format("%s x%s", bestVenue.name, tostring(bestVenue.eventMult))
 		end
 	end
-	setChip("town", eventText, C.orange)
-	setChip("hype", hypeLeft > 0 and ("📣 SERVER HYPE x" .. Config.SERVER_HYPE_MULT .. "  " .. Format.duration(hypeLeft)) or nil, C.pink)
+	setChip("town", eventText, "orange", "fire", eventText and Format.duration(eventLeft) or nil)
+	setChip("hype", hypeLeft > 0 and ("SERVER HYPE x" .. Config.SERVER_HYPE_MULT) or nil, "pink", "megaphone", hypeLeft > 0 and Format.duration(hypeLeft) or nil)
 	local rebirths = State.get("rebirths") or 0
-	setChip("rebirth", rebirths > 0 and ("🔒 x" .. Format.number(Formulas.rebirthMult(rebirths))) or nil, C.red)
-	setChip("volatile", State.get("volatile") and "TEST SESSION - NOT SAVED" or nil, C.disabled)
+	setChip("rebirth", rebirths > 0 and ("x" .. Format.number(Formulas.rebirthMult(rebirths))) or nil, "red", "lockin", rebirths > 0 and "LOCK IN" or nil)
+	setChip("volatile", State.get("volatile") and "TEST SESSION" or nil, "grey", nil, State.get("volatile") and "NOT SAVED" or nil)
+end
+
+-- Where everything goes for the kind of screen: a mouse and a big screen, or a thumb. On touch
+-- screens Roblox's jump button owns the bottom-right corner, so the HUSS button sits above it
+-- with SHOW OFF to its left; on phones the menu moves to the top left, out of the thumbstick's way.
+local function layout()
+	local touch = Hud.touchLayout
+	local phone = Hud.phoneLayout
+	hussButton.Sub.Text = touch and "TAP / HOLD" or "CLICK / HOLD  [F]"
+	if touch then
+		hussButton.Position = UDim2.new(1, -30, 1, -150)
+		showButton.Position = UDim2.new(1, -206, 1, -166)
+	else
+		hussButton.Position = UDim2.new(1, -28, 1, -24)
+		showButton.Position = UDim2.new(1, -28, 1, -206)
+	end
+	if phone then
+		menuGrid.FillDirectionMaxCells = 3
+		menuHolder.AnchorPoint = Vector2.new(0, 0)
+		menuHolder.Position = UDim2.new(0, 16, 0, 84)
+		menuHolder.Size = UDim2.fromOffset(300, 210)
+	else
+		menuGrid.FillDirectionMaxCells = 2
+		menuHolder.AnchorPoint = Vector2.new(0, 0.5)
+		menuHolder.Position = UDim2.new(0, 18, 0.5, 0)
+		menuHolder.Size = UDim2.fromOffset(196, 324)
+	end
 end
 
 function Hud.init()
@@ -1000,16 +858,18 @@ function Hud.init()
 		DisplayOrder = 5,
 	})
 	root = Kit.frame({ Name = "Root", Size = UDim2.fromScale(1, 1), Parent = gui })
-	local uiScale = Instance.new("UIScale")
+	uiScale = Instance.new("UIScale")
 	uiScale.Name = "UIScale"
 	uiScale.Parent = root
+	buildVignette()
+	-- The HUD's controls stay inside the device's safe area (notches, rounded corners); popups,
+	-- banners and the letterbox use the whole screen.
 	hudLayer = Kit.frame({ Name = "Hud", Size = UDim2.fromScale(1, 1), Parent = root })
 	popLayer = Kit.frame({ Name = "Pops", Size = UDim2.fromScale(1, 1), ZIndex = 8, Parent = root })
-	toastLayer = Kit.frame({ Name = "Toasts", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 128), Size = UDim2.fromOffset(600, 300), ZIndex = 40, Parent = root })
+	toastLayer = Kit.frame({ Name = "Toasts", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 136), Size = UDim2.fromOffset(800, 300), ZIndex = 40, Parent = root })
 	Kit.list(toastLayer, Enum.FillDirection.Vertical, 8)
 	overlayLayer = Kit.frame({ Name = "Overlay", Size = UDim2.fromScale(1, 1), ZIndex = 10, Parent = root })
 
-	buildVignette()
 	buildBars()
 	buildPower()
 	buildMenu()
@@ -1017,35 +877,57 @@ function Hud.init()
 	buildOverlay()
 	gui.Parent = playerGui
 
+	-- Measures the device's safe area: a ScreenGui that keeps to it, set beside ours.
+	safeProbe = Instance.new("ScreenGui")
+	safeProbe.Name = "HussSafeProbe"
+	safeProbe.ResetOnSpawn = false
+	safeProbe.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+	safeProbe.Parent = playerGui
+
 	local function rescale()
-		local camera = workspace.CurrentCamera
-		local size = camera and camera.ViewportSize or Vector2.new(1280, 720)
-		local scale = math.clamp(math.min(size.X / 1280, size.Y / 720), 0.5, 1.5)
-		uiScale.Scale = scale
+		-- The screen is the viewport, or a device the UI lab is emulating inside it (Screen.luau).
+		local position, pixels, k = Screen.rect()
+		if not Screen.device and gui.AbsoluteSize.X > 0 then
+			-- The real screen, as much of it as Roblox gives this ScreenGui.
+			position, pixels = Vector2.zero, gui.AbsoluteSize
+		end
+		local size = pixels / k
+		local touch = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
+		if Screen.touch() ~= nil then
+			touch = Screen.touch() :: boolean
+		end
+		if Hud.forceTouch ~= nil then
+			touch = Hud.forceTouch -- Studio tests: lay the HUD out as a phone would
+		end
+		local phone = touch and math.min(size.X, size.Y) < 500
+		Hud.touchLayout, Hud.phoneLayout = touch, phone
+		-- 1280 x 720 fitted to the screen; a phone shows it a fifth bigger, for thumbs and eyes,
+		-- which leaves the layout about 1280 x 590 to work in.
+		local scale = math.clamp(math.min(size.X / 1280, size.Y / 720), 0.5, 1.5) * (phone and 1.22 or 1)
+		uiScale.Scale = scale * k
 		-- UIScale shrinks the root too, so grow it back to cover the whole screen.
-		root.Size = UDim2.fromScale(1 / scale, 1 / scale)
+		root.Position = UDim2.fromOffset(position.X, position.Y)
+		root.Size = UDim2.fromOffset(pixels.X / (scale * k), pixels.Y / (scale * k))
+		-- Safe area, in points: emulated, or measured from the probe.
+		local insets = Screen.insets()
+		if not Screen.device and safeProbe.AbsoluteSize.X > 0 then
+			local a = safeProbe.AbsolutePosition - gui.AbsolutePosition
+			local b = a + safeProbe.AbsoluteSize
+			insets = { math.max(0, a.X), math.max(0, a.Y), math.max(0, pixels.X - b.X), math.max(0, pixels.Y - b.Y) }
+		end
+		hudLayer.Position = UDim2.fromOffset(insets[1] / scale, insets[2] / scale)
+		hudLayer.Size = UDim2.new(1, -(insets[1] + insets[3]) / scale, 1, -(insets[2] + insets[4]) / scale)
+		layout()
 	end
 	rescale()
 	if workspace.CurrentCamera then
 		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
 	end
-	-- Touch devices get the big thumb button; mouse users can click anywhere (or press F).
-	local function refreshInputHints()
-		local touch = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
-		if Hud.forceTouch ~= nil then
-			touch = Hud.forceTouch -- Studio tests: lay the HUD out as a phone would
-		end
-		hussButton.Sub.Text = touch and "TAP / HOLD" or "CLICK / HOLD  [F]"
-		-- On touch screens Roblox's jump button owns the bottom-right corner: the HUSS button sits
-		-- just above it and the menu folds into two columns above that.
-		hussButton.Position = touch and UDim2.new(1, -40, 1, -258) or UDim2.new(1, -30, 1, -30)
-		menuHolder.AnchorPoint = touch and Vector2.new(1, 0) or Vector2.new(1, 0.5)
-		menuHolder.Position = touch and UDim2.new(1, -14, 0, 58) or UDim2.new(1, -14, 0.5, -44)
-		Hud.touchLayout = touch
-	end
-	refreshInputHints()
-	Hud.refreshInputHints = refreshInputHints
-	UserInputService.LastInputTypeChanged:Connect(refreshInputHints)
+	safeProbe:GetPropertyChangedSignal("AbsoluteSize"):Connect(rescale)
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(rescale)
+	Screen.changed:Connect(rescale)
+	Hud.refreshInputHints = rescale
+	UserInputService.LastInputTypeChanged:Connect(rescale)
 
 	State.changed("energy"):Connect(function()
 		refreshEnergy()
@@ -1062,7 +944,7 @@ function Hud.init()
 	State.changed("volatile"):Connect(refreshChips)
 	State.changed("power"):Connect(function(new, old)
 		if old and new > old then
-			Kit.pop(powerLabel, 0.14, 0.25)
+			Kit.pop(powerHolder, 0.08, 0.25)
 		end
 	end)
 	State.onReady(function()
@@ -1075,7 +957,7 @@ function Hud.init()
 	HussController.tapped:Connect(onTapped)
 	HussController.blocked:Connect(function(reason)
 		if reason == "full" then
-			Kit.pop(energyBar, 0.08, 0.2)
+			Kit.pop(energyBar, 0.06, 0.2)
 			Audio.play("ding", { pitch = 0.7, volume = 0.6 })
 		end
 	end)
@@ -1098,10 +980,9 @@ function Hud.init()
 		if derived then
 			local focus = updateTraining(derived)
 			setVignette(math.clamp((focus - 0.45) / 0.55, 0, 1) * (0.8 + 0.2 * math.sin(os.clock() * 5)))
-			-- Pulse the bar when full.
+			-- Pulse the tank when full.
 			if State.get("energy") >= derived.capacity then
-				local pulse = 1 + math.sin(os.clock() * 7) * 0.025
-				Kit.scaleOf(energyBar).Scale = pulse
+				Kit.scaleOf(energyBar).Scale = 1 + math.sin(os.clock() * 7) * 0.02
 			end
 		end
 

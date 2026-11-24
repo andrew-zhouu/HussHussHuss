@@ -1,7 +1,7 @@
 ---
 area: references
 status: reference
-updated: 2026-11-23
+updated: 2026-11-24
 ---
 # Baseline Screenshots
 
@@ -103,6 +103,25 @@ The first pictures from the overhaul itself, captured on 2026-11-23 on the `visu
 
 ![[26-windmill-dunk-blender-strobe.jpg]]
 *26. Blender: a strobe of the smash from the side. The spacing of the balls is the speed.*
+
+## After: the UI overhaul
+
+Captured on 2026-11-24 on the `ui-overhaul` branch in the [[UI Lab]], cropped to the emulated device. The "before" for 31 was captured the same day, before any change. See [[UI Design System]], [[HUD and Panels]].
+
+![[27-ui-hud-desktop.jpg]]
+*27. The HUD on a desktop screen on the Lonely Court: a late-game profile with three boosts running.*
+
+![[28-ui-hud-phone.jpg]]
+*28. The HUD on a phone in landscape on the Lonely Court, a mid-game profile. Roblox's own controls are not in the capture.*
+
+![[29-ui-upgrades-panel.jpg]]
+*29. The UPGRADES panel.*
+
+![[30-ui-design-system.jpg]]
+*30. The component gallery: buttons, cards, meters, chips and every icon.*
+
+![[31-ui-hud-before-after.jpg]]
+*31. The HUD before and after, same profile, same place, same desktop screen.*
 
 ## Related
 

@@ -179,6 +179,11 @@ local function announce()
 		end
 		task.wait(0.2)
 	end
+	-- Nor on top of any other card that holds the centre (a venue unlock).
+	local deadline = os.clock() + RESULTS_PATIENCE
+	while Hud.modalOpen() and os.clock() < deadline do
+		task.wait(0.1)
+	end
 	while #waiting > 0 do
 		local entry = table.remove(waiting, 1)
 		local late = os.clock() - entry.received
@@ -189,6 +194,11 @@ local function announce()
 		task.spawn(entry.handler, entry.payload)
 		if #waiting > 0 then
 			task.wait(HOLD[entry.kind] or 2)
+			-- Something it opened (a venue's card) has to be dismissed before the next one.
+			local patience = os.clock() + RESULTS_PATIENCE
+			while Hud.modalOpen() and os.clock() < patience do
+				task.wait(0.1)
+			end
 		end
 	end
 	announcing = false
