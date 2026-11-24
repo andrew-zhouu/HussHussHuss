@@ -200,7 +200,13 @@ Captured on 2026-11-24 on the `ui-proportions` branch in the [[UI Lab]], the lat
 *51. Split after the proportions pass on desktop, laptop, console, tablet, phone and small phone, with set B.*
 
 ![[52-ui-proportions-set-c.jpg]]
-*52. Andrew's Studio viewport with set B and with set C, which he chose to try; same session and camera.*
+*52. Andrew's Studio viewport with set B and with set C, which he tried before choosing B; same session and camera.*
+
+![[53-ui-proportions-stack-gap.jpg]]
+*53. The right edge with the progression stack 24 (before), 32, 40 and 48 above the actions: Andrew's viewport, then a 16:9 desktop; every boost active. 40 chosen.*
+
+![[54-ui-proportions-final.jpg]]
+*54. The final proportions in Andrew's viewport: set B, the stack 40 above the actions, every boost.*
 
 ## Related
 

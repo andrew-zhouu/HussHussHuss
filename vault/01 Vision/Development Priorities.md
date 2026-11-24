@@ -38,6 +38,8 @@ He kept H1 Split after playing it and asked for one focused polish pass before t
 
 After seeing it he asked for one more targeted correction, not a redesign, on `ui-proportions` (from `ui-polish`): a bigger, better-padded menu; UPGRADES, BALLS and MOVES large and horizontal; a longer, thicker, more readable energy bar; spacing and sizes by his order of importance (HUSS and SHOW OFF, then progression, then energy and status, then the menus), judged from screenshots ([[UI Layout]]).
 
+He then settled the proportions (set B, the progression stack a little higher) and closed the UI work: next is the VFX, SFX and cinematic camera overhaul. The UI branches wait for his approval to merge.
+
 ## What the phase is allowed to use
 
 > [!todo] Planned

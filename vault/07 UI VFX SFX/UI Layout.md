@@ -33,7 +33,7 @@ Screen space follows importance, not only size (Andrew's order, hybrid brief):
 - **Tokens.** Spacing (`Layout.space`), the type scale (`Layout.type`) and every size come from `Layout.luau`. No size is typed into a screen's code.
 - **Device classes.** Desktop, tablet, phone and console, worked out from the screen and the input (`Layout.classify`). Each class (`Layout.CLASSES`) sets the scale, the margin and the sizes, so a phone and a TV get larger controls than a desktop.
 - **Sizes per arrangement.** `Layout.tokens(arrangement, class)` is the class's sizes, then the arrangement's own (`sizes`), then any the [[UI Lab]] is trying. The hybrid layouts make HUSS and SHOW OFF bigger this way; the first pass's layouts keep their sizes.
-- **Regions.** Nine anchors (corners, edge middles, centre) inside the safe area less the margin. Each is a list that stacks what is put in it, from its anchor inwards, with a gap the arrangement can set per region (`gaps`).
+- **Regions.** Nine anchors (corners, edge middles, centre) inside the safe area less the margin. Each is a list that stacks what is put in it, from its anchor inwards, with a gap the arrangement can set per region and, where a device class needs its own, per class (`gaps`, `Layout.gap`).
 - **Groups.** Status, goal, toasts, secondary menu (`nav`), core progression (`prog`), boosts, hint, energy, actions and tag. Each sizes itself to what it holds. A group can also go inside another (`"@actions"`).
 - **Arrangements.** Data: for each group its region, order and form, for all devices and per class (`Layout.ARRANGEMENTS`), plus which menu it shows (`Layout.MENUS`). Forms:
   - the secondary menu as a column, a row, or a grid of 2 or 3 columns;
@@ -106,12 +106,18 @@ Three sets of sizes were compared with the previous ones, in his Studio viewport
 | --- | --- | --- | --- |
 | Previous | 88 by 80, icon 46, label 15, gap 8 | 204 by 74, icon 52, label 24 | 420 by 32, numbers 18 |
 | A | 96 by 88, icon 50, label 16, gap 10 | 220 by 80, icon 58, label 26 | 520 by 40, numbers 22 |
-| B | 104 by 96, icon 56, label 17, gap 12 | 236 by 86, icon 64, label 28 | 580 by 44, numbers 24 |
-| **C (what players get)** | **112 by 104, icon 62, label 18, gap 14** | **252 by 92, icon 70, label 30** | **640 by 48, numbers 26** |
+| **B (what players get)** | **104 by 96, icon 56, label 17, gap 12** | **236 by 86, icon 64, label 28** | **580 by 44, numbers 24** |
+| C | 112 by 104, icon 62, label 18, gap 14 | 252 by 92, icon 70, label 30 | 640 by 48, numbers 26 |
 
-Claude recommended B: the menu reads as substantial without taking over the left side, the tiles stay clearly the heavier buttons, and the bar keeps more air before SHOW OFF on 16:9. Andrew chose to try C, the largest ([[Decision Log]]). With C every label still shows at its full size, nothing overlaps on any screen checked, the boosts keep about 76 design pixels above the tiles, and the bar is 640 long where the screen is wider than 16:9 and gives way to 604 on 16:9. B's values are kept in a comment by `HYBRID_SIZES`, and `sizes` in the [[UI Lab]] shows any set without a rebuild. The values live in `HYBRID_SIZES`; these are a record of the comparison.
+B: the menu reads as substantial without taking over the left side, the tiles stay clearly the heavier buttons, and the bar keeps more air before SHOW OFF on 16:9. Andrew tried C in play and chose B as final: C's bigger buttons took too much of the screen ([[Decision Log]]). C's values are kept in a comment by `HYBRID_SIZES`, and `sizes` in the [[UI Lab]] shows any set without a rebuild. The values live in `HYBRID_SIZES`; these are a record of the comparison.
 
-![[52-ui-proportions-set-c.jpg]] On a console the menu is 84 by 76 and the tiles grew to 176 by 66, as far as the right edge's clearance allows, so the tiles stay the bigger buttons there too; its bar is thicker and as long as before. Touch screens keep their designed compact forms (a column of square progression buttons over the thumb's row), with a slightly thicker bar.
+![[52-ui-proportions-set-c.jpg]]
+
+**The stack's breathing room.** On a desktop UPGRADES, BALLS and MOVES stand 40 design pixels above SHOW OFF and HUSS, from 24, which stays on other devices: the gap between groups in the bottom-right region, a class override in the arrangement's `gaps` (`Layout.gap`). At 24 MOVES almost met what stands up from the actions (SHOW OFF's state tab, HUSS's key cap); 32, 40 and 48 were compared in the lab (`client gap BottomRight <px>`). 40 opens clear air and still reads as one group with the actions; 48 starts to drift toward the boosts. With every boost active the boosts keep 90 design pixels above the stack on desktop and laptop.
+
+| The stack at 24, 32, 40 and 48: Andrew's viewport, then 16:9 | Final |
+| --- | --- |
+| ![[53-ui-proportions-stack-gap.jpg]] | ![[54-ui-proportions-final.jpg]] | On a console the menu is 84 by 76 and the tiles grew to 176 by 66, as far as the right edge's clearance allows, so the tiles stay the bigger buttons there too; its bar is thicker and as long as before. Touch screens keep their designed compact forms (a column of square progression buttons over the thumb's row), with a slightly thicker bar.
 
 | The three sets and the previous sizes, 16:9 desktop | The pieces, close up |
 | --- | --- |

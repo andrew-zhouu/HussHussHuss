@@ -623,6 +623,30 @@ function commands.sizes(hussSize, showSize, pair, ...)
 	return string.format("%s on %s: huss %d, show %d, pair %d, nav %s (icon %d, text %d, gap %d), tile %s (icon %d, text %d, gap %d), energy %s (text %d), tray %d, badge %d", Hud.layoutInfo().arrangement, Hud.layoutInfo().class, t.huss, t.show, t.pair, tostring(t.navCell), t.navIcon, t.navText, t.navGap, tostring(t.tile), t.tileIcon, t.tileText, t.progGap, tostring(t.energy), t.energyText, t.trayHeight, t.badge)
 end
 
+-- gap <region> <px>|off: try another space between the groups in a region (BottomRight: between
+-- the progression stack and the actions it stands on); `gap off` goes back to the arrangement's.
+function commands.gap(region, value)
+	if region == "off" or region == nil then
+		Hud.gapOverrides = nil
+	else
+		local overrides = Hud.gapOverrides or {}
+		overrides[region] = tonumber(value)
+		Hud.gapOverrides = next(overrides) and overrides or nil
+	end
+	if Hud.refreshInputHints then
+		Hud.refreshInputHints()
+	end
+	local info = Hud.layoutInfo()
+	local list = {}
+	for name, frame in info.regions do
+		if frame.AbsoluteSize.X > 2 then
+			table.insert(list, string.format("%s %d", name, frame.UIListLayout.Padding.Offset))
+		end
+	end
+	table.sort(list)
+	return string.format("%s on %s, gaps: %s", info.arrangement, info.class, table.concat(list, ", "))
+end
+
 -- boosts on|some|off: every kind of boost at once, two of them, or none, on this client only (the
 -- server's next word about boosts or events replaces it). For the late game's top right without
 -- playing to it. LOCK IN's multiplier comes with the scenario (it is the player's rebirths).

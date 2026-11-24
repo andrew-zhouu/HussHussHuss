@@ -120,17 +120,17 @@ Layout.MENUS = {
 -- horizontal progression buttons; a longer, thicker energy bar), in his order of importance: HUSS and
 -- SHOW OFF, then UPGRADES, BALLS and MOVES (wide tiles, the heaviest buttons after the actions), the
 -- energy bar, the six occasional menus. Three sets were compared in the UI lab (vault: UI Layout);
--- this is set C, the largest, which Andrew chose to try over B. Set B, for going back: menu 104 x 96
--- (icon 56, label 17, gap 12), tiles 236 x 86 (icon 64, label 28, gap 10), squares 104 (60, 17),
--- energy 580 x 44 (numbers 24), tray 32 (zone 16).
+-- this is set B, Andrew's final choice after trying C. Set C, the largest, for reference: menu
+-- 112 x 104 (icon 62, label 18, gap 14), tiles 252 x 92 (icon 70, label 30, gap 12), squares 112
+-- (64, 18), energy 640 x 48 (numbers 26), tray 34 (zone 17).
 local HYBRID_SIZES = {
 	desktop = {
 		huss = 160, show = 124, pair = 22,
-		navCell = Vector2.new(112, 104), navIcon = 62, navText = 18, navGap = 14,
-		tile = Vector2.new(252, 92), tileIcon = 70, tileText = 30, progGap = 12,
-		square = 112, squareIcon = 64, squareText = 18,
+		navCell = Vector2.new(104, 96), navIcon = 56, navText = 17, navGap = 12,
+		tile = Vector2.new(236, 86), tileIcon = 64, tileText = 28, progGap = 10,
+		square = 104, squareIcon = 60, squareText = 17,
 		badge = 44,
-		energy = Vector2.new(640, 48), energyText = 26, meter = 220, trayHeight = 34, trayText = 17,
+		energy = Vector2.new(580, 44), energyText = 24, meter = 220, trayHeight = 32, trayText = 16,
 	},
 	-- The bottom centre on a TV and a 4:3 tablet is narrow next to the bigger pair: the energy bar
 	-- gives way to the actions (Hud.rescale), thicker rather than longer. The TV's right edge has the
@@ -269,7 +269,9 @@ Layout.ARRANGEMENTS = {
 		label = "H1  Split",
 		menu = "hybrid",
 		sizes = HYBRID_SIZES,
-		gaps = { TopRight = 8, BottomRight = 24 },
+		-- BottomRight's gap is the room between the progression stack and the actions it stands on:
+		-- more on a desktop, where Andrew wanted the stack a little higher (2026-11-24).
+		gaps = { TopRight = 8, BottomRight = 24, desktop = { BottomRight = 40 } },
 		all = {
 			status = { "TopCenter", 1, "stack" },
 			toasts = { "TopCenter", 2 },
@@ -388,10 +390,13 @@ function Layout.menu(arrangement: string)
 	return Layout.MENUS[a.menu or "classic"]
 end
 
--- The space between groups in a region.
-function Layout.gap(arrangement: string, region: string): number
+-- The space between groups in a region: the device class's own if the arrangement gives one, then
+-- the arrangement's, then space.m.
+function Layout.gap(arrangement: string, region: string, class: string?): number
 	local a = Layout.ARRANGEMENTS[arrangement] or Layout.ARRANGEMENTS[Layout.DEFAULT]
-	return (a.gaps and a.gaps[region]) or Layout.space.m
+	local gaps = a.gaps or {}
+	local own = class and type(gaps[class]) == "table" and gaps[class][region]
+	return own or gaps[region] or Layout.space.m
 end
 
 -- size: the screen in points. input: "touch", "gamepad" or "keyboard". tenFoot: a TV.

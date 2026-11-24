@@ -11,6 +11,12 @@ Decisions that shaped the game, newest first, with who made them and why. Entrie
 
 ---
 
+## 2026-11-24: set B is final, and the progression stack stands higher
+
+**By:** Andrew (set B for desktop and laptop after comparing B and C again; the progression stack a little higher, with more room above SHOW OFF and HUSS, kept together through the layout rules; the proportions final, on to the VFX and SFX overhaul); Claude (40 of 24, 32, 40 and 48). **Status:** built on `ui-proportions`, awaiting his review. This replaces "set C, the largest", below.
+
+**Why B:** in his words, C "looks good individually, but the larger buttons occupy too much screen space"; B balances readability, gameplay visibility and hierarchy. **Why 40:** at 24 MOVES almost met SHOW OFF's state tab and HUSS's key cap, which stand up from the buttons; 40 opens clear air while the stack still reads as part of the action group; 48 starts to drift toward the boosts. The gap is a class override in Split's `gaps`, so other devices keep 24. **Cost:** 16 design pixels less between the boosts and the stack on desktop (90 with every boost active).
+
 ## 2026-11-24: set C, the largest, for the HUD's proportions
 
 **By:** Andrew ("Try set C", choosing over Claude's recommendation of B). **Status:** built on `ui-proportions`, for him to try in play. This replaces the choice of set B in the entry below.

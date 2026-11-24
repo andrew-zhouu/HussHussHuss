@@ -11,6 +11,16 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-11-24: set B final, and the stack's gap, in the UI lab
+
+**Build:** the working tree on `ui-proportions` (the commit this entry is part of). **Evidence:** stills cut from a Studio recording in Andrew's viewport and on an emulated 16:9 desktop, the late profile at the court with every boost (`client boosts on`); the overlap check; the room on the right edge as the lab prints it. **No scripted regression run:** one gap and the sizes only.
+
+- **Compiles and runs:** 64 scripts, no script errors.
+- **Set B** is back on desktop and laptop (menu 104 by 96, tiles 236 by 86, bar 580 by 44).
+- **The stack's gap** at 24, 32, 40 and 48 (`client gap BottomRight <px>`): the room between the boosts and the stack was 106, 98, 90 and 82 design pixels on desktop. 40 chosen.
+- **Overlaps:** none for Split on seven screens with every boost. Right edge: 90 on desktop and laptop, 88 on the wide screen; console 22, tablet 210, phone 31, small phone 61 (unchanged: they keep a gap of 24).
+- **Not checked:** real devices.
+
 ## 2026-11-24: set C as the default, in the UI lab
 
 **Build:** the working tree on `ui-proportions` (the commit this entry is part of). **Evidence:** stills cut from a Studio recording (C, then B by `sizes`, same session and camera) in Andrew's viewport and on emulated desktop and laptop screens; the overlap check; label sizes measured in the running client. **No scripted regression run:** sizes only.

@@ -1205,7 +1205,7 @@ local function refreshChips()
 	if Hud.arrangement ~= Layout.DEFAULT then
 		lab = "LAB LAYOUT · " .. string.upper(string.gsub(Layout.ARRANGEMENTS[Hud.arrangement].label, "%s+", " "))
 	end
-	if Hud.sizeOverrides then
+	if Hud.sizeOverrides or Hud.gapOverrides then
 		lab = (lab and (lab .. " · ") or "") .. "LAB SIZES"
 	end
 	local labTag = groups.tag:FindFirstChild("LabLayout")
@@ -1506,7 +1506,7 @@ local function fitBoosts()
 	local fitted = boosts.Parent == top and (boostShape == "badges" or boostShape == "badgecolumn")
 	if fitted and count > 0 then
 		local k = uiScale.Scale -- screen pixels per design pixel
-		local gap = Layout.gap(Hud.arrangement, "TopRight")
+		local gap = top.UIListLayout.Padding.Offset
 		local goalShown = goal.Visible and goal.Parent == top
 		local goalBottom = goalShown and (goal.AbsolutePosition.Y + goal.AbsoluteSize.Y) / k + gap
 			or top.AbsolutePosition.Y / k + top.UIPadding.PaddingTop.Offset
@@ -1575,11 +1575,15 @@ queueFit = function()
 	end)
 end
 
+-- For the UI lab: gaps to try in a region instead of the arrangement's ({ BottomRight = 40 }), or nil.
+Hud.gapOverrides = nil
+
 local function arrange(screenSize: Vector2, insets)
 	local name = Hud.arrangement
 	local class = Hud.class
 	for regionName, region in regions do
-		region.UIListLayout.Padding = UDim.new(0, Layout.gap(name, regionName))
+		local gap = Hud.gapOverrides and Hud.gapOverrides[regionName] or Layout.gap(name, regionName, class)
+		region.UIListLayout.Padding = UDim.new(0, gap)
 	end
 	-- Padding on its right moves a centred region's contents left by half of it (see rescale).
 	regions.BottomCenter.UIPadding.PaddingRight = UDim.new(0, 2 * bottomShift)
