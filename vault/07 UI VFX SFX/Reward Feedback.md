@@ -53,7 +53,7 @@ The same rule for what happens all the time (Andrew, 2026-11-24): quick, satisfy
 2. **About a beat later it flies into the HUSS Power counter**, on an arc, with a few power sparks behind it. The counter has held its old value since the move began (the server pays as the move starts, `Hud.holdPower`), and counts up as the amount lands, in a ring of light, its number gold for a moment (`Hud.releasePower`, `Hud.powerBurst`).
 3. **A receipt** stays under the counter for a few seconds: the amount, the parts, a plus. Pressing the plus opens the full breakdown (the card, without the fanfare); the rest of the receipt takes no clicks, since mouse players click anywhere to HUSS and must not open it by accident. It makes way for any banner.
 
-Sounds, all from the game's existing library: a ding as the amount appears and one for each part, a whoosh as it flies, a soft tick for each spark, the chime as it lands. Timings and sizes are in `Payout.luau`.
+Sounds, all from the game's existing library: a ding as the amount appears and one for each part, a whoosh as it flies, a soft tick for each spark, the chime as it lands. Since the sound pass of 2026-11-24 (`vfx-sfx`), a soft kick lands with it, for weight ([[Sound System]]). Timings and sizes are in `Payout.luau`.
 
 ### Three treatments compared
 
@@ -69,7 +69,7 @@ All three stay in the game; the [[UI Lab]]'s `reward fly|ticker|stamp` switches,
 
 ![[46-ui-polish-milestone.jpg]]
 
-The breakdown card with more around it: a crown and the milestone's title on the ribbon ("NEW RECORD!", "OVERTIME DEBUT!"), a line under it saying what it is ("Your first 1K HUSS Power show-off"), a gold flash across the screen as it bounces in, the fanfare and a shimmer, a glow and slowly turning rays behind it. Every multiplier lands in turn, then the total counts up while the HUSS Power counter counts with it. It closes on a tap or by itself.
+The breakdown card with more around it: a crown and the milestone's title on the ribbon ("NEW RECORD!", "OVERTIME DEBUT!"), a line under it saying what it is ("Your first 1K HUSS Power show-off"), a gold flash across the screen as it bounces in, the fanfare and a shimmer (and, since the sound pass, the crowd going up with it), a glow and slowly turning rays behind it. Every multiplier lands in turn, then the total counts up while the HUSS Power counter counts with it. It closes on a tap or by itself.
 
 ## In order with everything else
 

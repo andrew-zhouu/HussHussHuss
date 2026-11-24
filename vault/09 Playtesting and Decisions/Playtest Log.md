@@ -11,6 +11,20 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-11-24: the sound and feel pass, in Studio
+
+**Build:** the working tree on `vfx-sfx` (the commit this entry is part of). **Evidence:** Studio playtests driven through the dev link: the `fx` commands' timelines (every tap, bounce, cue and voice with its time), the voice bus's meter and the ball's loudness (`fx sync`), the chant's last beat (`fx chant`), `fx perf`; recordings at 15 frames a second (Studio was in the background) read as frame sheets; review clips in `review/vfx-sfx/`. **No sound was heard:** the recordings are silent on this PC and ffmpeg finds no audio device. **No scripted regression run:** client-side presentation, apart from the settings (three volumes and Reduce Effects, saved by the server).
+
+- **Compiles and runs:** 67 scripts, no script errors; the console shows only the older asset-type warning.
+- **Voices:** all nine text-to-speech takes load at the start of a session (three for the HUSS, one for the third beat, five for the crowd). The HUSS's word starts about 0.19 s into its take; its vowel came 50 ms after that in one session and 12 ms in the next (the service rendered it differently).
+- **Timing:** each take is started early by its measured beat. In the timelines its start falls within one frame (67 ms at 15 fps) of the bounce; from the waveform, the vowel should land within about 10 ms of the ball at 60 fps (measured, not heard).
+- **Density:** holding HUSS, 1.8 words a second (the third beat only) after the change from four; 23 words over a 13-second build from grounded to locked in. The layers on each beat matched the design at every stage.
+- **Chant** at the party: a few guests, stomps; half, stomps and hands with the voice on the third beat; all, the kick and five voices; locked in, every beat; drums only, claps in place of the voices.
+- **Show-offs:** the Basic Crossover by a new player (5 of 42 converted); Ascension and the Meteor Dunk by a maxed player (42 of 42: the first-whole-crowd card, then the venue lock-in, the chant on every beat). No white flash on Ascension.
+- **Cost:** HussFeel 1.0 to 1.7 ms of script time per second of play holding HUSS at full momentum; ShowFeel 0.3 to 0.5 ms per second with the whole crowd chanting; 62 Sound objects and 9 voice takes in memory; Lua heap 7.2 MB. The crowd's own update peaked at 6 to 7 ms on a frame (its code unchanged). Studio on a desktop, not a phone.
+- **Settings:** the four cards draw; Reduce Effects switches on and off through the server; the volume cards' text was tightened after a still showed it under the meters.
+- **Not checked:** anything by ear; phones and tablets; another player hearing and seeing yours; a recorded voice (none exists yet).
+
 ## 2026-11-24: popups in a new game, with the lab's recorder
 
 **Build:** the working tree on `ui-proportions` (the commit this entry is part of). **Evidence:** the lab's popup recorder (`client popups on`) through a real new game in Studio: HUSSes through the server's own path (`server huss`), the walk to the party, real show-offs (`server show`); then power added to reach OVERTIME and a major rank, and two sample payouts. The record is in `review/ui-proportions/popups-run.txt`. **No scripted regression run:** what a show-off pays was not changed (the server only sends one more count with the result).

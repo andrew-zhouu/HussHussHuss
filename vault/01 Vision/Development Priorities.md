@@ -40,6 +40,8 @@ After seeing it he asked for one more targeted correction, not a redesign, on `u
 
 He then settled the proportions (set B, the progression stack a little higher) and closed the UI work: next is the VFX, SFX and cinematic camera overhaul. The UI branches wait for his approval to merge.
 
+The VFX and SFX overhaul is worked on `vfx-sfx` (from `ui-proportions`). His order: the core HUSS first (the ball, the breath, a stronger third beat, sustained HUSSing as rhythm, an original vocal HUSS to try), then energy feedback without intrusive messages, SHOW OFF effects with each move's own personality, a crowd that chants together, music that steps back and builds, payout and milestone sound, and settings for volume and Reduce Effects; a lab to audition it all live, since sound cannot be recorded here ([[Sound System]]). Reactive music comes later.
+
 ## What the phase is allowed to use
 
 > [!todo] Planned
@@ -57,7 +59,7 @@ He then settled the proportions (set B, the progression stack a little higher) a
 1. **SHOW OFF:** eight moves. Seven are hand-written functions of time that pose an R15 avatar and fly the ball, with a shared scripted camera path. **One, the Windmill Dunk, is animated in Blender** with its own camera, effects and sounds on its own timeline: phase 1 of the overhaul, done on the branch on 2026-11-23 and waiting for review. Letterbox and a payout card for all.
 2. **Crowd:** blocky figures made of anchored parts, posed by code. Since phase 1 they watch a show-off, react to it in five different ways as its shockwave reaches them, and HUSS on the performer's beats. The figures themselves are unchanged.
 3. **HUSSING:** a stance and a pump layered over Roblox's default animations, a dribble, breath puffs. **Since 2026-11-24, on the branch and waiting for review:** a whole-body crossover per tap, and moves 1 to 3 as choreography performed at run time ([[Performed Animation]]).
-4. **UI, VFX, SFX:** a code-built HUD in a consistent style, one-shot effects from built-in particle textures, licensed library audio. **Since 2026-11-24, on the `ui-overhaul` branch and waiting for review:** a design system, an original icon atlas, a rebuilt HUD, restyled panels and announcement cards, and a UI lab ([[UI Design System]], [[UI Lab]]).
+4. **UI, VFX, SFX:** a code-built HUD in a consistent style, one-shot effects from built-in particle textures, licensed library audio. **Since 2026-11-24, on the `ui-overhaul` branch and waiting for review:** a design system, an original icon atlas, a rebuilt HUD, restyled panels and announcement cards, and a UI lab ([[UI Design System]], [[UI Lab]]). **On `vfx-sfx`, waiting for review by ear:** a sound system of layered cues, three buses and a replaceable voice; a HUSS that builds with momentum; the crowd's chant; each move's own sounds; volume and Reduce Effects settings; a sound lab ([[Sound System]]).
 5. **Environment:** a town of about three thousand parts built from primitives at server start.
 
 ## Rules for the phase

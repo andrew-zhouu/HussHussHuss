@@ -28,6 +28,11 @@ local ShowOffController = {}
 
 ShowOffController.busy = false
 ShowOffController.finished = Signal.new() -- (result) after the local player's cinematic ends
+-- (show) as anyone's show-off starts playing here. show: info (the server's payload), venue,
+-- isLocal, schedule (when each converted guest reacts, Crowd.onShowOff), total (the crowd's size),
+-- impactAt (server time of the move's big moment), loudness (0..1 for this listener). ShowFeel
+-- gives it its sound.
+ShowOffController.started = Signal.new()
 
 local localPlayer = Players.LocalPlayer
 local requestEvent = Net.event("ShowOffRequest")
@@ -277,7 +282,9 @@ local function onShowOff(info, result)
 					break
 				end
 				Hud.setInspireCounter(count, total)
-				Audio.play("ding", { pitch = 0.8 + math.min(count, 40) * 0.03, volume = 0.8 })
+				if Audio.classic then -- (ShowFeel: a run of rising ticks instead of one ding each)
+					Audio.play("ding", { pitch = 0.8 + math.min(count, 40) * 0.03, volume = 0.8 })
+				end
 			end
 		end)
 	end
@@ -285,6 +292,15 @@ local function onShowOff(info, result)
 	local myRoot = localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart")
 	local distance = myRoot and (myRoot.Position - info.origin).Magnitude or 999
 	local loudness = isLocal and 1 or math.clamp(1 - distance / 220, 0, 1)
+	ShowOffController.started:Fire({
+		info = info,
+		venue = venue,
+		isLocal = isLocal,
+		schedule = schedule,
+		total = total,
+		impactAt = info.t0 + info.duration * impactAt,
+		loudness = loudness,
+	})
 
 	if isLocal then
 		Audio.play("whistle")
@@ -349,9 +365,10 @@ function ShowOffController.init()
 		end
 	end)
 
+	-- The classic HUSS sounds (Audio.classic; HussFeel plays the HUSS otherwise).
 	-- Finisher sounds and the stage glow.
 	CharacterFX.hussBeat:Connect(function(player, big, isFinisher)
-		if isFinisher and (player == localPlayer or ShowOffController.busy) then
+		if Audio.classic and isFinisher and (player == localPlayer or ShowOffController.busy) then
 			Audio.play(big and "hussBig" or "huss", { pitch = big and 0.85 or 1, volume = 1.3 })
 		end
 	end)
@@ -363,12 +380,15 @@ function ShowOffController.init()
 		end
 	end)
 	CharacterFX.bounced:Connect(function(player, position)
-		if player == localPlayer and os.clock() - lastTripleClock < 0.4 then
+		if Audio.classic and player == localPlayer and os.clock() - lastTripleClock < 0.4 then
 			VFX.ring(position - Vector3.new(0, 0.5, 0), Moves.color(1), 1.5, 11 + (State.get("focus") or 0) * 7, 0.4)
 		end
 	end)
 	-- Ball bounces: your own always, other players' when they are close.
 	CharacterFX.bounced:Connect(function(player, position)
+		if not Audio.classic then
+			return
+		end
 		local camera = workspace.CurrentCamera
 		local distance = camera and (camera.CFrame.Position - position).Magnitude or 0
 		local volume = player == localPlayer and 1 or math.clamp(1 - distance / 70, 0, 1) * 0.7

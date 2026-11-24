@@ -1,7 +1,7 @@
 ---
 area: crowd
 status: implemented
-updated: 2026-11-23
+updated: 2026-11-24
 sources:
   - StarterPlayerScripts/Client/Crowd.luau
   - StarterPlayerScripts/Client/CrowdClips.luau
@@ -66,6 +66,7 @@ Inspired people react and convert. People in range who are not inspired flinch a
 ## In step, or not
 
 - Each person normally pumps on the beat with their own phase offset, so the crowd looks loose.
+- **Since the sound pass of 2026-11-24 (on the `vfx-sfx` branch) the converted pump roughly together:** each one's offset is scaled down (`Crowd.HUSS_LOOSENESS`), so a converted crowd reads as one chant while still looking like people. The chant itself, one sound event per beat whatever the crowd's size, is in [[Sound System]]. Seen in Studio recordings, not yet judged by Andrew.
 - **Right after a show-off, the converted pump on the performer's own three beats,** all together, and hold coiled in between. Then they go back to the venue's beat.
 - When the whole venue is locked in, the offsets are dropped and **everyone pumps in unison**, and the ambient extras join.
 - The beat comes from the venue's `bpm` and the shared server clock, so every client sees the same pump at the same moment, and it matches that venue's music.
@@ -91,5 +92,6 @@ While the player's own cinematic is running (`Crowd.clearCamera`), any figure st
 ## Related
 
 - [[Crowd Choreography]]
+- [[Sound System]] for the chant and the conversion wave's sound and sparks
 - [[The Party]] and [[OVERTIME]] for who stands where
 - [[Animation Bible]]

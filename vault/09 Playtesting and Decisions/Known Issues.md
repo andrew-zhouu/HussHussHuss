@@ -11,7 +11,13 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 
 **Lock-in spark streaks never appear.** `CharacterFX` builds an emitter meant to follow the lock-in meter, but nothing calls `CharacterFX.setLocalFocus`, so its rate stays at zero. *Found by reading the code while writing this vault, 2026-11-23.*
 
-**The shared impact effect hides the landing** of the seven procedural moves: its flash and smoke fill the screen for most of a second. The Windmill Dunk no longer uses it. *Seen in Studio recordings, 2026-11-23.* See [[VFX]].
+**The shared impact effect hides the landing** of the seven procedural moves: its smoke fills the screen for most of a second. The Windmill Dunk no longer uses it. Its flash was cut to a low tint of the move's colour, and Ascension's white flash removed, on `vfx-sfx` on 2026-11-24; the smoke is unchanged. *Seen in Studio recordings, 2026-11-23 and 2026-11-24.* See [[VFX]].
+
+**The camera loses the performer in the procedural moves (5 to 8).** It follows them so high into the night sky that they are a dot by the moon, then swings round behind them and frames the venue's sign (THE PARTY fills the screen) while the crowd converts. Effects on the ball (the Meteor Dunk's fire, the trail) cannot be seen from there. *Seen in Studio recordings of the Meteor Dunk and Ascension, 2026-11-24.* See [[Show-Off Cinematics]].
+
+**The sound has not been heard.** Studio recordings on this PC are silent and nothing can record the sound without installing a recording driver, which Andrew has not asked for. Sound can only be judged live in Studio, with the sound lab ([[Sound System]]). *2026-11-24.*
+
+**The sound lab covers the right side of the HUD** while it is open. Studio only; F7 hides it. *2026-11-24.*
 
 **The Windmill Dunk is hard to read on a dark avatar** for the few frames between its backlight going out and the impact, against a dark venue. *Seen in Studio recordings, 2026-11-23.*
 

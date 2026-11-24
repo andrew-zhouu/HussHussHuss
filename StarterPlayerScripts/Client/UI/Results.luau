@@ -160,6 +160,9 @@ local function showCard(result, info, opts)
 		VFX.flash(C.power, 0.3, 0.8)
 		Audio.play("fanfare")
 		Audio.play("shimmer")
+		if not Audio.classic then
+			Audio.cue("erupt", { volume = 0.6 }) -- and the crowd goes up with it
+		end
 		task.spawn(function()
 			local started = os.clock()
 			while token == myToken and halo.Parent do

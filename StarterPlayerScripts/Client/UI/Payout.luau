@@ -374,6 +374,9 @@ function Payout.play(result, _info, onDetails)
 		Hud.powerBurst()
 		Hud.releasePower(0.8)
 		Audio.play("chime", { pitch = 1.05 })
+		if not Audio.classic then
+			Audio.cue("kick", { volume = 0.55 }) -- the amount lands with some weight
+		end
 		task.delay(0.15, function()
 			if token == myToken then
 				showReceipt(result, onDetails, false, 3.4)

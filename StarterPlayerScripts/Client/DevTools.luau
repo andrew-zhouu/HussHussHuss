@@ -14,11 +14,15 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local TrainingZones = require(ReplicatedStorage.Shared.TrainingZones)
 local Venues = require(ReplicatedStorage.Shared.Venues)
 local WorldSpec = require(ReplicatedStorage.Shared.WorldSpec)
+local Audio = require(script.Parent.Audio)
 local CharacterFX = require(script.Parent.CharacterFX)
 local Crowd = require(script.Parent.Crowd)
 local HussController = require(script.Parent.HussController)
+local HussFeel = require(script.Parent.HussFeel)
 local Moves = require(script.Parent.Moves)
+local ShowFeel = require(script.Parent.ShowFeel)
 local ShowOffController = require(script.Parent.ShowOffController)
+local SoundBank = require(script.Parent.SoundBank)
 local State = require(script.Parent.State)
 local VFX = require(script.Parent.VFX)
 local Hud = require(script.Parent.UI.Hud)
@@ -1204,6 +1208,535 @@ function commands.reward(a, b)
 	return "reward: " .. (Results.mode == "card" and "card after every show-off" or Payout.style)
 end
 
+-- The HUSS's sound and look (HussFeel, Audio, SoundBank) -----------------------------------------------
+-- What played and when, while `run` runs: taps, bounces (BOUNCE is the third beat's), cues, voices.
+local function timeline(run)
+	local events = {}
+	local start = os.clock()
+	local function add(text)
+		table.insert(events, string.format("%.3f %s", os.clock() - start, text))
+	end
+	local tapped = HussController.tapped:Connect(function(_, _, beat)
+		add("tap" .. beat)
+	end)
+	local bounced = CharacterFX.bounced:Connect(function(player, _, big)
+		if player == localPlayer then
+			add(big and "BOUNCE" or "bounce")
+		end
+	end)
+	local oldTrace = Audio.trace
+	Audio.trace = function(kind, name)
+		add(kind .. ":" .. name)
+	end
+	local ok, err = pcall(run)
+	task.wait(0.6)
+	tapped:Disconnect()
+	bounced:Disconnect()
+	Audio.trace = oldTrace
+	if not ok then
+		table.insert(events, "error: " .. tostring(err))
+	end
+	return events
+end
+
+-- Rising edges in a level track: a frame louder than `floor` and well above the frame before,
+-- at least `gap` seconds after the last one. Also the peak that follows each, within `window`.
+local function onsets(samples, index: number, floor: number, gap: number, window: number)
+	local found = {}
+	local last = -math.huge
+	for i = 2, #samples do
+		local t, level, before = samples[i][1], samples[i][index], samples[i - 1][index]
+		if level > floor and level > before * 1.8 + floor * 0.25 and t - last > gap then
+			last = t
+			local peakT, peak = t, level
+			for j = i, #samples do
+				if samples[j][1] - t > window then
+					break
+				end
+				if samples[j][index] > peak then
+					peakT, peak = samples[j][1], samples[j][index]
+				end
+			end
+			table.insert(found, { t = t, peak = peakT })
+		end
+	end
+	return found
+end
+
+local function nearest(list, t: number, within: number)
+	local best = nil
+	for _, item in list do
+		if math.abs(item.t - t) <= within and (not best or math.abs(item.t - t) < math.abs(best.t - t)) then
+			best = item
+		end
+	end
+	return best
+end
+
+local function stats(values): string
+	if #values == 0 then
+		return "none"
+	end
+	local sum, low, high = 0, math.huge, -math.huge
+	for _, v in values do
+		sum += v
+		low = math.min(low, v)
+		high = math.max(high, v)
+	end
+	return string.format("n=%d mean %+.0f ms (%+.0f..%+.0f)", #values, sum / #values * 1000, low * 1000, high * 1000)
+end
+
+--   fx                            what is set, and how the voices loaded
+--   fx mode new|classic           the new HUSS, or the one from before this pass (HussController.classicSound)
+--   fx voice build|off|beat3|all  when the word is said
+--   fx actor <1-11>               which of Roblox's voices says it
+--   fx drive <0-1>|auto           pin the momentum, or let play move it
+--   fx huss [n] [gap]             n rehearsed HUSSes (they earn nothing): what played, and when
+--   fx sustain [s] [rate]         hold HUSS for s seconds: how the momentum built, what played how often
+--   fx sync [n] [gap]             n HUSSes, measured: when the ball and the voice are heard, from the bounce
+--   fx cue <name> [volume]        one cue; fx say <voice> [count]: one voice (count: people, for the chant)
+function commands.fx(a, b, c)
+	if a == nil then
+		return string.format(
+			"mode %s | voice %s | drive %.2f%s | voices ready %s failed %s | %s",
+			HussFeel.mode, HussFeel.voiceMode, HussFeel.drive, HussFeel.driveOverride and " (pinned)" or "",
+			tostring(Audio.voicesReady), tostring(Audio.voiceFailed), Audio.describeVoices()
+		)
+	elseif a == "mode" then
+		return "mode " .. HussFeel.setMode(b)
+	elseif a == "voice" then
+		if b == "build" or b == "off" or b == "beat3" or b == "all" then
+			HussFeel.voiceMode = b
+		end
+		return "voice " .. HussFeel.voiceMode
+	elseif a == "actor" then
+		return "voice actor " .. Audio.setVoiceActor(tostring(b or "3")) .. " (loading)"
+	elseif a == "drive" then
+		HussFeel.driveOverride = tonumber(b)
+		return "drive " .. (HussFeel.driveOverride and tostring(HussFeel.driveOverride) or "auto")
+	elseif a == "huss" then
+		local count, gap = tonumber(b) or 3, tonumber(c) or 0.3
+		local events = timeline(function()
+			for _ = 1, count do
+				HussController.rehearse()
+				task.wait(gap)
+			end
+		end)
+		return table.concat(events, " | ")
+	elseif a == "sustain" then
+		local seconds, rate = tonumber(b) or 10, tonumber(c) or Config.HOLD_REPEAT_RATE
+		local counts, taps = {}, 0
+		local drives = {}
+		local events = timeline(function()
+			local start = os.clock()
+			local nextMark = 1
+			while os.clock() - start < seconds do
+				if HussController.rehearse() then
+					taps += 1
+				end
+				if os.clock() - start >= nextMark then
+					table.insert(drives, string.format("%ds %.2f", nextMark, HussFeel.drive))
+					nextMark += (nextMark < 3 and 1 or 2)
+				end
+				task.wait(1 / rate)
+			end
+		end)
+		for _, line in events do
+			local kind = string.match(line, "^%S+ (%S+)$")
+			if kind and (string.find(kind, "^cue:") or string.find(kind, "^voice:")) then
+				counts[kind] = (counts[kind] or 0) + 1
+			end
+		end
+		local parts = {}
+		for kind, n in counts do
+			table.insert(parts, string.format("%s %.1f/s", kind, n / seconds))
+		end
+		table.sort(parts)
+		return string.format("%d taps in %ds | drive %s | %s", taps, seconds, table.concat(drives, ", "), table.concat(parts, ", "))
+	elseif a == "sync" then
+		local count, gap = tonumber(b) or 12, tonumber(c) or 0.3
+		local samples, bounces = {}, {}
+		local start = os.clock()
+		Audio.levels()
+		local meter = RunService.RenderStepped:Connect(function()
+			local ball, voice = Audio.levels()
+			table.insert(samples, { os.clock() - start, ball, voice })
+		end)
+		local bounced = CharacterFX.bounced:Connect(function(player)
+			if player == localPlayer then
+				table.insert(bounces, os.clock() - start)
+			end
+		end)
+		for _ = 1, count do
+			HussController.rehearse()
+			task.wait(gap)
+		end
+		task.wait(0.6)
+		meter:Disconnect()
+		bounced:Disconnect()
+		local ballOn = onsets(samples, 2, 8, math.min(0.1, gap * 0.6), 0.08)
+		local voiceOn = onsets(samples, 3, 0.02, math.min(0.12, gap * 0.6), 0.2)
+		local ballAt, voiceAt, voicePeak = {}, {}, {}
+		for _, t in bounces do
+			local ball = nearest(ballOn, t, 0.15)
+			if ball then
+				table.insert(ballAt, ball.t - t)
+			end
+			local voice = nearest(voiceOn, t, 0.2)
+			if voice then
+				table.insert(voiceAt, voice.t - t)
+				table.insert(voicePeak, voice.peak - t)
+			end
+		end
+		local frame = #samples > 1 and (samples[#samples][1] - samples[1][1]) / (#samples - 1) or 0
+		return string.format(
+			"%d bounces, frame %.0f ms | ball heard %s | voice starts %s, loudest %s",
+			#bounces, frame * 1000, stats(ballAt), stats(voiceAt), stats(voicePeak)
+		)
+	elseif a == "cue" then
+		return tostring(Audio.cue(tostring(b), { volume = tonumber(c) or 1 }))
+	elseif a == "say" then
+		return tostring(Audio.voice(tostring(b), { count = tonumber(c) }))
+	elseif a == "build" then
+		local seconds = tonumber(b) or 12
+		local drives = {}
+		local events = timeline(function()
+			local start = os.clock()
+			local nextMark = 2
+			while os.clock() - start < seconds do
+				HussFeel.driveOverride = math.min(0.9, (os.clock() - start) / 8 * 0.9)
+				HussController.rehearse()
+				if os.clock() - start >= nextMark then
+					table.insert(drives, string.format("%ds %.2f", nextMark, HussFeel.drive))
+					nextMark += 2
+				end
+				task.wait(1 / Config.HOLD_REPEAT_RATE)
+			end
+		end)
+		HussFeel.driveOverride = nil
+		local voices = 0
+		for _, line in events do
+			if string.find(line, "voice:") then
+				voices += 1
+			end
+		end
+		return string.format("built over %ds: drive %s | %d words", seconds, table.concat(drives, ", "), voices)
+	elseif a == "crowd" then
+		-- fx crowd <fraction 0..1 | count> [venue]: that many of the venue's guests chanting.
+		local venueId = c or (Hud.venue and Hud.venue.id) or "party"
+		local amount = tonumber(b) or 0
+		local count = amount <= 1 and math.floor(amount * Crowd.count(venueId) + 0.5) or math.floor(amount)
+		local now = Crowd.labInspire(venueId, count, 60)
+		return string.format("%s: %d of %d chanting (camera %.0f studs away)", venueId, now, Crowd.count(venueId), Crowd.distance(venueId))
+	elseif a == "chant" then
+		if b == "voice" or b == "instrumental" then
+			ShowFeel.chantVoice = b == "voice"
+		end
+		return string.format("chant %s | last: %s", ShowFeel.chantVoice and "voiced" or "instrumental", ShowFeel.lastChant)
+	elseif a == "reduce" then
+		if b == "on" or b == "off" then
+			Panels.action("setSetting", "reduceEffects", b == "on")
+			task.wait(0.3)
+		end
+		return "reduce effects " .. tostring(VFX.reduceEffects)
+	elseif a == "quiet" then
+		VFX.quiet = b == "on"
+		return "effects " .. (VFX.quiet and "off (lab)" or "on")
+	elseif a == "panel" then
+		return "sound lab " .. (DevTools.soundLab() and "shown" or "hidden")
+	elseif a == "perf" then
+		-- fx perf [seconds]: the worst case for the new sound and look, measured: HUSS held at full
+		-- momentum while the nearest crowd chants. What the two modules cost per second of play, and
+		-- what they keep in memory.
+		local seconds = tonumber(b) or 6
+		local hussBefore, showBefore = HussFeel.spent, ShowFeel.spent
+		local frames, worst, crowdWorst = 0, 0, 0
+		local meter = RunService.RenderStepped:Connect(function(dt)
+			frames += 1
+			worst = math.max(worst, dt)
+			crowdWorst = math.max(crowdWorst, Crowd.updateMs)
+		end)
+		HussFeel.driveOverride = 0.9
+		local start = os.clock()
+		while os.clock() - start < seconds do
+			HussController.rehearse()
+			task.wait(1 / Config.HOLD_REPEAT_RATE)
+		end
+		HussFeel.driveOverride = nil
+		meter:Disconnect()
+		local elapsed = os.clock() - start
+		local sounds, voices = 0, 0
+		for _, d in game:GetService("SoundService"):GetDescendants() do
+			if d:IsA("Sound") then
+				sounds += 1
+			elseif d:IsA("AudioTextToSpeech") or d:IsA("AudioPlayer") then
+				voices += 1
+			end
+		end
+		return string.format(
+			"%.0fs held at full momentum, %s | HussFeel %.3f ms/s, ShowFeel %.3f ms/s | crowd update worst %.2f ms | %.1f fps (capped), worst frame %.0f ms | %d Sounds, %d voice takes | lua heap %.1f MB",
+			elapsed, ShowFeel.lastChant ~= "" and ("chant: " .. ShowFeel.lastChant) or "no chant",
+			(HussFeel.spent - hussBefore) * 1000 / elapsed, (ShowFeel.spent - showBefore) * 1000 / elapsed,
+			crowdWorst, frames / elapsed, worst * 1000, sounds, voices, gcinfo() / 1024
+		)
+	end
+	return "fx: mode, voice, actor, drive, huss, sustain, build, sync, cue, say, crowd, chant, reduce, quiet, panel"
+end
+
+-- The sound lab: a panel on the screen in Studio to hear and see every part of the HUSS's sound and
+-- look live, without devlink (F7 shows and hides it). Studio only, like everything here.
+local labGui = nil
+local labStop = false
+local labTrace = {}
+
+local function devServer(command: string, ...)
+	local devEvent = Net.devEvent()
+	if devEvent then
+		devEvent:FireServer(command, ...)
+	end
+end
+
+local function labHold(seconds: number, ramp: boolean)
+	labStop = false
+	task.spawn(function()
+		local start = os.clock()
+		while os.clock() - start < seconds and not labStop do
+			if ramp then
+				HussFeel.driveOverride = math.min(0.9, (os.clock() - start) / 8 * 0.9)
+			end
+			HussController.rehearse()
+			task.wait(1 / Config.HOLD_REPEAT_RATE)
+		end
+		if ramp then
+			HussFeel.driveOverride = nil
+		end
+	end)
+end
+
+local function labShow(move: number)
+	devServer("move", move)
+	devServer("energy", 1)
+	task.delay(0.4, devServer, "show", Hud.venue and Hud.venue.id or "party", "force")
+end
+
+function DevTools.soundLab(): boolean
+	if labGui then
+		labGui.Enabled = not labGui.Enabled
+		return labGui.Enabled
+	end
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "SoundLab"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 60
+	local panel = Instance.new("Frame")
+	panel.Name = "Panel"
+	panel.AnchorPoint = Vector2.new(1, 0.5)
+	panel.Position = UDim2.new(1, -10, 0.5, 0)
+	panel.Size = UDim2.fromOffset(344, 0)
+	panel.AutomaticSize = Enum.AutomaticSize.Y
+	panel.BackgroundColor3 = Color3.fromRGB(16, 18, 38)
+	panel.BackgroundTransparency = 0.08
+	panel.Parent = gui
+	Instance.new("UICorner").Parent = panel
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop, pad.PaddingBottom, pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 8), UDim.new(0, 8), UDim.new(0, 8), UDim.new(0, 8)
+	pad.Parent = panel
+	local list = Instance.new("UIListLayout")
+	list.Padding = UDim.new(0, 3)
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.Parent = panel
+	local order = 0
+	local highlights = {} -- { button, isOn }
+	local function text(content: string, size: number, color: Color3?)
+		order += 1
+		local label = Instance.new("TextLabel")
+		label.LayoutOrder = order
+		label.Size = UDim2.new(1, 0, 0, size + 6)
+		label.BackgroundTransparency = 1
+		label.Font = Enum.Font.GothamBold
+		label.TextSize = size
+		label.TextColor3 = color or Color3.fromRGB(150, 170, 230)
+		label.TextXAlignment = Enum.TextXAlignment.Left
+		label.TextWrapped = true
+		label.Text = content
+		label.Parent = panel
+		return label
+	end
+	local function row(title: string, buttons)
+		if title ~= "" then
+			text(title, 12)
+		end
+		order += 1
+		local frame = Instance.new("Frame")
+		frame.LayoutOrder = order
+		frame.BackgroundTransparency = 1
+		frame.Size = UDim2.new(1, 0, 0, 0)
+		frame.AutomaticSize = Enum.AutomaticSize.Y
+		frame.Parent = panel
+		local grid = Instance.new("UIGridLayout")
+		grid.CellSize = UDim2.new(1 / math.min(#buttons, 4), -4, 0, 28)
+		grid.CellPadding = UDim2.fromOffset(4, 4)
+		grid.SortOrder = Enum.SortOrder.LayoutOrder
+		grid.Parent = frame
+		for index, spec in buttons do
+			local button = Instance.new("TextButton")
+			button.LayoutOrder = index
+			button.AutoButtonColor = true
+			button.BackgroundColor3 = Color3.fromRGB(44, 52, 110)
+			button.Font = Enum.Font.GothamBold
+			button.TextSize = 13
+			button.TextColor3 = Color3.new(1, 1, 1)
+			button.Text = spec[1]
+			Instance.new("UICorner").Parent = button
+			button.Parent = frame
+			button.Activated:Connect(function()
+				task.spawn(spec[2])
+			end)
+			if spec[3] then
+				table.insert(highlights, { button = button, isOn = spec[3] })
+			end
+		end
+	end
+	local function setVoice(mode)
+		return function()
+			HussFeel.voiceMode = mode
+		end
+	end
+	local function voiceIs(mode)
+		return function()
+			return HussFeel.voiceMode == mode
+		end
+	end
+	local function setDrive(value)
+		return function()
+			HussFeel.driveOverride = value
+		end
+	end
+	local function driveIs(value)
+		return function()
+			return HussFeel.driveOverride == value
+		end
+	end
+	local function crowdTo(fraction)
+		return function()
+			local venueId = (Hud.venue and Hud.venue.id) or "party"
+			Crowd.labInspire(venueId, math.floor(fraction * Crowd.count(venueId) + 0.5), 60)
+		end
+	end
+
+	text("SOUND LAB  ·  Studio only  ·  F7 hides it", 14, Color3.fromRGB(255, 205, 70))
+	row("THE HUSS (rehearsed: earns nothing)", {
+		{ "HUSS x3", function()
+			for _ = 1, 3 do
+				HussController.rehearse()
+				task.wait(0.32)
+			end
+		end },
+		{ "Hold 6 s", function() labHold(6, false) end },
+		{ "Build 12 s", function() labHold(12, true) end },
+		{ "Stop", function() labStop = true end },
+	})
+	row("MOMENTUM", {
+		{ "Auto", setDrive(nil), driveIs(nil) },
+		{ "Grounded", setDrive(0.1), driveIs(0.1) },
+		{ "Charging", setDrive(0.5), driveIs(0.5) },
+		{ "Locked in", setDrive(0.9), driveIs(0.9) },
+	})
+	row("THE WORD \"HUSS\"", {
+		{ "Builds", setVoice("build"), voiceIs("build") },
+		{ "No voice", setVoice("off"), voiceIs("off") },
+		{ "3rd beat", setVoice("beat3"), voiceIs("beat3") },
+		{ "Every beat", setVoice("all"), voiceIs("all") },
+	})
+	local actorIndex = table.find(SoundBank.VOICE_IDS, SoundBank.voices.huss.takes[1].voice or "3") or 3
+	local function actor(direction)
+		return function()
+			actorIndex = (actorIndex - 1 + direction) % #SoundBank.VOICE_IDS + 1
+			Audio.setVoiceActor(SoundBank.VOICE_IDS[actorIndex])
+		end
+	end
+	row("WHOSE VOICE (Roblox text-to-speech, until we record our own)", {
+		{ "< Voice", actor(-1) },
+		{ "Voice >", actor(1) },
+		{ "Say it", function() Audio.voice("hussBig") end },
+		{ "Breath", function() Audio.cue("breathBig") end },
+	})
+	row("COMPARE", {
+		{ "New sound", function() HussFeel.setMode("new") end, function() return not Audio.classic end },
+		{ "Before", function() HussFeel.setMode("classic") end, function() return Audio.classic end },
+		{ "Effects off", function() VFX.quiet = not VFX.quiet end, function() return VFX.quiet end },
+		{ "Reduce FX", function()
+			Panels.action("setSetting", "reduceEffects", not VFX.reduceEffects)
+		end, function() return VFX.reduceEffects end },
+	})
+	row("THE CROWD (go to the party first)", {
+		{ "To party", function() devServer("tp", "party") end },
+		{ "A few", crowdTo(0.15) },
+		{ "Half", crowdTo(0.5) },
+		{ "All", crowdTo(1) },
+	})
+	row("", {
+		{ "Calm", crowdTo(0) },
+		{ "Lock-in", function() devServer("town", (Hud.venue and Hud.venue.id) or "party") end },
+		{ "Voiced", function() ShowFeel.chantVoice = true end, function() return ShowFeel.chantVoice end },
+		{ "Drums only", function() ShowFeel.chantVoice = false end, function() return not ShowFeel.chantVoice end },
+	})
+	row("SHOW OFF (a real one, on the stage you are on)", {
+		{ "1 Cross", function() labShow(1) end },
+		{ "2 Spin", function() labShow(2) end },
+		{ "3 Ankle", function() labShow(3) end },
+		{ "4 Windmill", function() labShow(4) end },
+	})
+	row("", {
+		{ "5 Tornado", function() labShow(5) end },
+		{ "6 Meteor", function() labShow(6) end },
+		{ "7 Galaxy", function() labShow(7) end },
+		{ "8 Ascend", function() labShow(8) end },
+	})
+	row("WHO PERFORMS (resets the profile)", {
+		{ "New player", function() devServer("scenario", "starter") end },
+		{ "Mid", function() devServer("scenario", "mid") end },
+		{ "Maxed", function() devServer("scenario", "max") end },
+	})
+	row("PAYOUT", {
+		{ "Ordinary", function() commands.reward("play", "ordinary") end },
+		{ "Record", function() commands.reward("play", "record") end },
+		{ "First show", function() commands.reward("play", "first") end },
+	})
+	local status = text("", 12, Color3.fromRGB(210, 220, 255))
+	status.Size = UDim2.new(1, 0, 0, 64)
+	status.TextYAlignment = Enum.TextYAlignment.Top
+
+	local oldTrace = Audio.trace
+	Audio.trace = function(kind, name)
+		table.insert(labTrace, (kind == "voice" and "VOICE " or "") .. name)
+		if #labTrace > 7 then
+			table.remove(labTrace, 1)
+		end
+		if oldTrace then
+			oldTrace(kind, name)
+		end
+	end
+	task.spawn(function()
+		while gui.Parent do
+			if gui.Enabled then
+				for _, item in highlights do
+					item.button.BackgroundColor3 = item.isOn() and Color3.fromRGB(230, 120, 30) or Color3.fromRGB(44, 52, 110)
+				end
+				status.Text = string.format(
+					"%s · momentum %.2f · voice %s\nheard: %s\nchant: %s",
+					Audio.classic and "BEFORE" or "NEW", HussFeel.drive, Audio.voicesReady and "ready" or (Audio.voiceFailed and "failed" or "loading"),
+					table.concat(labTrace, ", "), ShowFeel.lastChant
+				)
+			end
+			task.wait(0.2)
+		end
+	end)
+	gui.Parent = localPlayer:WaitForChild("PlayerGui")
+	labGui = gui
+	return true
+end
+
 function DevTools.init()
 	if not RunService:IsStudio() then
 		return
@@ -1220,6 +1753,12 @@ function DevTools.init()
 		end
 		local ok, result = pcall(handler, table.unpack(args or {}))
 		devEvent:FireServer("__result", id, ok, ok and (result == nil and "ok" or result) or tostring(result))
+	end)
+	-- F7: the sound lab (DevTools.soundLab).
+	game:GetService("UserInputService").InputBegan:Connect(function(input, processed)
+		if not processed and input.KeyCode == Enum.KeyCode.F7 then
+			DevTools.soundLab()
+		end
 	end)
 	-- Keep a dev camera where it was put (the default camera scripts would otherwise fight it).
 	RunService:BindToRenderStep("HussDevCamera", Enum.RenderPriority.Camera.Value + 3, function()

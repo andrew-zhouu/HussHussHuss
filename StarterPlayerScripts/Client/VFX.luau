@@ -20,6 +20,12 @@ VFX.quiet = false
 VFX.REDUCED_MOTION = 0.25
 VFX.reducedMotion = nil :: boolean? -- true / false to force it (dev tools); nil = the player's setting
 
+-- Reduce Effects, the game's own setting (SETTINGS, saved with the player): the same comfort cut
+-- for the camera and the screen, and fewer particles everywhere (VFX.density). Set from the
+-- player's settings in VFX.init; the UI lab can force it.
+VFX.reduceEffects = false
+VFX.REDUCED_DENSITY = 0.4
+
 local function comfort(): number
 	local reduced = VFX.reducedMotion
 	if reduced == nil then
@@ -28,7 +34,18 @@ local function comfort(): number
 		end)
 		reduced = ok and value == true
 	end
-	return reduced and VFX.REDUCED_MOTION or 1
+	return (reduced or VFX.reduceEffects) and VFX.REDUCED_MOTION or 1
+end
+VFX.comfort = comfort
+
+-- How many particles to make, as a fraction of the full amount: fewer with Reduce Effects on.
+function VFX.density(): number
+	return VFX.reduceEffects and VFX.REDUCED_DENSITY or 1
+end
+
+-- `count` particles, scaled by VFX.density, never fewer than one.
+function VFX.count(count: number): number
+	return math.max(1, math.floor(count * VFX.density() + 0.5))
 end
 
 local folder
@@ -285,7 +302,7 @@ function VFX.burst(position: Vector3, kind: string, color: Color3, count: number
 	e.LightInfluence = kind == "smoke" and 0.6 or 0
 	e.EmissionDirection = Enum.NormalId.Top
 	e.Parent = holder
-	e:Emit(count)
+	e:Emit(VFX.count(count))
 	Debris:AddItem(holder, lifetime + 0.3)
 end
 
@@ -365,6 +382,11 @@ end
 
 function VFX.init()
 	getFolder()
+	-- Reduce Effects follows the player's saved setting.
+	local State = require(script.Parent.State)
+	State.observe("settings", function(settings)
+		VFX.reduceEffects = type(settings) == "table" and settings.reduceEffects == true
+	end)
 	local rng = Random.new()
 	RunService:BindToRenderStep("HussCameraFX", Enum.RenderPriority.Camera.Value + 2, function(dt)
 		local camera = workspace.CurrentCamera

@@ -523,19 +523,69 @@ local function buildSettings(parent)
 	grid.SortOrder = Enum.SortOrder.LayoutOrder
 	grid.Parent = list
 	Kit.padding(list, 6, 6, 6, 6)
-	for index, key in { "music", "sfx" } do
-		local face, _, _, title, subtitle = itemCard(list, index, "wide", key == "music" and "purple" or "blue", key == "music" and "music" or "speaker")
-		title.Text = key == "music" and "MUSIC" or "SOUND EFFECTS"
-		subtitle.Text = key == "music" and "The party, the lonely court, the lock-in." or "HUSSes, dribbles and booms."
+	-- Volumes, in tenths, one per sound bus (Audio.luau). The older on/off switches for music and
+	-- effects still count: an "off" bus shows as OFF, and turning it up turns it back on.
+	local volumes = {
+		{ key = "musicVolume", switch = "music", title = "MUSIC", sub = "The party, the court, the lock-in.", color = "purple", icon = "music" },
+		{ key = "effectsVolume", switch = "sfx", title = "EFFECTS", sub = "Your HUSSes, the ball, the moves.", color = "blue", icon = "speaker", preview = "ball" },
+		{ key = "crowdVolume", title = "CROWD", sub = "The chant, the stomps, the roar.", color = "orange", icon = "megaphone", preview = "stomp" },
+	}
+	for index, spec in volumes do
+		local face, _, _, title, subtitle = itemCard(list, index, "wide", spec.color, spec.icon)
+		title.Text = spec.title
+		subtitle.Text = spec.sub
+		subtitle.Size = UDim2.new(1, -122, 0, 16) -- one line: the volume row is under it
+		subtitle.TextTruncate = Enum.TextTruncate.AtEnd
+		local row = Kit.frame({ Name = "Volume_" .. spec.key, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -12, 1, -6), Size = UDim2.new(1, -122, 0, 46), ZIndex = 4, Parent = face })
+		local function level(): number
+			local settings = State.get("settings") or {}
+			if spec.switch and settings[spec.switch] == false then
+				return 0
+			end
+			return math.clamp(tonumber(settings[spec.key]) or 1, 0, 1)
+		end
+		local function step(direction: number)
+			local settings = State.get("settings") or {}
+			local new = math.clamp(math.floor(level() * 10 + 0.5 + direction) / 10, 0, 1)
+			if spec.switch and settings[spec.switch] == false and new > 0 then
+				Panels.action("setSetting", spec.switch, true)
+			end
+			Panels.action("setSetting", spec.key, new)
+			if spec.preview then
+				-- A sample at the new level, once the bus has it.
+				task.delay(0.25, Audio.cue, spec.preview)
+			end
+		end
+		local minus = Kit.chunky({ Name = "Setting_" .. spec.key .. "_down", Size = UDim2.fromOffset(46, 46), Color = "navy", Text = "-", TextSize = 28, Radius = 14, ZIndex = 4, Parent = row }, function()
+			step(-1)
+		end)
+		local plus = Kit.chunky({ Name = "Setting_" .. spec.key .. "_up", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(46, 46), Color = "navy", Text = "+", TextSize = 28, Radius = 14, ZIndex = 4, Parent = row }, function()
+			step(1)
+		end)
+		local meter = Kit.meter({ Name = "Level", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, -3), Size = UDim2.new(1, -112, 0, 30), Color = spec.color, TextSize = 15, ZIndex = 4, Parent = row })
+		local function refresh()
+			local value = level()
+			meter.set(value, value <= 0 and "OFF" or string.format("%d%%", math.floor(value * 100 + 0.5)))
+			Kit.setChunky(minus, { Enabled = value > 0 })
+			Kit.setChunky(plus, { Enabled = value < 1 })
+		end
+		table.insert(refreshers, refresh)
+		refresh()
+	end
+	-- Comfort. Roblox's own Reduce Motion is always followed as well (VFX.luau).
+	do
+		local face, _, _, title, subtitle = itemCard(list, 4, "wide", "green", "aura")
+		title.Text = "REDUCE EFFECTS"
+		subtitle.Text = "Fewer particles, no flashes, no shake."
 		subtitle.Size = UDim2.new(1, -250, 0, 30)
 		local button
 		local function refresh()
-			local on = (State.get("settings") or {})[key] ~= false
+			local on = (State.get("settings") or {}).reduceEffects == true
 			Kit.setChunky(button, { Text = on and "ON" or "OFF", Icon = on and "check" or "close", Color = on and "green" or "grey", Enabled = true })
 		end
-		button = Kit.chunky({ Name = "Setting_" .. key, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -12, 1, -10), Size = UDim2.fromOffset(120, 46), Color = "green", Icon = "check", IconSize = 28, Text = "ON", TextSize = 20, Radius = 14, ZIndex = 4, Parent = face }, function()
-			local on = (State.get("settings") or {})[key] ~= false
-			Panels.action("setSetting", key, not on)
+		button = Kit.chunky({ Name = "Setting_reduceEffects", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -12, 1, -10), Size = UDim2.fromOffset(120, 46), Color = "grey", Icon = "close", IconSize = 28, Text = "OFF", TextSize = 20, Radius = 14, ZIndex = 4, Parent = face }, function()
+			local on = (State.get("settings") or {}).reduceEffects == true
+			Panels.action("setSetting", "reduceEffects", not on)
 		end)
 		table.insert(refreshers, refresh)
 		refresh()

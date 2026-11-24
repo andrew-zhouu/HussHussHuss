@@ -60,7 +60,9 @@ local function newProfile()
 		zones = { unlocked = {}, seen = {} },
 		codes = {},
 		receipts = {},
-		settings = { music = true, sfx = true },
+		-- Sound and comfort (SETTINGS): the on/off switches from before, three volumes (0..1, in
+		-- tenths) and Reduce Effects (fewer particles, no screen flashes or shakes).
+		settings = { music = true, sfx = true, musicVolume = 1, effectsVolume = 1, crowdVolume = 1, reduceEffects = false },
 		firstJoin = os.time(),
 		lastSeen = os.time(),
 	}

@@ -1,0 +1,142 @@
+-- The game's sound palette, as data. Audio.luau plays it; nothing here does anything.
+--
+-- Every recording comes from Roblox's licensed libraries (Pro Sound Effects, APM Music), found with
+-- AssetService:SearchAudio and kept to those official accounts. Nothing is taken from the original
+-- meme. The voice is Roblox's own text-to-speech until we have recordings of our own: a recording
+-- replaces a take by giving its asset id instead of its words (see `voices`).
+--
+-- A cue is one sound event made from several variants, so a sound repeated hundreds of times never
+-- repeats exactly: each variant is a slice of a library recording (where the hit starts, measured
+-- from the waveform, and how long to keep), with a gain that evens out their levels. Variants play
+-- round-robin, never the same one twice running, with a little pitch and level drift. `gap` is the
+-- least time between two plays of a cue: a burst of triggers becomes one sound, not a wall of them.
+--
+-- Buses are what the three volume controls in SETTINGS move: Music, Effects (the player's own
+-- sounds and the interface) and Crowd (the crowd, its chant, its reactions).
+
+local Bank = {}
+
+-- A variant: { asset id, start (s), gain }. A cue's `length` is how much of each to play.
+Bank.cues = {
+	-- The ball on the floor: fourteen dribble takes ("Basketball Dribble N", Pro Sound Effects), one
+	-- to three bounces each, cut on the hit. The attack is the whole sound: about 50 ms, then the ring.
+	ball = {
+		bus = "Effects", volume = 0.62, length = 0.24, pitch = { 0.95, 1.05 }, level = { 0.9, 1 }, gap = 0.03, spatial = true,
+		variants = {
+			{ 9113336143, 0.278, 1.25 }, -- Dribble 2
+			{ 9113336397, 0.318, 1.05 }, -- 3
+			{ 9113336427, 0.297, 0.89 }, -- 5
+			{ 9113336670, 0.315, 1.11 }, -- 6
+			{ 9113336673, 0.271, 0.82 }, -- 8
+			{ 9113336866, 0.248, 0.82 }, -- 9
+			{ 9113336866, 1.256, 0.82 }, -- 9, second bounce
+			{ 9113336886, 0.368, 0.95 }, -- 11
+			{ 9113336886, 1.336, 0.95 }, -- 11, second
+			{ 9113337116, 0.494, 1.0 }, -- 12
+			{ 9113337138, 0.410, 1.0 }, -- 14
+			{ 9113337138, 1.087, 1.0 }, -- 14, second
+			{ 9113337335, 0.308, 1.25 }, -- 16
+			{ 9113337337, 0.392, 0.98 }, -- 17
+			{ 9113337337, 1.137, 0.98 }, -- 17, second
+			{ 9113337337, 1.854, 0.98 }, -- 17, third
+			{ 9113337486, 0.492, 1.18 }, -- 18
+		},
+	},
+	-- The third beat's ball: one close, hard bounce ("Basketball 3"), under the ordinary one.
+	ballBig = {
+		bus = "Effects", volume = 0.5, length = 0.3, pitch = { 0.9, 0.97 }, gap = 0.08, spatial = true,
+		variants = { { 9113329573, 0.008, 1.0 } },
+	},
+	-- Weight: the body landing into the pound ("Body Hits Thuds", Pro Sound Effects). Third beats only.
+	body = {
+		bus = "Effects", volume = 0.42, length = 0.22, pitch = { 0.82, 0.92 }, gap = 0.08,
+		variants = {
+			{ 9113518281, 0.009, 1.04 },
+			{ 9113518286, 0.004, 0.74 },
+			{ 9113518280, 0.002, 1.85 },
+			{ 9113518397, 0.004, 1.72 },
+		},
+	},
+	-- The breath out: the HUSS when there is no voice, a breath under it when there is.
+	breath = {
+		bus = "Effects", volume = 0.36, length = 0.45, pitch = { 0.94, 1.08 }, gap = 0.05,
+		variants = { { 9116406610, 0, 1 } }, -- "Magic Poofs Thumpy Wheezy Exhale"
+	},
+	breathBig = {
+		bus = "Effects", volume = 0.48, length = 0.6, pitch = { 0.86, 0.94 }, gap = 0.1,
+		variants = { { 9125640290, 0, 1 } }, -- "Magic Poofs Short Breathy Bursts"
+	},
+	-- A beat for the build: when HUSSing is locked in, the third beat lands on a kick
+	-- ("PERCUSSIVE NOISE 07-Kick 04", APM Music: four hits in one file).
+	kick = {
+		bus = "Effects", volume = 0.5, length = 0.2, pitch = { 0.97, 1.03 }, gap = 0.1,
+		variants = {
+			{ 9043367506, 0.053, 0.62 },
+			{ 9043367506, 0.258, 0.62 },
+			{ 9043367506, 0.501, 0.62 },
+		},
+	},
+	-- The crowd: feet and hands in time ("Foot Stomp N", "Group Clapping Rhythmic Constant Hits N",
+	-- Pro Sound Effects), and a heavier kick for when a whole crowd is HUSSing.
+	stomp = {
+		bus = "Crowd", volume = 0.55, length = 0.3, pitch = { 0.92, 1.04 }, gap = 0.05,
+		variants = {
+			{ 9114523161, 0.01, 0.76 },
+			{ 9114523345, 0.004, 2.27 },
+			{ 9114523358, 0.003, 1.67 },
+			{ 9114523612, 0.001, 2.08 },
+			{ 9114523629, 0.005, 1.32 },
+		},
+	},
+	clap = {
+		bus = "Crowd", volume = 0.5, length = 0.3, pitch = { 0.96, 1.04 }, gap = 0.05,
+		variants = {
+			{ 9114680863, 0.055, 0.77 },
+			{ 9114678693, 0.001, 1.0 },
+			{ 9114678784, 0.002, 0.77 },
+			{ 9114677797, 0.001, 1.33 },
+			{ 9114668934, 0.003, 1.82 },
+		},
+	},
+	crowdKick = {
+		bus = "Crowd", volume = 0.55, length = 0.25, pitch = { 0.9, 0.96 }, gap = 0.1,
+		variants = {
+			{ 9043367738, 0.133, 0.8 }, -- "PERCUSSIVE NOISE 12-Distorted FX Kick" (APM Music)
+			{ 9043367738, 0.330, 0.8 },
+			{ 9043367738, 0.534, 0.8 },
+		},
+	},
+	-- Reactions, whole: the crowd noticing, and the crowd erupting ("Crowd Reaction N", "Wrestling
+	-- Crowd N", Pro Sound Effects).
+	notice = { bus = "Crowd", volume = 0.5, length = 2.5, pitch = { 0.98, 1.02 }, gap = 1, variants = { { 9114013034, 0, 1 }, { 9114013354, 0, 1 } } },
+	erupt = { bus = "Crowd", volume = 0.55, length = 4.5, pitch = { 0.98, 1.02 }, gap = 1, variants = { { 9120974911, 0, 1 }, { 9120975307, 0, 1 }, { 9120974507, 0, 1 } } },
+	-- Moves.
+	whoosh = { bus = "Effects", volume = 0.45, length = 0.8, pitch = { 0.95, 1.08 }, gap = 0.05, variants = { { 9126229255, 0, 1 }, { 9125648149, 0, 1 } } },
+	spinWhoosh = { bus = "Effects", volume = 0.5, length = 1.6, pitch = { 0.95, 1.05 }, gap = 0.2, variants = { { 9119226861, 0, 1 }, { 9119226670, 0, 1 }, { 9119226053, 0, 1 } } },
+	fireWhoosh = { bus = "Effects", volume = 0.5, length = 1.2, pitch = { 0.95, 1.05 }, gap = 0.1, variants = { { 9114446852, 0, 1 }, { 9114446802, 0, 1 }, { 9114444052, 0, 1 } } },
+	squeak = { bus = "Effects", volume = 0.32, length = 0.45, pitch = { 0.95, 1.12 }, gap = 0.12, variants = { { 9119303968, 0, 1 }, { 9119304133, 0, 1 } } },
+	-- The music giving out when a crowd turns ("Power Down N", Pro Sound Effects).
+	powerDown = { bus = "Music", volume = 0.5, length = 1.6, pitch = { 1, 1 }, gap = 1, variants = { { 9117869243, 0, 1 }, { 9117872810, 0, 1 } } },
+	drumRoll = { bus = "Crowd", volume = 0.4, length = 3, pitch = { 1, 1 }, gap = 1, variants = { { 1842251033, 0, 1 } } }, -- "Snare Drum Roll" (APM Music)
+	stab = { bus = "Effects", volume = 0.5, length = 2.5, pitch = { 1, 1 }, gap = 0.5, variants = { { 1843054270, 0, 1 } } }, -- "Orchestra Hit D (No Choir)" (APM Music)
+}
+
+-- Voices. A take is text-to-speech ({ say = words, voice = Roblox voice id, rate = playback speed })
+-- or a recording ({ id = asset id }). Takes are measured when they load (where the word starts),
+-- so a recording dropped in later lines up the same way. `unison` voices sound together (a crowd).
+Bank.voices = {
+	-- The player's HUSS: one voice, three readings so a run of them is never identical.
+	huss = { bus = "Effects", volume = 1.1, takes = { { say = "Huss!", voice = "3", rate = 1.0 }, { say = "Huss!", voice = "3", rate = 1.06 }, { say = "Huss!", voice = "3", rate = 0.96 } } },
+	-- The third beat: the same voice, lower and louder.
+	hussBig = { bus = "Effects", volume = 1.4, takes = { { say = "Huss!", voice = "3", rate = 0.88 } } },
+	-- The crowd: up to five different people saying it together, a little apart.
+	chant = {
+		bus = "Crowd", volume = 0.9, unison = true,
+		takes = { { say = "Huss!", voice = "7" }, { say = "Huss!", voice = "1" }, { say = "Huss!", voice = "9" }, { say = "Huss!", voice = "2" }, { say = "Huss!", voice = "8" } },
+	},
+}
+
+-- The voice of the player's HUSS can be any of Roblox's voices; the UI lab lists them to choose by ear.
+Bank.VOICE_IDS = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11" }
+
+return Bank

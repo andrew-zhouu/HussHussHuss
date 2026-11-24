@@ -145,11 +145,17 @@ local function rebirth(session)
 	return true, nil
 end
 
+local SWITCH_SETTINGS = { music = true, sfx = true, reduceEffects = true }
+local VOLUME_SETTINGS = { musicVolume = true, effectsVolume = true, crowdVolume = true }
+
 local function setSetting(session, key, value)
-	if (key ~= "music" and key ~= "sfx") or type(value) ~= "boolean" then
+	if SWITCH_SETTINGS[key] and type(value) == "boolean" then
+		session.profile.settings[key] = value
+	elseif VOLUME_SETTINGS[key] and type(value) == "number" and value == value then
+		session.profile.settings[key] = math.clamp(math.floor(value * 10 + 0.5) / 10, 0, 1) -- tenths
+	else
 		return false, "Bad request"
 	end
-	session.profile.settings[key] = value
 	Profiles.dirty(session, "settings")
 	return true, nil
 end

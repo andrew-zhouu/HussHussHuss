@@ -37,6 +37,10 @@ Crowd.lite = false -- true while the device is struggling
 Crowd.inspiredChanged = Signal.new() -- (venueId, count, total)
 Crowd.npcInspired = Signal.new() -- (npc, rehyped) fired the moment someone gets shocked
 Crowd.clearCamera = false -- during a cinematic: hide any figure the camera is standing in
+-- How far apart the converted HUSS, as a fraction of a beat: each guest's own phase scaled by this.
+-- 1 was everyone on their own beat; at 0.3 they HUSS roughly together, close enough to read as one
+-- chant (ShowFeel's), loose enough to look like people. A locked-in venue is exact (0).
+Crowd.HUSS_LOOSENESS = 0.3
 
 local NOTICE_RANGE = 75 -- studs from the performer within which the crowd watches a show-off
 local CLEAR_RADIUS = 5.5 -- a figure this close to the cinematic camera is hidden
@@ -566,7 +570,7 @@ end
 -- forcedT: where in the pump to be (0..1), for pumps called from outside the venue's own beat.
 local function hussPose(npc, beat, big, forcedT: number?)
 	local intensity = 0.8 + npc.hype * 0.25
-	local phase = npc.crowd.townSync and 0 or npc.phase
+	local phase = npc.crowd.townSync and 0 or npc.phase * Crowd.HUSS_LOOSENESS
 	local t = forcedT or (beat + phase) % 1 -- one pump per beat
 	local pump = t < 0.3 and (t / 0.3) or (1 - (t - 0.3) / 0.7) -- sharp exhale, slow recover
 	pump = pump * pump
@@ -742,7 +746,7 @@ local function updateCrowd(crowd, dt: number, now: number, clock: number, camera
 		local isHuss = npc.state == "huss"
 		local pumpT
 		if isHuss then
-			local phase = townSync and 0 or npc.phase
+			local phase = townSync and 0 or npc.phase * Crowd.HUSS_LOOSENESS
 			local pumpIndex = math.floor(beat + phase)
 			local big = pumpIndex % 3 == 2
 			-- The performer's own beats come first: the converted pump WITH them, and wait coiled
@@ -900,10 +904,11 @@ local function updateCrowd(crowd, dt: number, now: number, clock: number, camera
 	end
 	workspace:BulkMoveTo(moveParts, moveCFrames, Enum.BulkMoveMode.FireCFrameChanged)
 
-	-- HUSS. HUSS. HUSS! from the crowd, louder the more of them have locked in.
+	-- HUSS. HUSS. HUSS! from the crowd, louder the more of them have locked in. (The classic chant:
+	-- ShowFeel's chant replaces it, Audio.classic.)
 	if beatIndex ~= crowd.lastChantBeat then
 		crowd.lastChantBeat = beatIndex
-		if crowd.inspired >= 3 and distance < 240 then
+		if Audio.classic and crowd.inspired >= 3 and distance < 240 then
 			local fraction = crowd.inspired / #crowd.npcs
 			local big = beatIndex % 3 == 2
 			Audio.play(big and "hussBig" or "huss", {
@@ -990,6 +995,35 @@ function Crowd.setTownSync(venueId: string, enabled: boolean)
 	if crowd then
 		crowd.townSync = enabled
 	end
+end
+
+-- Whether a venue is locked in: its whole crowd HUSSing on one beat.
+function Crowd.isTownSync(venueId: string?): boolean
+	local crowd = crowdOf(venueId)
+	return crowd ~= nil and crowd.townSync == true
+end
+
+-- The UI lab: the first `count` guests of a venue HUSSing for `seconds`, as if a show-off had just
+-- converted them, and the rest back to the party. Returns how many are HUSSing.
+function Crowd.labInspire(venueId: string, count: number, seconds: number): number
+	local crowd = crowdOf(venueId)
+	if not crowd then
+		return 0
+	end
+	local now = serverNow()
+	for index, npc in crowd.npcs do
+		if index <= count then
+			npc.inspiredUntil = now + seconds
+			if npc.state == "party" and not npc.shockAt then
+				local d = crowd.venue.stage - npc.position
+				npc.targetYaw = math.atan2(-d.X, -d.Z)
+				setState(npc, "huss")
+			end
+		else
+			npc.inspiredUntil = 0
+		end
+	end
+	return crowd.inspired
 end
 
 -- Snapshot from the server (join / venue lock-in): who is inspired right now.

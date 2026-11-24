@@ -602,6 +602,10 @@ end
 
 local HUSS_COLORS = { Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 232, 140), Color3.fromRGB(255, 150, 50) }
 local HUSS_SIZES = { 42, 54, 86 }
+-- Held or tapped fast, the words go sooner and the first two are smaller, so a run of them is a
+-- rhythm, not a pile (two on screen rather than four).
+local QUICK_TAP = 0.24
+local lastWordClock = 0
 
 local function onTapped(gain: number, triple: boolean, beat: number)
 	local point = characterScreenPoint(1.2)
@@ -610,19 +614,25 @@ local function onTapped(gain: number, triple: boolean, beat: number)
 		point = Vector2.new(size.X * 0.5, size.Y * 0.45)
 	end
 	local side = (math.random() < 0.5) and -1 or 1
-	Hud.pop(triple and "HUSS!" or "HUSS", HUSS_COLORS[beat], HUSS_SIZES[beat], point + Vector2.new(side * math.random(70, 150), math.random(-40, 20)), {
+	local clock = os.clock()
+	local quick = clock - lastWordClock < QUICK_TAP
+	lastWordClock = clock
+	local size = math.floor(HUSS_SIZES[beat] * ((quick and not triple) and 0.82 or 1) + 0.5)
+	Hud.pop(triple and "HUSS!" or "HUSS", HUSS_COLORS[beat], size, point + Vector2.new(side * math.random(70, 150), math.random(-40, 20)), {
 		rotation = math.random(-16, 16),
 		rise = triple and 60 or 40,
-		life = triple and 0.75 or 0.5,
+		life = (triple and 0.75 or 0.5) * (quick and 0.62 or 1),
 		drift = side * 24,
 		punch = true,
 		strokeColor = triple and Color3.fromRGB(120, 30, 0) or INK,
 	})
-	Hud.pop("+" .. Format.number(gain), triple and C.power or C.energy, triple and 32 or 26, point + Vector2.new(math.random(-36, 36), -66), {
-		rise = 80,
-		life = 0.8,
-		font = Theme.fontUI,
-	})
+	if gain > 0 then -- (the UI lab's rehearsed HUSSes earn nothing)
+		Hud.pop("+" .. Format.number(gain), triple and C.power or C.energy, triple and 32 or 26, point + Vector2.new(math.random(-36, 36), -66), {
+			rise = 80,
+			life = 0.8,
+			font = Theme.fontUI,
+		})
+	end
 	if triple then
 		VFX.fovPunch(1.6)
 	end

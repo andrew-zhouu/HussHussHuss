@@ -1,9 +1,11 @@
 ---
 area: ui-vfx-sfx
 status: mixed
-updated: 2026-11-23
+updated: 2026-11-24
 sources:
   - StarterPlayerScripts/Client/VFX.luau
+  - StarterPlayerScripts/Client/HussFeel.luau
+  - StarterPlayerScripts/Client/ShowFeel.luau
   - StarterPlayerScripts/Client/WorldFX.luau
   - StarterPlayerScripts/Client/Moves.luau
   - StarterPlayerScripts/Client/CharacterFX.luau
@@ -33,11 +35,33 @@ Visual effects: the one-shot effects around actions, and the lights and motion t
 
 `wave`, `crater`, `grade` and `jolt` were added on the `visual-overhaul` branch on 2026-11-23 for the Windmill Dunk and seen in Studio recordings.
 
+**Reduce Effects** (SETTINGS, on the `vfx-sfx` branch since 2026-11-24): with it on, `shake`, `jolt`, `fovPunch` and `flash` are cut to the same comfort level as Roblox's own Reduce Motion (which is still followed on its own), and every `burst`, and the new pooled effects below, make fewer particles (`VFX.density`). Toggled in Studio and seen to switch; how much calmer it looks has not been compared side by side.
+
 **Everything is made from four built-in particle textures** (sparkles, smoke, fire, a square) and primitive parts. There is no custom effect art.
+
+## The HUSS
+
+> [!success] Implemented on the `vfx-sfx` branch, 2026-11-24
+> In [StarterPlayerScripts/Client/HussFeel.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/HussFeel.luau). Seen in Studio recordings (`review/vfx-sfx/`), not yet by Andrew.
+
+Where the ball meets the floor: a ring of light flat on the floor, white turning cyan with momentum, and a low puff of dust. On the third beat a wider gold ring (orange once locked in), sparks from charging up, and a blink of a star where it lands once locked in. Around the player a light gathers with momentum and pulses on each beat, cyan to gold to orange. When the tank fills, a gold ring at the feet. Nothing on the floor during a show-off: the move owns the picture.
+
+It is all **pooled**: one invisible part with a few emitters that moves to where the ball lands, and one light on the player, instead of new parts for every effect. It replaces the old third-beat ring (a large flat gold disc), which comes back with the classic switch ([[Sound System]]).
+
+Two older layers were thinned **when HUSSing fast** (held, or tapped faster than about four a second): the breath puff emits fewer particles, and the floating HUSS words go sooner and the first two of each three are smaller, so about two are on screen instead of four ([[HUD and Panels]]).
 
 ## Effects owned by moves
 
 Each procedural show-off move lists its own cues and shares one impact routine that scales with the move's number. See [[SHOW OFF Moves]]. A few moves build bespoke effects on the spot: the tornado's dust devil, the meteor's crater, the galaxy's planets.
+
+> [!success] Changed on the `vfx-sfx` branch, 2026-11-24
+> - **The ball's trail is each move's own:** its colour, and a length that grows with the move's family, from a street move's quick snap to the sky moves' long arcs (`trail` on each move in `Moves.luau`). The ball's own look comes back when the move ends.
+> - **The Meteor Dunk's ball catches fire** for the first half of the move.
+> - **The Spin Cycle throws a small ring of air** at its feet as it turns.
+> - **No white-out:** the shared impact's screen flash is now a tint of the move's colour, capped low (it reached half the screen's brightness on the biggest moves), and Ascension's full white flash is gone, replaced by a big light in the move's colour.
+> - **Converted guests throw a few sparks** where they stand as the wave reaches them ([[Sound System]]).
+>
+> Seen in Studio recordings. The trail and the fire are hard to see at the 15 frames a second Studio records in the background, and on the procedural moves the camera is too far from the ball to show them ([[Known Issues]]).
 
 > [!success] Implemented on the `visual-overhaul` branch, 2026-11-23
 > A move played from a clip does not use the shared impact. Its effects hang off **named events on its own timeline**, which are markers set in Blender next to the keys ([[Animation Clip Pipeline]]): the Windmill Dunk has dust where the ball is pounded, a ring where he takes off, and at the impact a crater, two tight rings, the wave, sparks that go up and away, a thin pillar along the line the ball leaves on, and a light. Each is placed where the clip puts the ball or the feet, so an effect appears where the contact is. The impact was redesigned around one rule: the landing pose is the picture, so nothing may cover it and nothing may white the frame out. The shared impact did both.
@@ -64,7 +88,7 @@ The full list of tags and what sets them is in [[World Building System]].
 ## On characters
 
 > [!success] Implemented
-> Breath puffs, ball trails and lights, rank auras (in `CharacterFX`), LOCK IN transformations (in `Cosmetics`), overhead "HUSS" pops. See [[HUSS Animation]] and [[LOCK IN]].
+> Breath puffs, ball trails and lights, rank auras (in `CharacterFX`), LOCK IN transformations (in `Cosmetics`), overhead "HUSS" pops. See [[HUSS Animation]] and [[LOCK IN]]. The momentum light and contact effects are HussFeel's (above).
 
 While a clip plays, `CharacterFX` also lights the performer for whoever is watching: a key light on the side each client sees, and for the Windmill Dunk a disc of light behind the flight. See [[Show-Off Cinematics]]. The ball's trail tapers to a point.
 
@@ -96,5 +120,5 @@ Proposals collect in [[Polish Backlog]].
 ## Related
 
 - [[Camera Feedback]]
-- [[SFX and Music]]
+- [[SFX and Music]] and [[Sound System]]
 - [[World Building System]]

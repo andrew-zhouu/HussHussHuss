@@ -11,6 +11,42 @@ Decisions that shaped the game, newest first, with who made them and why. Entrie
 
 ---
 
+## 2026-11-24: the HUSS builds with momentum, and a held HUSS is a chant
+
+**By:** Andrew (the core HUSS first: the ball's contact, the breath, a stronger third beat, energy feedback, everything in sync; sustained HUSSing a rhythm, not a wall of sound; start grounded and build with the training multiplier, subtle energy around the character and occasional sparks, "stylized, exaggerated sports-game satisfaction rather than strict realism or excessive anime-style particle spam"; a gradual build that stabilizes); Claude (the three stages and what each adds; the rule for the word when HUSSing fast). **Status:** built on `vfx-sfx`, awaiting his review by ear.
+
+Grounded, charging and locked in, driven by the training zone's lock-in meter (outside a zone a steady streak builds a little, never past charging); every layer belongs to a beat ([[Sound System]]). **The word when held:** the third beat only. With the first and the third it came to four words a second at the hold rate, a stammer; on the third alone, under two. **Why:** the HUSS is repeated hundreds of times, so its build has to arrive and then sit still, and the fast case is the common one. **Cost:** a held HUSS never says every beat, even locked in; "Every beat" is in the sound lab to compare.
+
+## 2026-11-24: a computer voice says "HUSS" until we have our own
+
+**By:** Andrew (experiment with an original vocal HUSS from original, licensed or otherwise legitimate sources; compare voiced and unvoiced; don't block on him recording anything; make it easy to replace); Claude (Roblox's text-to-speech as the placeholder, its third voice for the player and five others for the crowd; voiced by default, building with momentum). **Status:** built on `vfx-sfx`, awaiting his review by ear.
+
+**Why text-to-speech:** it is made by the engine in the game, so it is neither the meme's recording nor a third party's, and it needs no file. Each take is measured when it loads, where the word starts and where it gets loud, so the vowel lands with the ball; a recording dropped into the same slot is measured the same way. **Cost:** it sounds like a computer, and the service can render the same words slightly differently from one session to the next. Whether it is acceptable beyond a placeholder is his call ([[Sound System]]).
+
+## 2026-11-24: the crowd chants as one, in layers
+
+**By:** Andrew (a collective "HUSS!" chant, coordinated, scaling with how many are inspired without dozens of overlapping samples, an original chant with stomps, ball sounds, breaths and reactions, and an instrumental fallback); Claude (one sound event per beat; feet, then hands, then voices, then a kick as more convert; only the nearest chanting crowd; the converted pumping roughly together). **Status:** built on `vfx-sfx`, awaiting his review by ear.
+
+**Why:** a sound per guest was the old approach for the conversion (a ding each) and would be dozens at once for a chant. Layers by the fraction converted make a bigger crowd louder and fuller without more copies. The guests' offsets were scaled down (`Crowd.HUSS_LOOSENESS`) because a chant on one beat over figures pumping at random looked unrelated. **Cost:** a partly converted crowd looks a little more uniform than before; a locked-in venue is exact, as it was.
+
+## 2026-11-24: every move sounds like itself, in three families, and nothing whites out the pose
+
+**By:** Andrew (per-move personality, with three tiers as a framework rather than by order alone; the Windmill Dunk is not a benchmark; no white flashes hiding poses, no camera cutting away); Claude (the families: street, power, sky; each move's sounds; a ball trail per move; the shared impact's flash capped to a tint; Ascension's white flash removed). **Status:** built on `vfx-sfx`, awaiting his review.
+
+**Why families:** the early moves are court moves and should sound like a court (sneakers, the ball), the middle ones like force, the last ones like a spectacle; within a family each move gets its own signature ([[SFX and Music]]). **Cost:** the impacts of the procedural moves still fill the screen with smoke ([[Known Issues]]); their camera was not touched.
+
+## 2026-11-24: volume per bus, and Reduce Effects
+
+**By:** Andrew (Reduce Effects, Music, Effects and Crowd volume, consistent with the settings screen; respect Roblox's Reduce Motion; sensible defaults); Claude (volumes in tenths with a minus and a plus, everything at full by default, the old music and effects switches still honoured; Reduce Effects as Roblox's comfort cut for the camera and the screen plus fewer particles). **Status:** built on `vfx-sfx`, awaiting his review.
+
+**Why:** three buses are what can be mixed separately (the crowd especially, which can be loud); tenths are coarse enough for a minus and a plus. Reduce Effects reuses the existing comfort cut, so it means the same as Roblox's setting and is never stronger. **Cost:** the old ON/OFF cards are gone from the screen (the switches remain in the data).
+
+## 2026-11-24: the old sounds stay one switch away
+
+**By:** Claude, for Andrew's rule to keep working implementations as fallbacks. **Status:** built on `vfx-sfx`.
+
+`Audio.classic` puts back the HUSS's exhale, the old ball, the old third-beat ring, the old chant, a ding per converted guest and the moves' old sounds. It is on until the new modules start, so a failure in them leaves the game sounding as it did. The sound lab's COMPARE row flips it.
+
 ## 2026-11-24: routine moments never take the screen; fewer, rarer milestones
 
 **By:** Andrew (no large message when the tank fills, a subtle cue instead; no results card after ordinary show-offs; big celebrations only for genuinely significant achievements, not every few show-offs; find the real source and fix it at its layer); Claude (the rules below). **Status:** built on `ui-proportions`, awaiting his review.

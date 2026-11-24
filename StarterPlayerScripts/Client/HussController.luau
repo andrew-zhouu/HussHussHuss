@@ -31,6 +31,25 @@ local holds = 0 -- number of inputs currently holding HUSS
 local holdTimer = 0
 local lastFullNotice = 0
 
+-- The rhythm: every third HUSS in a row is the big one.
+local function nextBeat(clock: number): (boolean, number)
+	if clock - lastTap > Config.STREAK_TIMEOUT then
+		streak = 0
+	end
+	lastTap = clock
+	streak += 1
+	return streak % Config.TRIPLE_EVERY == 0, (streak - 1) % Config.TRIPLE_EVERY + 1
+end
+
+-- The HUSS itself: the body, the sound, and the signal everything else listens to.
+local function perform(gain: number, triple: boolean, beat: number)
+	CharacterFX.huss(localPlayer, triple)
+	if Audio.classic then -- (HussFeel plays the HUSS otherwise)
+		Audio.play(triple and "hussBig" or "huss", { pitch = 0.92 + beat * 0.06 + math.random() * 0.04 })
+	end
+	HussController.tapped:Fire(gain, triple, beat)
+end
+
 function HussController.tap(): boolean
 	if not State.ready or not HussController.enabled then
 		return false
@@ -50,20 +69,23 @@ function HussController.tap(): boolean
 		return false
 	end
 	tokens -= 1
-	if clock - lastTap > Config.STREAK_TIMEOUT then
-		streak = 0
-	end
-	lastTap = clock
-	streak += 1
-	local triple = streak % Config.TRIPLE_EVERY == 0
-	local beat = (streak - 1) % Config.TRIPLE_EVERY + 1
+	local triple, beat = nextBeat(clock)
 	local focusMult = 1 + (State.get("focus") or 0) * ((State.get("focusCap") or 1) - 1)
 	local gain = derived.energyPerHuss * (triple and Config.TRIPLE_MULT or 1) * focusMult
 	State.predictEnergy(gain)
 	pending += 1
-	CharacterFX.huss(localPlayer, triple)
-	Audio.play(triple and "hussBig" or "huss", { pitch = 0.92 + beat * 0.06 + math.random() * 0.04 })
-	HussController.tapped:Fire(gain, triple, beat)
+	perform(gain, triple, beat)
+	return true
+end
+
+-- A HUSS that earns nothing and is never sent: the UI lab's, to see and hear HUSSing for as long
+-- as it likes, past a full tank. Same rhythm, body and sound as a real one.
+function HussController.rehearse(): boolean
+	if not State.ready or not HussController.enabled then
+		return false
+	end
+	local triple, beat = nextBeat(os.clock())
+	perform(0, triple, beat)
 	return true
 end
 

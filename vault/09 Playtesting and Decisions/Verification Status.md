@@ -51,11 +51,19 @@ The running answer to "do we actually know that works?". Update it whenever some
 | The same with set C, the largest, as the desktop default; every menu and tile label at its full size | `tools/uilab/matrix.sh`; labels measured in the running client | 2026-11-24 |
 | Set B as the final desktop default, with the progression stack 40 above the actions: no overlaps for Split on seven screens with every boost, 90 design pixels between the boosts and the stack on desktop | `tools/uilab/matrix.sh`; stills | 2026-11-24 |
 | In a new game, refills and ordinary show-offs show no message or card (the bar's cue, the light payout); the tutorial still guides; milestones (venue unlock, major rank, a 1M record, the first whole crowd) still celebrate | The lab's popup recorder through real play in Studio, plus two sample payouts | 2026-11-24 |
+| The sound pass (`vfx-sfx`) runs without script errors; every layer of the HUSS, the chant and a show-off's sound fires when and as designed, and the voice starts within a frame of the bounce | The `fx` timelines, chant reads and voice-meter measurements in Studio; frame sheets of recordings ([[Sound System]]) | 2026-11-24 |
+| The sound pass's script cost: about 1 to 2 ms per second of play for the HUSS's, under 0.5 for the crowd's | `fx perf`, Studio | 2026-11-24 |
 
 ## Not verified
 
 > [!warning] Unverified
 > Nothing below has been confirmed. Do not describe any of it as working.
+
+**Needs Andrew's ear** (the sound pass of 2026-11-24, on `vfx-sfx`)
+
+- Everything about how it sounds: the HUSS with and without the voice, the voice itself, the third beat, a held HUSS, the chant at each size, the moves' signatures, the music stepping back and stopping. Nobody has heard any of it; the review clips are silent. The sound lab (F7 in a Studio playtest) plays each part ([[Sound System]]).
+- Whether the momentum build looks and sounds like a build that settles, rather than a change of mode.
+- Whether Reduce Effects is calm enough, and whether anything it leaves still bothers someone sensitive to motion.
 
 **Needs Andrew's eye**
 

@@ -121,7 +121,9 @@ local function impact(ctx, strength: number)
 	local falloff = ctx.isLocal and 1 or math.clamp(1 - ctx.cameraDistance / 140, 0, 1)
 	if falloff > 0 then
 		VFX.shake((0.25 + strength * 0.12) * falloff, 0.35 + strength * 0.05)
-		VFX.flash(color, (0.12 + strength * 0.05) * falloff, 0.45)
+		-- A tint of the move's colour, never enough to wash out the pose (it reached half the screen
+		-- at strength 8 before the sound pass of 2026-11-24).
+		VFX.flash(color, math.min(0.2, 0.08 + strength * 0.015) * falloff, 0.45)
 		if ctx.isLocal then
 			VFX.fovPunch(6 + strength * 2.2)
 		end
@@ -488,6 +490,22 @@ local function sound(ctx, name: string, volume: number, pitch: number?)
 	end
 end
 
+-- A move's signature: a cue from the sound palette (SoundBank). Every move sounds like itself, in
+-- three families: the street moves (1-3) are the court, sneakers squeaking and the ball snapping
+-- through; the power moves (4-6) are air and force, wind and fire; the sky moves (7-8) shimmer and
+-- land on an orchestra. Returns false with the classic sounds on (Audio.classic), so the caller
+-- plays what the move had before.
+local function signature(ctx, name: string, volume: number, pitch: number?): boolean
+	if Audio.classic then
+		return false
+	end
+	local level = loudness(ctx) * volume
+	if level > 0.03 then
+		Audio.cue(name, { volume = level, pitch = pitch })
+	end
+	return true
+end
+
 -- Camera effects are for the performer, and softly for someone standing close.
 local function felt(ctx): number
 	return ctx.isLocal and 1 or math.clamp(1 - ctx.cameraDistance / 60, 0, 1) * 0.5
@@ -514,7 +532,10 @@ local windmillEvents = {
 		local spot = floorAt(ctx, 0, 1.5)
 		VFX.ring(spot + Vector3.new(0, 0.3, 0), Color3.new(1, 1, 1), 3, 24, 0.45)
 		VFX.burst(spot + Vector3.new(0, 0.4, 0), "smoke", Color3.fromRGB(200, 200, 215), 10, { speed = 13, spread = 85, size = 1.8, grow = 2.2, lifetime = 0.7, alpha = 0.6, accel = Vector3.new(0, 2, 0) })
-		sound(ctx, "whoosh", 0.8, 0.75)
+		if not signature(ctx, "whoosh", 0.8, 0.8) then
+			sound(ctx, "whoosh", 0.8, 0.75)
+		end
+		signature(ctx, "squeak", 0.7, 0.9)
 		if ctx.isLocal then
 			VFX.jolt(Vector3.new(0, 0.2, 0), 0.25)
 		end
@@ -531,7 +552,9 @@ local windmillEvents = {
 		end
 	end,
 	whip = function(ctx)
-		sound(ctx, "whoosh", 1, 1.25)
+		if not signature(ctx, "spinWhoosh", 0.8, 1.2) then
+			sound(ctx, "whoosh", 1, 1.25)
+		end
 	end,
 	impact = function(ctx)
 		local spot = floorAt(ctx, WINDMILL_SLAM.right, WINDMILL_SLAM.back)
@@ -606,8 +629,15 @@ Moves.list = {
 		pose = crossover,
 		show = loadShow("BasicCrossover"),
 		-- Bodies for the events the show names. Bounces and catches are announced by CharacterFX.
+		-- The snap: the ball whips across low, sneakers bite the floor.
+		trail = 0.2,
 		showEvents = {
-			cross = function(ctx) sound(ctx, "whoosh", 0.5, 1.5) end,
+			cross = function(ctx)
+				if not signature(ctx, "whoosh", 0.5, 1.35) then
+					sound(ctx, "whoosh", 0.5, 1.5)
+				end
+				signature(ctx, "squeak", 0.75)
+			end,
 			impact = function(ctx) accent(ctx, 1, -2.4, -0.3) end,
 		},
 		cues = {
@@ -622,8 +652,16 @@ Moves.list = {
 	{
 		pose = spinCycle,
 		show = loadShow("SpinCycle"),
+		-- The swirl: a turn of air round him, a ring of it at his feet.
+		trail = 0.32,
 		showEvents = {
-			spin = function(ctx) sound(ctx, "whoosh", 0.6, 1.2) end,
+			spin = function(ctx)
+				if not signature(ctx, "spinWhoosh", 0.65, 1.1) then
+					sound(ctx, "whoosh", 0.6, 1.2)
+				end
+				signature(ctx, "squeak", 0.5, 1.1)
+				VFX.ring(ctx.ground + Vector3.new(0, 0.3, 0), ctx.color, 2, 10 * ctx.scale, 0.35)
+			end,
 			impact = function(ctx) accent(ctx, 2) end,
 		},
 		cues = {
@@ -635,11 +673,26 @@ Moves.list = {
 	{
 		pose = ankleBreaker,
 		show = loadShow("AnkleBreaker"),
+		-- The cut: a burst, a long skid you can hear, and a landing with weight in it.
+		trail = 0.26,
 		showEvents = {
-			burst = function(ctx) sound(ctx, "whoosh", 0.7, 1.1) end,
-			skid = function(ctx) dribbleDust(ctx, Vector3.new(2.5 * (ctx.mirror or 1), 0, -1.4)) end,
+			burst = function(ctx)
+				if not signature(ctx, "whoosh", 0.7, 1.1) then
+					sound(ctx, "whoosh", 0.7, 1.1)
+				end
+				signature(ctx, "squeak", 0.8, 1.05)
+			end,
+			skid = function(ctx)
+				dribbleDust(ctx, Vector3.new(2.5 * (ctx.mirror or 1), 0, -1.4))
+				signature(ctx, "squeak", 1, 0.85)
+			end,
 			impact = function(ctx) accent(ctx, 3, 2.7, -1.4) end,
-			land = function(ctx) dribbleDust(ctx, Vector3.zero) sound(ctx, "punch", 0.35, 0.8) end,
+			land = function(ctx)
+				dribbleDust(ctx, Vector3.zero)
+				if not signature(ctx, "body", 0.9, 0.9) then
+					sound(ctx, "punch", 0.35, 0.8)
+				end
+			end,
 		},
 		cues = {
 			{ 0.2, function(ctx) dribbleDust(ctx, Vector3.new(-2.4, 0, -1)) VFX.shake(ctx.isLocal and 0.15 or 0, 0.2) end },
@@ -651,6 +704,7 @@ Moves.list = {
 		pose = windmillDunk,
 		clip = loadClip("WindmillDunk"),
 		events = windmillEvents,
+		trail = 0.4,
 		-- The shockwave the crowd reacts to: where it starts (clip space) and how fast it travels.
 		wave = { right = WINDMILL_SLAM.right, back = WINDMILL_SLAM.back, speed = Moves.WINDMILL_WAVE_SPEED },
 		cues = {
@@ -663,8 +717,11 @@ Moves.list = {
 	},
 	{
 		pose = tornado,
+		-- The storm: one long turn of wind that winds up to the hit.
+		trail = 0.45,
 		cues = {
 			{ 0.05, function(ctx)
+				signature(ctx, "spinWhoosh", 0.9, 0.8)
 				-- Dust devil for the length of the spin.
 				local base = VFX.ghostPart(Vector3.new(8, 0.4, 8), CFrame.new(ctx.ground + Vector3.new(0, 0.4, 0)), ctx.color)
 				base.Transparency = 1
@@ -687,20 +744,35 @@ Moves.list = {
 					base:Destroy()
 				end)
 			end },
-			{ 0.25, function(ctx) VFX.ring(ctx.ground + Vector3.new(0, 0.3, 0), ctx.color, 4, 30, 0.6) end },
-			{ 0.4, function(ctx) VFX.ring(ctx.ground + Vector3.new(0, 0.3, 0), ctx.color, 4, 40, 0.6) end },
+			{ 0.25, function(ctx)
+				VFX.ring(ctx.ground + Vector3.new(0, 0.3, 0), ctx.color, 4, 30, 0.6)
+				signature(ctx, "whoosh", 0.6, 0.85)
+			end },
+			{ 0.4, function(ctx)
+				VFX.ring(ctx.ground + Vector3.new(0, 0.3, 0), ctx.color, 4, 40, 0.6)
+				signature(ctx, "spinWhoosh", 0.8, 1.15)
+			end },
 			{ Moves.IMPACT, function(ctx) impact(ctx, 5) end },
 		},
 	},
 	{
 		pose = meteorDunk,
+		-- The meteor: the ball catches fire on the way up and comes down burning.
+		trail = 0.5,
 		cues = {
 			{ 0.1, function(ctx)
 				VFX.ring(ctx.ground + Vector3.new(0, 0.3, 0), Color3.new(1, 1, 1), 4, 46, 0.6)
 				VFX.pillar(ctx.ground, ctx.color, 5, 150, 0.9)
 				VFX.shake(ctx.isLocal and 0.5 or 0, 0.4)
+				signature(ctx, "fireWhoosh", 0.9)
+				if ctx.ballEffect then
+					ctx.ballEffect("fire", ctx.color, 40, ctx.duration * 0.5)
+				end
 			end },
-			{ 0.44, function(ctx) VFX.pillar(ctx.ground, Color3.fromRGB(255, 200, 120), 7, 170, 0.5) end },
+			{ 0.44, function(ctx)
+				VFX.pillar(ctx.ground, Color3.fromRGB(255, 200, 120), 7, 170, 0.5)
+				signature(ctx, "fireWhoosh", 1, 0.8)
+			end },
 			{ Moves.IMPACT, function(ctx)
 				impact(ctx, 6)
 				local crater = VFX.ghostPart(Vector3.new(0.1, 26, 26), CFrame.new(ctx.ground + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(255, 120, 30))
@@ -713,22 +785,43 @@ Moves.list = {
 	},
 	{
 		pose = galaxy,
+		-- The sky: planets come out with a shimmer, the stars chime, the hit is an orchestra.
+		trail = 0.6,
 		cues = {
-			{ 0.06, function(ctx) ctx.spawnPlanets(8) end },
-			{ 0.2, function(ctx) VFX.burst(ctx.ground + Vector3.new(0, 8, 0), "spark", ctx.color, 60, { speed = 26, size = 1, lifetime = 2.2, drag = 2, accel = Vector3.zero }) end },
-			{ 0.4, function(ctx) VFX.burst(ctx.ground + Vector3.new(0, 8, 0), "spark", Color3.new(1, 1, 1), 60, { speed = 34, size = 0.9, lifetime = 2, drag = 2, accel = Vector3.zero }) end },
+			{ 0.06, function(ctx)
+				ctx.spawnPlanets(8)
+				if not Audio.classic then
+					sound(ctx, "shimmer", 0.7)
+				end
+			end },
+			{ 0.2, function(ctx)
+				VFX.burst(ctx.ground + Vector3.new(0, 8, 0), "spark", ctx.color, 60, { speed = 26, size = 1, lifetime = 2.2, drag = 2, accel = Vector3.zero })
+				if not Audio.classic then
+					sound(ctx, "chime", 0.45, 1.2)
+				end
+			end },
+			{ 0.4, function(ctx)
+				VFX.burst(ctx.ground + Vector3.new(0, 8, 0), "spark", Color3.new(1, 1, 1), 60, { speed = 34, size = 0.9, lifetime = 2, drag = 2, accel = Vector3.zero })
+				if not Audio.classic then
+					sound(ctx, "chime", 0.5, 1.5)
+				end
+			end },
 			{ Moves.IMPACT, function(ctx)
 				impact(ctx, 7)
 				VFX.blast(ctx.ground + Vector3.new(0, 8, 0), Color3.new(1, 1, 1), 120, 0.9)
+				signature(ctx, "stab", 0.8)
 			end },
 		},
 	},
 	{
 		pose = ascension,
+		-- The ascent: a drum roll all the way up, and the whole orchestra when he comes down.
+		trail = 0.6,
 		cues = {
 			{ 0.04, function(ctx)
 				local column = VFX.pillar(ctx.ground, ctx.color, 16, 220, ctx.duration * 0.62)
 				column.Transparency = 0.8
+				signature(ctx, "drumRoll", 0.8)
 			end },
 			{ 0.2, function(ctx) VFX.ring(ctx.ground + Vector3.new(0, 0.3, 0), ctx.color, 6, 70, 1) end },
 			{ 0.32, function(ctx) VFX.ring(ctx.ground + Vector3.new(0, 0.3, 0), ctx.color, 6, 100, 1) VFX.shake(ctx.isLocal and 0.3 or 0, 0.5) end },
@@ -736,7 +829,10 @@ Moves.list = {
 			{ Moves.IMPACT, function(ctx)
 				impact(ctx, 8)
 				VFX.blast(ctx.ground + Vector3.new(0, 14, 0), Color3.new(1, 1, 1), 220, 1.1)
-				VFX.flash(Color3.new(1, 1, 1), ctx.isLocal and 0.9 or 0.4, 0.9)
+				-- The sky lights up in his colour. (A white flash at 0.9 used to wipe the screen here,
+				-- pose and all, until the sound pass of 2026-11-24.)
+				VFX.lightPop(ctx.ground + Vector3.new(0, 14, 0), ctx.color, 120, 10, 1.1)
+				signature(ctx, "stab", 1)
 			end },
 		},
 	},

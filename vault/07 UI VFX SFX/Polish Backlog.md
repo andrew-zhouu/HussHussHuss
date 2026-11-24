@@ -46,18 +46,20 @@ One line: what, why it would help, and where it came from (a playtest, a referen
 
 - Original particle art. Source: [[VFX]].
 - A signature look for the HUSS breath. Source: [[VFX]].
-- An effect for the lock-in meter filling. Source: [[Training Zones]].
+- An effect for the lock-in meter filling. Source: [[Training Zones]]. Partly answered on `vfx-sfx` (2026-11-24): the HUSS's momentum light and sparks follow the meter ([[Sound System]]); the streaks `CharacterFX` builds for it are still never switched on ([[Known Issues]]).
 
 ## Priority 4: SFX
 
-- An original HUSS sound with variations. Source: [[SFX and Music]].
-- Remove or use the four sounds that are defined but never played. Source: [[SFX and Music]].
-- A mixing pass by ear. Source: [[Verification Status]].
+- An original recorded HUSS for the voice slot. The system is ready: a recording replaces a text-to-speech take as data and lines up by itself ([[Sound System]]). Source: Andrew, 2026-11-24.
+- Remove or use the sounds that are defined but never played. Source: [[SFX and Music]].
+- A mixing pass by ear, with the sound lab. Source: [[Verification Status]].
+- Music that follows the HUSSing. Source: Andrew, 2026-11-24 ("later").
 
 ## Priority 4: camera
 
 - Hit-stop on impact; directional kick. Source: [[Camera Feedback]].
-- A comfort setting for shake and flashes. Source: [[Camera Feedback]].
+- Done on `vfx-sfx` (2026-11-24, awaiting review): a comfort setting for shake and flashes, Reduce Effects ([[VFX]]).
+- Keep the performer and the ball in frame in the procedural moves' cinematic (no venue sign filling the screen). Source: [[Known Issues]].
 
 ## Priority 5: environment and models
 

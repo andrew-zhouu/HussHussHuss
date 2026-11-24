@@ -41,7 +41,7 @@ An inventory of everything on screen. How it is built is in [[UI System]]; the l
 
 ## Moments
 
-- **Floating pops** beside the character on each HUSS.
+- **Floating pops** beside the character on each HUSS. Held or tapped fast (on the `vfx-sfx` branch since 2026-11-24) they go sooner and the first two of each three are a little smaller, so a run of them is a rhythm rather than a pile: about two on screen instead of four. Seen in Studio recordings.
 - **Toasts** for short messages, in the colour of what they are about; **banners** for big ones (a major rank-up, new ball or move, venue discovered or locked in): the title over turning rays, the detail in a pill. The first rank-ups are told on the rank pill instead, and a full tank by the energy bar itself ([[Reward Feedback]]).
 - **One at a time:** while a card is open or a payout is landing, banners wait for it, and toasts wait for a card ([[UI Design System]]). A new banner sends the one on screen off at once.
 - **Edge glow:** an orange vignette while the lock-in meter is high.
@@ -65,6 +65,8 @@ One window whose content is swapped: a striped blue body, a title tab in the pan
 | VENUES | A card per venue and per training zone: what it gives, what it takes, a guide button. See [[Venue Unlocks]] |
 | LOCK IN | What it gives, resets and keeps; progress; a two-step confirm |
 | REWARDS | Tabs for the daily streak, daily drills, playtime gifts, the store and codes, and settings; the HUD's SHOP, SETTINGS and CODES buttons open their tab directly, REWARDS opens the daily streak |
+
+**Settings** (on the `vfx-sfx` branch since 2026-11-24): MUSIC, EFFECTS and CROWD, each a meter in tenths with a minus and a plus (EFFECTS and CROWD play a sample at the new level), and REDUCE EFFECTS on or off. They replace the two ON/OFF cards; the old switches still count ([[Sound System]]). Seen in Studio; the server saves each change.
 
 ## First session
 

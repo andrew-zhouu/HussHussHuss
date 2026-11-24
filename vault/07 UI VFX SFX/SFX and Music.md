@@ -1,9 +1,12 @@
 ---
 area: ui-vfx-sfx
 status: mixed
-updated: 2026-11-23
+updated: 2026-11-24
 sources:
   - StarterPlayerScripts/Client/Audio.luau
+  - StarterPlayerScripts/Client/SoundBank.luau
+  - StarterPlayerScripts/Client/HussFeel.luau
+  - StarterPlayerScripts/Client/ShowFeel.luau
   - StarterPlayerScripts/Client/Moves.luau
   - StarterPlayerScripts/Client/ShowOffController.luau
   - ReplicatedStorage/Shared/WorldSpec.luau
@@ -19,10 +22,42 @@ Part of priority 4 in [[Development Priorities]].
 
 There are no audio files in the repository.
 
+Since the overhaul of 2026-11-24 (on the `vfx-sfx` branch) most sounds are **cues**: several slices of library recordings that never repeat exactly, on three buses with their own volume. How that works, the voice and the sound lab are in [[Sound System]].
+
 > [!warning] Unverified
 > Tracks and effects were chosen from their titles and library descriptions. Nobody has yet judged them by ear in the game, and a spare club track is listed in the file in case the first choice does not fit. See [[Verification Status]].
 
 ## Sound effects by job
+
+> [!success] Implemented on the `vfx-sfx` branch, 2026-11-24
+> Triggered and traced in Studio; **not heard by anyone yet**. Cue names are in `SoundBank.luau`.
+
+| Job | Sounds |
+| --- | --- |
+| The HUSS | The breath out; or the word "HUSS" (a voice), timed to land with the ball. Which beats are said builds with momentum ([[Sound System]]) |
+| The ball | `ball` on every bounce; `ballBig` and `body` under the third beat; a `kick` under it once locked in. Other players' balls, softer with distance |
+| A full tank | The HUD's cue ([[Reward Feedback]]) |
+| Show-off start | `whistle` and `rise` as before; the venue's music steps back until the impact |
+| The move | Its signature (below) |
+| Impact | As before: `punch` or `impact`, `boom` for the biggest, `co2` at the club, `scratch` and the gasp when people turn |
+| The wave | Rising ticks for the performer, never one per guest |
+| A whole crowd | The music stops like a tape, `powerDown`; the chant carries the room until the lock-in track |
+| The chant | `stomp`, `clap`, `crowdKick` and the crowd's voices, on the venue's beat ([[Sound System]]) |
+| The payout | As before, and a soft `kick` as the amount lands in the counter |
+| A milestone card | As before (`fanfare`, `shimmer`), and the crowd going up with it (`erupt`) |
+
+**Each move's signature**, in three families (a framework, not a ranking: the moves differ in character, not only in size):
+
+| Family | Moves | Sounds |
+| --- | --- | --- |
+| Street | Basic Crossover, Spin Cycle, Ankle Breaker | The court: sneaker `squeak`s, the ball snapping through (`whoosh`), the Spin Cycle's turn of air (`spinWhoosh`), the Ankle Breaker's long skid and a landing with weight (`body`) |
+| Power | Windmill Dunk, Tornado, Meteor Dunk | Air and force: a squeak and a whoosh at the Windmill's take-off, a spin as the arm comes over (its impact keeps `sub`); the Tornado's long wind; the Meteor's fire (`fireWhoosh`) as the ball catches alight |
+| Sky | Galaxy, Ascension | The planets come out on a `shimmer`, the stars `chime`, the hit lands on an orchestra (`stab`); Ascension climbs on a `drumRoll` |
+
+## The classic sounds
+
+> [!success] Implemented
+> The sounds from before the overhaul, still in `Audio.luau`, still used for everything above marked "as before", and one switch away for the rest (`Audio.classic`, [[Sound System]]).
 
 | Job | Sounds (names in `Audio.luau`) |
 | --- | --- |
@@ -59,24 +94,24 @@ Each venue's tempo (`bpm` in `Config.Venues`) drives its crowd and lights, so wh
 
 > [!success] Observed
 
-- Library sounds, chosen by description. Nothing was designed for this game.
-- The HUSS itself, the game's signature sound, is a stock breath effect.
-- No voice of any kind, for the player or the crowd beyond a gasp and a cheer.
-- One sound per job with pitch variation; no layering or round-robin sets.
-- No mixing pass: levels were set one sound at a time.
+- **Nobody has heard the overhaul.** Levels were set from waveforms and by reasoning. Studio cannot record sound on this PC, so the review clips are silent.
+- Library sounds, chosen by description and cut into variants. Nothing was recorded for this game.
+- The HUSS's voice is Roblox's text-to-speech, a placeholder until an original recording replaces it (a data change, [[Sound System]]).
+- The classic sounds that remain (impacts, interface, announcements) are still one sound per job with pitch variation.
+- No mixing pass by ear.
+- No reactive music: Andrew put that later.
 
 ## What it should become
 
 > [!todo] Planned
-> Part of the dedicated SFX work. Nothing is designed.
+> Andrew's judgement by ear in the sound lab; then an original recorded HUSS for the voice slot, when there is one.
 
 > [!tip] Ideas to evaluate (not agreed)
-> - An **original HUSS sound**, recorded or commissioned, with variations and a distinct third beat. It is the one sound the game is named after.
-> - A crowd that can be heard converting: the party noise thinning as HUSSing takes over.
 > - Stingers that are ours for the big moments (venue unlocked, whole venue locked in, LOCK IN).
+> - Music that follows the HUSSing (Andrew: later).
 
 > [!question] Open questions
-> - Do we record our own HUSS, commission one, or keep searching the licensed libraries? Original audio would be the first audio file in the repository and needs a line in `assets/SOURCES.md`.
+> - Who records the HUSS: Andrew, a voice actor, or a commission? A recording would be the first audio file in the repository and needs a line in `assets/SOURCES.md`, or it is uploaded to Roblox and only its id lives here.
 > - Is any of the current music final?
 
 ## The rule that does not change
@@ -85,5 +120,6 @@ Each venue's tempo (`bpm` in `Config.Venues`) drives its crowd and lights, so wh
 
 ## Related
 
+- [[Sound System]] for how the sound is built, the voice and the sound lab
 - [[Show-Off Cinematics]] for when each sound plays during a show-off
 - [[VFX]] and [[Camera Feedback]]

@@ -516,7 +516,9 @@ function CharacterFX.huss(player: Player, big: boolean, isFinisher: boolean?)
 		CharacterFX.hussBeat:Fire(player, big, isFinisher == true)
 		return
 	end
-	rig.puff:Emit(big and 9 or 3)
+	-- Held or tapped fast, less breath each time: a run of HUSSes would otherwise fog the body.
+	local quick = interval < 0.24
+	rig.puff:Emit(VFX.count(big and (quick and 5 or 9) or (quick and 1 or 3)))
 	if isFinisher then
 		local label, scale = rig.popLabel, rig.popScale
 		label.Text = big and "HUSS!" or "HUSS"
@@ -654,6 +656,24 @@ function CharacterFX.playMove(player: Player, info, originCFrame: CFrame)
 		part.Transparency = 0.3
 		rig.moon = { part = part, t0 = os.clock(), rise = rise, hold = hold, fall = fall }
 	end
+	-- The ball gives off `kind` particles (VFX.TEXTURES) for `seconds`: the meteor's fire.
+	ctx.ballEffect = function(kind: string, color: Color3, rate: number, seconds: number)
+		if VFX.quiet then
+			return
+		end
+		local emitter = rig.ballEmitter
+		local move = rig.move
+		emitter.Texture = VFX.TEXTURES[kind] or VFX.TEXTURES.spark
+		emitter.Color = ColorSequence.new(Color3.fromRGB(255, 235, 170), color)
+		emitter.Rate = rate
+		emitter.Enabled = true
+		task.delay(seconds, function()
+			if rig.move == move and rig.ball.Parent then
+				emitter.Rate = 14
+				applyBallLook(rig)
+			end
+		end)
+	end
 	rig.move = {
 		id = info.move,
 		definition = definition,
@@ -681,6 +701,12 @@ function CharacterFX.playMove(player: Player, info, originCFrame: CFrame)
 		rig.move.show = show
 		ctx.mirror = show.mirror and -1 or 1
 	end
+	-- Each move draws the ball's path its own way: its colour, and a length that grows with the
+	-- move's family (Moves: trail), from a street move's quick snap to the sky moves' long arcs.
+	if definition.trail then
+		rig.ballTrail.Lifetime = definition.trail
+		rig.ballTrail.Color = ColorSequence.new(Color3.new(1, 1, 1):Lerp(ctx.color, 0.45), ctx.color)
+	end
 	rig.ballTrail.Enabled = not VFX.quiet
 	return true
 end
@@ -693,6 +719,10 @@ local function endMove(rig)
 		rig.moon.part:Destroy()
 		rig.moon = nil
 	end
+	-- The ball's own look again (a move may have recoloured its trail or set it alight).
+	rig.ballTrail.Lifetime = 0.35
+	rig.ballEmitter.Rate = 14
+	applyBallLook(rig)
 	rig.ballTrail.Enabled = rig.ballLook and rig.ballLook.trail == true
 	rig.ball.Size = rig.ballBaseSize
 	if rig.planets then
