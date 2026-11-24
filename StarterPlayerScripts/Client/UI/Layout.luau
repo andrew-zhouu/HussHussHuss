@@ -40,31 +40,41 @@ Layout.CLASSES = {
 }
 
 -- Sizes every class has unless a class or an arrangement says otherwise.
---   pair      the gap between SHOW OFF and HUSS
---   navCell   a menu button in a grid (width, height); a square of `nav` unless given
---   navText   the menu buttons' label size
---   tile      a core progression button in a stack (wide: icon left, label right), its icon and label
---   square    a core progression button in a row or a column (icon over label), its icon and label
---   badge     a boost shown as a badge (icon, value tab, timer)
---   meter     the training meter's width (the instruction is written in it; under 200 it says less)
---   train     the training tray on one line ("row") or two ("stacked": zone and multiplier on top)
+--   pair       the gap between SHOW OFF and HUSS
+--   navCell    a menu button in a grid (width, height); a square of `nav` unless given
+--   navText    the menu buttons' label size; navGap the space between them
+--   tile       a core progression button in a stack (wide: icon left, label right), its icon and label
+--   square     a core progression button in a row or a column (icon over label), its icon and label
+--   progGap    the space between core progression buttons
+--   badge      a boost shown as a badge (icon, value tab, timer)
+--   energy     the HUSS Energy bar (length, thickness) and energyText its numbers' size; on a desktop
+--              or a TV it gives way to the actions (Hud.rescale)
+--   meter      the training meter's least width (the instruction is written in it; under 200 it says less)
+--   train      the training tray on one line ("row") or two ("stacked": zone and multiplier on top)
+--   trayHeight the tray's line height, trayText its zone's label size
+-- Buttons and the bar lay out their insides from these (padding, icon place, outline): see Hud.
 Layout.DEFAULTS = {
 	train = "row",
 	pair = 12,
 	navText = 11,
+	navGap = 8,
 	tile = Vector2.new(176, 66),
 	tileIcon = 44,
 	tileText = 22,
 	square = 84,
 	squareIcon = 50,
 	squareText = 14,
+	progGap = 8,
 	badge = 44,
+	energyText = 18,
 	meter = 170,
+	trayHeight = 28,
+	trayText = 14,
 }
 
 -- A touch screen too narrow for the bottom centre beside the thumb's row (a 16:9 phone): the
 -- energy bar gets shorter and the training tray goes on two lines as wide as it (Hud.rescale).
-Layout.NARROW = { energy = Vector2.new(300, 32), train = "stacked", meter = 282 }
+Layout.NARROW = { energy = Vector2.new(300, 34), train = "stacked", meter = 282 }
 
 -- Roblox's own controls, in points (as Roblox lays them out; see the vault's UI Layout note).
 Layout.ROBLOX = {
@@ -106,17 +116,31 @@ Layout.MENUS = {
 -- The hybrid layouts' sizes. Desktop HUSS is about 23% of the screen's height and SHOW OFF 78%
 -- of HUSS, with room between them; console keeps the TV's distance (class scale) and opens the
 -- gap a little more; touch keeps the first pass's thumb sizes.
--- The six occasional menus are 88 by 80 on a desktop (icon 46, label 15: Andrew found 68 too
--- small, 2026-11-24), and UPGRADES, BALLS and MOVES grew with them so they stay clearly the bigger,
--- heavier buttons: 204 by 74 tiles, icon 52, label 24 (squares 96 where a layout uses squares).
+-- Desktop proportions (Andrew, 2026-11-24, after two rounds: bigger, better padded menus; large
+-- horizontal progression buttons; a longer, thicker energy bar), in his order of importance: HUSS and
+-- SHOW OFF, then UPGRADES, BALLS and MOVES (wide tiles, the heaviest buttons after the actions), the
+-- energy bar, the six occasional menus. Chosen from three sets compared in the UI lab (vault: UI Layout).
 local HYBRID_SIZES = {
-	desktop = { huss = 160, show = 124, pair = 22, navCell = Vector2.new(88, 80), navIcon = 46, navText = 15, tile = Vector2.new(204, 74), tileIcon = 52, tileText = 24, square = 96, squareIcon = 56, squareText = 16, badge = 44, meter = 220 },
-	-- The bottom centre on a TV and a 4:3 tablet is narrow next to the bigger pair: the energy bar and
-	-- the training tray give way (the overlap check passes either way; this keeps a visible gap).
-	-- The TV's right edge has the least height to spare, so its progression tiles keep their size.
-	console = { huss = 148, show = 114, pair = 30, navCell = Vector2.new(78, 72), navIcon = 42, navText = 14, tile = Vector2.new(168, 62), tileIcon = 42, square = 80, squareIcon = 48, badge = 44, meter = 150, energy = Vector2.new(380, 32) },
-	tablet = { huss = 128, show = 98, pair = 16, nav = 64, navIcon = 40, navText = 13, tile = Vector2.new(168, 64), tileIcon = 42, square = 74, squareIcon = 46, badge = 48, meter = 286, energy = Vector2.new(310, 32) },
-	phone = { huss = 120, show = 92, pair = 14, nav = 66, navIcon = 42, navText = 13, tile = Vector2.new(168, 64), tileIcon = 42, square = 70, squareIcon = 44, badge = 50, meter = 180 },
+	desktop = {
+		huss = 160, show = 124, pair = 22,
+		navCell = Vector2.new(104, 96), navIcon = 56, navText = 17, navGap = 12,
+		tile = Vector2.new(236, 86), tileIcon = 64, tileText = 28, progGap = 10,
+		square = 104, squareIcon = 60, squareText = 17,
+		badge = 44,
+		energy = Vector2.new(580, 44), energyText = 24, meter = 220, trayHeight = 32, trayText = 16,
+	},
+	-- The bottom centre on a TV and a 4:3 tablet is narrow next to the bigger pair: the energy bar
+	-- gives way to the actions (Hud.rescale), thicker rather than longer. The TV's right edge has the
+	-- least height to spare: its progression tiles grow only as far as the edge's clearance allows.
+	console = {
+		huss = 148, show = 114, pair = 30,
+		navCell = Vector2.new(84, 76), navIcon = 46, navText = 14, navGap = 10,
+		tile = Vector2.new(176, 66), tileIcon = 46, tileText = 23, square = 80, squareIcon = 48,
+		badge = 44,
+		energy = Vector2.new(400, 38), energyText = 21, meter = 150, trayHeight = 30, trayText = 15,
+	},
+	tablet = { huss = 128, show = 98, pair = 16, nav = 64, navIcon = 40, navText = 13, tile = Vector2.new(168, 64), tileIcon = 42, square = 74, squareIcon = 46, badge = 48, meter = 286, energy = Vector2.new(310, 36), energyText = 20 },
+	phone = { huss = 120, show = 92, pair = 14, nav = 66, navIcon = 42, navText = 13, tile = Vector2.new(168, 64), tileIcon = 42, square = 70, squareIcon = 44, badge = 50, meter = 180, energy = Vector2.new(360, 36), energyText = 20 },
 }
 
 -- On a touch screen every hybrid candidate is the same: the occasional menus in a grid top left

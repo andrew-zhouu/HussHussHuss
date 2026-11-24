@@ -27,8 +27,8 @@ The game itself, in a Studio playtest (`tools\dev.ps1 cycle`, then Play), with S
 | `client device <phone\|phoneSmall\|tablet\|laptop\|desktop\|wide\|console\|off>` | Lays the UI out as that screen inside the viewport, at its own size in points, with its safe areas. `wide` is a wide, short window: Andrew's Studio play window, 1421 by 609 |
 | `client overlay on\|off` | Marks where Roblox's own controls sit (top bar, thumbstick, jump button, notch): captures cannot show them |
 | `client gallery on\|off` | Every component, colour, state and icon on one screen ([[UI Design System]]) |
-| `client layout <split\|shelf\|inset\|rail\|dock\|band>` | Switches the HUD arrangement ([[UI Layout]]) |
-| `client sizes <huss> <show> [gap]`, `sizes key=value ...`, `sizes off` | Tries other sizes: HUSS, SHOW OFF and the gap between them, or any size token (`sizes navCell=96x88 navText=16 tile=212x80`); prints the sizes in use |
+| `client layout <split\|shelf\|inset\|rail\|dock\|band>` | Switches the HUD arrangement ([[UI Layout]]). Any but the default puts LAB LAYOUT and its name over the test-session tag, so a candidate left on is not taken for the game |
+| `client sizes <huss> <show> [gap]`, `sizes key=value ...`, `sizes off` | Tries other sizes: HUSS, SHOW OFF and the gap between them, or any size token (`sizes navCell=112x104 navIcon=62 navText=18 navGap=14 tile=252x92 energy=640x48 energyText=26`); prints the sizes in use. While trial sizes are on, the screen says LAB SIZES |
 | `client boosts on\|some\|off` | Every kind of boost at once (energy, power, server hype, a venue event), two of them, or none, on this client only, for the top right as a player progresses; the LOCK IN multiplier comes with a scenario |
 | `client reward fly\|ticker\|stamp\|card` | How an ordinary show-off pays out ([[Reward Feedback]]); `card` is the old payout card after every show-off |
 | `client reward play [ordinary\|full\|record\|debut\|lockin\|first]` | That payout with sample numbers, the HUSS Power counter held back and counted up as for a real one; `click PayoutReceipt` presses the receipt |
@@ -48,11 +48,13 @@ The game itself, in a Studio playtest (`tools\dev.ps1 cycle`, then Play), with S
 
 A shot's name can carry a folder and its own rectangle (`phone/court@46:0:1328:614`), so one recording can hold several devices; `w <seconds>` in a shot's commands waits. `python tools/uilab/grid.py <out.png> <label>=<still> ...` lays stills side by side with labels.
 
-`bash tools/uilab/matrix.sh [layouts...]` runs `overlaps` for each layout on seven screens (desktop, laptop, wide, console, tablet, phone, small phone) and prints one line each: the check to run after any layout change, in a fresh profile and in a late one (`server scenario late`, `client boosts on`).
+`bash tools/uilab/matrix.sh [layouts...]` runs `overlaps` for each layout on seven screens (desktop, laptop, wide, console, tablet, phone, small phone) and prints one line each: the check to run after any layout change, in a fresh profile and in a late one (`server scenario late`, `client boosts on`). It puts back the layout it found; do not cut it short (piping it into `head` stops it before that).
+
+A recording is the whole viewport scaled a little smaller, by different amounts across and down (1408 by 560 for 1421 by 574): `stills.py` scales a rectangle's x and y separately. Stills cut before 2026-11-24's proportions pass used one factor for both and lose a few pixels at the right edge.
 
 Motion (a reward, a card) is judged from recordings of real show-offs at full speed: `server energy 1`, then `server show party` (or a venue's id) inside a recording. A recording that runs past about thirty seconds is cut off there, so keep one sequence per recording. Studio clears its own recordings when it restarts: copy what you keep into `review/` first.
 
-Stills and comparisons for review go in `review/` (local, not in Git): `review/ui/` for the first overhaul, `review/ui-layout/` for the layout pass, `review/ui-hybrid/` for the hybrid pass, `review/ui-polish/` for the polish pass (with real show-offs in `motion/`).
+Stills and comparisons for review go in `review/` (local, not in Git): `review/ui/` for the first overhaul, `review/ui-layout/` for the layout pass, `review/ui-hybrid/` for the hybrid pass, `review/ui-polish/` for the polish pass (with real show-offs in `motion/`), `review/ui-proportions/` for the proportions pass.
 
 ## Designing before building
 

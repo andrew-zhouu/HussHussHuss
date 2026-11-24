@@ -34,7 +34,7 @@ Andrew's brief of 2026-11-24 made a major UI overhaul the current pass ([[Develo
 
 Andrew approved the look and asked for a layout, responsiveness and interaction pass. On the `ui-layout` branch, also waiting for his review: the HUD laid out as data by importance, three candidate arrangements with one chosen, state-driven HUSS and SHOW OFF buttons, and layout tools in the lab ([[UI Layout]], [[UI Layout Research]]).
 
-He then asked for a hybrid layout (`ui-hybrid`, H1 Split chosen) and, after playing it, a polish pass (`ui-polish`, waiting for his review): an ordinary SHOW OFF now pays out without a card, milestones get a celebration ([[Reward Feedback]]); the goal card has the top-right corner with the boosts under it; the left menu is bigger.
+He then asked for a hybrid layout (`ui-hybrid`, H1 Split chosen) and, after playing it, a polish pass (`ui-polish`, waiting for his review): an ordinary SHOW OFF now pays out without a card, milestones get a celebration ([[Reward Feedback]]); the goal card has the top-right corner with the boosts under it; the left menu is bigger. A proportions pass (`ui-proportions`) then set the sizes and padding of the menu, the progression tiles and the energy bar ([[UI Layout]]).
 
 ## Map of the vault
 

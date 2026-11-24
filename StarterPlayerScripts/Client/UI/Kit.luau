@@ -240,7 +240,9 @@ Kit.gloss = gloss
 -- props: Name, Size, Position, AnchorPoint, Color (palette name or Color3), Text, TextSize, Font,
 --        Icon (name or emoji), IconSize, IconLayout ("left" | "top" | "only"), Sub (smaller second
 --        line), SubSize, SubOffset (pixels up from the bottom edge, for round buttons), Radius,
---        Lip, StrokeThickness, RichText, TextScaled, LayoutOrder, ZIndex, Parent, Silent (no click sound)
+--        Lip, StrokeThickness, RichText, TextScaled, LayoutOrder, ZIndex, Parent, Silent (no click sound),
+--        IconPosition, LabelPosition, LabelSize (where the icon's and the label's centres rest, and the
+--        label's box, for a button that lays out its own insides; otherwise the layout's defaults)
 -- Change it later with Kit.setChunky(button, { Text =, Color =, Enabled =, Icon =, Sub = }).
 function Kit.chunky(props, onClick)
 	local palette = Theme.paletteOf(props.Color or "green")
@@ -309,14 +311,14 @@ function Kit.chunky(props, onClick)
 			rest[glyph] = UDim2.new(0.5, 0, 0.5, -lip / 2)
 			label.Visible = false
 		elseif glyph and layout == "top" then
-			rest[glyph] = UDim2.new(0.5, 0, 0.5, -lip / 2 - (sub and 18 or 10))
-			rest[label] = UDim2.new(0.5, 0, 1, -lip - 16)
-			label.Size = UDim2.new(1, -8, 0, 24)
+			rest[glyph] = props.IconPosition or UDim2.new(0.5, 0, 0.5, -lip / 2 - (sub and 18 or 10))
+			rest[label] = props.LabelPosition or UDim2.new(0.5, 0, 1, -lip - 16)
+			label.Size = props.LabelSize or UDim2.new(1, -8, 0, 24)
 		elseif glyph then
 			-- Icon on the left, text centred in what is left.
-			rest[glyph] = UDim2.new(0, 10 + iconSize / 2, 0.5, -lip / 2)
-			rest[label] = UDim2.new(0.5, (iconSize + 6) / 2, 0.5, -lip / 2 - (sub and 7 or 0))
-			label.Size = UDim2.new(1, -(iconSize + 26), 1, -lip - (sub and 18 or 6))
+			rest[glyph] = props.IconPosition or UDim2.new(0, 10 + iconSize / 2, 0.5, -lip / 2)
+			rest[label] = props.LabelPosition or UDim2.new(0.5, (iconSize + 6) / 2, 0.5, -lip / 2 - (sub and 7 or 0))
+			label.Size = props.LabelSize or UDim2.new(1, -(iconSize + 26), 1, -lip - (sub and 18 or 6))
 		else
 			rest[label] = UDim2.new(0.5, 0, 0.5, -lip / 2 - (sub and 8 or 0))
 			label.Size = UDim2.new(1, -14, 1, -lip - (sub and 20 or 6))
@@ -696,6 +698,28 @@ function Kit.pill(props)
 	return pill
 end
 
+-- A pill at a new height (and label size): its round ends, its icon and the room kept for it follow.
+function Kit.resizePill(pill, height: number, textSize: number?)
+	pill.Size = UDim2.fromOffset(0, height)
+	pill:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0, height / 2)
+	local label = pill:FindFirstChild("Label")
+	local glyph = pill:FindFirstChild("Glyph")
+	local iconRoom = glyph and math.floor(height * 0.95) or 0
+	if label then
+		if textSize then
+			label.TextSize = textSize
+		end
+		local padding = label:FindFirstChildOfClass("UIPadding")
+		if padding then
+			padding.PaddingLeft = UDim.new(0, 10 + iconRoom)
+		end
+	end
+	if glyph then
+		glyph.Size = UDim2.fromOffset(height + 12, height + 12)
+		glyph.Position = UDim2.new(0, iconRoom / 2 + 2, 0.5, -1)
+	end
+end
+
 -- A chip for the HUD: an icon breaking out of the left end of a glossy pill, a value, a small note.
 -- props: Name, Icon, Text, Note, Color (palette name), TextSize, Height, LayoutOrder, ZIndex, Parent
 -- Returns the chip; chip.Label and chip.Note can be changed later.
@@ -783,13 +807,25 @@ function Kit.meter(props)
 		icon = Kit.icon(props.Icon, { Name = "Glyph", Size = size, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 2, 0.5, -2), ZIndex = z + 4, Parent = frame })
 	end
 	local meter = { frame = frame, fill = fill, label = label, icon = icon }
+	local ratioNow = 0
 	function meter.set(ratio: number, text: string?)
 		ratio = math.clamp(ratio, 0, 1)
+		ratioNow = ratio
 		fill.Size = UDim2.new(ratio, -inset * 2 * ratio, 1, -inset * 2)
 		fill.Visible = ratio > 0.01
 		if text then
 			label.Text = text
 		end
+	end
+	-- A new size: the round ends, the outline and the fill's inset follow the height.
+	function meter.resize(size: Vector2)
+		frame.Size = UDim2.fromOffset(size.X, size.Y)
+		inset = size.Y >= 30 and math.max(4, math.floor(size.Y * 0.11 + 0.5)) or 3
+		frame:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0, size.Y / 2)
+		frame:FindFirstChildOfClass("UIStroke").Thickness = size.Y >= 30 and Theme.stroke or Theme.strokeSmall
+		fill.Position = UDim2.fromOffset(inset, inset)
+		fill:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0, (size.Y - inset * 2) / 2)
+		meter.set(ratioNow)
 	end
 	return meter
 end

@@ -72,8 +72,9 @@ local gui, root, hudLayer, hudPadding, popLayer, overlayLayer, uiScale, safeProb
 local regions = {}
 local groups = {}
 local scale = 1
-local energyMeter, energyBar, energyFill
+local energyMeter, energyBar, energyFill, energyCaption, energyLabelPadding
 local focusMeter, focusLabel
+local fitTray -- function: the training meter takes what the tray's other pieces leave (arrangeEnergy)
 local trainStrip, trainPill, trainRow, trainHead
 local trainLockedText = nil -- what the meter says in a zone that is not yours yet
 local trainShownUntil = 0
@@ -210,6 +211,10 @@ local function buildEnergy()
 	Kit.list(trainHead, Enum.FillDirection.Horizontal, S.s, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center).HorizontalFlex = Enum.UIFlexAlignment.SpaceBetween
 	trainPill = Kit.pill({ Name = "Zone", Text = "", Color = "orange", Icon = "hoop", TextSize = T.small, Height = 28, LayoutOrder = 1, ZIndex = 2, Parent = row })
 	trainPill.Label.Font = Theme.fontDisplay
+	-- The meter takes what the zone's pill and the multiplier leave of the tray (fitTray).
+	trainPill:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		fitTray()
+	end)
 	focusMeter = Kit.meter({ Name = "Meter", Size = UDim2.fromOffset(tokens.meter, 24), Color = "cyan", TextSize = T.caption, LayoutOrder = 2, ZIndex = 2, Parent = row })
 	-- The instruction lives in the meter: one line, never smaller than the tag size.
 	local instruction = focusMeter.label
@@ -218,15 +223,19 @@ local function buildEnergy()
 	instruction.TextTruncate = Enum.TextTruncate.AtEnd
 	Kit.make("UITextSizeConstraint", { MaxTextSize = T.caption, MinTextSize = T.tag, Parent = instruction })
 	Kit.padding(instruction, 10, 2, 10, 2)
-	focusLabel = Kit.label({ Name = "Mult", Size = UDim2.fromOffset(44, 30), AutomaticSize = Enum.AutomaticSize.X, Font = Theme.fontDisplay, TextSize = T.title, Text = "x1", TextColor3 = C.energy, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 3, ZIndex = 2, Parent = row })
+	-- The multiplier keeps one width whatever it says, so the tray's ends stay put while it climbs.
+	focusLabel = Kit.label({ Name = "Mult", Size = UDim2.fromOffset(60, 30), Font = Theme.fontDisplay, TextSize = T.title, TextScaled = true, Text = "x1", TextColor3 = C.energy, LayoutOrder = 3, ZIndex = 2, Parent = row })
+	Kit.make("UITextSizeConstraint", { MaxTextSize = T.title, MinTextSize = T.small, Parent = focusLabel })
 
 	energyMeter = Kit.meter({ Name = "EnergyBar", Size = UDim2.fromOffset(440, 34), Color = "cyan", Icon = "energy", IconSize = 70, TextSize = T.body, LayoutOrder = 2, ZIndex = 2, Parent = energy })
 	energyBar, energyFill = energyMeter.frame, energyMeter.fill
 	energyMeter.icon.Position = UDim2.new(0, 4, 0.5, -4)
-	Kit.padding(energyMeter.label, 30, 0, 0, 0)
-	local tab = Kit.pill({ Name = "Caption", Text = "HUSS ENERGY", Color = "cyan", TextSize = T.tag, Height = 18, ZIndex = 6, Parent = energyBar })
-	tab.AnchorPoint = Vector2.new(0, 0.5)
-	tab.Position = UDim2.new(0, 44, 0, -1)
+	-- The amount reads first, the capacity after it, smaller (refreshEnergy).
+	energyMeter.label.RichText = true
+	energyLabelPadding = Kit.padding(energyMeter.label, 30, 0, 0, 0)
+	energyCaption = Kit.pill({ Name = "Caption", Text = "HUSS ENERGY", Color = "cyan", TextSize = T.tag, Height = 18, ZIndex = 6, Parent = energyBar })
+	energyCaption.AnchorPoint = Vector2.new(0, 0.5)
+	energyCaption.Position = UDim2.new(0, 44, 0, -1)
 end
 
 -- Every menu button the HUD can show: what it opens (a panel, and a tab of it), its icon and its
@@ -265,33 +274,77 @@ local function attachDot(name: string, button: GuiObject, size: number, inset: n
 	end
 end
 
+-- Buttons lay their insides out from their own size, so a bigger button is a better-proportioned
+-- one, not the same drawing scaled up: the lip, the corners and the outline follow its height, and
+-- the padding is a share of its face.
+-- Icon over label (the menus, square progression buttons): a padding of a tenth of the face all
+-- round, the label on the bottom line, the icon centred in what is left above it. (Icons are drawn
+-- with a little air inside their square, so the square may reach into the padding.)
+local function stackedInsides(size: Vector2, iconSize: number, textSize: number)
+	local lip = math.max(5, math.floor(size.Y * 0.065 + 0.5))
+	local face = size.Y - lip
+	local pad = math.max(5, math.floor(face * 0.1 + 0.5))
+	local labelHeight = textSize + 4
+	local labelTop = face - pad - labelHeight
+	return {
+		Lip = lip,
+		Radius = math.floor(size.Y * 0.2 + 0.5),
+		StrokeThickness = size.Y >= 84 and 4 or 3,
+		IconSize = iconSize,
+		IconPosition = UDim2.new(0.5, 0, 0, (pad + labelTop - S.xxs) / 2),
+		LabelPosition = UDim2.new(0.5, 0, 0, labelTop + labelHeight / 2),
+		LabelSize = UDim2.new(1, -2 * pad, 0, labelHeight),
+	}
+end
+
+-- Icon then label (a wide progression tile): the icon a padding in from the left, the name centred
+-- in the rest, a padding in from the right.
+local function wideInsides(size: Vector2, iconSize: number, textSize: number)
+	local lip = math.max(6, math.floor(size.Y * 0.075 + 0.5))
+	local face = size.Y - lip
+	local pad = math.floor(face * 0.16 + 0.5)
+	local textLeft = pad + iconSize + S.s
+	return {
+		Lip = lip,
+		Radius = math.floor(size.Y * 0.24 + 0.5),
+		StrokeThickness = 4,
+		IconSize = iconSize,
+		IconPosition = UDim2.new(0, pad + iconSize / 2, 0, face / 2),
+		LabelPosition = UDim2.new(0, (textLeft + size.X - pad) / 2, 0, face / 2),
+		LabelSize = UDim2.new(0, size.X - pad - textLeft, 0, textSize + 8),
+	}
+end
+
+local function withInsides(props, insides)
+	for key, value in insides do
+		props[key] = value
+	end
+	return props
+end
+
 -- A secondary button: blue, its icon over a one-line label, one size for all of them (navCell).
 local function navButton(name: string, order: number)
 	local entry = MENU[name]
 	local cell = tokens.navCell
-	local button = Kit.chunky({
+	local button = Kit.chunky(withInsides({
 		Name = "Menu_" .. name,
 		Size = UDim2.fromOffset(cell.X, cell.Y),
 		Color = "blue",
 		Icon = entry.icon,
 		IconLayout = "top",
-		IconSize = tokens.navIcon,
 		Text = entry.label,
 		TextSize = tokens.navText,
 		TextScaled = true,
-		Radius = 16,
-		Lip = 5,
-		StrokeThickness = 3,
 		LayoutOrder = order,
-	}, function()
+	}, stackedInsides(cell, tokens.navIcon, tokens.navText)), function()
 		openMenu(name)
 	end)
-	button.Label.Size = UDim2.new(1, -6, 0, tokens.navText + 3)
 	-- One line, shrunk to fit if it must: a word never breaks across two.
 	button.Label.TextWrapped = false
 	button.Label:FindFirstChildOfClass("UITextSizeConstraint").MinTextSize = 9
 	button.SelectionImageObject = selectionRect
-	attachDot(name, button, math.clamp(math.floor(cell.Y * 0.28), 20, 24), 3)
+	-- The bubble sits on the corner; the grid's gap keeps it clear of the next button.
+	attachDot(name, button, math.clamp(math.floor(cell.Y * 0.26 + 0.5), 20, 26), 4)
 	menuButtons[name] = button
 	return button
 end
@@ -302,28 +355,22 @@ local function progButton(name: string, order: number, form: string)
 	local entry = MENU[name]
 	local wide = form == "stack"
 	local size = wide and tokens.tile or Vector2.new(tokens.square, tokens.square)
-	local button = Kit.chunky({
+	local insides = wide and wideInsides(size, tokens.tileIcon, tokens.tileText) or stackedInsides(size, tokens.squareIcon, tokens.squareText)
+	local button = Kit.chunky(withInsides({
 		Name = "Menu_" .. name,
 		Size = UDim2.fromOffset(size.X, size.Y),
 		Color = "green",
 		Font = Theme.fontDisplay,
 		Icon = entry.icon,
 		IconLayout = wide and "left" or "top",
-		IconSize = wide and tokens.tileIcon or tokens.squareIcon,
 		Text = entry.label,
 		TextSize = wide and tokens.tileText or tokens.squareText,
 		TextScaled = true,
-		Radius = wide and 18 or 20,
-		Lip = 6,
-		StrokeThickness = 4,
 		LayoutOrder = order,
-	}, function()
+	}, insides), function()
 		openMenu(name)
 	end)
 	button.Label.TextWrapped = false
-	if not wide then
-		button.Label.Size = UDim2.new(1, -8, 0, tokens.squareText + 4)
-	end
 	button.SelectionImageObject = selectionRect
 	attachDot(name, button, wide and 26 or 24, 4)
 	menuButtons[name] = button
@@ -662,7 +709,7 @@ local function updateTraining(derived)
 		Kit.shade(focusMeter.fill, hot and P.gold or P.cyan)
 		focusLabel.TextColor3 = hot and C.power or C.energy
 	end
-	local long = tokens.meter >= 200
+	local long = focusMeter.frame.Size.X.Offset >= 200
 	local text
 	if not zone then
 		text = long and "LEFT THE ZONE  ·  BACK TO x1" or "BACK TO x1"
@@ -1038,7 +1085,9 @@ local function refreshEnergy()
 		energyMeter.set(ratio, "FULL!")
 	else
 		Kit.shade(energyFill, P.cyan)
-		energyMeter.set(ratio, Format.number(energy) .. " / " .. Format.number(derived.capacity))
+		-- What you have first and full size; the capacity after it, smaller and paler.
+		local small = math.floor(tokens.energyText * 0.78 + 0.5)
+		energyMeter.set(ratio, string.format('%s<font size="%d" color="#D2F4FF"> / %s</font>', Format.number(energy), small, Format.number(derived.capacity)))
 	end
 	huss.full(full)
 end
@@ -1150,6 +1199,24 @@ local function refreshChips()
 	elseif not volatile and tag then
 		tag:Destroy()
 	end
+	-- The UI lab can switch the layout or try other sizes; while it has, the screen says so, so a
+	-- candidate is never taken for what players get.
+	local lab = nil
+	if Hud.arrangement ~= Layout.DEFAULT then
+		lab = "LAB LAYOUT · " .. string.upper(string.gsub(Layout.ARRANGEMENTS[Hud.arrangement].label, "%s+", " "))
+	end
+	if Hud.sizeOverrides then
+		lab = (lab and (lab .. " · ") or "") .. "LAB SIZES"
+	end
+	local labTag = groups.tag:FindFirstChild("LabLayout")
+	if lab and not labTag then
+		labTag = Kit.pill({ Name = "LabLayout", Text = lab, Color = "orange", TextSize = T.tag, Height = 20, Parent = groups.tag })
+		labTag.Label.Font = Theme.fontBodyHeavy
+	elseif labTag and not lab then
+		labTag:Destroy()
+	elseif labTag then
+		labTag.Label.Text = lab
+	end
 end
 
 -- Arrangement ----------------------------------------------------------------------------------------
@@ -1184,12 +1251,14 @@ local function buildMenu(navForm: string?, progForm: string?)
 		tostring(tokens.navCell),
 		tostring(tokens.navIcon),
 		tostring(tokens.navText),
+		tostring(tokens.navGap),
 		tostring(tokens.tile),
 		tostring(tokens.tileIcon),
 		tostring(tokens.tileText),
 		tostring(tokens.square),
 		tostring(tokens.squareIcon),
 		tostring(tokens.squareText),
+		tostring(tokens.progGap),
 		table.concat(extraMenu, ","),
 	}, "|")
 	if key == menuKey then
@@ -1210,7 +1279,7 @@ local function buildMenu(navForm: string?, progForm: string?)
 	end
 	local order = 0
 	if navForm == "grid2" or navForm == "grid3" then
-		navGrid = Layout.grid("NavGrid", tokens.navCell, navForm == "grid2" and 2 or 3, S.s)
+		navGrid = Layout.grid("NavGrid", tokens.navCell, navForm == "grid2" and 2 or 3, tokens.navGap)
 		navGrid.Parent = groups.nav
 		for _, names in lists do
 			for _, name in names do
@@ -1238,7 +1307,7 @@ local function buildMenu(navForm: string?, progForm: string?)
 		local list = groups.prog.List
 		list.FillDirection = progForm == "row" and Enum.FillDirection.Horizontal or Enum.FillDirection.Vertical
 		list.HorizontalAlignment = progForm == "column" and Enum.HorizontalAlignment.Center or Enum.HorizontalAlignment.Right
-		list.Padding = UDim.new(0, S.s)
+		list.Padding = UDim.new(0, tokens.progGap)
 		local index = 0
 		for _, names in spec.prog do
 			for _, name in names do
@@ -1313,24 +1382,64 @@ local function arrangeActions(form: string?, screenSize: Vector2, insets)
 	end
 end
 
+-- The training tray is as wide as the energy bar under it, so the two read as one piece with the
+-- same ends (wider only where the bar is too short to leave the meter `meter` wide): the zone's pill
+-- and the multiplier keep their size, the meter takes the rest. The pill's width is its name's, so
+-- this runs again whenever it changes.
+local TRAY_PADDING = 6 + 12 -- the tray's own left and right padding
+fitTray = function()
+	if not trainPill or not uiScale then
+		return
+	end
+	local width = energyBar.Size.X.Offset
+	local meterHeight = tokens.trayHeight - 6
+	if tokens.train == "stacked" then
+		local inner = math.max(tokens.meter, width - TRAY_PADDING)
+		trainHead.Size = UDim2.fromOffset(inner, tokens.trayHeight + 2)
+		focusMeter.resize(Vector2.new(inner, meterHeight))
+		return
+	end
+	local pill = trainPill.AbsoluteSize.X / uiScale.Scale
+	if pill < 1 then
+		return -- not laid out yet: its size change brings us back
+	end
+	local rest = width - TRAY_PADDING - pill - focusLabel.Size.X.Offset - 2 * S.s
+	focusMeter.resize(Vector2.new(math.max(tokens.meter, math.floor(rest)), meterHeight))
+end
+
 local function arrangeEnergy(form: string?)
-	local width = tokens.energy.X
+	local size = tokens.energy
 	if form == "dock" then
 		-- As wide as the two buttons under it.
-		width = tokens.huss + tokens.show + tokens.pair
+		size = Vector2.new(tokens.huss + tokens.show + tokens.pair, size.Y)
 		groups.energy.List.HorizontalAlignment = Enum.HorizontalAlignment.Right
 	else
 		groups.energy.List.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	end
-	energyBar.Size = UDim2.fromOffset(width, tokens.energy.Y)
+	-- The bar, and what rides on it in proportion to its thickness: the energy icon breaking out of
+	-- its left end, the numbers clear of the icon, the caption tab on its top edge.
+	energyMeter.resize(size)
+	local h = size.Y
+	local icon = math.floor(h * 2.15 + 0.5)
+	energyMeter.icon.Size = UDim2.fromOffset(icon, icon)
+	energyMeter.icon.Position = UDim2.new(0, math.floor(h * 0.12 + 0.5), 0.5, -math.floor(h * 0.12 + 0.5))
+	energyMeter.label.TextSize = tokens.energyText
+	energyLabelPadding.PaddingLeft = UDim.new(0, math.floor(h * 0.95 + 0.5))
+	Kit.resizePill(energyCaption, math.max(18, math.floor(h * 0.52 + 0.5)), math.max(T.tag, math.floor(h * 0.33 + 0.5)))
+	energyCaption.Position = UDim2.new(0, math.floor(h * 1.375 + 0.5), 0, -1)
+	-- The group's gap: the tray stands clear of the caption tab.
+	groups.energy.List.Padding = UDim.new(0, math.max(S.l, math.floor(h * 0.45 + 0.5)))
 	-- The training tray: one line (zone, meter, multiplier), or on a narrow screen two (the zone and
-	-- the multiplier over a meter as wide as the energy bar).
+	-- the multiplier over the meter), in the tray's sizes.
 	local row = trainRow.Parent
-	focusMeter.frame.Size = UDim2.fromOffset(tokens.meter, 24)
+	Kit.resizePill(trainPill, tokens.trayHeight, tokens.trayText)
+	local multText = math.floor(tokens.trayHeight * 0.75 + 0.5)
+	focusLabel.Size = UDim2.fromOffset(math.floor(multText * 2.9 + 0.5), tokens.trayHeight + 2)
+	focusLabel:FindFirstChildOfClass("UITextSizeConstraint").MaxTextSize = multText
+	focusMeter.label:FindFirstChildOfClass("UITextSizeConstraint").MaxTextSize = math.max(T.caption, tokens.trayText - 2)
 	if tokens.train == "stacked" then
 		trainRow.FillDirection = Enum.FillDirection.Vertical
 		trainRow.Padding = UDim.new(0, S.xs)
-		trainHead.Size = UDim2.fromOffset(tokens.meter, 30)
 		trainHead.Parent = row
 		trainPill.Parent = trainHead
 		focusLabel.Parent = trainHead
@@ -1343,6 +1452,7 @@ local function arrangeEnergy(form: string?)
 		focusLabel.LayoutOrder = 3
 		trainHead.Parent = nil
 	end
+	fitTray()
 end
 
 -- Chips in a column, badges in a row (one row holds every boost there is), or badges in a column.
@@ -1668,8 +1778,9 @@ function Hud.init()
 			local function overhang()
 				local jumpWidth = jumpRoom(size, insets, tokens.margin)
 				local actionsLeft = hudWidth - (jumpWidth + 2 * tokens.pair + tokens.huss + tokens.show)
-				-- One line: the zone's name (about 150), the meter, the multiplier, the paddings.
-				local tray = tokens.train == "stacked" and tokens.energy.X or tokens.meter + 228
+				-- One line: the zone's name (about 150), the least meter, the multiplier, the paddings.
+				local mult = math.floor(math.floor(tokens.trayHeight * 0.75 + 0.5) * 2.9 + 0.5)
+				local tray = tokens.train == "stacked" and tokens.energy.X or tokens.meter + 150 + mult + 2 * S.s + TRAY_PADDING
 				return hudWidth / 2 + math.max(tray, tokens.energy.X) / 2 + S.l - actionsLeft
 			end
 			if overhang() > 0 then
@@ -1678,6 +1789,20 @@ function Hud.init()
 				end
 			end
 			bottomShift = math.max(0, overhang())
+		elseif Layout.placement(Hud.arrangement, class, "energy") == "BottomCenter" then
+			-- A desktop or a TV: the energy bar (and the tray as wide as it) is centred and ends where
+			-- the actions begin, less the clearance. A TV is where it gives way first, then 16:9.
+			local hudWidth = (size.X - insets[1] - insets[3]) / scale - 2 * tokens.margin
+			local actionsWidth = math.max(tokens.huss, tokens.show)
+			if actionsForm == "pair" then
+				actionsWidth = tokens.huss + tokens.pair + tokens.show
+			elseif actionsForm == "inset" then
+				actionsWidth = tokens.huss + tokens.pair + math.max(tokens.show, tokens.square)
+			end
+			local room = math.floor(2 * (hudWidth / 2 - actionsWidth - Layout.CLEARANCE))
+			if room < tokens.energy.X then
+				tokens.energy = Vector2.new(math.max(240, room), tokens.energy.Y)
+			end
 		end
 		local margin = tokens.margin
 		hudPadding.PaddingLeft = UDim.new(0, margin)

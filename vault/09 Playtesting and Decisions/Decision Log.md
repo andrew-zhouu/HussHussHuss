@@ -11,6 +11,24 @@ Decisions that shaped the game, newest first, with who made them and why. Entrie
 
 ---
 
+## 2026-11-24: the HUD's proportions, set B of three
+
+**By:** Andrew (the menu bigger and better padded, its grid kept; UPGRADES, BALLS and MOVES large and horizontal again; a longer, thicker, more readable energy bar; space by importance: the actions, then progression, then energy and status, then the menus; compare variations and choose); Claude (the three sets and the choice). **Status:** built on `ui-proportions`, awaiting his review.
+
+Desktop menu buttons 104 by 96 with a 12 px gap, progression tiles 236 by 86, energy bar 580 by 44 with its amount in large type ([[UI Layout]] has the comparison). Every button now lays its insides out from its size, so padding, icon and label stay in proportion as it grows. **Why B:** of the previous sizes, A, B and C on his viewport and on 16:9 desktop and laptop screens, B gives the menu real presence without taking over the left side and keeps the tiles the heavier buttons; C's grid is heavy and its bar meets the same limit as B's on 16:9. **Cost:** the right edge has less spare height (the boosts keep about 100 design pixels above the tiles); on a console the tiles grew only as far as the edge's clearance allows.
+
+## 2026-11-24: the "square tiles" were a lab layout left on, and the lab now says so
+
+**By:** Claude. **Status:** built, awaiting Andrew's review.
+
+His screenshot of the narrow, square progression buttons shows H3 Inset, which the lab's overlap check had left switched on in the playtest he then played. Split's desktop stack had not changed. **What changed:** the check now puts back the layout it found, and any candidate layout or trial sizes put LAB LAYOUT or LAB SIZES on screen. **Why:** a candidate should never be mistaken for what players get. **Cost:** none for players: only the lab can switch layouts.
+
+## 2026-11-24: the energy bar ends before SHOW OFF, and the tray is as wide as it
+
+**By:** Claude, for Andrew's "longer and bigger, without overlapping the action controls". **Status:** built, awaiting his review.
+
+On a desktop or a TV the bar is as long as its token allows but ends a clearance before SHOW OFF; the training tray over it has exactly its width, its meter taking what the zone's name and the multiplier leave. **Why:** the bar can be long on wide screens and still safe on 16:9 and on a TV, where it is as long as before and thicker; equal ends make the tray and the bar one piece. **Cost:** the bar's length differs a little between screen shapes.
+
 ## 2026-11-24: an ordinary SHOW OFF pays out without stopping the game; milestones get the card
 
 **By:** Andrew (two sizes of reward: light and quick for ordinary show-offs, nothing to dismiss, nothing over the character; the big card only for rare moments; the payouts themselves untouched); Claude (what counts as a show-off milestone, and the treatment). **Status:** built on `ui-polish`, awaiting his review.

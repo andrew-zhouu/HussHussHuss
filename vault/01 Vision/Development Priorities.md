@@ -36,6 +36,8 @@ After reviewing that pass's layouts he asked for a final hybrid layout, worked o
 
 He kept H1 Split after playing it and asked for one focused polish pass before the VFX, SFX and camera overhaul, worked on the `ui-polish` branch (from `ui-hybrid`): routine actions get light, satisfying feedback and major accomplishments a memorable celebration ([[Reward Feedback]]); the goal card goes to the very top-right corner with the boosts under it, never overlapping UPGRADES, BALLS and MOVES; the left menu gets bigger while staying below the progression buttons ([[UI Layout]]).
 
+After seeing it he asked for one more targeted correction, not a redesign, on `ui-proportions` (from `ui-polish`): a bigger, better-padded menu; UPGRADES, BALLS and MOVES large and horizontal; a longer, thicker, more readable energy bar; spacing and sizes by his order of importance (HUSS and SHOW OFF, then progression, then energy and status, then the menus), judged from screenshots ([[UI Layout]]).
+
 ## What the phase is allowed to use
 
 > [!todo] Planned

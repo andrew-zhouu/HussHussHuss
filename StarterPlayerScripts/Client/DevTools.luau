@@ -620,7 +620,7 @@ function commands.sizes(hussSize, showSize, pair, ...)
 		Hud.setSizes({ huss = tonumber(hussSize), show = tonumber(showSize) or math.floor(tonumber(hussSize) * 0.78), pair = tonumber(pair) })
 	end
 	local t = Hud.layoutInfo().tokens
-	return string.format("%s on %s: huss %d, show %d, pair %d, nav %s (text %d), tile %s (text %d), badge %d", Hud.layoutInfo().arrangement, Hud.layoutInfo().class, t.huss, t.show, t.pair, tostring(t.navCell), t.navText, tostring(t.tile), t.tileText, t.badge)
+	return string.format("%s on %s: huss %d, show %d, pair %d, nav %s (icon %d, text %d, gap %d), tile %s (icon %d, text %d, gap %d), energy %s (text %d), tray %d, badge %d", Hud.layoutInfo().arrangement, Hud.layoutInfo().class, t.huss, t.show, t.pair, tostring(t.navCell), t.navIcon, t.navText, t.navGap, tostring(t.tile), t.tileIcon, t.tileText, t.progGap, tostring(t.energy), t.energyText, t.trayHeight, t.badge)
 end
 
 -- boosts on|some|off: every kind of boost at once, two of them, or none, on this client only (the

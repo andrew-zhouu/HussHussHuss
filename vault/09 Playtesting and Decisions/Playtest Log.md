@@ -11,6 +11,19 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-11-24: the proportions pass (menu, progression tiles, energy bar), in the UI lab
+
+**Build:** the working tree on `ui-proportions` (the commit this entry is part of). **Evidence:** stills cut from Studio recordings in the [[UI Lab]] (the late profile at the court with five boosts), read by the assistant; the lab's overlap check; one real show-off recorded at full speed; the lab tag read back in the running client. Andrew's screenshot of 13:52 that day was the reference. **No scripted regression run:** sizes and layout only.
+
+- **Compiles and runs:** 64 scripts, no script errors, across four builds; the console shows only the older asset-type warning.
+- **The square tiles:** his screenshot shows H3 Inset. The playtest, still running from the polish pass, reported `arrangement inset` when asked: the overlap check (`matrix.sh split inset`) had left it on. On Split the wide tiles were there, in the same session.
+- **Three sets compared** (A, B, C, and the previous sizes) in his Studio viewport (1421 by 574) and on 16:9 desktop and laptop screens: B chosen ([[Decision Log]]). Close-ups of B: labels at their full size, the menu's badge clear of the next button, the tray's ends on the bar's.
+- **Refined after looking:** the energy bar's caption tab was cramped at the new size (larger now); the multiplier sat to one side of its slot (centred); on a console the menu buttons stood taller than the progression tiles (the tiles grew within the right edge's clearance, the menu less); the console's bar first came out shorter than before (the bar now keeps one clearance before SHOW OFF, not two).
+- **Overlaps:** none for Split, Shelf, Inset and Rail on seven screens with five boosts (28 combinations), on the final build. Right edge: about 106 design pixels between the boosts and the tiles on desktop, 22 on a console.
+- **Still working:** a real show-off on the party stage after the changes: the amount flew into the counter (7.63K to 9.06K) and the receipt showed.
+- **The lab:** `matrix.sh` now leaves the layout as it found it; LAB LAYOUT · H3 INSET appeared with Inset on and went away with Split. Its recordings turned out to be scaled differently across and down; `stills.py` now scales each axis on its own (stills cut before lost a few pixels at the right edge, the polish pass's among them).
+- **Not checked:** real devices; how the new sizes feel in play.
+
 ## 2026-11-24: the polish pass (reward feedback, the top right, the left menu), in the UI lab
 
 **Build:** the working tree on `ui-polish` (the commit this entry is part of). **Evidence:** Studio recordings of the game in the [[UI Lab]] at full speed, read by the assistant as frame sheets; real show-offs started with the dev link (`server show party`), and sample payouts (`client reward play`); stills cut from recordings; the lab's overlap check; label sizes measured in the running client. Andrew's screenshots of 12:40 and 12:42 that day were the reference. **No scripted regression run:** presentation only. What a show-off pays was not changed; the server now also sends the previous best with the result.

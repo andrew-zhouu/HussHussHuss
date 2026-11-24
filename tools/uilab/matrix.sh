@@ -12,6 +12,9 @@ if [ ${#layouts[@]} -eq 0 ]; then
 fi
 devices=(desktop laptop wide console tablet phone phoneSmall)
 send() { node tools/devlink.js send "$@" 2>&1; }
+# The layout in use before the check, put back after it: a playtest left on a candidate looks like
+# a regression to whoever plays it next (it happened on 2026-11-24).
+before=$(send client layout | sed -n 's/^arrangement \([a-z]*\) .*/\1/p')
 for layout in "${layouts[@]}"; do
 	send client layout "$layout" > /dev/null
 	for device in "${devices[@]}"; do
@@ -21,3 +24,4 @@ for layout in "${layouts[@]}"; do
 	done
 done
 send client device off > /dev/null
+send client layout "${before:-split}" > /dev/null

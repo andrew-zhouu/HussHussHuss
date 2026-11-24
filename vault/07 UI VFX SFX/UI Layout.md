@@ -13,9 +13,9 @@ sources:
 How the HUD is arranged, and the rules for adding to it. The look is [[UI Design System]]; what each piece shows is [[HUD and Panels]]; the research behind the proportions is [[UI Layout Research]].
 
 > [!warning] Built, not yet accepted
-> Three passes, all on 2026-11-24 and all waiting for Andrew's review. The layout pass is on `ui-layout` (from `ui-overhaul`); the hybrid pass, which players now get, is on `ui-hybrid` (from `ui-layout`); the polish pass that follows his review of it (the corner, the boosts, a bigger menu) is on `ui-polish` (from `ui-hybrid`). All were seen in Studio on emulated screens. Nothing has been seen on a real phone, tablet or console. See [[Verification Status]].
+> Four passes, all on 2026-11-24 and all waiting for Andrew's review. The layout pass is on `ui-layout` (from `ui-overhaul`); the hybrid pass, which players now get, is on `ui-hybrid` (from `ui-layout`); the polish pass that follows his review of it (the corner, the boosts, a bigger menu) is on `ui-polish` (from `ui-hybrid`); the proportions pass (sizes and padding of the menu, the progression tiles and the energy bar) is on `ui-proportions` (from `ui-polish`). All were seen in Studio on emulated screens. Nothing has been seen on a real phone, tablet or console. See [[Verification Status]].
 
-![[47-ui-polish-devices.jpg]]
+![[48-ui-proportions-before-after.jpg]]
 
 ## Hierarchy
 
@@ -44,6 +44,8 @@ Screen space follows importance, not only size (Andrew's order, hybrid brief):
 - **Roblox's controls are obstacles with known sizes** (`Layout.ROBLOX`). The top-left region starts under the top bar. The top right is the goal card's, on every device, at the margin: Andrew asked for the very corner, and Roblox's player list is closed there in his sessions. A player who opens the list (Tab) sees it over the card; `Layout.ROBLOX.playerList.classes` brings back the reserve the earlier passes kept for it on desktop. On touch screens the thumb row keeps a block exactly as wide, and as tall, as the jump button reaches, so whatever stands on the row clears the jump button too. Nothing pressable goes bottom left, where the thumbstick is.
 - **The right edge fits.** It is read as one column (the goal and the boosts at the top, then UPGRADES, BALLS and MOVES, then the actions), but its top and bottom are separate regions that could grow into each other, which happened on Andrew's short Studio window when the corner was reserved. After every layout change, and whenever a boost comes or goes, the HUD measures the room between them (`fitBoosts` in `Hud.luau`) and gives the boosts the first form in `Layout.BOOST_FIT` that leaves `Layout.CLEARANCE` free: badges at their size under the goal, smaller badges, then the badges beside the goal where the top centre leaves room. At the real sizes the first always fits; the others are the safety net (seen working with the stack made deliberately too tall).
 - **An empty goal takes no room.** While the goal slot shows nothing, it is hidden, gap included, so the first boosts stand in the corner.
+- **Components lay out their insides from their size.** A menu button, a progression button and the energy bar are given a size (tokens) and work out the rest in proportion (`stackedInsides` and `wideInsides` in `Hud.luau`, `meter.resize` and `Kit.resizePill` in `Kit.luau`): the lip, corners and outline follow the height; the padding is a share of the face; an icon over its label is centred in what the label leaves; a wide tile's icon sits a padding in from the left with its name centred in the rest; the energy icon, its numbers and its caption tab follow the bar's thickness. A bigger button is a better-proportioned one, not the same drawing scaled up.
+- **The energy bar gives way to the actions.** On a desktop or a TV it ends where SHOW OFF begins, less the clearance (`Hud.rescale`): a TV's bar is shorter than its token, a 16:9 desktop's a little, a wider screen's not at all. The training tray over it is exactly as wide, its meter taking what the zone's name and the multiplier leave (`fitTray`), so the two read as one piece with the same ends. Touch screens keep their narrow-screen rule (above).
 - **Narrow touch screens.** Where the bottom centre (hint, training tray, energy) would reach the thumb's row, as on a 16:9 phone, it takes the narrow sizes (`Layout.NARROW`: a shorter energy bar and the training tray on two lines as wide as it) and then moves left only as far as it still must (`Hud.rescale`). Nothing moves on screens that do not need it.
 
 ## The candidates
@@ -94,6 +96,27 @@ Andrew kept H1 Split after playing it, with three corrections: the goal card was
 | --- | --- |
 | ![[42-ui-polish-top-right.jpg]] | ![[43-ui-polish-nav-sizes.jpg]] |
 
+### Proportions pass
+
+Andrew found the menu still too small, the energy bar too short and thin, and the progression buttons "narrow, almost square vertical tiles". The last was not Split: his screenshot shows H3 Inset, which the lab's overlap check (`matrix.sh split inset`) had left switched on in the running playtest; a new session starts on Split, whose desktop stack never changes form. The lab now puts the layout back after the check, and the screen says so while a candidate layout or trial sizes are on ("LAB LAYOUT · H3 INSET", "LAB SIZES"). The stills are in `review/ui-proportions/`.
+
+Three sets of sizes were compared with the previous ones, in his Studio viewport and on 16:9 desktop and laptop screens:
+
+| | Menu button | Progression tile | Energy bar |
+| --- | --- | --- | --- |
+| Previous | 88 by 80, icon 46, label 15, gap 8 | 204 by 74, icon 52, label 24 | 420 by 32, numbers 18 |
+| A | 96 by 88, icon 50, label 16, gap 10 | 220 by 80, icon 58, label 26 | 520 by 40, numbers 22 |
+| **B (chosen)** | **104 by 96, icon 56, label 17, gap 12** | **236 by 86, icon 64, label 28** | **580 by 44, numbers 24** |
+| C | 112 by 104, icon 62, label 18, gap 14 | 252 by 92, icon 70, label 30 | 640 by 48, numbers 26 |
+
+B: the menu reads as substantial without taking over the left side, the tiles stay clearly the heavier buttons, and the bar is long while a gap stays before SHOW OFF on 16:9. C made the left grid heavy, and its bar meets the same limit as B's on 16:9. The values live in `HYBRID_SIZES`; these are a record of the comparison. On a console the menu is 84 by 76 and the tiles grew to 176 by 66, as far as the right edge's clearance allows, so the tiles stay the bigger buttons there too; its bar is thicker and as long as before. Touch screens keep their designed compact forms (a column of square progression buttons over the thumb's row), with a slightly thicker bar.
+
+| The three sets and the previous sizes, 16:9 desktop | The pieces, close up |
+| --- | --- |
+| ![[49-ui-proportions-presets.jpg]] | ![[50-ui-proportions-details.jpg]] |
+
+![[51-ui-proportions-devices.jpg]]
+
 ## States
 
 ![[35-ui-layout-states.jpg]]
@@ -112,7 +135,7 @@ Andrew kept H1 Split after playing it, with three corrections: the goal card was
 - **A new panel button:** one entry in `MENU` (in `Hud.luau`: icon, label, the panel and tab it opens) and its name in a group of `Layout.MENUS`. At run time `Hud.addMenuButton` adds one to the end of the secondary menu. Nothing else moves: tested with a seventh secondary button (`stress on`) on every device.
 - **A new boost:** an entry in `BOOSTS` (in `Hud.luau`: icon, colour, place in the row) and a `setChip` call. Five fit in one row at full size on every screen checked; if a row would not fit, the right edge's fit makes the badges smaller or moves them beside the goal (`Layout.BOOST_FIT`).
 - **A new HUD element:** put it in an existing group, or build a group with `Layout.group`, add it to `Layout.GROUPS` and give it a placement in every arrangement's `all` table, with per-class overrides where needed.
-- **Sizes and text** come from the tokens. If text does not fit, shorten the copy or move detail elsewhere; do not shrink it below the type scale.
+- **Sizes and text** come from the tokens. If text does not fit, shorten the copy or move detail elsewhere; do not shrink it below the type scale. A new kind of button lays its insides out from its size, as the menu and progression buttons do.
 - **Keep the obstacles clear:** the top bar, bottom left on touch, the jump button's corner.
 - **Check it** with `bash tools/uilab/matrix.sh` (the overlap check for every layout on seven emulated screens: the small 16:9 phone, and a wide, short one like Andrew's Studio window) in a fresh profile and in a late one with `client boosts on`, and look at it with `guides on` in the [[UI Lab]]. The check also prints the room left between the top and the bottom of the right edge.
 

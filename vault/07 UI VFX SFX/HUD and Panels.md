@@ -18,7 +18,7 @@ sources:
 An inventory of everything on screen. How it is built is in [[UI System]]; the look is in [[UI Design System]]; where it goes and why is in [[UI Layout]].
 
 > [!warning] Built, not yet accepted
-> This is the hybrid layout of 2026-11-24, H1 Split, with the polish pass that followed Andrew's review of it (`ui-polish` branch, on top of `ui-hybrid`, the layout pass on `ui-layout` and the UI overhaul on `ui-overhaul`), waiting for his review. The other layouts can be switched on in the [[UI Lab]]; earlier ones are in [[Baseline Screenshots]].
+> This is the hybrid layout of 2026-11-24, H1 Split, with the polish and proportions passes that followed Andrew's reviews of it (`ui-proportions` branch, on top of `ui-polish`, `ui-hybrid`, the layout pass on `ui-layout` and the UI overhaul on `ui-overhaul`), waiting for his review. The other layouts can be switched on in the [[UI Lab]]; earlier ones are in [[Baseline Screenshots]].
 
 ![[37-ui-hybrid-before-after.jpg]]
 
@@ -30,10 +30,10 @@ An inventory of everything on screen. How it is built is in [[UI System]]; the l
 | Rank | Under HUSS Power | Same | Current rank and progress to the next |
 | Next goal | The very top-right corner | Same | The next venue with progress, or the best venue you can play. Opens VENUES. Appears after the tutorial; takes no room until then |
 | Boosts | A row of badges right under the goal (in the corner without it) | Same | Timed boosts, venue lock-in or server hype, the LOCK IN multiplier: value on a tab, time under the icon, the full line on hover or tap. Smaller, or beside the goal, if the right edge ever lacks the room ([[UI Layout]]) |
-| UPGRADES, BALLS, MOVES | A stack of wide green buttons standing on SHOW OFF and HUSS | A column of green squares at the right edge, over the jump button | Opens each panel; a red bubble when something is affordable (UPGRADES counts them), and now and then a sweep of light |
-| Other menus | A 2 by 3 grid of blue buttons, left edge, smaller than the green ones | A 3 by 2 grid under the top bar | VENUES, LOCK IN, REWARDS, SHOP, SETTINGS, CODES; SHOP, SETTINGS and CODES open those tabs of the REWARDS panel |
-| HUSS Energy tank | Bottom centre | Same; on a narrow phone a little left, clear of the thumb's buttons | Energy against capacity; gold and pulsing when full |
-| Training tray | Over the tank | Same; on two lines on tablets and narrow phones | The zone, the lock-in meter with what to do written in it, what a HUSS is worth now; for a zone not yet earned, what it takes ([[Training Zones]]) |
+| UPGRADES, BALLS, MOVES | A stack of large wide green buttons (icon left, name beside it) standing on SHOW OFF and HUSS | A column of green squares at the right edge, over the jump button | Opens each panel; a red bubble when something is affordable (UPGRADES counts them), and now and then a sweep of light |
+| Other menus | A 2 by 3 grid of blue buttons, left edge, smaller and lighter than the green ones | A 3 by 2 grid under the top bar | VENUES, LOCK IN, REWARDS, SHOP, SETTINGS, CODES; SHOP, SETTINGS and CODES open those tabs of the REWARDS panel |
+| HUSS Energy tank | Bottom centre: long and thick, ending before SHOW OFF | Same; on a narrow phone a little left, clear of the thumb's buttons | Energy against capacity, the amount in large type and the capacity smaller; gold and pulsing when full |
+| Training tray | Over the tank, exactly as wide | Same; on two lines on tablets and narrow phones | The zone, the lock-in meter with what to do written in it, what a HUSS is worth now; for a zone not yet earned, what it takes ([[Training Zones]]) |
 | HUSS | Bottom right, the largest control | Bottom right, beside the jump button | Click, tap or hold; key cap F (keyboard) or RT (gamepad); FULL when the tank is |
 | SHOW OFF | Left of HUSS with a gap, always | Same | Away, charging, ready or closed, with a tab: how close you are, the payout, or GUEST LIST ([[UI Layout]]) |
 | Hint line | Bottom centre, over the tray | Same | Tutorial prompts |

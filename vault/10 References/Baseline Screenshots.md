@@ -183,6 +183,22 @@ Captured on 2026-11-24 on the `ui-polish` branch in the [[UI Lab]], after Andrew
 ![[47-ui-polish-devices.jpg]]
 *47. Split after the polish pass on seven screens, late profile with five boosts, including Andrew's 1421 by 609 Studio window.*
 
+## After: the proportions pass
+
+Captured on 2026-11-24 on the `ui-proportions` branch in the [[UI Lab]], the late profile at the court with five boosts. The "before" in 48 is the polish pass's Split in the same Studio viewport, the same day (another session, so another camera). See [[UI Layout]].
+
+![[48-ui-proportions-before-after.jpg]]
+*48. Andrew's Studio viewport before and after: the bigger, padded menu, the large horizontal progression tiles, the longer and thicker energy bar with the tray as wide as it.*
+
+![[49-ui-proportions-presets.jpg]]
+*49. The previous sizes and three sets compared on a 16:9 desktop screen; B chosen.*
+
+![[50-ui-proportions-details.jpg]]
+*50. Close up: the menu's padding and badge, the progression tiles, the training tray over the energy bar.*
+
+![[51-ui-proportions-devices.jpg]]
+*51. Split after the proportions pass on desktop, laptop, console, tablet, phone and small phone.*
+
 ## Related
 
 - [[Visual References]]

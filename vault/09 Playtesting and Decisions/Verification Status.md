@@ -47,6 +47,7 @@ The running answer to "do we actually know that works?". Update it whenever some
 | Announcements earned by a show-off wait for its payout to land, then come one at a time, without two banners drawn over each other | A recording of a show-off with a rank-up, a ball and a daily bonus sent during it | 2026-11-24 |
 | The polish pass: the goal card in the top-right corner, the boosts under it, no overlaps for Split, Shelf, Inset and Rail on seven emulated screens with five boosts; the boosts give way when the right edge is made too short | `tools/uilab/matrix.sh`; stills; `sizes tile=204x130` | 2026-11-24 |
 | Every menu and progression label shows at its full size on a desktop (15 and 24) | Measured in the running client | 2026-11-24 |
+| The proportions pass: the bigger menu, the large horizontal progression tiles and the longer energy bar overlap nothing on seven emulated screens with five boosts, for Split, Shelf, Inset and Rail; the reward still lands in the counter | `tools/uilab/matrix.sh`; stills; a real show-off recorded | 2026-11-24 |
 
 ## Not verified
 
