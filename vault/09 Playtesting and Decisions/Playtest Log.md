@@ -11,6 +11,57 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-11-23: the Windmill Dunk sequence, in the engine
+
+**Build:** branch `visual-overhaul`, the working tree that became the Windmill Dunk sequence commit. **Evidence:** speeds read from Blender frame by frame; Blender renders (contact sheets, strobes, and films through the move's own cameras); Studio recordings of real, server-driven show-offs cut into frames with ffmpeg and looked at as stills; the cinematic frozen on single frames; the `perf` command; the Studio console; the scripted playtest. Captures are numbers 21 to 26 in [[Baseline Screenshots]].
+
+The move went round the whole loop (change the script, export, rebuild the place, record, look) about fifteen times. What each kind of look found:
+
+**Measuring speeds** (studs per second, frame to frame) found four faults no still had shown:
+
+- The pelvis fell at 23 for three frames and then at 40: a spline between pose keys, not a parabola. Keyed on every frame it now goes 15, 16, 18, 19 ... 30, 32, then 21, 10, 0 as the legs take it.
+- The ball hand did 60, 75, **9**, 18, 43: it reached shoulder height, came back up while the body fell away, then went down. As one arc around the shoulder, in the final version, the ball does 15, 15, 17, 23, 28, 42, 42, 42, 49, 60, 60, 54 into the floor.
+- The ball slowed from 43 to 12 in mid-air to be caught. As one parabola it arrives at 50 and the hand gives with it: 42, 43, 24, 3.
+- The feet stopped for one frame before touching down, because they were matched to IK before the pelvis under them was keyed.
+- `check()` now fails on any such stall, and reports none.
+
+**Recordings of the cinematic** found the rest, each fixed and recorded again:
+
+- The landing was whited out by the shared impact effect, the camera was knocked through the stage floor, and the avatar was a dark shape on a dark sky. Effects redesigned small and low; a key light and a disc of backlight added.
+- The finishing pose was reached and immediately cut away from. The three beats moved earlier; the pose is held; the camera glides home after the move instead of during it.
+- From in front, the ball behind the head was hidden by the body, and both arms went up together. The ball now rises over the head on the way down and the free arm points at the floor.
+- The head and the ball were behind the letterbox bar for several frames of the fall. The bars measured 54 of 608 pixels each; the Blender preview now draws them, and the framing was redone for the middle of the picture.
+- The rise was unreadable until the backlight came up. It now comes up as the feet leave the floor.
+- The top of the jump, shot from below and in front, was a lump. It is now shot square from the side, with a cut to the floor in front for the drop.
+- From straight ahead the ball landed between the lens and the body. The lens now drifts to one side, and holds until his eyes come up.
+- The key light blew his face out to white. Halved, and dimmed further while the backlight is up.
+- The crowd's whole reaction was a row of dots behind him. It now has a shot of its own from the stage.
+- A venue's unlock card covered the entire cinematic, and a rank-up banner sat on its title: the server pays when a show-off starts. Those announcements now wait for the cinematic and the payout card and play one at a time. Recorded: payout card, then RANK UP, then the venue card.
+
+**Both venues.** Real show-offs on a profile with mid-game upgrades: at the party the counter reached 24 of 42 during the last shot; in OVERTIME it passed 30 of 54. Every shot was clear of scenery and of crowd figures at both. Indoors the backlight is plainly a disc of light.
+
+**A spectator's camera** in the crowd, about twenty studs from the stage: the whole move stays in the picture, the jump and the disc read from there, and the ending is a pose. The old procedural version from the same camera left the top of the picture, whited the stage out for about eight tenths of a second at the impact, and ended in the ordinary stance.
+
+**The crowd, from a camera on the stage:** partying; turned to the stage with heads up during the jump; the front rows going off first as the wave arrives, in visibly different ways, with "!" over their heads; then pumping together.
+
+**The other seven moves** and the simulated-spectator path at both venues were each played once after the changes. No script errors in the console.
+
+**Script cost** (Studio, integrated graphics, window focused): with both crowds partying, about 43 frames a second, crowd 1.5 ms, venue effects 0.8 ms. During the cinematic while Studio was also recording, 32 frames a second, worst frame 46 ms, crowd 1.6 ms. Afterwards with the converted crowd pumping, crowd 2.6 ms. Lua heap 6 to 8 MB throughout.
+
+**Scripted first session:** passed on the build before the last four small changes (thinner dust at the impact and along the wave, the camera's hand-back on its own binding, the colour grade let go at the end of every cinematic). The final build was then run by hand: a real show-off at each venue, recorded, with a clean console. In the scripted run: 31 show-offs, 20 at the party and 11 at OVERTIME; OVERTIME unlocked at 7:38 (7:37 when the test was last run); the first show at the club paid about two and a half times the last at the party; the alley court locked in above its base; a real LOCK IN kept the venue and the zone, and they survived a save and reload; the first show of the new run was accepted at OVERTIME. Its first run **failed**, correctly: it expected the guide to the club the instant OVERTIME unlocked, and the guide now starts with the venue card, after the cinematic and the payout card. The test now waits for it.
+
+**Tooling.** Several recordings were black behind the HUD before the cause was found: a script tab in front of the viewport, opened by stray clicks on a link in the Output window. See [[Visual Verification]].
+
+**Against the draft gates in [[Evaluation Criteria]]:**
+
+- *It breaks nothing:* the place builds and boots with a clean console and the scripted playtest passes. Payouts and the minute OVERTIME unlocks are the same as before the work. The old move is still there (`clips off`). A build from a fresh clone was not repeated for this commit.
+- *It is ours to ship:* yes. The script and the `.blend` are in the repository with lines in `assets/SOURCES.md`; nothing third-party was added.
+- *It costs what we can afford:* script cost is above; part counts did not change beyond the two lights and the disc a performer carries. **Not passed:** nothing was run on a phone.
+- *It is better, by the standard for its kind:* held against the draft lists in [[Animation Quality Standards]], and side by side with the old move (capture 23). **Not passed:** no person has seen it in motion.
+- *It serves the joke:* Claude's view is that the show-off is far more worth recording and the crowd's change of heart is clearer. That is exactly the judgement the gate reserves for a person.
+
+**Not checked:** the move by a person at full speed (recordings ran at about thirty frames a second and were looked at as stills); any sound; a phone; a second player; avatars other than Andrew's for the finished version; a LOCK IN-scaled character; Roblox's real Reduce Motion setting (only the dev override); how five shots feel on the hundredth viewing.
+
 ## 2026-11-23: the Blender animation pipeline, proven by measurement
 
 **Build:** branch `visual-overhaul`, the working tree that became the pipeline commit. **Evidence:** numbers read from Blender and from a Studio playtest (an assistant's script access and the dev link's `pose` command), Studio captures, and one Studio recording tiled into a contact sheet.

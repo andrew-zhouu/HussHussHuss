@@ -51,6 +51,7 @@ class Take:
         self.scene = bpy.context.scene
         self.ankle_height = huss_rig.to_rbx(rig.data.bones["ik_foot.R"].head_local).y
         self._style = ("BEZIER", "AUTO")
+        self.shots = {}
 
     # ---- time ------------------------------------------------------------------------------
     def at(self, seconds):
@@ -241,6 +242,40 @@ class Take:
                                 point.handle_left_type = point.handle_right_type = "AUTO_CLAMPED"
                     curve.update()
 
+    # ---- camera ----------------------------------------------------------------------------
+    def shot(self, name, frame):
+        """Starts a new shot on `frame`: a camera of its own, cut to on that frame. Key it with cam()."""
+        collection = huss_rig.collection("HUSS_Stage")
+        camera = bpy.data.objects.new("Shot_" + name, bpy.data.cameras.new("Shot_" + name))
+        camera.data.sensor_fit = "VERTICAL"            # so the lens means a vertical field of view, as in Roblox
+        camera.data.sensor_height = 24.0
+        camera.data.clip_start, camera.data.clip_end = 0.1, 2000.0
+        aim = bpy.data.objects.new("Aim_" + name, None)
+        aim.empty_display_size = 0.5
+        for obj in (camera, aim):
+            collection.objects.link(obj)
+        track = camera.constraints.new("TRACK_TO")
+        track.target = aim
+        track.track_axis = "TRACK_NEGATIVE_Z"
+        track.up_axis = "UP_Y"
+        marker = self.scene.timeline_markers.new("shot_" + name, frame=int(frame))
+        marker.camera = camera
+        self.shots[name] = (camera, aim)
+        if self.scene.camera is None or len(self.shots) == 1:
+            self.scene.camera = camera
+        return camera
+
+    def cam(self, name, frame, eye, aim, fov=None):
+        """Camera at `eye` looking at `aim` (root space), with a vertical field of view in degrees."""
+        camera, target = self.shots[name]
+        camera.location = huss_rig.to_bl(eye)
+        camera.keyframe_insert("location", frame=frame)
+        target.location = huss_rig.to_bl(aim)
+        target.keyframe_insert("location", frame=frame)
+        if fov is not None:
+            camera.data.lens = camera.data.sensor_height / (2 * math.tan(math.radians(fov) / 2))
+            camera.data.keyframe_insert("lens", frame=frame)
+
     # ---- events ----------------------------------------------------------------------------
     def event(self, name, frame):
         markers = self.scene.timeline_markers
@@ -315,4 +350,14 @@ def reset(rig, ball=None):
             constraint.influence = 0.0
     for marker in list(bpy.context.scene.timeline_markers):
         bpy.context.scene.timeline_markers.remove(marker)
+    for obj in list(bpy.data.objects):                 # the shots of the previous build
+        if obj.name.startswith(("Shot_", "Aim_")):
+            data = obj.data
+            if obj.animation_data is not None and obj.animation_data.action is not None:
+                bpy.data.actions.remove(obj.animation_data.action)
+            bpy.data.objects.remove(obj, do_unlink=True)
+            if data is not None:
+                if data.animation_data is not None and data.animation_data.action is not None:
+                    bpy.data.actions.remove(data.animation_data.action)
+                bpy.data.cameras.remove(data)
     huss_rig.refresh(rig)

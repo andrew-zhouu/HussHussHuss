@@ -55,6 +55,31 @@ From the founding brief and the brief for this phase:
 - [ ] Responds to every tap, at any tapping speed.
 - [ ] A stronger player visibly HUSSes differently from a new one.
 
+## The first move, held against the draft
+
+The Windmill Dunk ([[SHOW OFF Moves]]) is the first animation these lists could be tried on. This is Claude's own reading on 2026-11-23, from frames and measurements; it is not a sign-off, and where it says "unknown" nobody has looked.
+
+| Draft standard | The Windmill Dunk |
+| --- | --- |
+| Original | Yes. Keyed by a script of ours on a rig generated from measurements; the `.blend` and the script are in the repository |
+| Reads in silhouette | The flight does: it is shown as a silhouette against a disc of light. The landing does not on a dark avatar in a dark venue |
+| Reads small | From a spectator's distance the events read (the jump, the disc, the pillar of light, the catch); the poses do not. Not seen on a phone |
+| Has weight | Measured: the launch reaches flight speed before the feet leave, the fall is a parabola, the landing takes two frames to stop and then sinks. Judged from frames, not by eye at speed |
+| Contact is honest | Planted feet drift less than a tenth of a stud; the held ball follows the real hand; the ball is on the floor at the impact. On other arm lengths the hand may be slightly off the ball |
+| Loops cleanly | Does not loop. The hand-back into the HUSS stance showed no pop in frames |
+| Survives real avatars | **Not met.** Seen on Andrew's avatar; an early version also on the default one. Not on slim, bulky or LOCK IN-scaled characters |
+| In step with the game | Effects, sounds and the crowd hang off the clip's own events on the server's clock. Not seen with two players |
+| Costs what we can afford | The crowd's script cost is about the same during the show as while partying. See [[Crowd System]] |
+| One idea, readable in one viewing | Believed so (jump, wind up, drive it into the floor); unknown until someone watches it cold |
+| Build-up, impact, held final pose | Yes: the last pose is held for about four tenths of a second and the camera stays on it |
+| Funnier or more impressive than the move before | Yes, and now also more than the four moves *after* it, which are supposed to be bigger. Until they are redone the escalation is out of order |
+| Camera designed with it | Yes: five shots made alongside the poses |
+| Enjoyable the fiftieth time | Unknown. It cuts four times and cannot be skipped |
+| Length agreed with balancing | Unchanged from `Config` |
+| Crowd: the change is visible for the whole crowd | In the crowd's own shot, for the rows the lens can see; the back rows are small |
+| Crowd: individuals differ | Five reactions, mirrored for half, scaled by distance, and four ways of watching |
+| Crowd: a lock-in is unmistakably in unison | Unchanged, and not looked at again in this pass |
+
 ## How a standard gets confirmed
 
 Andrew reviews this note. What he accepts moves into a section marked Planned; what he changes is recorded in [[Decision Log]]. A reference in [[Animation References]] that shows the quality we mean is worth more than another bullet here.

@@ -26,6 +26,12 @@ The running answer to "do we actually know that works?". Update it whenever some
 | The vault is complete in Git, and the `visual-overhaul` branch builds the same game as `main` | Fresh clone from GitHub: vault check, file hashes of both builds | 2026-11-23 |
 | A pose made in Blender is the same pose on a Roblox avatar: joints, pelvis travel, ball in hand | Part positions read back in Studio and compared with Blender; the game's `pose` command | 2026-11-23 |
 | The animation pipeline rebuilds a move from the repository with one headless Blender command | Ran it | 2026-11-23 |
+| The Windmill Dunk sequence plays end to end at both venues: the authored move, its five-shot camera, its effects, the reward order afterwards | Real server-driven show-offs in Studio, recorded and cut into frames; single frozen frames | 2026-11-23 |
+| The crowd watches a show-off, reacts in different ways as the shockwave reaches each row, and HUSSes on the performer's beats | Studio recordings from the cinematic and from a camera on the stage | 2026-11-23 |
+| A spectator sees the whole Windmill Dunk in frame; old and new compared from the same camera | Studio recording with a placed camera, `clips off` for the old one | 2026-11-23 |
+| All eight moves and the simulated-spectator path still run after the crowd, effects and announcement changes | Played each through the dev link; Studio console clean | 2026-11-23 |
+| Files routed to Git LFS reach GitHub | The pipeline commit's `.blend` and `.fbx` were pushed | 2026-11-23 |
+| The whole loop from a fresh profile to the second venue and a LOCK IN still passes with the animation work in place | Scripted playtest on the final build | 2026-11-23 |
 
 ## Not verified
 
@@ -45,7 +51,7 @@ The running answer to "do we actually know that works?". Update it whenever some
 
 **Needs ears**
 
-- Every sound and track. All were chosen by title and description.
+- Every sound and track. All were chosen by title and description, including the ones the Windmill Dunk fires from its own timeline.
 - The mix: relative levels, the muffling outside venues, the record scratch.
 
 **Needs a published place**
@@ -55,7 +61,8 @@ The running answer to "do we actually know that works?". Update it whenever some
 
 **Needs a person's eyes**
 
-- Motion. Captures are stills; no animation has been judged for timing or feel by anything but those. This includes the Windmill Dunk clip: it has been looked at as contact sheets and a 15-frames-a-second recording, never by a person at full speed.
+- Motion. Captures are stills; no animation has been judged for timing or feel by anything but those and by speeds measured per frame. This includes the whole Windmill Dunk sequence: it has been looked at as contact sheets cut from recordings of about thirty frames a second, never by a person at full speed.
+- Whether the Windmill Dunk's five shots, its disc of backlight and the order of the announcements after it are what Andrew wants. They are creative calls made without him.
 
 **Code paths never exercised**
 
@@ -63,13 +70,15 @@ The running answer to "do we actually know that works?". Update it whenever some
 - A training zone unlocking by itself, apart from its venue.
 - Avatars that are not R15. The code skips them, so they would get no HUSS or show-off animation.
 - Very long sessions and high LOCK IN levels.
-- A clip on an avatar scaled up by LOCK IN, or on body shapes very different from the two measured.
+- A clip on an avatar scaled up by LOCK IN, or on body shapes very different from the two measured. The finished Windmill Dunk has been seen on one avatar.
+- A clip's cinematic with another player standing on the stage or where one of its cameras is.
+- Reduced motion through Roblox's real setting. Only the dev override was run.
+- A venue lock-in, or a second show-off, arriving while the announcements from the first are still queued.
 - The guard that leaves a character's pose alone on frames Roblox did not animate it (`Animator.EvaluationThrottled`). It needs a second, distant player to show up.
 
 **Tooling**
 
 - Installing Rojo through Rokit from `rokit.toml`. Builds were verified with a hand-installed Rojo.
-- Pushing a file through Git LFS to GitHub.
 - A second physical computer.
 - This vault in Obsidian from a fresh clone, on a second computer, or on a phone. Most notes were checked by script and not looked at in Obsidian.
 - Importing our FBX into Roblox's Animation Editor. The game does not need it; the file is kept so a move could be published as a Roblox animation later.

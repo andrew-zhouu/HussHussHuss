@@ -4,6 +4,7 @@ status: mixed
 updated: 2026-11-23
 sources:
   - StarterPlayerScripts/Client/Audio.luau
+  - StarterPlayerScripts/Client/Moves.luau
   - StarterPlayerScripts/Client/ShowOffController.luau
   - ReplicatedStorage/Shared/WorldSpec.luau
 ---
@@ -32,9 +33,15 @@ There are no audio files in the repository.
 | Progress and events | `ding` (also the inspired counter, rising in pitch), `chime`, `shimmer`, `stinger`, `fanfare`, `boom` for a venue lock-in and for LOCK IN |
 | Interface | `click`, `open`, `buy` |
 | Ambient | `shutter` for the paparazzi |
-| Defined but not played anywhere | `sub`, `buzzer`, `zap`, `whoosh` |
+| The Windmill Dunk's own (clip events) | `bounce` on the pound dribble and, pitched up, when the ball lands in the hand; `punch`, low, on the hop's landing and on the final step; `whoosh` at take-off and, pitched up, as the arm comes over; `sub` on the impact |
+| Defined but not played anywhere | `buzzer`, `zap` |
 
 Volumes fall off with distance for other players' actions. Pitch is varied slightly on repeated sounds.
+
+A clip's sounds are fired by the same timeline markers as its effects ([[Animation Clip Pipeline]]), so a sound sits on the frame of the contact it belongs to. The shared whistle, rising tone and impact sound still play around them, timed from the clip's own impact.
+
+> [!warning] Unverified
+> The Windmill Dunk's sounds were placed by frame and chosen by name, like every other sound in the game. Nobody has heard the sequence.
 
 ## Music tells the story
 

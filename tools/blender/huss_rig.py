@@ -383,6 +383,16 @@ def attach_ball(ball, rig):
         hold.influence = 0.0
 
 
+def camera_at(scene, frame):
+    """The camera a frame is seen through: the one bound to the latest marker at or before it.
+    Blender switches cameras this way during playback; scripts cannot rely on it having happened."""
+    best = None
+    for marker in scene.timeline_markers:
+        if marker.camera is not None and marker.frame <= frame and (best is None or marker.frame > best.frame):
+            best = marker
+    return best.camera if best is not None else scene.camera
+
+
 def check_axes(rig):
     """Proves the axis claims in this file's header. Returns the worst error found."""
     worst = 0.0

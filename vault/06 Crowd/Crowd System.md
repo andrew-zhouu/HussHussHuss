@@ -4,13 +4,14 @@ status: implemented
 updated: 2026-11-23
 sources:
   - StarterPlayerScripts/Client/Crowd.luau
+  - StarterPlayerScripts/Client/CrowdClips.luau
   - ReplicatedStorage/Shared/WorldSpec.luau
   - ServerScriptService/Server/PartyService.luau
 ---
 # Crowd System
 
 > [!success] Implemented
-> How the crowds are built and animated today. Verified in Studio at both venues, including a whole-venue lock-in. What we want them to do next is in [[Crowd Choreography]].
+> How the crowds are built and animated today. Verified in Studio at both venues, including a whole-venue lock-in. What they perform during a show-off, and what we want next, is in [[Crowd Choreography]]. The watching, the reaction clips and the beat sync described here were added on the `visual-overhaul` branch on 2026-11-23 and seen in Studio recordings.
 
 ## The division of labour
 
@@ -43,21 +44,35 @@ Arms and legs are single rigid boxes: **no elbows, no knees, no hands.**
 
 | State | What they do |
 | --- | --- |
-| **party** | Their own thing, on the venue's beat. Dancers use one of five dance styles (fist pump, two-step, hands in the air, twist, side-to-side with a point). Others nod along with a drink, lounge on a sofa, mix a drink, DJ, stand guard with arms crossed, shuffle in line, or hold a camera |
-| **shock** | For under a second: a hop up and back with hands to the head, turning to face the performer, a "!" over the head |
+| **party** | Their own thing, on the venue's beat. Dancers use one of five dance styles (fist pump, two-step, hands in the air, twist, side-to-side with a point). Others nod along with a drink, lounge on a sofa, mix a drink, DJ, stand guard with arms crossed, shuffle in line, or hold a camera. Two things can be layered on top while a show-off is on: **watching** (the dance fades, the body turns to the stage, the head follows the performer) and a **flinch** as the shockwave passes someone it did not convert |
+| **shock** | About a second: one of five reaction clips, turning to face the performer, a "!" over the head. Seated people do the older hop with hands to the head |
 | **huss** | Wide stance, forward lean, arms pumping once per beat with a sharp exhale and a slow recovery. Every third pump is the big one. Props vanish and the little basketball appears |
 
 When their time runs out they turn back to where they were facing and go back to partying.
 
+## Reaction clips
+
+[StarterPlayerScripts/Client/CrowdClips.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/CrowdClips.luau) holds the reactions as keys over time on the same handful of pose numbers, plus a step back from the stage. They are typed in by hand; they did not come through Blender, because a figure has no skeleton to animate there. A channel a clip does not mention is left to whatever the figure was doing. Each person is given one reaction, a mirror flag and a way of watching from their slot's seed when they are built, so every client sees the same person do the same thing. Every reaction that converts someone ends in the HUSS stance.
+
 ## The reaction wave
 
-When a show-off's impact lands, each person it inspired is scheduled to react at a time that grows with their **distance from the performer**, so the reaction spreads outward from the stage and finishes before the move does. People who were already HUSSing get a second, bigger hop and a "!!" instead.
+A show-off gives the crowd a script (`Crowd.onShowOff`): when to start watching, when the big moment lands, the performer's HUSS beats, optionally a shockwave, and a way to ask where the performer is. From it each person gets three times: when they start watching (nearest first, spread out by their seed), when the wave reaches them, and when they stop watching.
+
+- With a shockwave, the wave reaches a person when its front does: distance along the floor from its origin, divided by its speed.
+- Without one, reactions spread over the rest of the move by **distance from the performer**, so they finish before the move does.
+
+Inspired people react and convert. People in range who are not inspired flinch and keep watching a little longer. People who were already HUSSing get a hop and a "!!" instead.
 
 ## In step, or not
 
 - Each person normally pumps on the beat with their own phase offset, so the crowd looks loose.
+- **Right after a show-off, the converted pump on the performer's own three beats,** all together, and hold coiled in between. Then they go back to the venue's beat.
 - When the whole venue is locked in, the offsets are dropped and **everyone pumps in unison**, and the ambient extras join.
 - The beat comes from the venue's `bpm` and the shared server clock, so every client sees the same pump at the same moment, and it matches that venue's music.
+
+## Out of the camera's way
+
+While the player's own cinematic is running (`Crowd.clearCamera`), any figure standing within a few studs of the camera is hidden for that client only, so nobody fills the lens.
 
 ## Performance
 
@@ -66,12 +81,12 @@ When a show-off's impact lands, each person it inspired is scheduled to react at
 - Breath puffs and text pops only appear near the camera.
 
 > [!success] Measured on 2026-11-23, Studio, both crowds present
-> The crowd update took roughly one to two milliseconds a frame. Studio was capped at 15 frames a second by an unfocused window, so this is script cost, not a real frame rate. See [[Playtest Log]].
+> Before the watching and reaction clips were added, the crowd update took roughly one to two milliseconds a frame. After: about 1.5 with everyone partying, 1.6 during a show-off's cinematic, and 2.6 with a converted crowd pumping. No measurement of a pumping crowd was taken before the change, so that last figure has nothing to be compared with. This is script cost on one PC in Studio, not a frame rate on a phone. See [[Playtest Log]].
 
 ## What the overhaul inherits
 
 - **Kept for free:** deterministic slots, server-side inspired times, the wave schedule, beat sync, level of detail.
-- **In the way:** figures have no joints to animate. Anything beyond stiff limbs needs a different kind of figure. See [[Crowd Choreography]].
+- **In the way:** figures have no joints to animate. The reactions added in this phase are as much as six boxes can say; anything beyond stiff limbs needs a different kind of figure. See [[Crowd Choreography]].
 
 ## Related
 

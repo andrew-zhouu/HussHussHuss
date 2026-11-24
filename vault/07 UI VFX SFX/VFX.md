@@ -6,6 +6,7 @@ sources:
   - StarterPlayerScripts/Client/VFX.luau
   - StarterPlayerScripts/Client/WorldFX.luau
   - StarterPlayerScripts/Client/Moves.luau
+  - StarterPlayerScripts/Client/CharacterFX.luau
   - ServerScriptService/Server/Cosmetics.luau
 ---
 # VFX
@@ -25,13 +26,21 @@ Visual effects: the one-shot effects around actions, and the lights and motion t
 | `burst` | A puff of particles (smoke, sparks, fire, squares) | Dust, sparks, impact debris |
 | `lightPop` | A brief point light | Impacts |
 | `flash` | A full-screen brightness and tint pulse | Impacts, rank-ups, venue events |
-| `shake`, `fovPunch` | Camera feedback | See [[Camera Feedback]] |
+| `wave` | A low ring that crosses the floor at a set speed, out to a set distance | The Windmill Dunk's shockwave: the crowd reacts as it reaches them |
+| `crater` | A glowing disc on the floor that cools and fades | Where the Windmill Dunk's ball lands |
+| `grade` | The whole picture's contrast, saturation and brightness, eased to a value and back | The hang at the top of the Windmill Dunk goes quiet and grey; colour snaps back with the hit |
+| `shake`, `jolt`, `fovPunch` | Camera feedback | See [[Camera Feedback]] |
+
+`wave`, `crater`, `grade` and `jolt` were added on the `visual-overhaul` branch on 2026-11-23 for the Windmill Dunk and seen in Studio recordings.
 
 **Everything is made from four built-in particle textures** (sparkles, smoke, fire, a square) and primitive parts. There is no custom effect art.
 
 ## Effects owned by moves
 
-Each show-off move lists its own cues and shares one impact routine that scales with the move's number. See [[SHOW OFF Moves]]. A few moves build bespoke effects on the spot: the tornado's dust devil, the meteor's crater, the galaxy's planets.
+Each procedural show-off move lists its own cues and shares one impact routine that scales with the move's number. See [[SHOW OFF Moves]]. A few moves build bespoke effects on the spot: the tornado's dust devil, the meteor's crater, the galaxy's planets.
+
+> [!success] Implemented on the `visual-overhaul` branch, 2026-11-23
+> A move played from a clip does not use the shared impact. Its effects hang off **named events on its own timeline**, which are markers set in Blender next to the keys ([[Animation Clip Pipeline]]): the Windmill Dunk has dust where the ball is pounded, a ring where he takes off, and at the impact a crater, two tight rings, the wave, sparks that go up and away, a thin pillar along the line the ball leaves on, and a light. Each is placed where the clip puts the ball or the feet, so an effect appears where the contact is. The impact was redesigned around one rule: the landing pose is the picture, so nothing may cover it and nothing may white the frame out. The shared impact did both.
 
 ## The living venues
 
@@ -57,6 +66,8 @@ The full list of tags and what sets them is in [[World Building System]].
 > [!success] Implemented
 > Breath puffs, ball trails and lights, rank auras (in `CharacterFX`), LOCK IN transformations (in `Cosmetics`), overhead "HUSS" pops. See [[HUSS Animation]] and [[LOCK IN]].
 
+While a clip plays, `CharacterFX` also lights the performer for whoever is watching: a key light on the side each client sees, and for the Windmill Dunk a disc of light behind the flight. See [[Show-Off Cinematics]]. The ball's trail tapers to a point.
+
 ## Screen and grade
 
 Set once: Future lighting, bloom, a night atmosphere and a colour grade on the server; a light depth-of-field haze on the client.
@@ -67,7 +78,7 @@ Set once: Future lighting, bloom, a night atmosphere and a colour grade on the s
 
 - A small vocabulary. Most effects are rings, smoke and sparks in different sizes and colours, so big moments differ in scale more than in character.
 - Stock textures only.
-- Effects are fired by time, not by contact: a ring appears when the clock says so, whether or not the ball looks like it has landed.
+- In the procedural moves, effects are fired by time, not by contact: a ring appears when the clock says so, whether or not the ball looks like it has landed. A clip's events sit on the frame of the contact.
 - Bright neon blooms easily at night; several parts were dimmed during the venue build for that reason.
 
 ## What it should become
@@ -77,7 +88,6 @@ Set once: Future lighting, bloom, a night atmosphere and a colour grade on the s
 
 > [!tip] Ideas to evaluate (not agreed)
 > - Original particle textures and flipbooks, so each move has its own look.
-> - Effects driven by markers in authored animations.
 > - A visual language for "HUSS": one recognisable shape for the breath that scales from a puff to something absurd.
 > - A distinct effect for the lock-in meter filling.
 

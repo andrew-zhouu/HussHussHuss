@@ -11,11 +11,17 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 
 **Lock-in spark streaks never appear.** `CharacterFX` builds an emitter meant to follow the lock-in meter, but nothing calls `CharacterFX.setLocalFocus`, so its rate stays at zero. *Found by reading the code while writing this vault, 2026-11-23.*
 
-**The impact effect hides the landing.** The shared impact flash and smoke fill the screen for most of a second, exactly when the new Windmill Dunk is in its landing pose. *Seen in a Studio recording, 2026-11-23.* To be redesigned with the move; see [[VFX]].
+**The shared impact effect hides the landing** of the seven procedural moves: its flash and smoke fill the screen for most of a second. The Windmill Dunk no longer uses it. *Seen in Studio recordings, 2026-11-23.* See [[VFX]].
+
+**The Windmill Dunk is hard to read on a dark avatar** for the few frames between its backlight going out and the impact, against a dark venue. *Seen in Studio recordings, 2026-11-23.*
+
+**A clip's hand contact is exact only on the rig it was drawn on.** The Windmill Dunk's ball is put on the floor at the impact whatever the avatar's arm length, so on other proportions the hand may sit a little off the ball. *From the code; seen only on two body shapes.*
+
+**Show-offs cannot be skipped,** and the Windmill Dunk now cuts four times in under five seconds. Whether that wears thin is untested. See [[Show-Off Cinematics]].
 
 **Other players' HUSSing has no third-beat accent.** Their pump is driven by a rate-limited beat counter that does not say which HUSS was the big one. *From the code.*
 
-**Four sound effects are defined and never played:** `sub`, `buzzer`, `zap`, `whoosh`. *From the code.* See [[SFX and Music]].
+**Two sound effects are defined and never played:** `buzzer`, `zap`. *From the code.* See [[SFX and Music]].
 
 **Avatars that are not R15 are not animated.** The code returns early for them, and nothing in the project forces R15. Whether a non-R15 avatar can even join depends on a game setting chosen at publishing time. *From the code; not tested.*
 
@@ -35,7 +41,9 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 
 **Studio captures leave things out:** Roblox's own interface and always-on-top markers. See [[Visual Verification]].
 
-**Studio's MCP `execute_luau` and game-tree search have failed in assistant sessions** with "datamodel_type is required". The dev link and `tools/studio-mcp.js` are the working alternatives. *Seen repeatedly on 2026-11-23; cause not confirmed.*
+**A Studio recording is black behind the HUD if the 3D view is not the active tab,** or if the viewport is showing the server. Opening a script does both, and so does a single click on a source link in the Output window. *Lost several recordings to it on 2026-11-23.* How to check and recover is in [[Visual Verification]].
+
+**Studio's MCP `execute_luau` needs to be told where to run.** It failed in earlier assistant sessions with "datamodel_type is required"; given the Studio instance and the data model (edit, client or server) it works, and was used throughout the animation work. The dev link and `tools/studio-mcp.js` remain the alternatives. *2026-11-23.*
 
 **A repeated asset warning in the console** ("Asset type does not match requested type") comes from the test account's avatar. It is not from the game and can be ignored.
 

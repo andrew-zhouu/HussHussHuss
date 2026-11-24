@@ -2,6 +2,7 @@
 -- camera shake. Everything is local and cleans itself up.
 
 local Debris = game:GetService("Debris")
+local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -10,10 +11,29 @@ local VFX = {}
 
 VFX.baseFov = 70 -- cinematics change this; punches are added on top
 
+-- Comfort. Roblox has a Reduce Motion setting of its own (in the player's Roblox menu): for anyone
+-- who has it on, everything that knocks the camera or flashes the screen is cut to this fraction.
+-- Nothing else changes: the moves, the cuts and the effects in the world are the same.
+VFX.REDUCED_MOTION = 0.25
+VFX.reducedMotion = nil :: boolean? -- true / false to force it (dev tools); nil = the player's setting
+
+local function comfort(): number
+	local reduced = VFX.reducedMotion
+	if reduced == nil then
+		local ok, value = pcall(function()
+			return GuiService.ReducedMotionEnabled
+		end)
+		reduced = ok and value == true
+	end
+	return reduced and VFX.REDUCED_MOTION or 1
+end
+
 local folder
 local flashEffect
+local gradeEffect
 local shakeAmplitude, shakeUntil, shakeDuration = 0, 0, 0
 local fovKick = 0
+local joltStart, joltDuration, joltOffset, joltRoll = 0, 0, Vector3.zero, 0
 
 local TEXTURES = {
 	spark = "rbxasset://textures/particles/sparkles_main.dds",
@@ -98,6 +118,84 @@ function VFX.ring(position: Vector3, color: Color3, fromDiameter: number, toDiam
 	return disc
 end
 
+-- A shockwave that TRAVELS: its radius grows at a steady speed (studs per second) so that other
+-- things, the crowd above all, can react as the front reaches them. Returns nothing; VFX.waveTime
+-- says when the front arrives at a distance.
+function VFX.wave(position: Vector3, color: Color3, speed: number, reach: number, height: number?)
+	local duration = reach / speed
+	local holder = ghostPart(Vector3.new(0.2, 0.2, 0.2), CFrame.new(position + Vector3.new(0, 0.3, 0)), color)
+	holder.Transparency = 1
+	for layer = 1, 2 do
+		local e = Instance.new("ParticleEmitter")
+		e.Enabled = false
+		e.Texture = "rbxasset://textures/particles/explosion01_shockwave_main.dds"
+		e.Orientation = Enum.ParticleOrientation.VelocityPerpendicular
+		e.EmissionDirection = Enum.NormalId.Top
+		e.Speed = NumberRange.new(0.01)
+		e.Lifetime = NumberRange.new(duration)
+		-- The ring in this texture sits at about 0.83 of the particle's half size.
+		e.Size = NumberSequence.new(1.2, reach * 2.4)
+		e.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, layer == 1 and 0 or 0.4),
+			NumberSequenceKeypoint.new(0.6, layer == 1 and 0.35 or 0.7),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		e.Color = ColorSequence.new(layer == 1 and Color3.new(1, 1, 1) or color, color)
+		e.LightEmission = 1
+		e.LightInfluence = 0
+		e.Brightness = layer == 1 and 2.2 or 1.4
+		e.ZOffset = layer
+		e.Parent = holder
+		e:Emit(1)
+	end
+	if height and height > 0 then
+		-- A low wall of dust riding the front, thin enough to see through. It starts a few studs
+		-- out: the first ring of it used to rise exactly where the performer stands, between him
+		-- and a camera that is still on his landing.
+		local steps = 5
+		for i = 2, steps do
+			task.delay(duration * (i - 0.5) / steps * 0.55, function()
+				local radius = reach * (i - 0.5) / steps * 0.55
+				for k = 1, 10 do
+					local angle = (k / 10 + i * 0.37) * math.pi * 2
+					VFX.burst(position + Vector3.new(math.cos(angle) * radius, 0.4, math.sin(angle) * radius), "smoke", Color3.fromRGB(215, 215, 228), 2, {
+						speed = 5, spread = 40, size = height, grow = 1.8, lifetime = 0.45, alpha = 0.72, accel = Vector3.new(0, 3, 0),
+					})
+				end
+			end)
+		end
+	end
+	Debris:AddItem(holder, duration + 0.3)
+end
+
+-- Seconds after a VFX.wave starts that its front reaches `distance`.
+function VFX.waveTime(distance: number, speed: number): number
+	return distance / speed
+end
+
+-- Where something hit the floor hard: a glowing disc and cracks that cool and fade.
+function VFX.crater(position: Vector3, color: Color3, radius: number, duration: number)
+	local hot = Color3.new(1, 1, 1):Lerp(color, 0.7)
+	local disc = ghostPart(Vector3.new(0.08, radius * 2, radius * 2), CFrame.new(position + Vector3.new(0, 0.06, 0)) * CFrame.Angles(0, 0, math.rad(90)), hot)
+	disc.Shape = Enum.PartType.Cylinder
+	disc.Transparency = 0.35
+	TweenService:Create(disc, TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 1, Color = color }):Play()
+	Debris:AddItem(disc, duration + 0.1)
+	local rng = Random.new(math.floor(position.X * 13 + position.Z * 7))
+	for i = 1, 9 do
+		local angle = (i + rng:NextNumber(-0.3, 0.3)) / 9 * math.pi * 2
+		local length = radius * rng:NextNumber(1.6, 3.4)
+		local crack = ghostPart(
+			Vector3.new(length, 0.07, rng:NextNumber(0.1, 0.24)),
+			CFrame.new(position + Vector3.new(0, 0.07, 0)) * CFrame.Angles(0, angle, 0) * CFrame.new(length / 2 + radius * 0.5, 0, 0),
+			hot
+		)
+		crack.Transparency = 0.05
+		TweenService:Create(crack, TweenInfo.new(duration * rng:NextNumber(0.7, 1), Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Transparency = 1, Color = color }):Play()
+		Debris:AddItem(crack, duration + 0.1)
+	end
+end
+
 -- Expanding translucent sphere (air blast).
 function VFX.blast(position: Vector3, color: Color3, toDiameter: number, duration: number)
 	local sphere = ghostPart(Vector3.new(2, 2, 2), CFrame.new(position), color, Enum.Material.ForceField)
@@ -174,7 +272,7 @@ function VFX.flash(color: Color3, strength: number, duration: number)
 		flashEffect.Name = "HussFlash"
 		flashEffect.Parent = Lighting
 	end
-	flashEffect.Brightness = strength
+	flashEffect.Brightness = strength * comfort()
 	flashEffect.TintColor = Color3.new(1, 1, 1):Lerp(color, 0.35)
 	TweenService:Create(flashEffect, TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 		Brightness = 0,
@@ -183,6 +281,7 @@ function VFX.flash(color: Color3, strength: number, duration: number)
 end
 
 function VFX.shake(amplitude: number, duration: number)
+	amplitude *= comfort()
 	if amplitude >= shakeAmplitude or os.clock() > shakeUntil then
 		shakeAmplitude = amplitude
 		shakeDuration = duration
@@ -190,9 +289,35 @@ function VFX.shake(amplitude: number, duration: number)
 	end
 end
 
+-- One hard knock to the camera in a direction (camera space: X right, Y up, Z towards the viewer),
+-- which swings back and settles. Unlike shake it has a direction and it is over in a moment.
+function VFX.jolt(offset: Vector3, duration: number, rollDegrees: number?)
+	local k = comfort()
+	joltStart = os.clock()
+	joltDuration = duration
+	joltOffset = offset * k
+	joltRoll = math.rad(rollDegrees or 0) * k
+end
+
+-- Colour grade for a dramatic beat: tweens the picture's contrast, saturation and brightness to
+-- these values over `seconds`. VFX.grade(0, 0, 0, 0.3) lets go of it.
+function VFX.grade(contrast: number, saturation: number, brightness: number, seconds: number, tint: Color3?)
+	if not gradeEffect or not gradeEffect.Parent then
+		gradeEffect = Instance.new("ColorCorrectionEffect")
+		gradeEffect.Name = "HussGrade"
+		gradeEffect.Parent = Lighting
+	end
+	TweenService:Create(gradeEffect, TweenInfo.new(math.max(seconds, 0.01), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {
+		Contrast = contrast,
+		Saturation = saturation,
+		Brightness = brightness,
+		TintColor = tint or Color3.new(1, 1, 1),
+	}):Play()
+end
+
 -- Quick field-of-view punch (degrees), decays on its own.
 function VFX.fovPunch(degrees: number)
-	fovKick = math.max(fovKick, degrees)
+	fovKick = math.max(fovKick, degrees * comfort())
 end
 
 function VFX.currentFovKick(): number
@@ -216,6 +341,13 @@ function VFX.init()
 				* CFrame.Angles(0, 0, rng:NextNumber(-a, a) * 0.03)
 		else
 			shakeAmplitude = 0
+		end
+		local sinceJolt = clock - joltStart
+		if sinceJolt < joltDuration then
+			-- A damped swing: out hard, back past centre once, then still.
+			local k = sinceJolt / joltDuration
+			local swing = math.cos(k * math.pi * 2.5) * (1 - k) * (1 - k)
+			camera.CFrame = camera.CFrame * CFrame.new(joltOffset * swing) * CFrame.Angles(0, 0, joltRoll * swing)
 		end
 		if fovKick > 0.01 then
 			fovKick = math.max(0, fovKick - dt * math.max(30, fovKick * 5))

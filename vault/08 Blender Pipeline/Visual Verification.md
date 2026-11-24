@@ -52,7 +52,8 @@ Stills cannot show motion, so motion is laid out as stills.
 
 - A **contact sheet**: one tile per frame, the camera following the body. Each pose is judged for its line, its silhouette and what it says.
 - A **strobe**: every pose in one picture from a camera that does not move. The line a hand or the ball draws through the poses shows the arc; the gaps between poses show the speed. Spread left to right, a jump becomes a graph of itself.
-- **Numbers**: a move's `check()` reports a held ball below the floor, a planted foot that drifts, and anything under the ground.
+- A **film**: the move through its own cameras, with the game's letterbox drawn over it. This is the only one of the three that shows what the player will actually be shown.
+- **Numbers**: a move's `check()` reports a held ball below the floor, a planted foot that drifts, anything under the ground, and any frame where something fast stalls for no reason. Speeds, frame by frame, found three faults in the Windmill Dunk that no picture had shown.
 
 **In the game**, on a real avatar:
 
@@ -60,14 +61,22 @@ Stills cannot show motion, so motion is laid out as stills.
 - `pose` prints where every body part and the ball are, in the same coordinates Blender uses, so the game can be compared with Blender by number.
 - `clips off` plays the old procedural version of the same move, for a before and after.
 - Studio's **video capture**, driven by an assistant, records the playtest; `ffmpeg` tiles the frames into a contact sheet. This is how a whole move is seen in the engine.
+- **Three viewpoints.** The cinematic (a real show-off, or `preview <move> true`); a spectator's camera in the crowd (`cam` then `preview <move>`); and a camera on the stage looking out at the crowd. A move that looks right in its own cinematic can leave a spectator's picture or hide the crowd's reaction.
+
+> [!warning] Two ways to record nothing
+> Both produce a recording with the HUD drawn over a flat dark background, and both happened on 2026-11-23.
+> - **The 3D view is not the active tab.** If a script is open in front of the viewport, Studio draws no 3D. Check that the window title is the place's name alone.
+> - **The viewport is showing the server.** Studio's state must say the focused data model is the client.
+>
+> One click on a source link in the Output window does both: it opens the script, in the server's view. On the development PC an auto-clicker was running and the pointer happened to rest on such a link, so every `print` from the dev service was followed by Studio opening that script. Parking the pointer on the window's title strip ended it. To recover: close the script tabs, stop the playtest and start it again.
 
 > [!warning] What this still cannot do
-> - A recording of an unfocused Studio window is 15 frames a second. It shows what happens and when. It does not show smoothness.
+> - A recording is fifteen to thirty frames a second depending on whether Studio has focus. It shows what happens and when. It does not show smoothness.
 > - An assistant sees frames, not motion. Timing can be measured and poses judged, but whether the move *feels* good is a person's call. Andrew's eyes are the final check.
 > - Sound is still not checked by ear.
 
 > [!question] Open question
-> What is the smallest set of avatars and devices an animation must be seen on before it replaces the old one? A draft is in [[Animation Quality Standards]]. So far a clip has been seen on two body shapes on one PC.
+> What is the smallest set of avatars and devices an animation must be seen on before it replaces the old one? A draft is in [[Animation Quality Standards]]. So far a clip has been seen on two body shapes on one PC, and the finished Windmill Dunk on one.
 
 ## Recording what was checked
 

@@ -11,6 +11,42 @@ Decisions that shaped the game, newest first, with who made them and why. Entrie
 
 ---
 
+## 2026-11-23: what a show-off earns is announced after the show
+
+**By:** Claude. **Status:** in force; easy to change. Andrew may want different timing.
+
+A rank-up, a new move or ball, a venue or training zone unlocking, a venue lock-in and a reward now wait until the player's own cinematic and its payout card are over, and then play one at a time. **Why:** the server pays the moment a show-off starts, so these arrived during the cinematic: the rank-up banner landed on the move's title and the venue card covered the whole move, at the one moment the game is built around. Two that arrived together were also drawn on top of each other. **Cost:** the guide to a newly unlocked venue starts several seconds later than it did; the scripted playtest was changed to wait for it. A timed bonus is shown with the time it has left, not the time it started with.
+
+## 2026-11-23: camera knocks and flashes follow Roblox's Reduce Motion setting
+
+**By:** Claude. **Status:** in force.
+
+For a player who has Reduce Motion on in the Roblox menu, shake, jolt, the field-of-view punch and the screen flash are cut to a fraction. Nothing else changes. **Why:** the brief asks for accessibility, the new sequence adds camera motion, and Roblox already gives players this switch, so it costs them nothing to find and us no interface. A switch of our own stays an idea in [[Camera Feedback]].
+
+## 2026-11-23: a clip brings its own camera, cuts included
+
+**By:** Claude. **Status:** in force for moves with a clip.
+
+A move animated in Blender has its camera animated there too, and the game plays it instead of the shared three-shot plan. The Windmill Dunk has five shots. This answers the open question that was in [[Show-Off Cinematics]]. **Why:** a pose is only as good as the place it is seen from, and the two were being changed together on every pass: the ball went from behind the head to over it because of where the camera was. The last shot is held to the move's final frame and the camera glides home afterwards, with control already returned, so the finishing pose is not cut short and nobody waits for the camera. **Cost:** five shots in under five seconds is fast cutting, and whether that tires on the hundredth viewing is untested.
+
+## 2026-11-23: a disc of light behind the performer in the air
+
+**By:** Claude. **Status:** in force for the Windmill Dunk. A creative call Andrew should look at.
+
+From take-off to the smash a large pale disc hangs behind the performer as each viewer sees them, and the light on their front dims, so the flight is a silhouette. **Why:** avatars are whatever the player wears, often dark, and the venues are dark; against a night sky the first version was a shadow on a shadow. A silhouette reads on every avatar. Outdoors it passes for a moon. In the club it is plainly a disc of light, which is the weaker half of the idea.
+
+## 2026-11-23: the move tells the crowd what to do; crowd reactions are typed, not animated in Blender
+
+**By:** Claude. **Status:** in force.
+
+Every show-off now gives the crowd a script: when to start watching, when the big moment lands, the performer's HUSS beats, and optionally a shockwave with an origin and a speed. The reactions themselves are five short clips of hand-typed keys in `CrowdClips.luau`. **Why a script:** the crowd's timing used to be fixed fractions shared by every move, so it could not follow a move with its own rhythm. **Why not Blender:** a crowd figure is six rigid boxes with no skeleton, and a reaction is a dozen numbers at five moments; a rig, an exporter and a clip format for that would be machinery around nothing. If the figures get joints, this decision should be revisited ([[Crowd Choreography]]). The server is not involved: it still stores only who is inspired and until when.
+
+## 2026-11-23: the Windmill Dunk's HUSS beats moved earlier
+
+**By:** Claude. **Status:** in force. Corrects part of the entry below ("the Windmill Dunk keeps its length and its beats").
+
+The move is still exactly as long as `Config` says and its impact is still within a frame of the shared one. Its three HUSS beats are now a few frames earlier than the shared ones. **Why:** with the third beat where it was, the finishing pose was reached a quarter of a second before the move ended and was never seen. Moving the beats up lets it be held. The beats are picture and sound only; nothing about the payout depends on them.
+
 ## 2026-11-23: the Windmill Dunk keeps its length and its beats
 
 **By:** Claude. **Status:** in force.

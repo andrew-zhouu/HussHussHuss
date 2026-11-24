@@ -42,6 +42,32 @@ local function lerp(a, b, t)
 	return a + (b - a) * t
 end
 
+-- After a clip ends, its camera glides back to where the player's camera was, so getting control
+-- back is not a cut. The move itself keeps the screen until its last frame.
+local HANDBACK_SECONDS = 0.38
+
+-- What the crowd should do about this show-off: the move's own script, with its shockwave placed
+-- in the world and a way to find the performer so heads can follow them.
+local function crowdScript(info, origin: CFrame, performer: Player?)
+	local script = Moves.crowdScript(info.move)
+	local rig = performer and CharacterFX.getRig(performer)
+	local clip = Moves.clipOf(info.move)
+	if script.wave then
+		local reach = rig and clip and rig.humanoid.HipHeight / clip.hipHeight or 1
+		script.wave = {
+			origin = origin:PointToWorldSpace(Vector3.new(script.wave.right * reach, 0, script.wave.back * reach)),
+			speed = script.wave.speed,
+		}
+	end
+	script.focus = function(): Vector3?
+		local character = performer and performer.Character
+		local chest = character and character:FindFirstChild("UpperTorso")
+		return chest and chest.Position or nil
+	end
+	return script
+end
+ShowOffController.crowdScript = crowdScript
+
 function ShowOffController.request()
 	if ShowOffController.busy or not State.ready then
 		return
@@ -105,10 +131,31 @@ local function runCinematic(info, origin: CFrame, result)
 	Hud.setCinematic(true, string.upper(move.name) .. "!")
 	humanoid.AutoRotate = false
 	local scale = rig and rig.scale or 1
+	-- A move made in Blender brings its own camera: shots, cuts and lens, in the move's own space
+	-- (X = the performer's right, Y = up from the floor, Z = behind them).
+	local clip = Moves.clipOf(info.move)
+	local shots = clip and clip.camera and rig and clip or nil
+	local reach = shots and rig.humanoid.HipHeight / clip.hipHeight or 1
+	local floorY = rig and (rig.root.Position.Y - rig.humanoid.HipHeight - rig.root.Size.Y / 2) or origin.Position.Y
+	local stage = CFrame.new(origin.Position.X, floorY, origin.Position.Z) * origin.Rotation
+	local home = camera.CFrame -- where the player's own camera was: the last frames ease back to it
+	local homeFov = camera.FieldOfView
 	camera.CameraType = Enum.CameraType.Scriptable
+	Crowd.clearCamera = true -- nobody stands in front of the lens
 
 	RunService:BindToRenderStep("HussCinematic", Enum.RenderPriority.Camera.Value + 1, function()
 		local u = math.clamp((serverNow() - info.t0) / info.duration, 0, 1)
+		if CharacterFX.freezeTime then
+			u = math.clamp(CharacterFX.freezeTime / move.duration, 0, 0.9999)
+		end
+		if shots then
+			local i0, i1, a = clip:at(u * clip.duration)
+			local position, rotation, fov = clip:cameraAt(i0, i1, a)
+			local world = WorldSpec.clampCamera(venueId, stage:PointToWorldSpace(position * reach))
+			camera.CFrame = CFrame.new(world) * (stage.Rotation * rotation)
+			VFX.baseFov = fov
+			return
+		end
 		local torsoPart = character:FindFirstChild("UpperTorso")
 		local torso = torsoPart and torsoPart.Position or origin.Position
 		local position, lookAt, fov = cameraFor(u, origin, torso, info.move, scale, venueId)
@@ -116,19 +163,56 @@ local function runCinematic(info, origin: CFrame, result)
 		VFX.baseFov = fov
 	end)
 
-	local function restore()
-		RunService:UnbindFromRenderStep("HussCinematic")
+	local function releaseCamera()
+		pcall(function()
+			RunService:UnbindFromRenderStep("HussCinematic")
+		end)
 		VFX.baseFov = 70
 		camera.CameraType = Enum.CameraType.Custom
 		local currentCharacter = localPlayer.Character
 		local currentHumanoid = currentCharacter and currentCharacter:FindFirstChildOfClass("Humanoid")
 		if currentHumanoid then
-			currentHumanoid.AutoRotate = true
 			camera.CameraSubject = currentHumanoid
+		end
+		Crowd.clearCamera = false
+	end
+
+	local function restore()
+		-- Control comes back the moment the move ends...
+		local currentCharacter = localPlayer.Character
+		local currentHumanoid = currentCharacter and currentCharacter:FindFirstChildOfClass("Humanoid")
+		if currentHumanoid then
+			currentHumanoid.AutoRotate = true
 		end
 		ShowOffController.busy = false
 		HussController.enabled = true
 		Hud.setCinematic(false)
+		VFX.grade(0, 0, 0, 0.4) -- a move may have graded the picture; it never outlives the move
+		if not shots then
+			releaseCamera()
+			return
+		end
+		-- ...and a clip's camera, which held the last pose to the end, glides home just after.
+		local from, fromFov, started = camera.CFrame, VFX.baseFov, os.clock()
+		local rootAtStart = rig.root.Position
+		RunService:UnbindFromRenderStep("HussCinematic")
+		RunService:BindToRenderStep("HussCinematicHome", Enum.RenderPriority.Camera.Value + 1, function()
+			local k = (os.clock() - started) / HANDBACK_SECONDS
+			if ShowOffController.busy then
+				-- Another show-off has started: its cinematic owns the camera now.
+				RunService:UnbindFromRenderStep("HussCinematicHome")
+				return
+			end
+			if k >= 1 or rig.root.Parent == nil then
+				RunService:UnbindFromRenderStep("HussCinematicHome")
+				releaseCamera()
+				return
+			end
+			local eased = Moves.smooth(0, 1, k)
+			-- The player may already be walking: keep the destination with them.
+			camera.CFrame = from:Lerp(home + (rig.root.Position - rootAtStart), eased)
+			VFX.baseFov = fromFov + (homeFov - fromFov) * eased
+		end)
 	end
 
 	task.delay(math.max(0.1, info.t0 + info.duration - serverNow()), function()
@@ -163,7 +247,7 @@ local function onShowOff(info, result)
 
 	-- The crowd wave, and the performer's "INSPIRED n / 54" counter riding it.
 	local impactAt = Moves.impactAt(info.move) -- when the move's big moment lands, 0..1
-	local schedule = Crowd.onShowOff(info, impactAt)
+	local schedule = Crowd.onShowOff(info, crowdScript(info, origin, performer))
 	local total = Crowd.count(venue.id)
 	if isLocal and #schedule > 0 then
 		task.spawn(function()

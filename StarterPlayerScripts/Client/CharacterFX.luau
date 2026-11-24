@@ -54,8 +54,12 @@ local JOINT_MAP = {
 -- Clips take over the whole body. They ease in from whatever the avatar was doing and ease out
 -- into the HUSS stance, so control comes back without a pop.
 local CLIP_BLEND_IN = 0.12
-local CLIP_BLEND_OUT = 0.28
+local CLIP_BLEND_OUT = 0.2
 local CLIP_BALL_RADIUS = 0.75 -- the ball the clips were authored with (tools/blender/huss_rig.py)
+local SHOW_LIGHT = 1.7 -- brightness of the key light on the performer during a clip
+local SHOW_LIGHT_IN_SILHOUETTE = 0.2 -- how much of it is left while the backlight is up: a silhouette is dark
+local MOON_SIZE = 19 -- the backlight disc behind a performer in the air, studs across
+local MOON_DISTANCE = 26 -- how far behind them it hangs
 
 -- Studio only: hold every playing move at this many seconds into it (DevTools `freeze`).
 CharacterFX.freezeTime = nil :: number?
@@ -135,7 +139,8 @@ local function makeBall(rig)
 	trail.Lifetime = 0.35
 	trail.LightEmission = 0.8
 	trail.FaceCamera = true
-	trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 1) })
+	trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1) })
+	trail.WidthScale = NumberSequence.new(1, 0) -- a streak that tapers, not a ribbon
 	trail.Enabled = false
 	trail.Parent = ball
 	rig.ballTrail = trail
@@ -204,6 +209,23 @@ local function buildCosmetics(rig)
 	fill.Color = Color3.fromRGB(196, 208, 255)
 	fill.Parent = root
 	rig.fill = fill
+
+	-- Show light: the fill sits in the root, which stays on the floor while a move throws the
+	-- body many studs into a night sky. This one is a key light: it floats between the body and
+	-- whoever is watching, so the side they see is the side that is lit.
+	rig.chest = rig.character:FindFirstChild("UpperTorso")
+	local key = VFX.ghostPart(Vector3.new(0.2, 0.2, 0.2), CFrame.new(root.Position), Color3.new(1, 1, 1))
+	key.Name = "HussKeyLight"
+	key.Transparency = 1
+	local show = Instance.new("PointLight")
+	show.Name = "HussShow"
+	show.Range = 20
+	show.Brightness = 0
+	show.Color = Color3.fromRGB(255, 244, 224)
+	show.Shadows = false
+	show.Parent = key
+	rig.keyPart = key
+	rig.showLight = show
 
 	-- Breath.
 	local mouth = Instance.new("Attachment")
@@ -386,6 +408,9 @@ local function destroyRig(player)
 			planet.part:Destroy()
 		end
 	end
+	if rig.moon then
+		rig.moon.part:Destroy()
+	end
 end
 
 local function buildRig(player: Player, character: Model)
@@ -437,7 +462,7 @@ local function buildRig(player: Player, character: Model)
 	}
 	makeBall(rig)
 	buildCosmetics(rig)
-	for _, instance in { rig.puff.Parent, rig.auraSteam, rig.auraFlame, rig.auraSparks, rig.auraLight, rig.focusEmitter, rig.plate, rig.pop, rig.fill } do
+	for _, instance in { rig.puff.Parent, rig.auraSteam, rig.auraFlame, rig.auraSparks, rig.auraLight, rig.focusEmitter, rig.plate, rig.pop, rig.fill, rig.keyPart } do
 		table.insert(rig.owned, instance)
 	end
 	rigs[player] = rig
@@ -590,6 +615,18 @@ function CharacterFX.playMove(player: Player, info, originCFrame: CFrame)
 	ctx.slap = function()
 		CharacterFX.caught:Fire(player, rig.ball.Position)
 	end
+	-- A glowing disc behind the performer, seen from wherever this client is watching: it grows
+	-- for `rise` seconds, stays for `hold`, and is gone in `fall`.
+	ctx.backlight = function(rise: number, hold: number, fall: number)
+		if rig.moon then
+			rig.moon.part:Destroy()
+		end
+		local part = VFX.ghostPart(Vector3.new(1, 1, 1), CFrame.new(rig.root.Position), Color3.fromRGB(255, 214, 150))
+		part.Name = "HussMoon"
+		part.Shape = Enum.PartType.Ball
+		part.Transparency = 0.3
+		rig.moon = { part = part, t0 = os.clock(), rise = rise, hold = hold, fall = fall }
+	end
 	rig.move = {
 		id = info.move,
 		definition = definition,
@@ -607,6 +644,11 @@ end
 
 local function endMove(rig)
 	rig.move = nil
+	rig.showLight.Brightness = 0
+	if rig.moon then
+		rig.moon.part:Destroy()
+		rig.moon = nil
+	end
 	rig.ballTrail.Enabled = rig.ballLook and rig.ballLook.trail == true
 	rig.ball.Size = rig.ballBaseSize
 	if rig.planets then
@@ -727,6 +769,7 @@ local function animate(dt: number)
 			local clip = clipMove.clip
 			local i0, i1, a, blend = clipMove.i0, clipMove.i1, clipMove.a, clipMove.blend
 			local reach = rig.humanoid.HipHeight / clip.hipHeight
+			rig.showLight.Brightness = SHOW_LIGHT * blend * (1 - (1 - SHOW_LIGHT_IN_SILHOUETTE) * (rig.moon and rig.moon.k or 0))
 			for key, motor in rig.joints do
 				local target = clip:joint(motor.Name, i0, i1, a)
 				if key == "root" then
@@ -816,6 +859,13 @@ local function updateBalls(dt: number)
 			if holdLeft > 0 and leftHand and leftHand.Parent then
 				target = target:Lerp(leftHand.CFrame:PointToWorldSpace(track.inLeft[i0]:Lerp(track.inLeft[i1], a) * rig.scale), holdLeft)
 			end
+			-- A held ball follows the real hand, and a real avatar's arm is not always as long as the
+			-- one the clip was drawn on. Where the clip has the ball on the floor it is on the floor,
+			-- and whatever the hand does it never goes through it.
+			local floorY = move.ctx.ground.Y + radius
+			if p.Y <= CLIP_BALL_RADIUS + 0.03 or target.Y < floorY then
+				target = Vector3.new(target.X, floorY, target.Z)
+			end
 			targetPosition = carry:Lerp(target, move.blend)
 			snap = 1e6 -- exactly where the clip says: any lag would pull it out of the hand
 			if move.blend > 0.5 then
@@ -857,6 +907,37 @@ local function updateBalls(dt: number)
 		ball.CFrame = CFrame.new(rig.ballPosition) * (clipRotation or CFrame.Angles(rig.ballAngle, rig.ballAngle * 0.4, 0))
 		if rig.ballLook and rig.ballLook.rainbow then
 			ball.Color = Color3.fromHSV((clock * 0.4) % 1, 0.75, 1)
+		end
+
+		-- The key light and the backlight are placed for THIS client's camera.
+		local chest = rig.chest
+		if chest and chest.Parent and (rig.showLight.Brightness > 0 or rig.moon) then
+			local camera = workspace.CurrentCamera
+			local eye = camera and camera.CFrame.Position or chest.Position + Vector3.new(0, 0, 10)
+			local away = chest.Position - eye
+			local toEye = away.Magnitude > 0.1 and -away.Unit or Vector3.zAxis
+			rig.keyPart.CFrame = CFrame.new(chest.Position + toEye * 6 + Vector3.new(0, 3, 0))
+			local moon = rig.moon
+			if moon then
+				local age = clock - moon.t0
+				local k
+				if age < moon.rise then
+					k = 1 - (1 - age / moon.rise) ^ 3
+				elseif age < moon.rise + moon.hold then
+					k = 1
+				else
+					k = 1 - math.clamp((age - moon.rise - moon.hold) / moon.fall, 0, 1)
+				end
+				moon.k = k
+				if age > moon.rise + moon.hold + moon.fall then
+					moon.part:Destroy()
+					rig.moon = nil
+				else
+					local size = MOON_SIZE * rig.scale * math.max(k, 0.02)
+					moon.part.Size = Vector3.new(size, size, size)
+					moon.part.CFrame = CFrame.new(chest.Position - toEye * MOON_DISTANCE)
+				end
+			end
 		end
 
 		if rig.planets and move then

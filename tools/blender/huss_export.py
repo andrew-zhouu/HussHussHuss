@@ -100,8 +100,8 @@ def sample(rig, ball=None, start=None, end=None, name="Clip"):
             b["holdRight"].append(ball.constraints["HoldR"].influence)
             b["holdLeft"].append(ball.constraints["HoldL"].influence)
 
-        camera = scene.camera
-        if camera is not None:
+        camera = huss_rig.camera_at(scene, frame)
+        if camera is not None and camera.name.startswith("Shot_"):
             # Blender cameras look down their own -Z with +Y up, and so does a Roblox CFrame, so
             # only the world axes change: no conjugation here, unlike a part's movement.
             world = K @ camera.matrix_world

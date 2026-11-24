@@ -60,7 +60,7 @@ File suffixes decide the script type: `.server.luau` is a Script, `.luau` a Modu
 The dev link has two halves. Both exist only in Studio.
 
 - **Server commands** live in `DevService`: set energy or power, teleport, force a show-off, list venues and zones, unlock a venue, set upgrades, balls, moves and LOCK IN level, reset the profile, save and reload it, run the in-engine economy simulation.
-- **Client commands** live in `DevTools`: place and reset the camera, tap, walk, press buttons by name, open and scroll panels, read HUD state, preview a move, pretend another player is performing, switch to the touch layout.
+- **Client commands** live in `DevTools`: place and reset the camera, tap, walk, press buttons by name, open and scroll panels, read HUD state, preview a move (with or without its cinematic, at any speed), freeze a move on a frame, switch clips and reduced motion on and off, measure script cost, pretend another player is performing, switch to the touch layout.
 
 Use these, not the code, to learn the exact command names: the lists change as tests are added.
 

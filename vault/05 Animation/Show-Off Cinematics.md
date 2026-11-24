@@ -4,9 +4,12 @@ status: mixed
 updated: 2026-11-23
 sources:
   - StarterPlayerScripts/Client/ShowOffController.luau
+  - StarterPlayerScripts/Client/CharacterFX.luau
+  - StarterPlayerScripts/Client/Notifications.luau
   - StarterPlayerScripts/Client/UI/Hud.luau
   - StarterPlayerScripts/Client/UI/Results.luau
   - StarterPlayerScripts/Client/VenueScene.luau
+  - assets/blender/animations/windmill_dunk.py
 ---
 # Show-Off Cinematics
 
@@ -24,21 +27,59 @@ Times are fractions of the move's length. The server sends the start time and th
 | When | Performer sees and hears | Everyone nearby |
 | --- | --- | --- |
 | Start | Character turns to face the dance floor. HUD hides, letterbox bars slide in, the move's name slams onto the screen. A whistle and a rising tone timed to reach the impact | The move starts playing on the performer |
-| During the move | Camera shot 1 | Cue effects from the move |
-| Impact | Impact effects, shake, flash, field-of-view punch. A punch or impact sound, a boom for the biggest moves, CO2 at the club | The venue's lights burst. If anyone was inspired: a record scratch, a gasp, and the music cuts out for a beat |
-| After impact | Camera shot 2. An "INSPIRED n / total" counter ticks up with a rising chime as the wave reaches each person | The crowd wave. See [[Crowd Choreography]] |
-| Finisher | Camera shot 3. HUSS. HUSS. **HUSS.** with sounds and pops | Crowd cheers or roars if enough were inspired; the payout pops over the performer's head |
-| End | Camera returns, HUD returns, the payout card opens | |
+| During the move | The move's camera | Cue effects from the move |
+| Impact | Impact effects, camera knock, flash, field-of-view punch. A punch or impact sound, a boom for the biggest moves, CO2 at the club | The venue's lights burst. If anyone was inspired: a record scratch, a gasp, and the music cuts out for a beat |
+| After impact | An "INSPIRED n / total" counter ticks up with a rising chime as the wave reaches each person | The crowd wave. See [[Crowd Choreography]] |
+| Finisher | HUSS. HUSS. **HUSS.** with sounds and pops | Crowd cheers or roars if enough were inspired; the payout pops over the performer's head |
+| End | Control and the HUD return, the camera glides home, the payout card opens | |
+| After the card | Whatever the payout earned: a rank, a move, a venue. One at a time | |
 
 ## The camera
 
-One plan, used for every move at every venue. Three shots in the performer's own space, with hard cuts between them:
+There are two kinds, and the move decides which.
+
+### The shared plan (procedural moves)
+
+Three shots in the performer's own space, with hard cuts between them at fixed fractions of the move:
 
 1. **Front three-quarter, low,** tracking across. Shows the move with the street and court behind.
 2. **Behind and above,** rising. Shows the reaction rolling through the crowd. It lifts further for moves that leave the ground.
 3. **Over the shoulder.** The performer HUSSing and everyone HUSSing back.
 
 Each shot has its own field of view. Indoors the camera position is clamped to stay inside the club.
+
+### A move's own camera (clips)
+
+> [!success] Implemented on the `visual-overhaul` branch, 2026-11-23
+> A clip carries a camera animated in Blender alongside the body: position, aim and field of view on every frame, and its cuts. `ShowOffController` plays it in the stage's own space, scaled to the avatar and clamped by `WorldSpec.clampCamera`. Seen in Studio recordings at both venues. The Windmill Dunk is the only move with one.
+
+The Windmill Dunk has five shots, each for what that part of the move has to show:
+
+| Shot | Where the lens is | What it is for |
+| --- | --- | --- |
+| **The call** | Low, in front on the ball side, pushing in | The dribble and the gather. His head stays below the title |
+| **The flight** | Square on his right, craning up with him | The windmill is a full circle in profile, and the arch at the top is a clean silhouette |
+| **The drop** | On the floor in front, drifting to one side; the lens opens as he comes | He falls at the camera with the ball over his head. Off to the side, the landing is a line from his back foot through the straight arm to the ball; it holds until his eyes come up |
+| **The wave** | On the stage at his shoulder, looking out | The crowd. The shockwave arrives and the rows go off one after another; he stands up into the edge of the frame and the hand that goes up for the blind catch is the top of the picture |
+| **The tableau** | Among the front of the crowd on his other side, pushing in | The finishing pose in profile: him presenting the ball on one side, the crowd answering on the other |
+
+Rules these shots follow, which a new move's camera should follow too:
+
+- **The middle three quarters.** The letterbox hides about a tenth of the picture at the top and again at the bottom, and the title sits under the top bar for the first second and a half. A head that looks fine at the edge of the full frame is behind a bar in the game. The Blender preview (`huss_review.film`) draws the bars.
+- **Cut on a reason.** Each cut here is on an action: leaving the floor, starting down, lifting the eyes, the wind-up for the last pose.
+- **Where the body is seen from decides the pose.** See [[SHOW OFF Moves]].
+- **Never in the floor, never behind the scenery.** The lens stays above a stud and a half and in front of the performer, so whatever stands behind a stage is background.
+- **The last pose keeps the screen to the end.** The clip's camera holds its last frame; only after the move is over does the camera glide back to where the player's camera was, while control has already returned.
+
+While a clip's camera is running, crowd figures standing close to the lens are hidden for that client, so nobody blocks the shot.
+
+### Light on the performer
+
+> [!success] Implemented on the `visual-overhaul` branch, 2026-11-23
+> In `CharacterFX`, placed for each client's own camera. Seen in Studio recordings.
+
+- **A key light** floats between the performer and whoever is watching while a clip plays, so the side they see is lit even many studs up in a night sky.
+- **A backlight:** a large disc of light behind the performer, as seen from the camera, from the moment he leaves the floor until the smash. It turns the flight into a silhouette that reads on any avatar against any background; the key light dims while it is up. Outdoors it passes for a moon. Indoors it is plainly a disc of light.
 
 ## The overlay
 
@@ -51,32 +92,36 @@ Each shot has its own field of view. Indoors the camera position is clamped to s
 - **Lights:** the venue's effects group bursts at impact, scaled by how much of the crowd was reached. See [[VFX]].
 - **At OVERTIME:** CO2 jets around the stage, and the LED wall and marquee show the performer's name, move, how many they inspired and what they earned. See [[OVERTIME]].
 
-## The payout card
+![[24-windmill-dunk-overtime.jpg]]
+
+## The payout card, and what comes after it
 
 After the performer's own show-off, `Results.luau` shows each multiplier landing one by one, then the total counting up. Converting a whole venue or performing somewhere for the first time changes the headline.
 
 ![[04-payout.jpg]]
 
+> [!success] Implemented on the `visual-overhaul` branch, 2026-11-23
+> In [StarterPlayerScripts/Client/Notifications.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/Notifications.luau). Seen in a Studio recording: payout card, then RANK UP, then the venue card.
+
+The server pays for a show-off the moment it starts, so everything the payout earns used to be announced while the cinematic was still running: the rank-up banner landed on the move's title, and the "you're on the list" card covered the whole move. Those announcements (a rank, a new move or ball, a venue or training zone, a venue lock-in, a reward) now wait for the player's own cinematic and its payout card, and then play one after another. A player who is not in a cinematic sees them at once.
+
 ## Limitations
 
 > [!success] Observed
 
-- The same three shots regardless of the move. A crossover and a dive from orbit are framed alike.
-- Cuts land at fixed fractions, not on the move's own beats.
-- No slow motion, no hold on the final pose, no camera move tied to the ball.
-- No close-ups. Neither the performer's face nor anyone in the crowd is ever the subject of a shot.
+- Seven of the eight moves still share the three-shot plan: a crossover and a dive from orbit are framed alike, and their cuts land at fixed fractions.
+- No slow motion. The Windmill Dunk freezes for a single frame on its impact and nothing else slows down.
 - Spectators keep their normal camera; only the performer gets the cinematic.
-- The reaction is told mostly by a counter and sound.
+- The crowd shot and the tableau assume a stage with clear floor around it. That holds at both venues today.
+- A cinematic cannot be skipped.
 
 ## What it should become
 
 > [!todo] Planned
-> Direction: make the show-off *"worth recording."* Camera and feedback are also priority 4. Nothing is designed.
+> Direction: make the show-off *"worth recording."* Each move that is re-animated gets a camera of its own, made with it.
 
 > [!tip] Ideas to evaluate (not agreed)
-> - A camera plan per move, authored alongside the animation.
-> - A beat of slow motion or a freeze on impact.
-> - A reaction shot of the crowd, especially the first person to convert and the last hold-out.
+> - A close-up: the performer's face, or the first person in the crowd to convert and the last hold-out.
 > - A stronger ending when a whole venue locks in.
 > - A light version for spectators, so a show-off is an event for everyone present.
 > - Framing that works for vertical clips.
@@ -84,7 +129,7 @@ After the performer's own show-off, `Results.luau` shows each multiplier landing
 > [!question] Open questions
 > - Can the cinematic be skipped or shortened after the hundredth time? A session contains well over a hundred show-offs.
 > - How does a longer or slower sequence affect pacing? See [[Balancing]].
-> - Is the camera authored in Blender with the animation, or scripted in Luau as today?
+> - Five shots in under five seconds is fast cutting. Is it exciting or tiring on the hundredth viewing, and on a phone?
 
 ## Related
 

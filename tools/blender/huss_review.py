@@ -53,9 +53,15 @@ def _aim(cam, target, eye):
 class _Settings:
     """Changes render settings for a review and puts them back afterwards."""
 
-    def __init__(self, scene, width, height, transparent):
+    def __init__(self, scene, width, height, transparent, own_camera=True):
         self.scene = scene
         r = scene.render
+        # A marker bound to a camera (a shot of the move) switches the scene camera every time the
+        # frame changes, and would put the move's camera in place of the review camera. They are
+        # unbound while a review with its own camera renders, and bound again afterwards.
+        self.bound = [(marker, marker.camera) for marker in scene.timeline_markers if marker.camera is not None] if own_camera else []
+        for marker, _camera in self.bound:
+            marker.camera = None
         self.saved = (r.resolution_x, r.resolution_y, r.resolution_percentage, r.filepath, r.film_transparent,
                       scene.camera, r.use_stamp, r.image_settings.file_format, scene.frame_current)
         r.resolution_x, r.resolution_y, r.resolution_percentage = width, height, 100
@@ -69,6 +75,8 @@ class _Settings:
             eevee.taa_render_samples = 8
 
     def restore(self):
+        for marker, camera in self.bound:
+            marker.camera = camera
         r = self.scene.render
         (r.resolution_x, r.resolution_y, r.resolution_percentage, r.filepath, r.film_transparent,
          self.scene.camera, r.use_stamp, r.image_settings.file_format, frame) = self.saved
@@ -207,21 +215,83 @@ def strobe(frames, eye="right", width=1400, name="strobe", rig_name="R15", margi
     return _save(canvas, os.path.join(OUT, name + ".png"))
 
 
-def trail(bone_or_ball, start, end, rig_name="R15"):
-    """Positions of a bone's head (or "Ball") on every frame, root space. For checking arcs and
-    spacing by numbers: returns [(frame, x, y, z, speed in studs per second)]."""
+def film(frames, width=480, cols=4, name="film", aspect=16 / 9, bars=0.09):
+    """One tile per frame, seen through the move's own cameras (cuts included), crowd and all.
+    This is the cinematic as the game will frame it, minus the venue. `bars` is the share of the
+    height the game's letterbox hides at the top and again at the bottom (measured 0.09 in a
+    Studio capture): it is drawn here, because a head that looks fine at the edge of the full
+    frame is behind a bar in the game."""
+    frames = list(frames)
+    scene = bpy.context.scene
+    os.makedirs(OUT, exist_ok=True)
+    height = int(round(width / aspect))
+    settings = _Settings(scene, width, height, False, own_camera=False)
+    tiles = []
+    try:
+        for index, frame in enumerate(frames):
+            scene.frame_set(int(frame))
+            scene.camera = huss_rig.camera_at(scene, int(frame))
+            bpy.context.view_layer.update()
+            pixels = _render(scene, os.path.join(OUT, "_film.png"))
+            band = int(round(height * bars))
+            if band > 0:
+                pixels[:band, :, :3] = 0.0
+                pixels[height - band:, :, :3] = 0.0
+            _mark(pixels, index, len(frames))
+            tiles.append(pixels)
+    finally:
+        settings.restore()
+    rows = (len(tiles) + cols - 1) // cols
+    canvas = np.zeros((rows * height, cols * width, 4), dtype=np.float32)
+    canvas[:, :, 3] = 1.0
+    for index, pixels in enumerate(tiles):
+        row, col = index // cols, index % cols
+        top = (rows - 1 - row) * height
+        canvas[top:top + height, col * width:(col + 1) * width] = pixels
+    return _save(canvas, os.path.join(OUT, name + ".png"))
+
+
+def trails(names, start, end, rig_name="R15"):
+    """Positions of several bones' heads (and "Ball") on every frame, root space, in one pass over
+    the frames: {name: [(frame, x, y, z, speed in studs per second)]}. For checking arcs and
+    spacing by numbers."""
     scene = bpy.context.scene
     rig = bpy.data.objects[rig_name]
     fps = scene.render.fps
-    out, previous = [], None
+    out = {name: [] for name in names}
+    previous = {}
     for frame in range(start, end + 1):
         scene.frame_set(frame)
         bpy.context.view_layer.update()
-        if bone_or_ball == "Ball":
-            p = huss_rig.to_rbx(bpy.data.objects["Ball"].matrix_world.translation)
-        else:
-            p = huss_rig.to_rbx(rig.pose.bones[bone_or_ball].head)
-        speed = (p - previous).length * fps if previous is not None else 0.0
-        out.append((frame, round(p.x, 3), round(p.y, 3), round(p.z, 3), round(speed, 1)))
-        previous = p
+        for name in names:
+            if name == "Ball":
+                p = huss_rig.to_rbx(bpy.data.objects["Ball"].matrix_world.translation)
+            else:
+                p = huss_rig.to_rbx(rig.pose.bones[name].head)
+            speed = (p - previous[name]).length * fps if name in previous else 0.0
+            out[name].append((frame, round(p.x, 3), round(p.y, 3), round(p.z, 3), round(speed, 1)))
+            previous[name] = p
     return out
+
+
+def trail(bone_or_ball, start, end, rig_name="R15"):
+    """trails() for one bone or the ball: [(frame, x, y, z, speed)]."""
+    return trails([bone_or_ball], start, end, rig_name)[bone_or_ball]
+
+
+def stalls(rows, fast=20.0, drop=0.45):
+    """Frames on which something that was moving fast all but stops and then goes on the same way:
+    the signature of a hitch (a switch between FK and IK that does not carry the speed across, a
+    key that eases to a stop in the middle of a move). `rows` is what trail() returns. Returns
+    [(frame, speed before, speed, speed after)] in studs per second. A deliberate stop shows up
+    here too: the caller knows which those are."""
+    at = [Vector(row[1:4]) for row in rows]
+    found = []
+    for i in range(2, len(rows) - 1):
+        before, speed, after = rows[i - 1][4], rows[i][4], rows[i + 1][4]
+        if before >= fast and speed < before * drop and after > speed * 1.5 and after >= fast * 0.6:
+            # Turning round is a stop too, and an honest one: only the same way before and after counts.
+            was, will = at[i - 1] - at[i - 2], at[i + 1] - at[i]
+            if was.length > 0 and will.length > 0 and was.normalized().dot(will.normalized()) > 0.3:
+                found.append((rows[i][0], before, speed, after))
+    return found

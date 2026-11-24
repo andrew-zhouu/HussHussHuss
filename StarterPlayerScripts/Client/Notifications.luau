@@ -14,6 +14,7 @@ local VenueScene = require(script.Parent.VenueScene)
 local VFX = require(script.Parent.VFX)
 local WorldFX = require(script.Parent.WorldFX)
 local Hud = require(script.Parent.UI.Hud)
+local Results = require(script.Parent.UI.Results)
 local VenueUI = require(script.Parent.UI.VenueUI)
 
 local Notifications = {}
@@ -149,10 +150,66 @@ function handlers.reward(payload)
 	Audio.play("chime")
 end
 
+-- The server pays for a show-off as it starts, so everything the payout earns (a rank, a venue,
+-- a move) is announced while the player's own cinematic is on screen: the rank-up banner landed on
+-- the title and the venue card covered the whole move. These kinds wait their turn instead: first
+-- the move, then the payout card, then what it unlocked, one announcement at a time (two that
+-- arrive together used to be drawn on top of each other). Anyone not in a cinematic sees the first
+-- of them at once.
+local AFTER_THE_SHOW = { rank = true, unlock = true, venueUnlocked = true, zoneUnlocked = true, venueLocked = true, reward = true }
+local SHOW_GRACE = 0.25 -- the payout's notices can arrive a moment before the show-off itself does
+local RESULTS_PATIENCE = 8 -- never wait longer than this for the payout card to close
+-- How long each kind keeps the screen before the next announcement may start.
+local HOLD = { rank = 2.2, unlock = 2.0, reward = 2.0, zoneUnlocked = 2.8, venueLocked = 3.0, venueUnlocked = 1.0 }
+
+local waiting = {} -- { kind, handler, payload, received }
+local announcing = false
+
+local function announce()
+	announcing = true
+	task.wait(SHOW_GRACE)
+	if Hud.cinematic then
+		repeat
+			task.wait(0.1)
+		until not Hud.cinematic
+		task.wait(0.3) -- the payout card opens as the cinematic closes
+		local deadline = os.clock() + RESULTS_PATIENCE
+		while Results.visible and os.clock() < deadline do
+			task.wait(0.1)
+		end
+		task.wait(0.2)
+	end
+	while #waiting > 0 do
+		local entry = table.remove(waiting, 1)
+		local late = os.clock() - entry.received
+		if type(entry.payload.seconds) == "number" and late > 1 then
+			-- A timed bonus started when the server said so, not when we got round to showing it.
+			entry.payload.seconds = math.max(1, math.floor(entry.payload.seconds - late + 0.5))
+		end
+		task.spawn(entry.handler, entry.payload)
+		if #waiting > 0 then
+			task.wait(HOLD[entry.kind] or 2)
+		end
+	end
+	announcing = false
+end
+
+local function afterTheShow(kind, handler, payload)
+	table.insert(waiting, { kind = kind, handler = handler, payload = payload, received = os.clock() })
+	if not announcing then
+		task.spawn(announce)
+	end
+end
+
 function Notifications.init()
 	Net.event("Notify").OnClientEvent:Connect(function(kind, payload)
 		local handler = handlers[kind]
-		if handler then
+		if not handler then
+			return
+		end
+		if AFTER_THE_SHOW[kind] then
+			afterTheShow(kind, handler, payload or {})
+		else
 			handler(payload or {})
 		end
 	end)

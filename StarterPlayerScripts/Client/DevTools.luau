@@ -20,6 +20,7 @@ local HussController = require(script.Parent.HussController)
 local Moves = require(script.Parent.Moves)
 local ShowOffController = require(script.Parent.ShowOffController)
 local State = require(script.Parent.State)
+local VFX = require(script.Parent.VFX)
 local Hud = require(script.Parent.UI.Hud)
 local Kit = require(script.Parent.UI.Kit)
 local Onboarding = require(script.Parent.UI.Onboarding)
@@ -207,8 +208,9 @@ function commands.preview(moveId, cinematic, slow)
 			crowdMult = 1 + inspired * 0.04, fullMult = 1.25, powerMult = 1, chainMult = 1, townBonus = 1, venueMult = venue.powerMult, payout = 1234, firstShow = false,
 		})
 	else
-		CharacterFX.playMove(localPlayer, info, CharacterFX.showOrigin(root.Position, venue))
-		Crowd.onShowOff(info, Moves.impactAt(moveId))
+		local origin = CharacterFX.showOrigin(root.Position, venue)
+		CharacterFX.playMove(localPlayer, info, origin)
+		Crowd.onShowOff(info, ShowOffController.crowdScript(info, origin, localPlayer))
 	end
 	return "previewing " .. move.name
 end
@@ -284,6 +286,19 @@ function commands.clips(mode)
 		end
 	end
 	return string.format("clips %s | %s", Moves.useClips and "on" or "off", #names > 0 and table.concat(names, ", ") or "none loaded")
+end
+
+-- calm | calm on | calm off | calm auto: camera knocks and flashes as with Roblox's Reduce Motion
+-- setting on, off, or following the player's own setting (the default).
+function commands.calm(mode)
+	if mode == "on" or mode == true then
+		VFX.reducedMotion = true
+	elseif mode == "off" or mode == false then
+		VFX.reducedMotion = false
+	elseif mode == "auto" then
+		VFX.reducedMotion = nil
+	end
+	return "reduced motion: " .. (VFX.reducedMotion == nil and "following the player's Roblox setting" or tostring(VFX.reducedMotion))
 end
 
 -- freeze <seconds> | freeze off: hold every playing move at that moment, for screenshots.

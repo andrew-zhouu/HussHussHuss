@@ -15,6 +15,7 @@
 -- ball = Vector3(right, height above ground, back) relative to where the move started,
 -- ballScale, ballSpin (radians/second). No ball field = carried in the right hand.
 
+local Audio = require(script.Parent.Audio)
 local ClipPlayer = require(script.Parent.ClipPlayer)
 local VFX = require(script.Parent.VFX)
 
@@ -456,9 +457,31 @@ local function floorAt(ctx, right: number, back: number): Vector3
 	return ctx.ground + ctx.origin:VectorToWorldSpace(Vector3.new(right * ctx.reach, 0, back * ctx.reach))
 end
 
--- WINDMILL DUNK (clip). Event names are the markers in assets/blender/animations/windmill_dunk.py;
--- the positions are where that file puts the ball and the feet.
-local WINDMILL_SLAM = { right = 0.85, back = -3.2 }
+-- How loud a move's own sounds are for this viewer: full for the performer, fading with distance
+-- for everyone else.
+local function loudness(ctx): number
+	return ctx.isLocal and 1 or math.clamp(1 - ctx.cameraDistance / 140, 0, 1)
+end
+
+local function sound(ctx, name: string, volume: number, pitch: number?)
+	local level = loudness(ctx) * volume
+	if level > 0.03 then
+		Audio.play(name, { volume = level, pitch = pitch })
+	end
+end
+
+-- Camera effects are for the performer, and softly for someone standing close.
+local function felt(ctx): number
+	return ctx.isLocal and 1 or math.clamp(1 - ctx.cameraDistance / 60, 0, 1) * 0.5
+end
+
+-- WINDMILL DUNK (clip). Event names are the markers in assets/blender/animations/windmill_dunk.py,
+-- and the positions are where that file puts the ball and the feet. Everything here hangs off the
+-- move's own timeline, so picture, sound and crowd stay together.
+local WINDMILL_SLAM = { right = 0.85, back = -3.2 } -- where the ball is driven into the floor
+Moves.WINDMILL_WAVE_SPEED = 36 -- studs per second: the shockwave the crowd reacts to
+local WINDMILL_WAVE_REACH = 62
+
 local windmillEvents = {
 	pound = function(ctx)
 		local spot = floorAt(ctx, 1.78, -1.44)
@@ -467,23 +490,73 @@ local windmillEvents = {
 	end,
 	land = function(ctx)
 		VFX.burst(floorAt(ctx, 0, 1.5) + Vector3.new(0, 0.3, 0), "smoke", Color3.fromRGB(190, 190, 205), 6, { speed = 9, spread = 85, size = 1.4, grow = 2, lifetime = 0.5, alpha = 0.55, accel = Vector3.new(0, 1, 0) })
+		sound(ctx, "punch", 0.35, 0.7)
 	end,
 	takeoff = function(ctx)
 		local spot = floorAt(ctx, 0, 1.5)
-		VFX.ring(spot + Vector3.new(0, 0.3, 0), Color3.new(1, 1, 1), 3, 26, 0.5)
-		VFX.burst(spot + Vector3.new(0, 0.4, 0), "smoke", Color3.fromRGB(200, 200, 215), 12, { speed = 14, spread = 85, size = 2, grow = 2.2, lifetime = 0.8, alpha = 0.55, accel = Vector3.new(0, 2, 0) })
+		VFX.ring(spot + Vector3.new(0, 0.3, 0), Color3.new(1, 1, 1), 3, 24, 0.45)
+		VFX.burst(spot + Vector3.new(0, 0.4, 0), "smoke", Color3.fromRGB(200, 200, 215), 10, { speed = 13, spread = 85, size = 1.8, grow = 2.2, lifetime = 0.7, alpha = 0.6, accel = Vector3.new(0, 2, 0) })
+		sound(ctx, "whoosh", 0.8, 0.75)
+		if ctx.isLocal then
+			VFX.jolt(Vector3.new(0, 0.2, 0), 0.25)
+		end
+	end,
+	rise = function(ctx)
+		-- A moon behind him from the moment he leaves the floor until the smash, so the whole flight
+		-- is a clean shape whatever the avatar wears and however dark the venue is behind him.
+		ctx.backlight(0.35, 0.96, 0.12)
+	end,
+	apex = function(ctx)
+		-- The hang: the world goes quiet and grey for a moment. The colour comes back with the hit.
+		if ctx.isLocal then
+			VFX.grade(0.16, -0.45, -0.05, 0.35)
+		end
+	end,
+	whip = function(ctx)
+		sound(ctx, "whoosh", 1, 1.25)
 	end,
 	impact = function(ctx)
 		local spot = floorAt(ctx, WINDMILL_SLAM.right, WINDMILL_SLAM.back)
-		impact({ ground = spot, color = ctx.color, isLocal = ctx.isLocal, cameraDistance = ctx.cameraDistance, origin = ctx.origin, scale = ctx.scale }, 4)
+		local color = ctx.color
+		-- On the floor: a crater that cools, two tight rings, and the wave that travels to the crowd.
+		-- The camera is a few studs from this spot, so everything here is small, low and short. The
+		-- landing pose is the picture: nothing may cover it, and nothing may white the frame out.
+		VFX.crater(spot, color, 1.3 * ctx.reach, 1.6)
+		VFX.ring(spot + Vector3.new(0, 0.3, 0), Color3.new(1, 1, 1), 2, 22, 0.3)
+		task.delay(0.07, VFX.ring, spot + Vector3.new(0, 0.32, 0), color, 3, 40, 0.5)
+		VFX.wave(spot, color, Moves.WINDMILL_WAVE_SPEED, WINDMILL_WAVE_REACH, 1.2)
+		-- Sparks go up, away from the lens, and are gone in a third of a second.
+		VFX.burst(spot + Vector3.new(0, 0.6, 0), "spark", color, 18, { speed = 30, spread = 38, size = 0.7, lifetime = 0.4, drag = 2 })
+		VFX.burst(spot + Vector3.new(0, 0.4, 0), "spark", Color3.new(1, 1, 1), 8, { speed = 40, spread = 60, size = 0.5, lifetime = 0.25, drag = 4 })
+		VFX.pillar(spot, Color3.new(1, 1, 1):Lerp(color, 0.5), 0.4, 46, 0.22) -- the line the ball leaves on
+		-- A skirt of dust that stays low and near the ball. The camera holds on him for a quarter of
+		-- a second after this (he looks up), a few studs away: anything thicker, faster or brighter
+		-- rolls over the lens and he is gone.
+		VFX.burst(spot + Vector3.new(0, 0.3, 0), "smoke", Color3.fromRGB(215, 215, 228), 8, { speed = 9, spread = 82, size = 1.0, grow = 1.6, lifetime = 0.4, alpha = 0.4, drag = 5, accel = Vector3.new(0, 1, 0) })
+		VFX.lightPop(spot + Vector3.new(0, 2, 0), color, 18, 2, 0.28)
+		local strength = felt(ctx)
+		if strength > 0 then
+			VFX.grade(0, 0.25, 0.02, 0.05) -- colour snaps back, a touch hot
+			task.delay(0.35, VFX.grade, 0, 0, 0, 0.5)
+			VFX.flash(color, 0.1 * strength, 0.14)
+			-- Up and back first, never down: the lens is close to the floor.
+			VFX.jolt(Vector3.new(0, 0.32 * strength, 0.4 * strength), 0.32, 1.1 * strength)
+			VFX.fovPunch(4 * strength)
+		end
+		sound(ctx, "sub", 0.9)
 	end,
 	catch = function(ctx)
 		ctx.slap()
+		sound(ctx, "bounce", 0.9, 1.35)
 	end,
 	stomp = function(ctx)
 		local spot = floorAt(ctx, 0.8, -1.45)
-		VFX.ring(spot + Vector3.new(0, 0.3, 0), ctx.color, 2.5, 20, 0.45)
-		VFX.burst(spot + Vector3.new(0, 0.3, 0), "smoke", Color3.fromRGB(200, 200, 215), 6, { speed = 10, spread = 85, size = 1.5, grow = 2, lifetime = 0.5, alpha = 0.5, accel = Vector3.new(0, 1, 0) })
+		VFX.ring(spot + Vector3.new(0, 0.3, 0), ctx.color, 2.5, 22, 0.4)
+		VFX.burst(spot + Vector3.new(0, 0.3, 0), "smoke", Color3.fromRGB(200, 200, 215), 6, { speed = 10, spread = 85, size = 1.5, grow = 2, lifetime = 0.45, alpha = 0.6, accel = Vector3.new(0, 1, 0) })
+		sound(ctx, "punch", 0.7, 0.9)
+		if ctx.isLocal then
+			VFX.jolt(Vector3.new(0, 0.22, 0), 0.22)
+		end
 	end,
 }
 
@@ -519,6 +592,8 @@ Moves.list = {
 		pose = windmillDunk,
 		clip = loadClip("WindmillDunk"),
 		events = windmillEvents,
+		-- The shockwave the crowd reacts to: where it starts (clip space) and how fast it travels.
+		wave = { right = WINDMILL_SLAM.right, back = WINDMILL_SLAM.back, speed = Moves.WINDMILL_WAVE_SPEED },
 		cues = {
 			{ 0.13, function(ctx) VFX.ring(ctx.ground + Vector3.new(0, 0.3, 0), Color3.new(1, 1, 1), 3, 26, 0.5) dribbleDust(ctx, Vector3.zero) end },
 			{ Moves.IMPACT, function(ctx)
@@ -616,6 +691,28 @@ end
 function Moves.clipOf(id: number)
 	local definition = Moves.list[id]
 	return Moves.useClips and definition and definition.clip or nil
+end
+
+-- How this move wants its crowd (see Crowd.onShowOff): when to start watching, when the big moment
+-- lands, the beats to pump on, and the shockwave if it has one. Fractions of the move's length; the
+-- wave's origin is still in the move's own space (right, back). A new table every call.
+function Moves.crowdScript(id: number)
+	local definition = Moves.list[id] or Moves.list[1]
+	local clip = Moves.clipOf(id)
+	if not clip then
+		return { impactAt = Moves.IMPACT, noticeAt = 0.14, beats = table.clone(Moves.HUSS_BEATS) }
+	end
+	local function at(name: string, fallback: number): number
+		local seconds = clip:eventTime(name)
+		return seconds and seconds / clip.duration or fallback
+	end
+	local wave = definition.wave
+	return {
+		impactAt = at("impact", Moves.IMPACT),
+		noticeAt = at("takeoff", 0.14),
+		beats = { at("huss1", 0.7), at("huss2", 0.8), at("huss3", 0.9) },
+		wave = wave and { right = wave.right, back = wave.back, speed = wave.speed } or nil,
+	}
 end
 
 -- When the move's big moment lands, as a fraction of its length. Procedural moves share

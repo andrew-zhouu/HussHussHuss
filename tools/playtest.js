@@ -227,9 +227,18 @@ async function main() {
 
     if (clubOpen && venue === "party") {
       unlockedAt = stamp();
+      const unlockSeenAt = Date.now();
       log("OVERTIME unlocked -> following Main Street east");
-      const state = String(await client("state"));
+      // What a show-off earns is announced after its cinematic and its payout card, one thing at a
+      // time (Notifications.luau), so the guide starts a few seconds after the unlock, not with it.
+      let state = "";
+      for (let i = 0; i < 30; i++) {
+        state = String(await client("state"));
+        if (/tracked overtime/.test(state)) break;
+        await sleep(500);
+      }
       if (!/tracked overtime/.test(state)) throw new Error("unlock did not start guiding to the club: " + state);
+      log(`guide to the club started ${((Date.now() - unlockSeenAt) / 1000).toFixed(1)}s after the unlock was seen`);
       // Out through the gate, down the road, across the boulevard, up the carpet.
       await walk([[0, -62], [120, -60], [250, -60], [300, -60]]);
       await sleep(900);

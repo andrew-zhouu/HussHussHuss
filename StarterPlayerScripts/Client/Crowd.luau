@@ -9,6 +9,16 @@
 -- (one BulkMoveTo per crowd). States: party (doing their thing on the beat) -> shock (someone just
 -- showed off) -> huss (locked in: HUSS HUSS HUSS) -> back to party. Crowds far from the camera
 -- animate at a fraction of the frame rate.
+--
+-- A show-off is choreographed, not switched on:
+--   notice   figures near the stage turn to it, their dancing dies down and their heads follow the
+--            performer, wherever the move takes them
+--   react    when the move's big moment reaches a figure it plays one of several reaction clips
+--            (CrowdClips.luau), mirrored and scaled per figure. A move with a shockwave says where
+--            it starts and how fast it travels, and each figure reacts as the front arrives
+--   lock in  the converted drop into the HUSS stance and pump together on the performer's own beats,
+--            then carry on in their own time
+-- Figures the move did not convert still notice and flinch; they just go back to the party.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -17,6 +27,7 @@ local Signal = require(ReplicatedStorage.Shared.Signal)
 local Venues = require(ReplicatedStorage.Shared.Venues)
 local WorldSpec = require(ReplicatedStorage.Shared.WorldSpec)
 local Audio = require(script.Parent.Audio)
+local CrowdClips = require(script.Parent.CrowdClips)
 
 local Crowd = {}
 
@@ -25,6 +36,10 @@ Crowd.updateMs = 0 -- cost of the last update (dev perf readout)
 Crowd.lite = false -- true while the device is struggling
 Crowd.inspiredChanged = Signal.new() -- (venueId, count, total)
 Crowd.npcInspired = Signal.new() -- (npc, rehyped) fired the moment someone gets shocked
+Crowd.clearCamera = false -- during a cinematic: hide any figure the camera is standing in
+
+local NOTICE_RANGE = 75 -- studs from the performer within which the crowd watches a show-off
+local CLEAR_RADIUS = 5.5 -- a figure this close to the cinematic camera is hidden
 
 local crowds = {} -- [venue id] = crowd
 local crowdList = {}
@@ -158,8 +173,13 @@ local function buildNpc(slot, crowd)
 		shockAt = nil,
 		shockFrom = nil,
 		hype = 1,
-		pose = { bounce = 0, lean = 0, twist = 0, sway = 0, headPitch = 0, headYaw = 0, armLx = 0, armLz = 0, armRx = 0, armRz = 0, legLx = 0, legRx = 0, spread = 0, offsetX = 0 },
+		pose = { bounce = 0, lean = 0, twist = 0, sway = 0, headPitch = 0, headYaw = 0, armLx = 0, armLz = 0, armRx = 0, armRz = 0, legLx = 0, legRx = 0, spread = 0, offsetX = 0, offsetZ = 0 },
 		lastPumpIndex = -1,
+		-- How this one behaves at a show-off: fixed per figure, so the crowd is a cast, not a mob.
+		reactionKind = CrowdClips.converting[rng:NextInteger(1, #CrowdClips.converting)],
+		reactionMirror = rng:NextNumber() < 0.5,
+		watchGesture = rng:NextInteger(1, 4),
+		watch = 0,
 	}
 
 	local function extra(part, relativeTo, offset)
@@ -362,7 +382,50 @@ local function clearTarget()
 	target.bounce, target.lean, target.twist, target.sway = 0, 0, 0, 0
 	target.headPitch, target.headYaw = 0, 0
 	target.armLx, target.armLz, target.armRx, target.armRz = 0, 0.08, 0, 0.08
-	target.legLx, target.legRx, target.spread, target.offsetX = 0, 0, 0, 0
+	target.legLx, target.legRx, target.spread, target.offsetX, target.offsetZ = 0, 0, 0, 0, 0
+end
+
+-- Watching a show-off: the dance dies down, the head finds the performer, and each figure has
+-- its own way of standing there. w is 0..1; focus is where the performer is right now.
+local function watchPose(npc, w: number, focus: Vector3?)
+	local keep = 1 - 0.8 * w
+	target.bounce *= keep
+	target.twist *= keep
+	target.sway *= keep
+	target.offsetX *= keep
+	target.legLx *= keep
+	target.legRx *= keep
+	local pitch = 0.08
+	if focus then
+		local d = focus - (npc.position + Vector3.new(0, 4.4 * npc.scale, 0))
+		pitch = math.clamp(math.atan2(d.Y, math.sqrt(d.X * d.X + d.Z * d.Z)), -0.3, 1.15)
+	end
+	local gesture = npc.watchGesture
+	local high = pitch > 0.45 -- the performer is far above them
+	if gesture == 1 then -- points
+		target.armRx += (1.3 + pitch * 0.85 - target.armRx) * w
+		target.armRz += (0.05 - target.armRz) * w
+	elseif gesture == 2 and high then -- hands to the head
+		target.armRx += (2.8 - target.armRx) * w
+		target.armLx += (2.8 - target.armLx) * w
+		target.armRz += (-0.4 - target.armRz) * w
+		target.armLz += (-0.4 - target.armLz) * w
+		target.lean += (0.16 - target.lean) * w
+	elseif gesture == 3 then -- leans in, arms forgotten
+		target.lean += (-0.14 - target.lean) * w
+		target.armRx *= keep
+		if not npc.holdsCup then
+			target.armLx *= keep
+		end
+	else -- stopped mid-move
+		target.armRx *= 1 - 0.45 * w
+		if not npc.holdsCup then
+			target.armLx *= 1 - 0.45 * w
+		end
+	end
+	-- The head is posed relative to the torso, so take the lean back out.
+	target.headPitch += (pitch - target.lean - target.headPitch) * w
+	target.headYaw *= 1 - w
 end
 
 local function partyPose(npc, beat, clock)
@@ -500,10 +563,11 @@ local function shockPose(npc, elapsed)
 end
 
 -- HUSS HUSS HUSS: wide stance, forward lean, pumping arms, every third pump is the big one.
-local function hussPose(npc, beat, big)
+-- forcedT: where in the pump to be (0..1), for pumps called from outside the venue's own beat.
+local function hussPose(npc, beat, big, forcedT: number?)
 	local intensity = 0.8 + npc.hype * 0.25
 	local phase = npc.crowd.townSync and 0 or npc.phase
-	local t = (beat + phase) % 1 -- one pump per beat
+	local t = forcedT or (beat + phase) % 1 -- one pump per beat
 	local pump = t < 0.3 and (t / 0.3) or (1 - (t - 0.3) / 0.7) -- sharp exhale, slow recover
 	pump = pump * pump
 	local strength = (big and 1.35 or 1) * intensity
@@ -600,6 +664,16 @@ local function updateCrowd(crowd, dt: number, now: number, clock: number, camera
 	local near = distance < 230
 	local moveParts, moveCFrames = crowd.moveParts, crowd.moveCFrames
 	local n = 0
+	local focus = nil -- where the performer of the current show-off is, if there is one
+	if crowd.focusFn then
+		if now < crowd.focusUntil then
+			focus = crowd.focusFn()
+		else
+			crowd.focusFn = nil
+		end
+	end
+	local period = 60 / crowd.bpm
+	local clearCamera = Crowd.clearCamera
 
 	for _, npc in crowd.all do
 		if npc.slot.path then
@@ -619,7 +693,11 @@ local function updateCrowd(crowd, dt: number, now: number, clock: number, camera
 				npc.shockAt = nil
 				local rehyped = npc.state == "huss"
 				npc.hype = rehyped and 2 or 1
+				npc.flinchSince = nil
 				if not rehyped then
+					-- Seated guests keep the simple jump; everyone else has a reaction of their own.
+					npc.reaction = not npc.sit and CrowdClips[npc.reactionKind] or nil
+					npc.shockLength = npc.reaction and npc.reaction.length or 0.9
 					setState(npc, "shock")
 				else
 					npc.stateSince = clock
@@ -632,9 +710,26 @@ local function updateCrowd(crowd, dt: number, now: number, clock: number, camera
 				showPop(npc, rehyped and "!!" or "!", Color3.fromRGB(255, 225, 80), 0.75, false)
 				Crowd.npcInspired:Fire(npc, rehyped)
 			end
-			if npc.state == "shock" and clock - npc.stateSince > 0.9 then
+			if npc.state == "shock" and clock - npc.stateSince > (npc.shockLength or 0.9) then
 				setState(npc, "huss")
 			end
+			if npc.flinchAt and now >= npc.flinchAt then
+				npc.flinchAt = nil
+				if npc.state == "party" and not npc.sit then
+					npc.flinchSince = clock
+				end
+			end
+			-- Watching: turn to the stage when it starts, back to the party when it ends.
+			local watching = npc.watchFrom ~= nil and now >= npc.watchFrom and now < npc.watchUntil and npc.state == "party"
+			if watching ~= (npc.watching == true) then
+				npc.watching = watching
+				if watching then
+					npc.targetYaw = npc.watchYaw
+				elseif npc.state == "party" then
+					npc.targetYaw = npc.baseYaw
+				end
+			end
+			npc.watch += ((watching and 1 or 0) - npc.watch) * math.min(1, dt * 7)
 			if (npc.state == "huss" or npc.state == "shock") and now >= npc.inspiredUntil and not npc.shockAt then
 				setState(npc, "party")
 				npc.hype = 1
@@ -650,23 +745,69 @@ local function updateCrowd(crowd, dt: number, now: number, clock: number, camera
 			local phase = townSync and 0 or npc.phase
 			local pumpIndex = math.floor(beat + phase)
 			local big = pumpIndex % 3 == 2
-			pumpT = hussPose(npc, beat, big)
-			if npc.rehypeUntil and clock < npc.rehypeUntil then
-				target.bounce += sin((1 - (npc.rehypeUntil - clock) / 0.9) * pi) * 1.3
+			-- The performer's own beats come first: the converted pump WITH them, and wait coiled
+			-- in between, before going back to the venue's beat.
+			local syncT, syncIndex = nil, nil
+			local beats = npc.syncBeats
+			if beats then
+				if now > beats[#beats] + period * 0.7 then
+					npc.syncBeats = nil
+				else
+					for i, at in beats do
+						local t = (now - at) / period + 0.3
+						if t >= 0 and t < 1 then
+							syncT, syncIndex = t, i
+							break
+						end
+					end
+					syncT = syncT or 0
+				end
 			end
-			if pumpIndex ~= npc.lastPumpIndex then
-				npc.lastPumpIndex = pumpIndex
-				if near then
-					npc.puff:Emit(big and 4 or 2)
-					if big and (townSync or math.random() < 0.3) then
-						showPop(npc, "HUSS", Color3.fromRGB(255, 255, 255), 0.5, false)
+			if syncT then
+				pumpT = hussPose(npc, beat, true, syncT)
+				if syncIndex and syncT >= 0.3 and npc.lastSync ~= syncIndex then
+					npc.lastSync = syncIndex
+					if near then
+						npc.puff:Emit(5)
+						if syncIndex == #beats or math.random() < 0.35 then
+							showPop(npc, syncIndex == #beats and "HUSS!" or "HUSS", Color3.fromRGB(255, 255, 255), 0.55, false)
+						end
+					end
+				end
+			else
+				pumpT = hussPose(npc, beat, big)
+				if pumpIndex ~= npc.lastPumpIndex then
+					npc.lastPumpIndex = pumpIndex
+					if near then
+						npc.puff:Emit(big and 4 or 2)
+						if big and (townSync or math.random() < 0.3) then
+							showPop(npc, "HUSS", Color3.fromRGB(255, 255, 255), 0.5, false)
+						end
 					end
 				end
 			end
+			if npc.rehypeUntil and clock < npc.rehypeUntil then
+				target.bounce += sin((1 - (npc.rehypeUntil - clock) / 0.9) * pi) * 1.3
+			end
 		elseif npc.state == "shock" then
-			shockPose(npc, clock - npc.stateSince)
+			if npc.reaction then
+				CrowdClips.sample(npc.reaction, clock - npc.stateSince, target, npc.reactionMirror, npc.reactScale)
+			else
+				shockPose(npc, clock - npc.stateSince)
+			end
 		else
 			partyPose(npc, beat, clock)
+			if npc.watch > 0.01 then
+				watchPose(npc, npc.watch, focus)
+			end
+			if npc.flinchSince then
+				local elapsed = clock - npc.flinchSince
+				if elapsed > CrowdClips.flinch.length then
+					npc.flinchSince = nil
+				else
+					CrowdClips.sample(CrowdClips.flinch, elapsed, target, npc.reactionMirror, 1)
+				end
+			end
 		end
 
 		-- Paparazzi: the odd camera flash.
@@ -701,7 +842,20 @@ local function updateCrowd(crowd, dt: number, now: number, clock: number, camera
 		if bounce < 0 and not (npc.sit and npc.state == "party") then
 			spread = math.max(spread, math.acos(math.clamp((2 + bounce) / 2, 0.55, 1)))
 		end
-		local rootCF = CFrame.new(npc.position.X, npc.position.Y, npc.position.Z) * CFrame.Angles(0, npc.yaw, 0) * CFrame.new(pose.offsetX, 0, 0)
+		local rootCF = CFrame.new(npc.position.X, npc.position.Y, npc.position.Z) * CFrame.Angles(0, npc.yaw, 0) * CFrame.new(pose.offsetX, 0, pose.offsetZ)
+		if clearCamera or npc.hidden then
+			-- The cinematic camera goes where it likes; nobody gets to stand in front of the lens.
+			local dx, dz = npc.position.X - cameraPosition.X, npc.position.Z - cameraPosition.Z
+			local hide = clearCamera and dx * dx + dz * dz < CLEAR_RADIUS * CLEAR_RADIUS and cameraPosition.Y - npc.position.Y < 9
+			if hide ~= (npc.hidden == true) then
+				npc.hidden = hide
+				for _, part in npc.model:GetChildren() do
+					if part:IsA("BasePart") then
+						part.LocalTransparencyModifier = hide and 1 or 0
+					end
+				end
+			end
+		end
 		local hipCF = rootCF * CFrame.new(0, (2 + bounce) * s, 0)
 		local torsoCF = hipCF * CFrame.Angles(pose.lean, pose.twist, pose.sway) * CFrame.new(0, s, 0)
 		local headCF = torsoCF * CFrame.new(0, 1.5 * s, 0) * CFrame.Angles(pose.headPitch, pose.headYaw, 0)
@@ -859,17 +1013,42 @@ function Crowd.applySnapshot(snapshot)
 	end
 end
 
--- A show-off happened: schedule the wave of reactions. Returns { { index, time } } in order.
--- impactAt: when the move's big moment lands, as a fraction of its length (Moves.impactAt).
-function Crowd.onShowOff(info, impactAt: number?)
+-- A show-off happened: schedule what every figure does about it. Returns { { index, time } } in
+-- order: when each converted figure reacts (the performer's INSPIRED counter rides it).
+--
+-- script says how this move wants its crowd (all optional; a bare number is taken as impactAt):
+--   impactAt   when the big moment lands, as a fraction of the move's length
+--   noticeAt   when the crowd starts to watch, same units
+--   beats      the performer's HUSS beats, same units: the converted pump on these
+--   wave       { origin = Vector3, speed = studs per second }: a shockwave from that point. Each
+--              figure reacts when the front reaches it. Without one, reactions spread over the
+--              tail of the move by distance, as they always have
+--   focus      function returning where the performer is, for heads to follow
+function Crowd.onShowOff(info, script)
+	if typeof(script) == "number" then
+		script = { impactAt = script }
+	end
+	script = script or {}
 	local schedule = {}
 	local crowd = crowdOf(info.venue)
 	if not crowd then
 		return schedule
 	end
 	local npcs = crowd.npcs
-	local impact = info.t0 + info.duration * (impactAt or 0.58) -- the move's big moment
+	local impactAt = script.impactAt or 0.58
+	local impact = info.t0 + info.duration * impactAt -- the move's big moment
 	local tail = info.duration * 0.36 -- everyone has reacted before the show ends
+	local noticeFrom = info.t0 + info.duration * (script.noticeAt or math.max(impactAt - 0.4, 0.06))
+	local wave = script.wave
+	local beats = nil
+	if script.beats then
+		beats = {}
+		for _, fraction in script.beats do
+			table.insert(beats, info.t0 + info.duration * fraction)
+		end
+	end
+	crowd.focusFn = script.focus
+	crowd.focusUntil = info.t0 + info.duration + 0.5
 	local farthest = 1
 	for index = 1, info.inspired do
 		local npc = npcs[index]
@@ -877,15 +1056,34 @@ function Crowd.onShowOff(info, impactAt: number?)
 			farthest = math.max(farthest, (npc.position - info.origin).Magnitude)
 		end
 	end
-	for index = 1, info.inspired do
-		local npc = npcs[index]
-		if npc then
-			local distance = (npc.position - info.origin).Magnitude
-			local at = impact + (distance / farthest) * tail
+	for index, npc in npcs do
+		local away = npc.position - info.origin
+		local distance = away.Magnitude
+		local inspired = index <= info.inspired
+		if not inspired and distance > NOTICE_RANGE then
+			continue
+		end
+		local at
+		if wave then
+			local flat = npc.position - wave.origin
+			at = impact + math.sqrt(flat.X * flat.X + flat.Z * flat.Z) / wave.speed
+		else
+			at = impact + (math.min(distance, farthest) / farthest) * tail
+		end
+		-- Nearest first, and never all on the same frame.
+		npc.watchFrom = noticeFrom + math.min(distance / 70, 0.45) + (npc.slot.seed % 13) / 13 * 0.3
+		npc.watchUntil = inspired and at or at + 1.3
+		npc.watchYaw = math.atan2(away.X, away.Z)
+		if inspired then
 			npc.shockAt = at
 			npc.shockFrom = info.origin
 			npc.inspiredUntil = math.max(npc.inspiredUntil, info.npcUntil)
+			npc.syncBeats = beats
+			npc.lastSync = nil
+			npc.reactScale = math.clamp(1.25 - distance / 80, 0.82, 1.25)
 			table.insert(schedule, { index = index, time = at })
+		else
+			npc.flinchAt = at
 		end
 	end
 	table.sort(schedule, function(a, b)

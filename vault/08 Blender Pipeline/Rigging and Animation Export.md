@@ -62,7 +62,7 @@ One Blender unit is one stud. "Root space" in the tools is Roblox's axes with th
 
 [tools/blender/huss_export.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/blender/huss_export.py) does not trust bone axes or rolls. For every frame it compares where each bone **is** with where it **rests**, converts that difference to Roblox's axes, and derives each joint's `Transform` from the parent's and the child's difference and the two attachment positions. IK, constraints and curves are all resolved by Blender before the exporter looks, so what is exported is what is seen.
 
-A clip holds, per frame: one rotation per joint, the pelvis's translation, the ball (in the scene, and in each hand's own space), a camera, and the timeline's markers as named events. The layout is documented at the top of [ClipPlayer.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/ClipPlayer.luau).
+A clip holds, per frame: one rotation per joint, the pelvis's translation, the ball (in the scene, and in each hand's own space), a camera (where it is, how it is turned, its field of view, and the frames it cuts on) for moves that have one, and the timeline's markers as named events. The layout is documented at the top of [ClipPlayer.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/ClipPlayer.luau).
 
 ## Playing it on any avatar
 
@@ -70,7 +70,7 @@ A clip holds, per frame: one rotation per joint, the pelvis's translation, the b
 
 - **Rotations** are applied as they are. A joint angle means the same thing on every R15 avatar.
 - **The pelvis's travel** is scaled by the avatar's hip height over the hip height of the rig the clip was authored on, so the feet meet the floor on a taller or shorter avatar.
-- **The ball** follows the real hand while a hand holds it, using the position the clip gives in that hand's own space. It stays in the hand whatever the arm length is. When it is free it follows the clip's path in the scene.
+- **The ball** follows the real hand while a hand holds it, using the position the clip gives in that hand's own space. It stays in the hand whatever the arm length is. When it is free it follows the clip's path in the scene. Two corrections are made for arms that are not the length the clip was drawn with: on frames where the clip has the ball resting on the floor it is put on the floor, and a held ball is never allowed below it.
 - **The clip replaces** the default animation while it plays (it sets `Transform` outright), easing in from whatever the avatar was doing and out into the HUSS stance. The procedural moves still multiply onto the default animation.
 
 ## How we know it is right

@@ -24,7 +24,7 @@ A comprehensive animation and visual-quality overhaul. In order:
 The plan and its rules: [[Development Priorities]]. The picture: [[Visual Overhaul Roadmap.canvas]].
 
 > [!todo] Where the phase stands
-> The animation pipeline works: Blender to the running game, proven by measurement ([[Animation Clip Pipeline]]). The first move through it, the Windmill Dunk, is in the game as work in progress with its old version kept as a fallback ([[SHOW OFF Moves]]). Nothing else has been replaced.
+> The animation pipeline works: Blender to the running game, proven by measurement ([[Animation Clip Pipeline]]). The first sequence made with it is finished on the `visual-overhaul` branch and waiting for Andrew's review: the Windmill Dunk as an authored move ([[SHOW OFF Moves]]), with its own five-shot camera ([[Show-Off Cinematics]]) and a crowd that watches, reacts as the shockwave reaches it and HUSSes on the performer's beats ([[Crowd Choreography]]). The old version is kept as a fallback. The other seven moves are unchanged. What has and has not been checked is in [[Verification Status]].
 
 ## Map of the vault
 

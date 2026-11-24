@@ -6,6 +6,7 @@ sources:
   - StarterPlayerScripts/Client/Moves.luau
   - StarterPlayerScripts/Client/CharacterFX.luau
   - StarterPlayerScripts/Client/ClipPlayer.luau
+  - StarterPlayerScripts/Client/Clips/WindmillDunk.luau
   - assets/blender/animations/windmill_dunk.py
   - ReplicatedStorage/Shared/Config.luau
 ---
@@ -25,7 +26,7 @@ The basketball moves a player performs on a stage. **Priority 1** in [[Developme
 | 1 | Basic Crossover | Low stance, sways side to side as the ball crosses between hands | Ball held out wide, other hand pointing at the crowd | Dust on each dribble |
 | 2 | Spin Cycle | Two full spins while the ball orbits the body | Ball spinning on one finger, other hand on the hip | Rings on the floor |
 | 3 | Ankle Breaker | Hesitation dribbles, a hard jab left, an explosion right, a step back | A foot on the ball, palms up | Dust, a ring, a small camera shake |
-| 4 | Windmill Dunk | Crouch, jump, a full windmill with the ball arm, slam | Landing forward of the start; the ball rockets off the floor and returns | Take-off ring; the impact lands where the ball hits |
+| 4 | Windmill Dunk | **An authored clip**, described below. The old procedural version (crouch, jump, windmill, slam) is the fallback | A lunge, presenting the ball to the crowd | A disc of light behind the flight; a crater, rings and a wave along the floor at the impact |
 | 5 | Tornado Handles | Rises a little and spins faster and faster while the ball spirals out and up | Both arms raised | A dust devil, rings |
 | 6 | Meteor Dunk | Crouch, launch far into the sky, dive head first | A three-point landing | Light pillars at launch and re-entry, a glowing crater |
 | 7 | Galaxy Dribble | Floats cross-legged through one slow turn while the ball orbits | Back on the ground | Orbiting "planets" that collapse inward, bursts of sparks |
@@ -33,24 +34,70 @@ The basketball moves a player performs on a stage. **Priority 1** in [[Developme
 
 The absurdity escalates on purpose: the first three are things a person could do; the last three leave the ground entirely.
 
-> [!todo] In progress: the Windmill Dunk as an authored clip
-> Since 2026-11-23 move 4 plays a clip animated in Blender when clips are on, which is the default ([[Animation Clip Pipeline]]). The body and the ball are in; the camera, the effects and the crowd's reaction are still the old ones and are being redone around it. The row above describes the old procedural version, which stays in the code as the fallback (`clips off`). The other seven moves are unchanged.
+## The Windmill Dunk, authored
+
+> [!success] Implemented on the `visual-overhaul` branch, 2026-11-23
+> Animated in Blender and played from a baked clip ([[Animation Clip Pipeline]]). It is the first move made this way and is meant as the standard the others are measured against. Run in Studio at both venues and from a spectator's camera; looked at as recordings cut into frames, never yet by a person at full speed. See [[Playtest Log]] and [[Verification Status]]. Not on `main`: it waits for Andrew's review.
+
+![[21-windmill-dunk-cinematic.jpg]]
+
+The move is the length `Config` gives it. What happens, in order (the frame numbers are in [assets/blender/animations/windmill_dunk.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/assets/blender/animations/windmill_dunk.py)):
+
+1. **The call.** One hard pound dribble: the ball goes up before it goes down, and the body follows it.
+2. **The load.** A hop *backwards* into a deep, wide gather: moving away before going in. The ball swings back past the knee as he sinks.
+3. **The launch.** The crouch holds, then both legs fire. The pelvis leaves the floor at the speed the flight starts with; anything slower reads as a float.
+4. **The reach-back.** The body is long, the legs trail, and the ball arm sweeps its circle behind him: slow and wide on the way up.
+5. **The bow.** At the top he is arched in the air, the ball cocked behind his head, heels up.
+6. **The hammer.** He drops feet first. The ball comes up from behind his head until the arm is straight above it, its highest point, while the body is already falling away underneath. The free arm goes the other way and points at the spot.
+7. **The smash.** Eight frames from overhead to the floor, as one arc that only ever gets faster. The torso goes first, the arm follows, the hand and ball trail the arm and snap through at the end.
+8. **The landing.** Feet, body and ball arrive together: front foot planted, back knee down, a straight arm pinning the ball to the floor. One frozen frame, then the body gives.
+9. **The look.** Head down, then the eyes come up. The ball has left the floor straight up.
+10. **HUSS, HUSS, HUSS.** A flex; a hand that goes up without a glance and the ball landing in it; a wind-up, a step and the ball presented to the crowd. The last pose is held.
+11. **Hand back.** A small hop onto the mark, into the HUSS stance the game continues from.
+
+Things that make it work, each learned from a failed version:
+
+- **The pelvis follows a real parabola,** keyed on every frame, with gravity a little heavier on the way down. A spline through a few poses fell at one speed and then lunged at the floor.
+- **The smash is written relative to the shoulder,** which is itself falling. Keyed as poses, the hand reached shoulder height, rose again while the body dropped away, and only then went down: two swings where there must be one.
+- **The ball's bounce is one parabola** from the floor to the hand, with one gravity up and down. With eased keys it slowed in mid-air to be caught.
+- **A planted foot does not move.** The front foot stays exactly where it lands until the final step.
+- **Poses are chosen for where they are seen from.** A ball behind the head is hidden from the front, which is where the crowd and the camera are, so on the way down it goes over the head.
+- **Two arms never do the same thing.** Both up was a cheer, not a wind-up.
+
+These came from measuring speeds frame by frame (`check()` in the move's file fails on a hitch) as well as from looking at pictures.
+
+The move also brings its own camera ([[Show-Off Cinematics]]) and tells the crowd what to do and when ([[Crowd Choreography]]).
+
+### What is still weak
+
+- The first second is plain next to the rest: a small dribble and a hop.
+- Dark avatars are hard to read against a dark venue in the few frames between the backlight going out and the impact.
+- The landing pose has the screen for about a quarter of a second.
+- Hand and ball agree exactly on the rig it was drawn on. On an avatar with shorter or longer arms the ball is still put on the floor at the impact, but the hand may not be quite on it.
+- It has been judged from frames. Whether it *feels* right at full speed, and how it sounds, is for a person to say.
+- It is one move. The other seven are unchanged and look older beside it.
+
+### Old and new, from the crowd
+
+The same camera, a spectator's, on the old procedural move (top) and the clip (bottom). The old one leaves the top of the picture, comes back as a white-out that covers the landing for most of a second, and ends in the ordinary HUSS stance.
+
+![[23-windmill-dunk-old-and-new.jpg]]
 
 ## The shared timeline
 
 Every move runs on the same clock, expressed as a fraction of its length:
 
 1. **The move** builds up.
-2. **Impact**, a little past halfway: the big moment. The crowd's reaction starts here, and so do the impact effects. `Crowd.luau` uses the same fraction.
-3. **The finisher:** the character blends into the HUSS stance and does three HUSSes, the third one big, each with a "HUSS" pop over their head.
+2. **Impact**, a little past halfway: the big moment. The crowd's reaction starts here, and so do the impact effects.
+3. **The finisher:** three HUSSes, the third one big, each with a "HUSS" pop over the performer's head.
 
-The fractions are `Moves.IMPACT` and `Moves.HUSS_BEATS`.
+For a procedural move the fractions are `Moves.IMPACT` and `Moves.HUSS_BEATS`, and the finisher is a blend into the HUSS stance. A clip says for itself when its impact and its three beats fall (`Moves.impactAt`, `Moves.crowdScript`) and animates its own finisher. The Windmill Dunk's impact is within a frame of the shared one; its beats are a little earlier, so the last pose can be held (see [[Decision Log]]).
 
 ## How a move is built
 
 A move is procedural, or it is a clip.
 
-**A clip** is a performance animated in Blender and baked to one pose per frame: every joint, the pelvis's travel, the ball, a camera and named events. `CharacterFX` sets the joints from it outright, `Moves.luau` maps event names to effects, and the move says for itself when its impact and its three HUSS beats fall. See [[Animation Clip Pipeline]].
+**A clip** is a performance animated in Blender and baked to one pose per frame: every joint, the pelvis's travel, the ball, a camera with its cuts, and named events. `CharacterFX` sets the joints from it outright, `Moves.luau` maps event names to effects and sounds, and the move's entry can add a description of the shockwave the crowd reacts to. See [[Animation Clip Pipeline]].
 
 **A procedural move** is:
 
@@ -59,14 +106,14 @@ A move is procedural, or it is a clip.
 - **A shared impact** scaled by the move's number: more rings, a blast, a pillar, more particles, a brighter light, a stronger shake and flash as moves get bigger.
 - **A colour** per move, used by its effects.
 
-`CharacterFX.playMove` runs it: it evaluates the pose each frame from the server clock, applies it to the joints, fires cues as time passes them, and hands the ball position to the ball.
+`CharacterFX.playMove` runs either kind: it reads the server clock each frame, applies the pose to the joints, fires cues or events as time passes them, and places the ball. A move with a clip keeps its procedural pose as the fallback; `Moves.useClips = false` (the `clips off` dev command) plays everything the old way.
 
-## Limitations
+## Limitations of the procedural moves
 
 > [!success] Observed
 
 - **Hand-written angles.** Each move is a few dozen numbers. They read as the idea of the move, not as a body performing it: there is little weight, no anticipation beyond a crouch, and no follow-through.
-- **The same shape every time.** Shared impact fraction, shared finisher, mostly smooth-step easing. Eight moves, one rhythm.
+- **The same shape every time.** Shared impact fraction, shared finisher, mostly smooth-step easing. Seven moves, one rhythm.
 - **The ball is not held.** It follows its own formula; the hands are posed nearby.
 - **The feet slide and float.** No foot planting, no contact.
 - **Spectacle comes from particles.** The later moves are mostly effects around a nearly static pose.
@@ -75,20 +122,18 @@ A move is procedural, or it is a clip.
 ## What they should become
 
 > [!todo] Planned
-> Authored, original animations made in Blender. Direction from the founding brief: *"increasingly spectacular basketball moves"*; *"funny, satisfying, and worth recording."*
+> Authored, original animations made in Blender, to the standard the Windmill Dunk sets. Direction from the founding brief: *"increasingly spectacular basketball moves"*; *"funny, satisfying, and worth recording."* Which move is next is not decided.
 
 > [!tip] Ideas to evaluate (not agreed)
-> - Give each move its own rhythm and its own final pose held long enough to read.
 > - Make the first three moves convincing basketball before the later ones go cosmic: the joke lands harder if the fundamentals look real.
-> - Let hands and ball actually meet.
-> - A distinct camera plan per move. See [[Show-Off Cinematics]].
 > - A reaction beat from the performer when the crowd converts.
+> - A version of each move's ending for a show-off that converts nobody.
 
 > [!question] Open questions
 > - Do all eight moves get replaced, or do the first few become the quality bar and the rest follow?
 > - Does the list of moves stay the same? Names and order are also progression content; see [[HUSS Power and Upgrades]].
-> - Does the finisher stay identical for every move?
 > - How long may a move be? Longer moves slow the whole loop; see [[Balancing]].
+> - Is a disc of light behind the performer the right backlight indoors, where it cannot pass for a moon?
 
 Each replacement starts with an [[Animation Spec]] and is judged against [[Animation Quality Standards]].
 

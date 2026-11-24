@@ -5,7 +5,7 @@ updated: 2026-11-23
 ---
 # Baseline Screenshots
 
-How the game looked **before the visual overhaul**. All twenty are our own captures from Studio playtests on 2026-11-23, so they are ours to keep and are tracked in Git under `Attachments/Screenshots/`.
+How the game looked **before the visual overhaul**, and at the end the first pictures from the overhaul itself. Numbers 01 to 20 are the baseline. All are our own captures from Studio playtests (and two renders from Blender) made on 2026-11-23, so they are ours to keep and are tracked in Git under `Attachments/Screenshots/`.
 
 Use them as the "before" in every comparison. Add new captures with the next number and a descriptive name; do not overwrite these.
 
@@ -81,6 +81,28 @@ Main Street east and OVERTIME.
 
 ![[20-unlock-card.jpg]]
 *20. The unlock card naming the zone that comes with the venue.*
+
+## After: the Windmill Dunk sequence
+
+The first pictures from the overhaul itself, captured on 2026-11-23 on the `visual-overhaul` branch. Each sheet is frames cut from a Studio recording or rendered in Blender, in reading order. The "before" for the same move is the top half of number 23.
+
+![[21-windmill-dunk-cinematic.jpg]]
+*21. Twelve moments of the cinematic at the party: the call, the launch, the bow, the drop, the hammer, the fall, the impact, the crowd as the wave reaches it (three frames), the last pose (two frames).* See [[SHOW OFF Moves]], [[Show-Off Cinematics]].
+
+![[22-windmill-dunk-crowd.jpg]]
+*22. The crowd through one show-off, from a camera on the stage: partying, watching the jump, the wave arriving, the reactions spreading, nearly everyone gone, HUSSing together.* See [[Crowd Choreography]].
+
+![[23-windmill-dunk-old-and-new.jpg]]
+*23. The same spectator's camera on the old procedural Windmill Dunk (top) and the authored one (bottom), six frames a second.*
+
+![[24-windmill-dunk-overtime.jpg]]
+*24. The same cinematic inside OVERTIME.* See [[OVERTIME]].
+
+![[25-windmill-dunk-blender-film.jpg]]
+*25. Blender: the move through its own cameras on the stand-in rig, with the game's letterbox drawn in.* See [[Animation Clip Pipeline]].
+
+![[26-windmill-dunk-blender-strobe.jpg]]
+*26. Blender: a strobe of the smash from the side. The spacing of the balls is the speed.*
 
 ## Related
 
