@@ -95,6 +95,10 @@ local actionRows = {}
 local slots = {} -- containers inside a group that another group can be placed in ("@actions")
 local tokens = Layout.tokens(Layout.DEFAULT, "desktop") -- the sizes in use (Layout.tokens)
 local boostForm, boostKey = "chips", nil
+local boostShape = nil -- the arrangement's form for the boosts ("badges", "badgecolumn", "chips")
+local badgeScale, boostBeside = 1, false -- how the boosts fit the right edge (fitBoosts)
+local queueFit -- function: measure the right edge again once the layout has settled
+local powerHold = nil -- the HUSS Power counter held back until a payout lands (Hud.holdPower)
 local bottomShift = 0 -- how far the bottom centre moves left to clear the thumb's row (rescale)
 local selectionRect, selectionRound -- what a gamepad's selection looks like on our buttons
 local lastNudge = 0
@@ -147,9 +151,33 @@ local function buildStatus()
 	Kit.icon("trophy", { Name = "Glyph", Size = 38, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 12, 0.5, -2), ZIndex = 4, Parent = rank })
 end
 
--- The next goal: an empty slot VenueUI fills with its tracker card.
+-- The next goal: an empty slot VenueUI fills with its tracker card. While nothing in it shows it
+-- takes no room, not even the gap under it: a new player's top right is empty, and the boosts that
+-- come first stand in the corner.
 local function buildGoal()
-	groups.goal = Layout.group("Goal", Enum.FillDirection.Vertical, S.s, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Top)
+	local goal = Layout.group("Goal", Enum.FillDirection.Vertical, S.s, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Top)
+	groups.goal = goal
+	goal.Visible = false
+	local function sync()
+		local any = false
+		for _, child in goal:GetChildren() do
+			if child:IsA("GuiObject") and child.Visible then
+				any = true
+				break
+			end
+		end
+		if goal.Visible ~= any then
+			goal.Visible = any
+			queueFit()
+		end
+	end
+	goal.ChildAdded:Connect(function(child)
+		if child:IsA("GuiObject") then
+			child:GetPropertyChangedSignal("Visible"):Connect(sync)
+		end
+		sync()
+	end)
+	goal.ChildRemoved:Connect(sync)
 end
 
 -- Boosts and multipliers, one chip or badge each (the arrangement's form); tertiary notes on their own.
@@ -237,12 +265,13 @@ local function attachDot(name: string, button: GuiObject, size: number, inset: n
 	end
 end
 
--- A secondary button: blue, square, its icon over a one-line label.
+-- A secondary button: blue, its icon over a one-line label, one size for all of them (navCell).
 local function navButton(name: string, order: number)
 	local entry = MENU[name]
+	local cell = tokens.navCell
 	local button = Kit.chunky({
 		Name = "Menu_" .. name,
-		Size = UDim2.fromOffset(tokens.nav, tokens.nav),
+		Size = UDim2.fromOffset(cell.X, cell.Y),
 		Color = "blue",
 		Icon = entry.icon,
 		IconLayout = "top",
@@ -262,7 +291,7 @@ local function navButton(name: string, order: number)
 	button.Label.TextWrapped = false
 	button.Label:FindFirstChildOfClass("UITextSizeConstraint").MinTextSize = 9
 	button.SelectionImageObject = selectionRect
-	attachDot(name, button, 20, 3)
+	attachDot(name, button, math.clamp(math.floor(cell.Y * 0.28), 20, 24), 3)
 	menuButtons[name] = button
 	return button
 end
@@ -282,7 +311,7 @@ local function progButton(name: string, order: number, form: string)
 		IconLayout = wide and "left" or "top",
 		IconSize = wide and tokens.tileIcon or tokens.squareIcon,
 		Text = entry.label,
-		TextSize = wide and T.title or T.small,
+		TextSize = wide and tokens.tileText or tokens.squareText,
 		TextScaled = true,
 		Radius = wide and 18 or 20,
 		Lip = 6,
@@ -293,7 +322,7 @@ local function progButton(name: string, order: number, form: string)
 	end)
 	button.Label.TextWrapped = false
 	if not wide then
-		button.Label.Size = UDim2.new(1, -8, 0, T.small + 4)
+		button.Label.Size = UDim2.new(1, -8, 0, tokens.squareText + 4)
 	end
 	button.SelectionImageObject = selectionRect
 	attachDot(name, button, wide and 26 or 24, 4)
@@ -678,8 +707,18 @@ function Hud.toast(text: string, tone: string?)
 end
 
 -- Big centre-screen announcement: the title slams in over turning rays of its colour, the
--- subtitle in a pill under it.
+-- subtitle in a pill under it. One at a time: a new one sends the one on screen off at once (the
+-- announcement queue starts the next before the last has faded, and two titles drawn over each
+-- other could not be read).
+local bannerDismiss = nil
+Hud.onBanner = nil -- called as a banner starts (the payout's receipt makes way)
 function Hud.banner(title: string, subtitle: string?, color: Color3?, duration: number?)
+	if bannerDismiss then
+		bannerDismiss(0.12)
+	end
+	if Hud.onBanner then
+		Hud.onBanner()
+	end
 	color = color or C.power
 	local holder = Kit.frame({ Name = "Banner", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.33), Size = UDim2.fromOffset(1000, 200), ZIndex = 20, Parent = overlayLayer })
 	local glow = Kit.icon("fx_glow", { Name = "Glow", Size = 560, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Color = color, ZIndex = 20, Parent = holder })
@@ -701,18 +740,31 @@ function Hud.banner(title: string, subtitle: string?, color: Color3?, duration: 
 	local spin = RunService.RenderStepped:Connect(function()
 		rays.Rotation = (os.clock() - started) * 24
 	end)
-	task.delay(duration or 2.6, function()
-		Kit.tween(main, 0.3, { TextTransparency = 1 })
-		Kit.tween(mainStroke, 0.3, { Transparency = 1 })
-		Kit.tween(rays, 0.3, { ImageTransparency = 1 })
-		Kit.tween(glow, 0.3, { ImageTransparency = 1 })
-		Kit.tween(bannerScale, 0.3, { Scale = sub and 1.08 or 1.2 })
-		if sub then
-			Kit.tween(Kit.scaleOf(sub), 0.22, { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+	local gone = false
+	local function dismiss(fade: number)
+		if gone then
+			return
 		end
-		task.wait(0.32)
-		spin:Disconnect()
-		holder:Destroy()
+		gone = true
+		if bannerDismiss == dismiss then
+			bannerDismiss = nil
+		end
+		Kit.tween(main, fade, { TextTransparency = 1 })
+		Kit.tween(mainStroke, fade, { Transparency = 1 })
+		Kit.tween(rays, fade, { ImageTransparency = 1 })
+		Kit.tween(glow, fade, { ImageTransparency = 1 })
+		Kit.tween(bannerScale, fade, { Scale = sub and 1.08 or 1.2 })
+		if sub then
+			Kit.tween(Kit.scaleOf(sub), math.min(0.22, fade), { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+		end
+		task.delay(fade + 0.02, function()
+			spin:Disconnect()
+			holder:Destroy()
+		end)
+	end
+	bannerDismiss = dismiss
+	task.delay(duration or 2.6, function()
+		dismiss(0.3)
 	end)
 end
 
@@ -825,12 +877,64 @@ function Hud.menuPointer(name: string): (Vector2, string)
 end
 
 function Hud.elements()
-	return { hussButton = huss.button, showButton = show.button, energyBar = energyBar, root = root, hud = hudLayer, overlay = overlayLayer, gui = gui }
+	return { hussButton = huss.button, showButton = show.button, energyBar = energyBar, root = root, hud = hudLayer, overlay = overlayLayer, pops = popLayer, power = powerHolder, gui = gui }
 end
 
 -- The container a HUD group lives in, for modules that add to the HUD (VenueUI's goal card).
 function Hud.slot(name: string): Frame?
 	return groups[name]
+end
+
+-- Points in the HUD's design pixels (the space Hud.pop and the pops layer use): a little over
+-- the player's head (nil when it is off screen), a GUI object's centre, the whole screen.
+function Hud.characterPoint(yOffset: number): Vector2?
+	return characterScreenPoint(yOffset)
+end
+
+function Hud.pointOf(gui: GuiObject): Vector2
+	return (gui.AbsolutePosition + gui.AbsoluteSize / 2 - root.AbsolutePosition) / uiScale.Scale
+end
+
+function Hud.designSize(): Vector2
+	return root.AbsoluteSize / uiScale.Scale
+end
+
+-- The server pays for a show-off as the move starts; the reward is shown as it ends. holdPower
+-- keeps the HUSS Power counter at what it shows (or at `base`) until releasePower counts it up to
+-- the real amount, as the payout lands. A hold never outlives HOLD_LIMIT seconds.
+local HOLD_LIMIT = 25
+function Hud.holdPower(base: number?)
+	powerHold = { value = math.max(0, base or displayedPower), expires = os.clock() + HOLD_LIMIT }
+	displayedPower = powerHold.value
+	powerLabel.Text = Format.number(math.floor(displayedPower))
+end
+
+-- Returns whether there was a hold to let go of.
+function Hud.releasePower(duration: number?): boolean
+	if powerHold and not powerHold.release then
+		powerHold.release = os.clock()
+		powerHold.duration = math.max(0.05, duration or 0.8)
+		return true
+	end
+	return false
+end
+
+-- The counter takes a payout: a ring of light behind it, a punch, its number gold for a moment.
+function Hud.powerBurst(color: Color3?)
+	color = color or C.power
+	local ring = Kit.icon("fx_glow", { Name = "Burst", Size = 120, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Color = color, ZIndex = 0, Parent = powerHolder })
+	ring.ImageTransparency = 0.05
+	Kit.tween(ring, 0.5, { Size = UDim2.fromOffset(360, 360), ImageTransparency = 1 })
+	local rays = Kit.icon("fx_rays", { Name = "Rays", Size = 120, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Color = color, ZIndex = 0, Parent = powerHolder })
+	rays.ImageTransparency = 0.2
+	Kit.tween(rays, 0.6, { Size = UDim2.fromOffset(320, 320), ImageTransparency = 1, Rotation = 45 })
+	Kit.pop(powerHolder, 0.22, 0.4)
+	powerLabel.TextColor3 = color
+	Kit.tween(powerLabel, 1.1, { TextColor3 = WHITE })
+	task.delay(0.7, function()
+		ring:Destroy()
+		rays:Destroy()
+	end)
 end
 
 -- State -> HUD ---------------------------------------------------------------------------------------
@@ -850,7 +954,7 @@ local BOOSTS = {
 -- icon. The whole line ("x2 ENERGY  ·  4:10") shows beside it while the pointer is on it, or after
 -- a tap.
 local function makeBadge(key: string, info)
-	local size = tokens.badge
+	local size = math.floor(tokens.badge * badgeScale)
 	local badge = Kit.frame({ Name = "Chip_" .. key, Size = UDim2.fromOffset(size, size), BackgroundColor3 = WHITE, LayoutOrder = info.order, Parent = groups.boosts })
 	Kit.corner(badge, 12)
 	Kit.stroke(badge, INK, Theme.strokeSmall)
@@ -888,6 +992,7 @@ local function setChip(key: string, text: string?, value: string?, note: string?
 		if chip then
 			chip:Destroy()
 			chips[key] = nil
+			queueFit()
 		end
 		return
 	end
@@ -896,6 +1001,7 @@ local function setChip(key: string, text: string?, value: string?, note: string?
 			chip = Kit.chip({ Name = "Chip_" .. key, Icon = info.icon, Text = text, Note = note, Color = "navy", TextSize = T.small, Height = 28, LayoutOrder = info.order, Parent = groups.boosts })
 			chips[key] = chip
 			Kit.pop(chip, 0.2, 0.3)
+			queueFit()
 		end
 		local row = chip.Row
 		row.Label.Text = text
@@ -907,6 +1013,7 @@ local function setChip(key: string, text: string?, value: string?, note: string?
 		chip = makeBadge(key, info)
 		chips[key] = chip
 		Kit.pop(chip, 0.2, 0.3)
+		queueFit()
 	end
 	local timer = timed and note or nil
 	chip.Value.Label.Text = value or text
@@ -1074,11 +1181,15 @@ local function buildMenu(navForm: string?, progForm: string?)
 		Hud.class,
 		tostring(navForm),
 		tostring(progForm),
-		tostring(tokens.nav),
+		tostring(tokens.navCell),
 		tostring(tokens.navIcon),
 		tostring(tokens.navText),
 		tostring(tokens.tile),
+		tostring(tokens.tileIcon),
+		tostring(tokens.tileText),
 		tostring(tokens.square),
+		tostring(tokens.squareIcon),
+		tostring(tokens.squareText),
 		table.concat(extraMenu, ","),
 	}, "|")
 	if key == menuKey then
@@ -1099,7 +1210,7 @@ local function buildMenu(navForm: string?, progForm: string?)
 	end
 	local order = 0
 	if navForm == "grid2" or navForm == "grid3" then
-		navGrid = Layout.grid("NavGrid", tokens.nav, navForm == "grid2" and 2 or 3, S.s)
+		navGrid = Layout.grid("NavGrid", tokens.navCell, navForm == "grid2" and 2 or 3, S.s)
 		navGrid.Parent = groups.nav
 		for _, names in lists do
 			for _, name in names do
@@ -1237,12 +1348,13 @@ end
 -- Chips in a column, badges in a row (one row holds every boost there is), or badges in a column.
 local function arrangeBoosts(form: string?, region: string?)
 	form = form or "chips"
+	boostShape = form
 	local frame = groups.boosts
 	local list = frame.List
 	local right = region == nil or string.find(region, "Right") ~= nil
 	local centre = region ~= nil and string.find(region, "Center") ~= nil
 	list.HorizontalAlignment = right and Enum.HorizontalAlignment.Right or (centre and Enum.HorizontalAlignment.Center or Enum.HorizontalAlignment.Left)
-	local key = form .. ":" .. tokens.badge
+	local key = form .. ":" .. math.floor(tokens.badge * badgeScale)
 	if key ~= boostKey then
 		boostKey = key
 		boostForm = form == "chips" and "chips" or "badges"
@@ -1266,6 +1378,91 @@ local function arrangeBoosts(form: string?, region: string?)
 		list.Padding = UDim.new(0, S.xs)
 		padding.PaddingTop = UDim.new(0, 0)
 	end
+end
+
+-- The right edge, read top to bottom: the goal and the boosts under it, then what stands at the
+-- bottom right. They are separate regions, so nothing in the layout itself stops the top one
+-- growing into the bottom one. Once the layout has settled this measures the room between them
+-- and gives the boosts the first of Layout.BOOST_FIT that leaves Layout.CLEARANCE free. What it
+-- measures (the goal, the bottom right) does not depend on the boosts' form, so it settles.
+local function fitBoosts()
+	local top, bottom = regions.TopRight, regions.BottomRight
+	local boosts, goal = groups.boosts, groups.goal
+	local count = 0
+	for _ in chips do
+		count += 1
+	end
+	local choice = Layout.BOOST_FIT[1]
+	local fitted = boosts.Parent == top and (boostShape == "badges" or boostShape == "badgecolumn")
+	if fitted and count > 0 then
+		local k = uiScale.Scale -- screen pixels per design pixel
+		local gap = Layout.gap(Hud.arrangement, "TopRight")
+		local goalShown = goal.Visible and goal.Parent == top
+		local goalBottom = goalShown and (goal.AbsolutePosition.Y + goal.AbsoluteSize.Y) / k + gap
+			or top.AbsolutePosition.Y / k + top.UIPadding.PaddingTop.Offset
+		-- What the boosts must clear: the whole bottom right under a row (the progression stack is
+		-- under it), or HUSS under a column at the edge (Inset: the stack is beside the column).
+		local below = boostShape == "badgecolumn" and huss.button or bottom
+		local floor = below.AbsoluteSize.Y > 1 and below.AbsolutePosition.Y / k or math.huge
+		local room = floor - goalBottom - Layout.CLEARANCE
+		local status = groups.status
+		local statusRight = status.Parent == regions.TopCenter and (status.AbsolutePosition.X + status.AbsoluteSize.X) / k or -math.huge
+		local right = (top.AbsolutePosition.X + top.AbsoluteSize.X) / k
+		local function fits(step)
+			local size = math.floor(tokens.badge * step.badge)
+			if step.beside then
+				-- Beside the goal: no taller than it, and clear of the status in the top centre.
+				if not goalShown or boostShape ~= "badges" then
+					return false
+				end
+				local width = count * size + (count - 1) * S.xs
+				local goalHeight = goal.AbsoluteSize.Y / k
+				return right - goal.AbsoluteSize.X / k - gap - width - Layout.CLEARANCE >= statusRight and size + 10 - goalHeight <= room + gap
+			end
+			local height = boostShape == "badgecolumn" and (10 + count * size + (count - 1) * S.l) or (10 + size)
+			return height <= room
+		end
+		choice = nil
+		for _, step in Layout.BOOST_FIT do
+			if fits(step) then
+				choice = step
+				break
+			end
+		end
+		-- Nothing fits (a screen far shorter than any we design for): the smallest badges under the goal.
+		choice = choice or Layout.BOOST_FIT[2] or Layout.BOOST_FIT[1]
+	end
+	local beside = choice.beside == true
+	local list = top.UIListLayout
+	list.FillDirection = beside and Enum.FillDirection.Horizontal or Enum.FillDirection.Vertical
+	if beside then
+		boosts.LayoutOrder = -1
+	else
+		local _, order = Layout.placement(Hud.arrangement, Hud.class, "boosts")
+		boosts.LayoutOrder = order
+	end
+	if choice.badge ~= badgeScale or beside ~= boostBeside then
+		badgeScale, boostBeside = choice.badge, beside
+		-- Badges are built at their size: build them again.
+		local region = Layout.placement(Hud.arrangement, Hud.class, "boosts")
+		arrangeBoosts(boostShape, region)
+		refreshChips()
+	end
+end
+
+local fitQueued = false
+queueFit = function()
+	if fitQueued or not regions.TopRight then
+		return
+	end
+	fitQueued = true
+	task.spawn(function()
+		-- After the layout has run on what changed.
+		RunService.RenderStepped:Wait()
+		RunService.RenderStepped:Wait()
+		fitQueued = false
+		fitBoosts()
+	end)
 end
 
 local function arrange(screenSize: Vector2, insets)
@@ -1305,6 +1502,7 @@ local function arrange(screenSize: Vector2, insets)
 		end
 	end
 	refreshChips()
+	queueFit()
 end
 
 -- Key caps on the action buttons, for the input in use.
@@ -1508,6 +1706,9 @@ function Hud.init()
 	safeProbe:GetPropertyChangedSignal("AbsoluteSize"):Connect(rescale)
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(rescale)
 	Screen.changed:Connect(rescale)
+	-- The right edge is fitted again whenever its bottom half or the goal changes size.
+	regions.BottomRight:GetPropertyChangedSignal("AbsoluteSize"):Connect(queueFit)
+	groups.goal:GetPropertyChangedSignal("AbsoluteSize"):Connect(queueFit)
 	Hud.refreshInputHints = rescale
 	UserInputService.LastInputTypeChanged:Connect(refreshKeys)
 
@@ -1551,9 +1752,22 @@ function Hud.init()
 
 	local slowTimer = 0
 	RunService.RenderStepped:Connect(function(dt)
-		-- Smooth HUSS Power counter.
+		-- Smooth HUSS Power counter, unless a payout is holding it back (Hud.holdPower): then it
+		-- waits, and counts up to the real amount once the payout lands.
 		local power = State.get("power") or 0
-		if displayedPower ~= power then
+		if powerHold then
+			if powerHold.release then
+				local k = math.clamp((os.clock() - powerHold.release) / powerHold.duration, 0, 1)
+				displayedPower = powerHold.value + (power - powerHold.value) * (1 - (1 - k) ^ 3)
+				powerLabel.Text = Format.number(math.floor(displayedPower))
+				if k >= 1 then
+					powerHold = nil
+					displayedPower = power
+				end
+			elseif os.clock() > powerHold.expires then
+				Hud.releasePower(0.6)
+			end
+		elseif displayedPower ~= power then
 			local delta = power - displayedPower
 			if math.abs(delta) < 0.5 then
 				displayedPower = power

@@ -11,6 +11,42 @@ Decisions that shaped the game, newest first, with who made them and why. Entrie
 
 ---
 
+## 2026-11-24: an ordinary SHOW OFF pays out without stopping the game; milestones get the card
+
+**By:** Andrew (two sizes of reward: light and quick for ordinary show-offs, nothing to dismiss, nothing over the character; the big card only for rare moments; the payouts themselves untouched); Claude (what counts as a show-off milestone, and the treatment). **Status:** built on `ui-polish`, awaiting his review.
+
+An ordinary show-off's amount appears over the player and flies into the HUSS Power counter, which counts up as it lands; a receipt under the counter opens the full breakdown if pressed. The card, now with a flash, a fanfare and the milestone's title, is kept for the first show-off, a debut on a new stage, a whole crowd locked in, and a new record that reaches a new power of ten ([[Reward Feedback]]). **Why:** SHOW OFF is pressed again and again; the card covered the screen every time and waited to be dismissed (his screenshot of 2026-11-24). A new best is not enough for a milestone: while power grows nearly every show-off is one. **Cost:** the breakdown is one press away instead of always shown. `Results.mode = "card"` brings the old behaviour back.
+
+## 2026-11-24: "fly" is the ordinary reward; "ticker" and "stamp" kept
+
+**By:** Claude, from three treatments compared at full speed on real show-offs. **Status:** built, awaiting Andrew's review; he may prefer another.
+
+**Why fly:** the amount is seen going where it counts, it is over the player for under a second and never on them, and the counter answers it. Ticker (nothing by the player; the receipt under the counter counts up) is the quietest but easy to miss, with the eye on the player as the move ends. Stamp (the amount beside the player, fading as the counter counts) is punchy but not seen going into the counter, and with a close camera it brushed the player. Switching is `Payout.style`, or `reward ticker` in the [[UI Lab]].
+
+## 2026-11-24: the goal card has the very top-right corner
+
+**By:** Andrew ("move it to the very top-right corner, aligned against the appropriate safe-area margins"). **Status:** built on `ui-polish`, awaiting his review.
+
+The HUD no longer keeps the top right free for Roblox's player list on desktop (this replaces that part of "Roblox's own controls are designed around", below). **Why:** his note, and the list is closed in his Studio sessions, so the reserve only pushed the card down and squeezed the boosts into UPGRADES on a short window. **Cost:** a player who opens the list sees it over the card; whether a live server opens it by itself is not known ([[UI Layout]]). One table entry (`Layout.ROBLOX.playerList.classes`) brings the reserve back.
+
+## 2026-11-24: the right edge fits instead of trusting the sizes
+
+**By:** Claude, for Andrew's "fix this properly through the responsive layout system". **Status:** built, awaiting his review.
+
+The top and bottom of the right edge are separate regions. The HUD now measures the room between them after every change and gives the boosts the first form that leaves a clearance: badges at their size under the goal, smaller badges, then beside the goal (`Layout.BOOST_FIT`). **Why:** with the corner reserved, the hybrid pass's check passed with about two design pixels to spare, measuring the buttons but not the count bubble that stands above UPGRADES; on his window a badge went behind it. **Cost:** a little logic in `Hud.luau` beyond the layout tables. At the real sizes the first form always fits.
+
+## 2026-11-24: a bigger left menu, and bigger progression buttons with it
+
+**By:** Andrew (the six menus too small, especially on a desktop; keep the 2 by 3 grid; still smaller than UPGRADES, BALLS and MOVES); Claude (the sizes). **Status:** built, awaiting his review.
+
+Desktop menu buttons are 88 by 80 (from 68 square), labels 15 (from 13); UPGRADES, BALLS and MOVES 204 by 74 (from 176 by 66), labels 24 (from 22). Console menu 78 by 72. **Why:** compared with 96 by 88 at desktop and laptop sizes ([[UI Layout]]); 88 by 80 reads at a glance and keeps the grid at the left edge. The progression buttons grew so the order of importance holds. **Cost:** the right edge is taller; on a TV, with the least height to spare, the tiles keep their size.
+
+## 2026-11-24: one banner at a time
+
+**By:** Claude, from a recording of a show-off that earned a rank-up, a ball and a daily bonus at once. **Status:** built, awaiting Andrew's review.
+
+The announcement queue starts the next banner before the last has faded, so for a moment two titles were drawn over each other. A new banner now sends the one on screen off at once. **Why:** the overlap was unreadable; the queue's timing was fine. **Cost:** a banner can be cut short by the next one, after at least its turn in the queue.
+
 ## 2026-11-24: the hybrid layout, H1 Split, with H2 and H3 kept
 
 **By:** Andrew set the structure (a 2 by 3 grid of secondary menus on the left; UPGRADES, BALLS and MOVES larger on the right; bigger HUSS and SHOW OFF; the goal and the boosts together at the top right) and asked for several ways to place the right-hand side; Claude built three and chose. **Status:** built, awaiting his review; he may prefer another.

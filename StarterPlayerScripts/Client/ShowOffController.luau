@@ -249,6 +249,10 @@ local function onShowOff(info, result)
 		-- Face the crowd. (The owner sets this; it replicates to everyone.)
 		root.CFrame = origin
 		root.AssemblyLinearVelocity = Vector3.zero
+		if result then
+			-- The server has just paid; the counter shows it when the payout lands (Results).
+			Hud.holdPower()
+		end
 		runCinematic(info, origin, result)
 	end
 	if performer then

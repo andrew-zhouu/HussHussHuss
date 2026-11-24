@@ -427,6 +427,7 @@ end
 --   results             the payout card with sample numbers
 local Screen = require(script.Parent.UI.Screen)
 local Results = require(script.Parent.UI.Results)
+local Payout = require(script.Parent.UI.Payout)
 local Actions = require(script.Parent.UI.Actions)
 local Layout = require(script.Parent.UI.Layout)
 local LabTheme = require(script.Parent.UI.Theme)
@@ -599,20 +600,32 @@ function commands.layout(name)
 	return string.format("arrangement %s on %s (known: %s)", info.arrangement, info.class, table.concat(known, ", "))
 end
 
--- sizes <huss> <show> [pair]: try other sizes for the two actions (design pixels); `sizes off` goes
--- back to the arrangement's own. Prints the sizes in use.
-function commands.sizes(hussSize, showSize, pair)
+-- sizes <huss> <show> [pair]: try other sizes for the two actions (design pixels).
+-- sizes key=value ...: any size token (Layout.DEFAULTS), a pair as WxH: `sizes navCell=96x84 navText=16`.
+-- `sizes off` goes back to the arrangement's own. Prints the sizes in use.
+function commands.sizes(hussSize, showSize, pair, ...)
 	if hussSize == "off" or hussSize == nil then
 		Hud.setSizes(nil)
+	elseif string.find(tostring(hussSize), "=") then
+		local overrides = {}
+		for _, item in { hussSize, showSize, pair, ... } do
+			local key, value = string.match(tostring(item), "^(%w+)=(.+)$")
+			if key then
+				local w, h = string.match(value, "^(%d+)x(%d+)$")
+				overrides[key] = w and Vector2.new(tonumber(w), tonumber(h)) or tonumber(value) or value
+			end
+		end
+		Hud.setSizes(overrides)
 	else
 		Hud.setSizes({ huss = tonumber(hussSize), show = tonumber(showSize) or math.floor(tonumber(hussSize) * 0.78), pair = tonumber(pair) })
 	end
 	local t = Hud.layoutInfo().tokens
-	return string.format("%s on %s: huss %d, show %d, pair %d", Hud.layoutInfo().arrangement, Hud.layoutInfo().class, t.huss, t.show, t.pair)
+	return string.format("%s on %s: huss %d, show %d, pair %d, nav %s (text %d), tile %s (text %d), badge %d", Hud.layoutInfo().arrangement, Hud.layoutInfo().class, t.huss, t.show, t.pair, tostring(t.navCell), t.navText, tostring(t.tile), t.tileText, t.badge)
 end
 
--- boosts on|off: every kind of boost at once, on this client only (the server's next word about
--- boosts or events replaces it). For the late game's top right without playing to it.
+-- boosts on|some|off: every kind of boost at once, two of them, or none, on this client only (the
+-- server's next word about boosts or events replaces it). For the late game's top right without
+-- playing to it. LOCK IN's multiplier comes with the scenario (it is the player's rebirths).
 function commands.boosts(mode)
 	local function put(key, value)
 		local old = State.data[key]
@@ -626,6 +639,11 @@ function commands.boosts(mode)
 	end
 	local now = os.time()
 	local serverNow = workspace:GetServerTimeNow()
+	if mode == "some" then
+		put("boosts", { energy = now + 4 * 60 + 10 })
+		put("server", { hypeUntil = serverNow + 9 * 60 + 5 })
+		return "boosts some: energy, hype (this client)"
+	end
 	put("boosts", { energy = now + 4 * 60 + 10, power = now + 11 * 60 + 42 })
 	local Venues = require(game:GetService("ReplicatedStorage").Shared.Venues)
 	local last = Venues.list[#Venues.list]
@@ -797,7 +815,15 @@ function commands.overlaps()
 			overlapFolder:Destroy()
 		end
 	end)
-	return #found == 0 and string.format("no overlaps among %d pieces", #items) or (#found .. " overlaps: " .. table.concat(found, "; "))
+	-- The right edge: the room left between the top right (goal, boosts) and the bottom right.
+	local info = Hud.layoutInfo()
+	local top, bottom = info.regions.TopRight, info.regions.BottomRight
+	local edge = ""
+	if top.AbsoluteSize.Y > 1 and bottom.AbsoluteSize.Y > 1 then
+		local k = info.scale * select(3, Screen.rect())
+		edge = string.format(" | right edge: %d px between top and bottom", math.floor((bottom.AbsolutePosition.Y - top.AbsolutePosition.Y - top.AbsoluteSize.Y) / k))
+	end
+	return (#found == 0 and string.format("no overlaps among %d pieces", #items) or (#found .. " overlaps: " .. table.concat(found, "; "))) .. edge
 end
 
 -- stress on|off: what the layout must survive. A seventh menu button joins the last group.
@@ -1034,6 +1060,38 @@ function commands.results(moveId)
 		crowdMult = 2.08, fullMult = 1.25, powerMult = 1.6, chainMult = 1, townBonus = 1, venueMult = venue.powerMult, payout = 18420, firstShow = false,
 	}, { move = id, venue = venue.id, inspired = 27 })
 	return "results card"
+end
+
+-- reward [fly|ticker|stamp|card]: how an ordinary show-off pays out (card: the payout card after
+-- every show-off, as before this pass; kept as the fallback). Prints the one in use.
+-- reward play [ordinary|full|record|debut|lockin|first]: that payout with sample numbers (an
+-- ordinary one has the numbers of Andrew's screenshot of 2026-11-24), the HUSS Power counter held
+-- back and counted up as a real payout's is.
+function commands.reward(a, b)
+	if a == "play" then
+		local kind = b or "ordinary"
+		local venue = (kind == "debut" or kind == "lockin") and (Venues.list[2] or Venues.list[1]) or Venues.list[1]
+		local payout = kind == "record" and 10400 or 181
+		local result = {
+			venue = venue.id, spent = 102, base = 102, conversion = 1, movePower = 1, inspired = 7, npcCount = 42, rehyped = 7,
+			crowdMult = 1.31, fullMult = kind == "full" and 1.25 or 1, powerMult = 2, chainMult = 1,
+			townBonus = kind == "lockin" and Config.TOWN_BONUS or 1, venueMult = venue.powerMult, payout = payout,
+			firstShow = kind == "first", firstHere = kind == "debut", bestBefore = kind == "record" and 9200 or payout * 2,
+		}
+		Hud.holdPower((State.get("power") or 0) - payout)
+		Results.show(result, { move = 1, venue = venue.id, inspired = 7 })
+		local milestone = Results.milestone(result)
+		return string.format("%s payout +%d: %s", kind, payout, milestone and ("milestone " .. milestone.kind) or (Results.mode == "card" and "card (fallback)" or Payout.style))
+	end
+	if a == "card" then
+		Results.mode = "card"
+	elseif a and Payout.STYLES[a] then
+		Results.mode = "light"
+		Payout.style = a
+	elseif a then
+		return "styles: fly, ticker, stamp, card"
+	end
+	return "reward: " .. (Results.mode == "card" and "card after every show-off" or Payout.style)
 end
 
 function DevTools.init()

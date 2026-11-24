@@ -7,6 +7,7 @@ sources:
   - StarterPlayerScripts/Client/UI/Panels.luau
   - StarterPlayerScripts/Client/UI/VenueUI.luau
   - StarterPlayerScripts/Client/UI/Results.luau
+  - StarterPlayerScripts/Client/UI/Payout.luau
   - StarterPlayerScripts/Client/UI/Rewards.luau
   - StarterPlayerScripts/Client/UI/Onboarding.luau
   - StarterPlayerScripts/Client/UI/Intro.luau
@@ -17,7 +18,7 @@ sources:
 An inventory of everything on screen. How it is built is in [[UI System]]; the look is in [[UI Design System]]; where it goes and why is in [[UI Layout]].
 
 > [!warning] Built, not yet accepted
-> This is the hybrid layout of 2026-11-24, H1 Split (`ui-hybrid` branch, on top of the layout pass on `ui-layout` and the UI overhaul on `ui-overhaul`), waiting for Andrew's review. The other layouts can be switched on in the [[UI Lab]]; earlier ones are in [[Baseline Screenshots]].
+> This is the hybrid layout of 2026-11-24, H1 Split, with the polish pass that followed Andrew's review of it (`ui-polish` branch, on top of `ui-hybrid`, the layout pass on `ui-layout` and the UI overhaul on `ui-overhaul`), waiting for his review. The other layouts can be switched on in the [[UI Lab]]; earlier ones are in [[Baseline Screenshots]].
 
 ![[37-ui-hybrid-before-after.jpg]]
 
@@ -25,12 +26,12 @@ An inventory of everything on screen. How it is built is in [[UI System]]; the l
 
 | Element | Desktop and console | Phone and tablet | Shows |
 | --- | --- | --- | --- |
-| HUSS Power | Top centre | Top centre | Spendable power, counting up |
+| HUSS Power | Top centre | Top centre | Spendable power, counting up; after a show-off it counts up as the payout lands ([[Reward Feedback]]) |
 | Rank | Under HUSS Power | Same | Current rank and progress to the next |
-| Next goal | Top right (on desktop under the player list) | Top right | The next venue with progress, or the best venue you can play. Opens VENUES. Appears after the tutorial |
-| Boosts | A row of badges right under the goal | Same | Timed boosts, venue lock-in or server hype, the LOCK IN multiplier: value on a tab, time under the icon, the full line on hover or tap |
+| Next goal | The very top-right corner | Same | The next venue with progress, or the best venue you can play. Opens VENUES. Appears after the tutorial; takes no room until then |
+| Boosts | A row of badges right under the goal (in the corner without it) | Same | Timed boosts, venue lock-in or server hype, the LOCK IN multiplier: value on a tab, time under the icon, the full line on hover or tap. Smaller, or beside the goal, if the right edge ever lacks the room ([[UI Layout]]) |
 | UPGRADES, BALLS, MOVES | A stack of wide green buttons standing on SHOW OFF and HUSS | A column of green squares at the right edge, over the jump button | Opens each panel; a red bubble when something is affordable (UPGRADES counts them), and now and then a sweep of light |
-| Other menus | A 2 by 3 grid of blue buttons, left edge | A 3 by 2 grid under the top bar | VENUES, LOCK IN, REWARDS, SHOP, SETTINGS, CODES; SHOP, SETTINGS and CODES open those tabs of the REWARDS panel |
+| Other menus | A 2 by 3 grid of blue buttons, left edge, smaller than the green ones | A 3 by 2 grid under the top bar | VENUES, LOCK IN, REWARDS, SHOP, SETTINGS, CODES; SHOP, SETTINGS and CODES open those tabs of the REWARDS panel |
 | HUSS Energy tank | Bottom centre | Same; on a narrow phone a little left, clear of the thumb's buttons | Energy against capacity; gold and pulsing when full |
 | Training tray | Over the tank | Same; on two lines on tablets and narrow phones | The zone, the lock-in meter with what to do written in it, what a HUSS is worth now; for a zone not yet earned, what it takes ([[Training Zones]]) |
 | HUSS | Bottom right, the largest control | Bottom right, beside the jump button | Click, tap or hold; key cap F (keyboard) or RT (gamepad); FULL when the tank is |
@@ -42,10 +43,10 @@ An inventory of everything on screen. How it is built is in [[UI System]]; the l
 
 - **Floating pops** beside the character on each HUSS.
 - **Toasts** for short messages, in the colour of what they are about; **banners** for big ones (rank up, new ball or move, venue discovered or locked in): the title over turning rays, the detail in a pill.
-- **One at a time:** while the payout card or the unlock card is open, banners and toasts wait for it ([[UI Design System]]).
+- **One at a time:** while a card is open or a payout is landing, banners wait for it, and toasts wait for a card ([[UI Design System]]). A new banner sends the one on screen off at once.
 - **Edge glow:** an orange vignette while the lock-in meter is high.
 - **Show-off overlay:** letterbox bars, the move's name, the inspired counter, and for spectators a hype button. See [[Show-Off Cinematics]].
-- **Payout card** after your own show-off: every multiplier in turn, then the total over rays.
+- **The payout** after your own show-off: for an ordinary one, the amount over your head flies into the HUSS Power counter, with a receipt under the counter that opens the full breakdown if pressed; for a milestone (the first show-off, a debut, a whole crowd locked in, a new record that reaches a new power of ten), the celebration card with every multiplier in turn. See [[Reward Feedback]].
 - **Unlock card** when you get on a venue's list, naming the training zone that comes with it.
 - **Objective marker** in the world: where to show off, where to train, or where you asked to be guided.
 - **Intro card** for brand-new players: "IN THIS TOWN... EVERYONE'S OUT PARTYING. EXCEPT ME."
@@ -80,4 +81,4 @@ One window whose content is swapped: a striped blue body, a title tab in the pan
 ## Source
 
 - [Hud.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Hud.luau), [Panels.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Panels.luau), [VenueUI.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/VenueUI.luau)
-- [Results.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Results.luau), [Rewards.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Rewards.luau), [Onboarding.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Onboarding.luau), [Intro.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Intro.luau)
+- [Results.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Results.luau), [Payout.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Payout.luau), [Rewards.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Rewards.luau), [Onboarding.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Onboarding.luau), [Intro.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Intro.luau)

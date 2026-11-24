@@ -34,6 +34,8 @@ Andrew approved the look and asked for a second pass on layout, hierarchy, respo
 
 After reviewing that pass's layouts he asked for a final hybrid layout, worked on the `ui-hybrid` branch (from `ui-layout`). His hierarchy for it, by importance: HUSS; SHOW OFF; core progression (UPGRADES, BALLS, MOVES); essential status (HUSS Power, energy, rank, the training multiplier); secondary navigation (VENUES, LOCK IN, REWARDS, SHOP, SETTINGS); context (objectives, boosts, notifications, tutorials). Screen space goes by that order, not by covering as little as possible, and the early game stays uncluttered while the top right fills as players progress. The candidates and the choice are in [[UI Layout]].
 
+He kept H1 Split after playing it and asked for one focused polish pass before the VFX, SFX and camera overhaul, worked on the `ui-polish` branch (from `ui-hybrid`): routine actions get light, satisfying feedback and major accomplishments a memorable celebration ([[Reward Feedback]]); the goal card goes to the very top-right corner with the boosts under it, never overlapping UPGRADES, BALLS and MOVES; the left menu gets bigger while staying below the progression buttons ([[UI Layout]]).
+
 ## What the phase is allowed to use
 
 > [!todo] Planned

@@ -1,0 +1,82 @@
+---
+area: ui-vfx-sfx
+status: implemented
+updated: 2026-11-24
+sources:
+  - StarterPlayerScripts/Client/UI/Payout.luau
+  - StarterPlayerScripts/Client/UI/Results.luau
+  - StarterPlayerScripts/Client/Notifications.luau
+  - StarterPlayerScripts/Client/UI/Hud.luau
+  - StarterPlayerScripts/Client/ShowOffController.luau
+  - ServerScriptService/Server/PartyService.luau
+---
+# Reward Feedback
+
+How the game tells you what you earned: lightly, for what you do all the time, and with a celebration for what happens rarely. Andrew's brief of 2026-11-24: the big payout card after every SHOW OFF interrupted the loop it rewards ([[Decision Log]]). What a show-off pays is the server's (`PartyService.luau`); none of this changes it.
+
+> [!warning] Built, not yet accepted
+> On the `ui-polish` branch (from `ui-hybrid`), waiting for Andrew's review. Seen in Studio with real show-offs on the party stage and with sample payouts, at full speed; not on a real device, and the sounds were not heard (the recordings are silent). See [[Verification Status]].
+
+![[44-ui-polish-reward-fly.jpg]]
+
+## Two sizes
+
+| | When | What the player sees |
+| --- | --- | --- |
+| **An ordinary show-off** | Almost every one | The amount appears over the player, flies into the HUSS Power counter, the counter counts up. A receipt under the counter for a few seconds. Nothing to dismiss, and SHOW OFF stays on screen (`Payout.luau`) |
+| **A show-off milestone** | A handful of times in a whole game | The celebration card: a gold flash, a fanfare, the milestone's title and what it means, every multiplier in turn, the total counting up (`Results.luau`) |
+
+A show-off is a milestone (`Results.milestone`) when it is:
+
+- the player's **first** show-off;
+- a **debut**: the first show on a stage other than the first venue's (once per venue);
+- a **lock-in**: it inspired the whole crowd, so everyone in the venue is HUSSing;
+- a **new record that reaches a new power of ten**: the first show-off to pay 1K, 10K, 100K, and so on. The server sends the best payout before this one (`bestBefore` in the show-off's result) for this; nothing else uses it.
+
+Not milestones: an ordinary new best (while power grows nearly every show-off is one), or inspiring ten or more (the old "THEY'RE HUSSING!" title, still used by the breakdown card).
+
+The other big moments keep the presentation they had, which is already a celebration: the card for getting on a venue's list (`VenueUI.luau`), and the banners for a rank-up, LOCK IN, a new ball or move, a new training zone, a venue discovered, server hype and rewards (`Notifications.luau`).
+
+## The ordinary reward
+
+1. **As the move ends** the amount appears over the player's head, clear of it however close the camera is: gold, with the power glyph, in a burst of light. Under it, one at a time, the parts worth naming: the crowd (how many were inspired and what that multiplied), a FULL SEND, a chain. Everything else (the move, the stage, rank and boosts) is in the breakdown.
+2. **About a beat later it flies into the HUSS Power counter**, on an arc, with a few power sparks behind it. The counter has held its old value since the move began (the server pays as the move starts, `Hud.holdPower`), and counts up as the amount lands, in a ring of light, its number gold for a moment (`Hud.releasePower`, `Hud.powerBurst`).
+3. **A receipt** stays under the counter for a few seconds: the amount, the parts, a plus. Pressing it opens the full breakdown (the card, without the fanfare). It makes way for any banner.
+
+Sounds, all from the game's existing library: a ding as the amount appears and one for each part, a whoosh as it flies, a soft tick for each spark, the chime as it lands. Timings and sizes are in `Payout.luau`.
+
+### Three treatments compared
+
+![[45-ui-polish-reward-treatments.jpg]]
+
+- **Fly (chosen):** as above. The amount goes where it counts, so the player sees cause and effect; it is over the player for under a second, never on them.
+- **Ticker:** nothing near the player; the receipt opens under the counter and the parts tick into it while the counter counts. The quietest, but easy to miss: the eye is on the player when the move ends.
+- **Stamp:** the amount lands beside the player with a thump, holds, and fades as the counter counts. Punchy, but it is not seen going into the counter, and with a close camera it brushed the player's arm (moved further out since).
+
+All three stay in the game; the [[UI Lab]]'s `reward fly|ticker|stamp` switches, and `Payout.style` decides what players get.
+
+## The celebration card
+
+![[46-ui-polish-milestone.jpg]]
+
+The breakdown card with more around it: a crown and the milestone's title on the ribbon ("NEW RECORD!", "OVERTIME DEBUT!"), a line under it saying what it is ("Your first 1K HUSS Power show-off"), a gold flash across the screen as it bounces in, the fanfare and a shimmer, a glow and slowly turning rays behind it. Every multiplier lands in turn, then the total counts up while the HUSS Power counter counts with it. It closes on a tap or by itself.
+
+## In order with everything else
+
+- **Announcements wait for the payout.** What the payout earns (a rank, a ball, a venue) used to wait for the cinematic and then the card. It now waits for the card or for the amount to land, whichever this show-off has (`Results.busy`), then comes one at a time (`Notifications.luau`).
+- **One banner at a time.** The queue starts the next announcement before the last has faded; a new banner now sends the one on screen off at once. Before, two titles were drawn over each other for a moment (seen in the lab with a rank-up, a ball and a daily bonus at once).
+- **Toasts** wait only for a card, as before.
+
+## The old card, kept
+
+`Results.mode = "card"` gives every show-off the breakdown card, as before this pass, with one difference: the HUSS Power counter now counts up with its total. `reward card` in the [[UI Lab]].
+
+> [!question] Open questions
+> - How it sounds: chosen from existing sounds, never heard in the lab.
+> - Whether a record per power of ten comes too rarely or too often in real play.
+> - The receipt opens the breakdown with a mouse or a tap. A gamepad player could reach it only by moving the selection to it in its few seconds.
+> - On a phone the amount's start point follows the camera; seen only on emulated screens.
+
+## Related
+
+- [[HUD and Panels]] · [[UI Layout]] · [[UI Lab]] · [[Show-Off Cinematics]] · [[SFX and Music]]

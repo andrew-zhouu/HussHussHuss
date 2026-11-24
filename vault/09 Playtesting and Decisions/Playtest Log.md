@@ -11,6 +11,19 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-11-24: the polish pass (reward feedback, the top right, the left menu), in the UI lab
+
+**Build:** the working tree on `ui-polish` (the commit this entry is part of). **Evidence:** Studio recordings of the game in the [[UI Lab]] at full speed, read by the assistant as frame sheets; real show-offs started with the dev link (`server show party`), and sample payouts (`client reward play`); stills cut from recordings; the lab's overlap check; label sizes measured in the running client. Andrew's screenshots of 12:40 and 12:42 that day were the reference. **No scripted regression run:** presentation only. What a show-off pays was not changed; the server now also sends the previous best with the result.
+
+- **Compiles and runs:** 64 scripts, no script errors; the console shows only the older asset-type warning, across three builds.
+- **The ordinary reward,** on real show-offs on the party stage (the `early` profile): the amount and the crowd's parts appeared over the player's head, flew into the counter about a second later, and the counter, held at its old value through the move, counted up (7.63K to 9.06K in one run). Fly, ticker and stamp were each recorded on the same move. The first take put the parts' line against the player's hair with a close camera; the start point now clears the head. Stamp brushed the player's arm; moved further out (not recorded again).
+- **Milestones, real:** the first show-off of the `early` profile paid 1.23K against a best of 245, and got the NEW RECORD card ("Your first 1K HUSS Power show-off"), the counter counting with its total. A later payout took total power past OVERTIME's requirement: the venue's unlock card came up after the amount had landed. Sample payouts showed the record card, and the breakdown opened from the receipt.
+- **Announcements:** a rank-up, a ball, a daily bonus and a toast sent during a show-off waited for the payout, then came one at a time. Before the banner fix the same burst drew two banner titles over each other for a moment; after it, clean switches.
+- **The top right:** the goal card in the corner, the boosts directly under it, for a new player, with none, two and all five boosts, on desktop, console, phone and the others. On a 1421 by 609 window (Andrew's Studio window, `device wide`) with all five boosts: 144 design pixels between the boosts and UPGRADES, where his screenshot showed a badge behind it. With the progression buttons made deliberately too tall (`sizes tile=204x130`), the boosts went smaller and beside the goal, with nothing overlapping.
+- **Overlaps:** none, for Split, Shelf, Inset and Rail on seven screens with five boosts in the late profile (28 combinations), and again for Split and Inset on the final build.
+- **The left menu:** 68, 88 by 80 and 96 by 88 compared on desktop and laptop. All six labels show at their full 15, and the progression labels at 24: none shrunk to fit.
+- **Not checked:** real phones, tablets and consoles; how the reward sounds (the recordings are silent); a gamepad on the receipt; whether a live server opens Roblox's player list over the goal card; how a record per power of ten paces out over a real session.
+
 ## 2026-11-24: the hybrid layouts, in the UI lab
 
 **Build:** the working tree on `ui-hybrid` (the commit this entry is part of). **Evidence:** stills cut from Studio recordings of the game in the [[UI Lab]], read by the assistant; the lab's overlap check over every layout and screen; dev-link presses with state read back; one short recording of the action buttons. **No scripted regression run:** presentation only; the rewired buttons were pressed directly.

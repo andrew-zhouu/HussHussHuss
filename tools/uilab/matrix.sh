@@ -10,7 +10,7 @@ layouts=("$@")
 if [ ${#layouts[@]} -eq 0 ]; then
 	layouts=(split shelf inset rail)
 fi
-devices=(desktop laptop console tablet phone phoneSmall)
+devices=(desktop laptop wide console tablet phone phoneSmall)
 send() { node tools/devlink.js send "$@" 2>&1; }
 for layout in "${layouts[@]}"; do
 	send client layout "$layout" > /dev/null

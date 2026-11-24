@@ -161,6 +161,28 @@ Captured on 2026-11-24 on the `ui-hybrid` branch in the [[UI Lab]]: a fresh prof
 ![[41-ui-hybrid-devices.jpg]]
 *41. Split on desktop, laptop, console, tablet and phone, late profile.*
 
+## After: the polish pass
+
+Captured on 2026-11-24 on the `ui-polish` branch in the [[UI Lab]], after Andrew's review of the hybrid pass. The rewards are real show-offs on the party stage (`early` profile) recorded at full speed. See [[UI Layout]] and [[Reward Feedback]].
+
+![[42-ui-polish-top-right.jpg]]
+*42. The top right on desktop, console and phone: a new player, no boosts, two, all five.*
+
+![[43-ui-polish-nav-sizes.jpg]]
+*43. The left menu on desktop and laptop: the hybrid pass's 68, the new 88 by 80, and 96 by 88.*
+
+![[44-ui-polish-reward-fly.jpg]]
+*44. An ordinary show-off's reward, eight frames a second: the amount over the player, its flight into the counter, the count up, the receipt.*
+
+![[45-ui-polish-reward-treatments.jpg]]
+*45. The three treatments compared on the same move: fly (chosen), ticker, stamp.*
+
+![[46-ui-polish-milestone.jpg]]
+*46. A real milestone, the first 1K show-off: the celebration card, the counter counting with its total.*
+
+![[47-ui-polish-devices.jpg]]
+*47. Split after the polish pass on seven screens, late profile with five boosts, including Andrew's 1421 by 609 Studio window.*
+
 ## Related
 
 - [[Visual References]]

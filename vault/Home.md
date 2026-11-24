@@ -34,6 +34,8 @@ Andrew's brief of 2026-11-24 made a major UI overhaul the current pass ([[Develo
 
 Andrew approved the look and asked for a layout, responsiveness and interaction pass. On the `ui-layout` branch, also waiting for his review: the HUD laid out as data by importance, three candidate arrangements with one chosen, state-driven HUSS and SHOW OFF buttons, and layout tools in the lab ([[UI Layout]], [[UI Layout Research]]).
 
+He then asked for a hybrid layout (`ui-hybrid`, H1 Split chosen) and, after playing it, a polish pass (`ui-polish`, waiting for his review): an ordinary SHOW OFF now pays out without a card, milestones get a celebration ([[Reward Feedback]]); the goal card has the top-right corner with the boosts under it; the left menu is bigger.
+
 ## Map of the vault
 
 ### 1. Vision
@@ -72,6 +74,7 @@ Andrew approved the look and asked for a layout, responsiveness and interaction 
 - [[UI System]]: how the UI is built · [[HUD and Panels]]: what is on screen
 - [[UI Design System]]: the look and its rules · [[UI Lab]]: where UI is looked at
 - [[UI Layout]]: where everything goes, by importance, on every device
+- [[Reward Feedback]]: what a show-off pays, light for an ordinary one, a celebration for a milestone
 - [[VFX]] · [[SFX and Music]] · [[Camera Feedback]]
 - [[Polish Backlog]]: ideas, not commitments
 

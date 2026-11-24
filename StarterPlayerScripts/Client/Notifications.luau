@@ -153,9 +153,9 @@ end
 -- The server pays for a show-off as it starts, so everything the payout earns (a rank, a venue,
 -- a move) is announced while the player's own cinematic is on screen: the rank-up banner landed on
 -- the title and the venue card covered the whole move. These kinds wait their turn instead: first
--- the move, then the payout card, then what it unlocked, one announcement at a time (two that
--- arrive together used to be drawn on top of each other). Anyone not in a cinematic sees the first
--- of them at once.
+-- the move, then the payout (an ordinary one landing in the counter, or a milestone's card), then
+-- what it unlocked, one announcement at a time (two that arrive together used to be drawn on top
+-- of each other). Anyone not in a cinematic sees the first of them at once.
 local AFTER_THE_SHOW = { rank = true, unlock = true, venueUnlocked = true, zoneUnlocked = true, venueLocked = true, reward = true }
 local SHOW_GRACE = 0.25 -- the payout's notices can arrive a moment before the show-off itself does
 local RESULTS_PATIENCE = 8 -- never wait longer than this for the payout card to close
@@ -172,9 +172,9 @@ local function announce()
 		repeat
 			task.wait(0.1)
 		until not Hud.cinematic
-		task.wait(0.3) -- the payout card opens as the cinematic closes
+		task.wait(0.3) -- the payout shows as the cinematic closes
 		local deadline = os.clock() + RESULTS_PATIENCE
-		while Results.visible and os.clock() < deadline do
+		while Results.busy() and os.clock() < deadline do
 			task.wait(0.1)
 		end
 		task.wait(0.2)

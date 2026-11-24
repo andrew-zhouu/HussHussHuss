@@ -24,14 +24,16 @@ The game itself, in a Studio playtest (`tools\dev.ps1 cycle`, then Play), with S
 | --- | --- |
 | `server scenario <fresh\|starter\|early\|mid\|late\|broke\|max>` | Puts the profile in that state: power, rank, upgrades, balls, moves, venues and zones, boosts |
 | `server notify <kind>` | Sends a real announcement with sample contents: `rank`, `ball`, `move`, `venue`, `zone`, `discovered`, `lockin`, `hype`, `reward`, `cheer`, `townlock`, `toast`, or `burst` (four at once) |
-| `client device <phone\|phoneSmall\|tablet\|laptop\|desktop\|console\|off>` | Lays the UI out as that screen inside the viewport, at its own size in points, with its safe areas |
+| `client device <phone\|phoneSmall\|tablet\|laptop\|desktop\|wide\|console\|off>` | Lays the UI out as that screen inside the viewport, at its own size in points, with its safe areas. `wide` is a wide, short window: Andrew's Studio play window, 1421 by 609 |
 | `client overlay on\|off` | Marks where Roblox's own controls sit (top bar, thumbstick, jump button, notch): captures cannot show them |
 | `client gallery on\|off` | Every component, colour, state and icon on one screen ([[UI Design System]]) |
 | `client layout <split\|shelf\|inset\|rail\|dock\|band>` | Switches the HUD arrangement ([[UI Layout]]) |
-| `client sizes <huss> <show> [gap]`, `sizes off` | Tries other sizes for HUSS, SHOW OFF and the gap between them; prints the sizes in use |
-| `client boosts on\|off` | Every kind of boost at once (energy, power, server hype, a venue event), on this client only, for the late game's top right; the LOCK IN multiplier comes with a scenario |
+| `client sizes <huss> <show> [gap]`, `sizes key=value ...`, `sizes off` | Tries other sizes: HUSS, SHOW OFF and the gap between them, or any size token (`sizes navCell=96x88 navText=16 tile=212x80`); prints the sizes in use |
+| `client boosts on\|some\|off` | Every kind of boost at once (energy, power, server hype, a venue event), two of them, or none, on this client only, for the top right as a player progresses; the LOCK IN multiplier comes with a scenario |
+| `client reward fly\|ticker\|stamp\|card` | How an ordinary show-off pays out ([[Reward Feedback]]); `card` is the old payout card after every show-off |
+| `client reward play [ordinary\|full\|record\|debut\|lockin\|first]` | That payout with sample numbers, the HUSS Power counter held back and counted up as for a real one; `click PayoutReceipt` presses the receipt |
 | `client guides on\|off` | Outlines the safe area less the margin, each region and each group, over a 40 px grid |
-| `client overlaps` | Lists, and marks in red, HUD pieces that overlap each other or Roblox's controls |
+| `client overlaps` | Lists, and marks in red, HUD pieces that overlap each other or Roblox's controls; prints the room left between the top and the bottom of the right edge |
 | `client stress on\|off` | An extra menu button, a long hint and a long toast; with `server power 9e20` for long numbers |
 | `client states on\|off` | Every state of SHOW OFF, HUSS, a menu button and a buy button on one screen |
 | `client open <panel> [tab]`, `close`, `results`, `hud off` | A panel, the payout card, the HUD hidden |
@@ -46,9 +48,11 @@ The game itself, in a Studio playtest (`tools\dev.ps1 cycle`, then Play), with S
 
 A shot's name can carry a folder and its own rectangle (`phone/court@46:0:1328:614`), so one recording can hold several devices; `w <seconds>` in a shot's commands waits. `python tools/uilab/grid.py <out.png> <label>=<still> ...` lays stills side by side with labels.
 
-`bash tools/uilab/matrix.sh [layouts...]` runs `overlaps` for each layout on six screens (desktop, laptop, console, tablet, phone, small phone) and prints one line each: the check to run after any layout change, in a fresh profile and in a late one (`server scenario late`, `client boosts on`).
+`bash tools/uilab/matrix.sh [layouts...]` runs `overlaps` for each layout on seven screens (desktop, laptop, wide, console, tablet, phone, small phone) and prints one line each: the check to run after any layout change, in a fresh profile and in a late one (`server scenario late`, `client boosts on`).
 
-Stills and comparisons for review go in `review/` (local, not in Git): `review/ui/` for the first overhaul, `review/ui-layout/` for the layout pass, `review/ui-hybrid/` for the hybrid pass.
+Motion (a reward, a card) is judged from recordings of real show-offs at full speed: `server energy 1`, then `server show party` (or a venue's id) inside a recording. A recording that runs past about thirty seconds is cut off there, so keep one sequence per recording. Studio clears its own recordings when it restarts: copy what you keep into `review/` first.
+
+Stills and comparisons for review go in `review/` (local, not in Git): `review/ui/` for the first overhaul, `review/ui-layout/` for the layout pass, `review/ui-hybrid/` for the hybrid pass, `review/ui-polish/` for the polish pass (with real show-offs in `motion/`).
 
 ## Designing before building
 

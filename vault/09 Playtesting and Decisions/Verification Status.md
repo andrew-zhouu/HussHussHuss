@@ -43,6 +43,10 @@ The running answer to "do we actually know that works?". Update it whenever some
 | The hybrid layouts (Split, Shelf, Inset) and Rail: no HUD piece overlaps another or Roblox's controls on six emulated screens (the small 16:9 phone included), for a fresh profile and a late one with five boosts | `tools/uilab/matrix.sh` | 2026-11-24 |
 | The hybrid menu: all nine buttons open their panel; SHOP, SETTINGS and CODES open their tab of REWARDS | Dev-link presses; the selected tab read back | 2026-11-24 |
 | HUSS and SHOW OFF feedback keeps its proportions at the hybrid's desktop size | A recording at 15 frames a second, cut into a sheet | 2026-11-24 |
+| An ordinary show-off pays out without a card: the amount flies into the counter, which counts up from the value it held through the move; the receipt opens the breakdown. Milestones (a real 1K record) get the card, the counter counting with it ([[Reward Feedback]]) | Real show-offs in Studio, recorded at full speed and read as frame sheets; sample payouts | 2026-11-24 |
+| Announcements earned by a show-off wait for its payout to land, then come one at a time, without two banners drawn over each other | A recording of a show-off with a rank-up, a ball and a daily bonus sent during it | 2026-11-24 |
+| The polish pass: the goal card in the top-right corner, the boosts under it, no overlaps for Split, Shelf, Inset and Rail on seven emulated screens with five boosts; the boosts give way when the right edge is made too short | `tools/uilab/matrix.sh`; stills; `sizes tile=204x130` | 2026-11-24 |
+| Every menu and progression label shows at its full size on a desktop (15 and 24) | Measured in the running client | 2026-11-24 |
 
 ## Not verified
 
@@ -81,10 +85,11 @@ The running answer to "do we actually know that works?". Update it whenever some
 - The sizes of Roblox's top bar, player list, jump button and thumbstick that the layout steps around (`Layout.ROBLOX`), and `GuiService.TopbarInset` on a real device.
 - A gamepad on a real console: selection starting in a panel, B closing it, the key caps, the gold selection outlines on our buttons.
 - Whether a console shows Roblox's player list while you play. The hybrid layouts assume not, and put the goal card in the top right there.
+- Whether a live server opens the player list at the top right by itself on desktop. Since the polish pass the goal card has that corner on every device; it is closed in Andrew's Studio sessions.
 
 **Needs ears**
 
-- Every sound and track. All were chosen by title and description, including the ones the Windmill Dunk fires from its own timeline.
+- Every sound and track. All were chosen by title and description, including the ones the Windmill Dunk fires from its own timeline, and the dings, whoosh and chime of the new show-off payout and the fanfare of its milestone card.
 - The mix: relative levels, the muffling outside venues, the record scratch.
 
 **Needs a published place**

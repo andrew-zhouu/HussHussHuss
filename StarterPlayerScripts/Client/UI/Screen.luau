@@ -22,6 +22,8 @@ Screen.DEVICES = {
 	tablet = { label = "Tablet, landscape (iPad Air class)", size = Vector2.new(1180, 820), insets = { 0, 24, 0, 20 }, touch = true },
 	laptop = { label = "Laptop (1366 x 768)", size = Vector2.new(1366, 768), insets = { 0, 0, 0, 0 }, touch = false },
 	desktop = { label = "Desktop (1920 x 1080)", size = Vector2.new(1920, 1080), insets = { 0, 0, 0, 0 }, touch = false },
+	-- Wider than 16:9 and short: an ultrawide monitor, or Andrew's Studio play window (2026-11-24).
+	wide = { label = "Wide and short (Studio window, 1421 x 609)", size = Vector2.new(1421, 609), insets = { 0, 0, 0, 0 }, touch = false },
 	-- A TV seen from the sofa, with a gamepad: the HUD's console class.
 	console = { label = "Console / TV (1920 x 1080, gamepad)", size = Vector2.new(1920, 1080), insets = { 0, 0, 0, 0 }, touch = false, tenFoot = true },
 }

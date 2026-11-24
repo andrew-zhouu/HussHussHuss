@@ -13,9 +13,9 @@ sources:
 How the HUD is arranged, and the rules for adding to it. The look is [[UI Design System]]; what each piece shows is [[HUD and Panels]]; the research behind the proportions is [[UI Layout Research]].
 
 > [!warning] Built, not yet accepted
-> Two passes, both on 2026-11-24 and both waiting for Andrew's review. The layout pass is on `ui-layout` (from `ui-overhaul`); the hybrid pass, which players now get, is on `ui-hybrid` (from `ui-layout`). Both were seen in Studio on five emulated screens. Nothing has been seen on a real phone, tablet or console. See [[Verification Status]].
+> Three passes, all on 2026-11-24 and all waiting for Andrew's review. The layout pass is on `ui-layout` (from `ui-overhaul`); the hybrid pass, which players now get, is on `ui-hybrid` (from `ui-layout`); the polish pass that follows his review of it (the corner, the boosts, a bigger menu) is on `ui-polish` (from `ui-hybrid`). All were seen in Studio on emulated screens. Nothing has been seen on a real phone, tablet or console. See [[Verification Status]].
 
-![[37-ui-hybrid-before-after.jpg]]
+![[47-ui-polish-devices.jpg]]
 
 ## Hierarchy
 
@@ -25,8 +25,8 @@ Screen space follows importance, not only size (Andrew's order, hybrid brief):
 2. **SHOW OFF**, the payoff: about three quarters of HUSS, beside it with a visible gap. Its state says whether it can be used and how close you are.
 3. **Core progression**, what HUSS Power buys: UPGRADES, BALLS, MOVES. Larger than the other menus and green (the design system's colour for buying), apart from them, on the right.
 4. **Status**: HUSS Power and rank top centre; HUSS Energy with the training tray bottom centre.
-5. **Secondary navigation**, opened now and then: VENUES, LOCK IN, REWARDS, SHOP, SETTINGS, CODES. Compact, blue, in a grid on the left.
-6. **Context**: the next goal, the boosts under it, toasts, hints, the tutorial, the test-session tag. The goal card and boosts arrive as the player progresses, so a new player's top right is empty.
+5. **Secondary navigation**, opened now and then: VENUES, LOCK IN, REWARDS, SHOP, SETTINGS, CODES. Blue, in a grid on the left; big enough to read at a glance, still clearly smaller and lighter than the progression buttons.
+6. **Context**: the next goal in the very top-right corner, the boosts under it, toasts, hints, the tutorial, the test-session tag. The goal card and boosts arrive as the player progresses, so a new player's top right is empty.
 
 ## How it is built
 
@@ -41,7 +41,9 @@ Screen space follows importance, not only size (Andrew's order, hybrid brief):
   - boosts as chips, a row of badges, or a column of badges;
   - the actions as a pair, a stack, a thumb row, or the inset columns;
   - the training tray on one line, or on two where the screen is narrow (`train`).
-- **Roblox's controls are obstacles with known sizes** (`Layout.ROBLOX`). The top-left region starts under the top bar. On desktop the top-right region starts under the player list, because the game has leaderstats. On a console it does not: there the list is assumed to be reached from Roblox's menu, which has not been checked on a console. On touch screens the thumb row keeps a block exactly as wide, and as tall, as the jump button reaches, so whatever stands on the row clears the jump button too. Nothing pressable goes bottom left, where the thumbstick is.
+- **Roblox's controls are obstacles with known sizes** (`Layout.ROBLOX`). The top-left region starts under the top bar. The top right is the goal card's, on every device, at the margin: Andrew asked for the very corner, and Roblox's player list is closed there in his sessions. A player who opens the list (Tab) sees it over the card; `Layout.ROBLOX.playerList.classes` brings back the reserve the earlier passes kept for it on desktop. On touch screens the thumb row keeps a block exactly as wide, and as tall, as the jump button reaches, so whatever stands on the row clears the jump button too. Nothing pressable goes bottom left, where the thumbstick is.
+- **The right edge fits.** It is read as one column (the goal and the boosts at the top, then UPGRADES, BALLS and MOVES, then the actions), but its top and bottom are separate regions that could grow into each other, which happened on Andrew's short Studio window when the corner was reserved. After every layout change, and whenever a boost comes or goes, the HUD measures the room between them (`fitBoosts` in `Hud.luau`) and gives the boosts the first form in `Layout.BOOST_FIT` that leaves `Layout.CLEARANCE` free: badges at their size under the goal, smaller badges, then the badges beside the goal where the top centre leaves room. At the real sizes the first always fits; the others are the safety net (seen working with the stack made deliberately too tall).
+- **An empty goal takes no room.** While the goal slot shows nothing, it is hidden, gap included, so the first boosts stand in the corner.
 - **Narrow touch screens.** Where the bottom centre (hint, training tray, energy) would reach the thumb's row, as on a 16:9 phone, it takes the narrow sizes (`Layout.NARROW`: a shorter energy bar and the training tray on two lines as wide as it) and then moves left only as far as it still must (`Hud.rescale`). Nothing moves on screens that do not need it.
 
 ## The candidates
@@ -80,6 +82,18 @@ Split on each device, and a fresh profile against a late one:
 
 Every candidate stays in `Layout.ARRANGEMENTS`. In the [[UI Lab]], `client layout shelf` (or `inset`, `rail`, `dock`, `band`, `split`) switches; `Layout.DEFAULT` decides what players get.
 
+### Polish pass
+
+Andrew kept H1 Split after playing it, with three corrections: the goal card was too low; a boost badge slid behind UPGRADES; the left menu was too small, especially on a desktop. The stills are in `review/ui-polish/`.
+
+- **The corner.** The goal card now sits in the very top-right corner at the margin, the boosts directly under it, and the right edge fits (above). On his 1421 by 609 Studio window the room between the boosts and UPGRADES went from none to 144 design pixels.
+- **The left menu** is 88 by 80 on a desktop (icon 46, label 15), from 68 by 68 (40, 13); 78 by 72 on a console. Compared with the old size and with 96 by 88 at desktop and laptop sizes: 88 by 80 reads at a glance and keeps the grid at the left edge. UPGRADES, BALLS and MOVES grew with it (204 by 74, icon 52, label 24) so they stay clearly the bigger buttons; the TV keeps its tiles, having the least height to spare. Every label shows at its full size: none is shrunk to fit.
+- **Touch screens** keep their sizes; checked for regressions.
+
+| The top right as a player progresses | The left menu: old, now, bigger |
+| --- | --- |
+| ![[42-ui-polish-top-right.jpg]] | ![[43-ui-polish-nav-sizes.jpg]] |
+
 ## States
 
 ![[35-ui-layout-states.jpg]]
@@ -96,16 +110,16 @@ Every candidate stays in `Layout.ARRANGEMENTS`. In the [[UI Lab]], `client layou
 ## Rules for adding to the HUD
 
 - **A new panel button:** one entry in `MENU` (in `Hud.luau`: icon, label, the panel and tab it opens) and its name in a group of `Layout.MENUS`. At run time `Hud.addMenuButton` adds one to the end of the secondary menu. Nothing else moves: tested with a seventh secondary button (`stress on`) on every device.
-- **A new boost:** an entry in `BOOSTS` (in `Hud.luau`: icon, colour, place in the row) and a `setChip` call. Five fit in one row; a sixth would need a check at 1280 by 720.
+- **A new boost:** an entry in `BOOSTS` (in `Hud.luau`: icon, colour, place in the row) and a `setChip` call. Five fit in one row at full size on every screen checked; if a row would not fit, the right edge's fit makes the badges smaller or moves them beside the goal (`Layout.BOOST_FIT`).
 - **A new HUD element:** put it in an existing group, or build a group with `Layout.group`, add it to `Layout.GROUPS` and give it a placement in every arrangement's `all` table, with per-class overrides where needed.
 - **Sizes and text** come from the tokens. If text does not fit, shorten the copy or move detail elsewhere; do not shrink it below the type scale.
-- **Keep the obstacles clear:** the top right on desktop, bottom left on touch, the jump button's corner.
-- **Check it** with `bash tools/uilab/matrix.sh` (the overlap check for every layout on six emulated screens, the small 16:9 phone included) in a fresh profile and in a late one with `client boosts on`, and look at it with `guides on` in the [[UI Lab]].
+- **Keep the obstacles clear:** the top bar, bottom left on touch, the jump button's corner.
+- **Check it** with `bash tools/uilab/matrix.sh` (the overlap check for every layout on seven emulated screens: the small 16:9 phone, and a wide, short one like Andrew's Studio window) in a fresh profile and in a late one with `client boosts on`, and look at it with `guides on` in the [[UI Lab]]. The check also prints the room left between the top and the bottom of the right edge.
 
 ![[36-ui-layout-guides.jpg]]
 
 > [!question] Open questions
-> - Is the player list really off the top right on a console? The hybrid layouts assume so and put the goal card in that corner.
+> - Does Roblox open the player list at the top right in a live server, with other players in it, on desktop or console? It is closed in Andrew's Studio sessions. If it opens by itself, it covers the goal card until the player closes it.
 > - Should the jump button hide during play so HUSS can take its corner on phones? A gameplay decision ([[UI Layout Research]]).
 > - TV detection: the research says to use `GuiService.ViewportDisplaySize`; the HUD still uses `IsTenFootInterface`. Not tested on a console either way.
 > - Do the gamepad's selection outlines (`SelectionImageObject`) show as intended? Not seen with a gamepad.
@@ -113,5 +127,5 @@ Every candidate stays in `Layout.ARRANGEMENTS`. In the [[UI Lab]], `client layou
 
 ## Related
 
-- [[UI Design System]] · [[UI System]] · [[HUD and Panels]] · [[UI Lab]]
+- [[UI Design System]] · [[UI System]] · [[HUD and Panels]] · [[UI Lab]] · [[Reward Feedback]]
 - [[UI Layout Research]] · [[UI Store Research]]

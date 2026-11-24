@@ -251,6 +251,7 @@ function PartyService.tryShowOff(player: Player, options)
 	if preview.town then
 		profile.stats.townLockIns += 1
 	end
+	local bestBefore = profile.stats.bestShow -- for the client's "new record" (Results.milestone)
 	profile.stats.bestShow = math.max(profile.stats.bestShow, payout)
 	session.countersDirty = true
 	Profiles.addPower(session, payout)
@@ -327,6 +328,7 @@ function PartyService.tryShowOff(player: Player, options)
 		payout = payout,
 		firstShow = firstShow,
 		firstHere = firstHere,
+		bestBefore = bestBefore,
 	}
 	for _, other in Players:GetPlayers() do
 		if other == player then
