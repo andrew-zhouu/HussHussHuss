@@ -75,7 +75,8 @@ function ShowOffController.request()
 	local derived = State.derived()
 	local venue = Hud.venue
 	if not venue then
-		Hud.toast("Step onto a SHOW OFF stage first!", "warn")
+		-- The HUD has already asked VenueUI to guide the player there (Hud.onGuideToStage).
+		Hud.toast("Follow the marker to a SHOW OFF stage!", "warn")
 		return
 	end
 	if not Venues.unlocked(venue, State.data) then

@@ -98,10 +98,41 @@ No PC frame shows a big tap button. The repeated action is a click anywhere (Arm
 > - Pet Simulator 99 frames were partly covered by a face camera, the Gym League frames showed almost no HUD, and Bee Swarm Simulator and Fisch were not measured. Platforms in the table are judged from the frames.
 > - Whether our game keeps Roblox's chat window and player list on.
 
+## Hybrid layout pass: progression, objectives and boosts
+
+A second, thinner pass on six questions for the hybrid layout (secondary 2 by 3 grid left, progression stack right, goal card and boosts top right). Method: web search and page reads only. No screenshot or video could be viewed this time, so nothing here is measured; every claim is text from a page, and the sources are mostly guides, not Roblox or the studios. The earlier pass's frame measurements (Arm Wrestle Simulator's 2-column menu grid at about 7% icons, Muscle Legends' column of labelled tiles) remain the only size evidence.
+
+**Spend buttons versus occasional menus**
+- No source compares them directly. Roblox's guidance gives the tools: size and proximity separate groups (Tower Defense Simulator keeps Daily Tower Skins and Daily Crates apart by size and distance), and colour marks the crucial items. *Docs: UI and UX design.*
+- A developer write-up ranks by position: the most-used action at bottom centre, secondary actions such as inventory and upgrades at bottom right, settings and close at top right where they are rarely hit by accident, navigation tabs at top left. It covers mobile only. *mattqdev blog.* Inference: this agrees with putting spend buttons low on the right and settings away from the thumb, but it puts the main action at bottom centre, not bottom right.
+- Open question: whether top games make spend buttons larger or more colourful than settings. Not found in text; needs frames.
+
+**Progressive disclosure**
+- Roblox says the UI can show only what matters in context and swap buttons by situation; its example reveals secondary buttons only after Items is selected. It also lists a lock icon as a convention for locked features. *Docs: UI and UX design.*
+- A simulator write-up (Brawl Stars Pet Simulator, 3.2 million visits, taken down for a DMCA claim, so unverifiable now) describes staged reveal: the coin counter and hatch button first, the pet inventory icon after the first hatch, trading after five hatches, with a glow, pulsing outline and arrow on the first action. *mattqdev blog.* One developer's account, not a survey of top games.
+- Inference for us: an empty top right for new players is consistent with this. A new player sees the main currency, HUSS and the first spend button; the goal card, secondary grid items and boosts appear when they have something to say.
+- Open question: whether Muscle Legends, Arm Wrestle Simulator or Pet Simulator 99 hide menu buttons for new players. Not checked.
+
+**Objectives and boost timers**
+- Bee Swarm Simulator's wiki says passive ability icons sit above the hotbar on PC and beside it at bottom right on mobile, carry a counter, and show cooldowns as pale red countdown numbers. A third-party guide says active effects show at the top of the screen and reveal their effect and time left on hover. *Bee Swarm wiki; thenerdstash and itemlevel guides (not fetched in full).* Pattern: a row of small icons with the timer on the icon, detail on hover.
+- Pet Simulator 99 guides describe potions queueing first in, first out when the same type is drunk again, which means a boost row can hold one chip per type with a queue behind it. They do not say where the timers sit. *bloxodes and ofzenandcomputing guides.*
+- Roblox's only objective example is a progress bar filling as objectives complete. It says nothing on timers. *Docs: UI and UX design.*
+- Open questions: stacking order and overflow of boosts in PS99 and Muscle Legends, and where their quest tracker sits.
+
+**Notification on a menu button**
+- No source found on count bubbles, "!" or glow for a menu button. Only the general game-design convention (a badge beside a button or tab draws attention to new items) and the glow-and-arrow cue above. *Practical Game Design book excerpt; mattqdev blog.* Roblox's own Experience Controls moved the in-game menu into a hamburger beside the Roblox menu and tells creators to use `TopbarSafeInsets`. *DevForum: Updated Experience Controls.*
+
+**Desktop versus mobile; distance between main and secondary action**
+- Only the Bee Swarm placement change above and the mobile-only write-up. No source gives a gap between a main button and a secondary action beyond the 2 to 3% already in the note. Open question.
+
+> [!warning] Unverified
+> This pass found no screenshot evidence for any layout claim and no source for badge design. Treat it as pointers for a frame study, not as measurements.
+
 ## Sources
 
 - Roblox docs: [UI and UX design](https://create.roblox.com/docs/production/game-design/ui-ux-design), [Position and size UI objects](https://create.roblox.com/docs/ui/position-and-size), [Cross-platform development](https://create.roblox.com/docs/projects/cross-platform), [Adaptive design guidelines](https://create.roblox.com/docs/production/publishing/adaptive-design), [Console development guidelines](https://create.roblox.com/docs/production/publishing/console-guidelines), [On-screen UI containers](https://create.roblox.com/docs/ui/on-screen-containers), [GuiService](https://create.roblox.com/docs/reference/engine/classes/GuiService), [List and flex layouts](https://create.roblox.com/docs/ui/list-flex-layouts), [Mobile input](https://create.roblox.com/docs/input/mobile) (no touch-control geometry in it).
 - DevForum: [Designing UI - Tips and Best Practices](https://devforum.roblox.com/t/designing-ui-tips-and-best-practices/3074034) by uiuxartist, Roblox Staff, Engine UI team, 2024-07-17; [The Correct Way to Design Mobile Buttons](https://devforum.roblox.com/t/the-correct-way-to-design-mobile-buttons/2494558) by Micamaster100, 2023-07-29; [Jump Button and Thumbstick sized & positioned wrong in mobile emulator](https://devforum.roblox.com/t/jump-button-and-thumbstick-sized-positioned-wrong-in-mobile-emulator/2861222) by Wrathsong, 2024-03-01.
+- Hybrid pass: [How to make good Roblox games with UX](https://mattqdev.github.io/blog/how-to-make-good-roblox-games-with-ux) (mattqdev, undated); [Bee Swarm Simulator Wiki: Passive Abilities](https://bee-swarm-simulator.fandom.com/wiki/Passive_Abilities) (read through search excerpt; page fetch refused); [Bee Swarm buffs guide](https://itemlevel.net/bee-swarm-simulator-all-new-buffs-complete-guide-how-to-use-them); [Pet Simulator 99 potions](https://bloxodes.com/wiki/pet-simulator-99/potions); [How to use potions in Pet Simulator 99](https://www.ofzenandcomputing.com/how-to-use-potions-in-pet-simulator-99/); DevForum [Updated Experience Controls Now Live](https://devforum.roblox.com/t/updated-experience-controls-now-live); [Consider using notification badges](https://www.safaribooksonline.com/library/view/practical-game-design/9781787121799/94e6daaf-9117-43db-ab7f-a70212e77fa8.xhtml).
 - Video stills: the YouTube links in the Measurements table.
 
 ## Related

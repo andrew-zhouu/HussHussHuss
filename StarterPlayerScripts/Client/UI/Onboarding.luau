@@ -113,7 +113,7 @@ local function refresh()
 
 	if step == T.HUSS then
 		Hud.setHint("TAP ANYWHERE TO HUSS!   FILL THE BAR")
-		pointAt(elements.hussButton, Vector2.new(0, -110))
+		pointAt(elements.hussButton, Hud.actionPointer("huss"))
 		setMarker(nil)
 	elseif step == T.WALK then
 		Hud.setHint("YOU'RE FULL OF HUSS ENERGY.   WALK TO THE PARTY!")
@@ -122,7 +122,7 @@ local function refresh()
 	elseif step == T.SHOW then
 		if Hud.inShowZone and enough then
 			Hud.setHint("EVERYONE'S PARTYING.   SHOW THEM!")
-			pointAt(elements.showButton, Vector2.new(0, -86))
+			pointAt(elements.showButton, Hud.actionPointer("show"))
 			setMarker(nil)
 		elseif enough then
 			Hud.setHint("STEP ONTO THE GLOWING STAGE")
@@ -130,7 +130,7 @@ local function refresh()
 			setMarker(stage, "SHOW OFF HERE", C.orange)
 		else
 			Hud.setHint("HUSS TO FILL YOUR ENERGY, THEN COME BACK")
-			pointAt(elements.hussButton, Vector2.new(0, -110))
+			pointAt(elements.hussButton, Hud.actionPointer("huss"))
 			setMarker(nil)
 		end
 	elseif step == T.UPGRADE then
@@ -145,15 +145,9 @@ local function refresh()
 			pointAt(nil)
 		else
 			Hud.setHint("SPEND YOUR HUSS POWER ON AN UPGRADE")
-			-- From the side the menu leaves free: beside a column, under a row. In a grid every
-			-- side is another button, so the hand goes on the button itself.
-			if Hud.navForm == "column" then
-				pointAt(Hud.menuButton("upgrades"), Vector2.new(70, 0), "👈")
-			elseif Hud.navForm == "grid" then
-				pointAt(Hud.menuButton("upgrades"), Vector2.new(4, 30), "👆")
-			else
-				pointAt(Hud.menuButton("upgrades"), Vector2.new(0, 70), "👆")
-			end
+			-- From the side the button's group leaves free (the HUD knows which: Hud.menuPointer).
+			local offset, hand = Hud.menuPointer("upgrades")
+			pointAt(Hud.menuButton("upgrades"), offset, hand)
 		end
 		setMarker(nil)
 	else

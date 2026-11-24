@@ -32,6 +32,8 @@ Its rules: functionality, progression, currencies, purchases and unlock rules st
 
 Andrew approved the look and asked for a second pass on layout, hierarchy, responsiveness and interaction, worked on the `ui-layout` branch: [[UI Layout]].
 
+After reviewing that pass's layouts he asked for a final hybrid layout, worked on the `ui-hybrid` branch (from `ui-layout`). His hierarchy for it, by importance: HUSS; SHOW OFF; core progression (UPGRADES, BALLS, MOVES); essential status (HUSS Power, energy, rank, the training multiplier); secondary navigation (VENUES, LOCK IN, REWARDS, SHOP, SETTINGS); context (objectives, boosts, notifications, tutorials). Screen space goes by that order, not by covering as little as possible, and the early game stays uncluttered while the top right fills as players progress. The candidates and the choice are in [[UI Layout]].
+
 ## What the phase is allowed to use
 
 > [!todo] Planned

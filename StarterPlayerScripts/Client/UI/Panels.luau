@@ -655,11 +655,13 @@ function Panels.open(name: string, tab: string?)
 	Panels.opened:Fire(name)
 end
 
-function Panels.toggle(name: string)
-	if Panels.current == name then
+-- A menu button: opens its panel (at a tab, for the buttons that open one of REWARDS' tabs), or
+-- closes it if that is what is showing.
+function Panels.toggle(name: string, tab: string?)
+	if Panels.current == name and (tab == nil or tab == currentRewardsTab) then
 		Panels.close()
 	else
-		Panels.open(name)
+		Panels.open(name, tab)
 	end
 end
 
@@ -722,15 +724,15 @@ function Panels.init()
 		end
 		local power = State.get("power")
 		local upgrades = State.get("upgrades")
-		local canUpgrade = false
+		-- How many upgrades you could buy right now: the bubble's count.
+		local affordable = 0
 		for _, upgrade in Config.Upgrades do
 			local level = upgrades[upgrade.id] or 0
 			if level < upgrade.max and power >= Formulas.upgradeCost(upgrade.id, level) then
-				canUpgrade = true
-				break
+				affordable += 1
 			end
 		end
-		Hud.setMenuDot("upgrades", canUpgrade)
+		Hud.setMenuDot("upgrades", affordable > 0, tostring(affordable))
 		local nextBall = Config.Balls[State.get("ball") + 1]
 		Hud.setMenuDot("balls", nextBall ~= nil and power >= nextBall.cost)
 		local nextMove = Config.Moves[State.get("moveMax") + 1]

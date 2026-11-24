@@ -415,10 +415,13 @@ end
 -- tools/uilab/ runs shot lists and turns the recording into stills. See the vault's UI Lab note.
 --   device <phone|phoneSmall|tablet|laptop|desktop|console|off>   lay the UI out as that screen
 --   overlay on|off      where Roblox's own controls sit (the captures cannot show them)
---   layout <rail|dock|band>   switch the HUD arrangement (Layout.ARRANGEMENTS)
+--   layout <split|shelf|inset|rail|dock|band>   switch the HUD arrangement (Layout.ARRANGEMENTS)
+--   sizes <huss> <show> [pair] | sizes off   try other sizes for HUSS, SHOW OFF and the gap between
+--   boosts on|off       every kind of boost at once (energy, power, server hype, a venue event), on
+--                       this client only, to see the late game's top right; LOCK IN's comes from a scenario
 --   guides on|off       outline the safe area, the regions and the groups, over a 40 px grid
 --   overlaps            list (and mark in red) HUD pieces that overlap each other or Roblox's controls
---   stress on|off       a seventh menu button, a long hint, a long toast (with `s power 9e20` for numbers)
+--   stress on|off       an extra menu button, a long hint, a long toast (with `s power 9e20` for numbers)
 --   states on|off       every state of SHOW OFF, HUSS, a menu button and a buy button, side by side
 --   uisync              flash the corner square: "capture this"
 --   results             the payout card with sample numbers
@@ -475,7 +478,9 @@ local function robloxZones()
 	local touch = device and device.touch
 	if not touch then
 		local list = Layout.ROBLOX.playerList
-		add("PlayerList", points.X - list.width - 8, 8, list.width, list.height)
+		if list.classes[Hud.layoutInfo().class] then
+			add("PlayerList", points.X - list.width - 8, 8, list.width, list.height)
+		end
 	else
 		local left, top, right, bottom = Layout.jumpRect(points)
 		add("Jump", left, top, right - left, bottom - top, true)
@@ -586,7 +591,46 @@ function commands.layout(name)
 		Hud.setArrangement(name)
 	end
 	local info = Hud.layoutInfo()
-	return string.format("arrangement %s on %s (known: rail, dock, band)", info.arrangement, info.class)
+	local known = {}
+	for key in Layout.ARRANGEMENTS do
+		table.insert(known, key)
+	end
+	table.sort(known)
+	return string.format("arrangement %s on %s (known: %s)", info.arrangement, info.class, table.concat(known, ", "))
+end
+
+-- sizes <huss> <show> [pair]: try other sizes for the two actions (design pixels); `sizes off` goes
+-- back to the arrangement's own. Prints the sizes in use.
+function commands.sizes(hussSize, showSize, pair)
+	if hussSize == "off" or hussSize == nil then
+		Hud.setSizes(nil)
+	else
+		Hud.setSizes({ huss = tonumber(hussSize), show = tonumber(showSize) or math.floor(tonumber(hussSize) * 0.78), pair = tonumber(pair) })
+	end
+	local t = Hud.layoutInfo().tokens
+	return string.format("%s on %s: huss %d, show %d, pair %d", Hud.layoutInfo().arrangement, Hud.layoutInfo().class, t.huss, t.show, t.pair)
+end
+
+-- boosts on|off: every kind of boost at once, on this client only (the server's next word about
+-- boosts or events replaces it). For the late game's top right without playing to it.
+function commands.boosts(mode)
+	local function put(key, value)
+		local old = State.data[key]
+		State.data[key] = value
+		State.changed(key):Fire(value, old, false)
+	end
+	if mode == "off" then
+		put("boosts", {})
+		put("server", {})
+		return "boosts off (this client)"
+	end
+	local now = os.time()
+	local serverNow = workspace:GetServerTimeNow()
+	put("boosts", { energy = now + 4 * 60 + 10, power = now + 11 * 60 + 42 })
+	local Venues = require(game:GetService("ReplicatedStorage").Shared.Venues)
+	local last = Venues.list[#Venues.list]
+	put("server", { hypeUntil = serverNow + 9 * 60 + 5, events = { [last.id] = serverNow + 2 * 60 + 30 } })
+	return "boosts on: energy, power, hype, " .. last.name .. " (this client; LOCK IN's comes with the scenario)"
 end
 
 -- Is a HUD piece on screen (itself and every ancestor visible)?
@@ -702,27 +746,32 @@ function commands.overlaps()
 	overlapFolder.Name = "Overlaps"
 	overlapFolder.Parent = labGui
 	local items = {}
+	local seen = {}
 	local function add(name: string, gui: GuiObject)
+		if seen[gui] then
+			return
+		end
+		seen[gui] = true
 		if gui:IsA("GuiObject") and shown(gui) and gui.AbsoluteSize.X > 2 and gui.AbsoluteSize.Y > 2 then
 			table.insert(items, { name = name, position = onScreen(gui), size = gui.AbsoluteSize, group = name:match("^(%w+)") })
 		end
 	end
-	for groupName, group in Hud.layoutInfo().groups do
-		for _, child in group:GetChildren() do
+	-- Containers (the menu's groups and grid, the action rows, a group placed inside another) are
+	-- opened up to what they hold; inside them, empty spacers are not pieces.
+	local function walk(groupName: string, node: Instance, depth: number)
+		for _, child in node:GetChildren() do
 			if child:IsA("GuiObject") then
-				-- Containers (the menu's groups, the action rows) are opened up to what they hold.
 				local inner = child:FindFirstChildOfClass("UIListLayout") or child:FindFirstChildOfClass("UIGridLayout")
-				if inner and not child:IsA("GuiButton") then
-					for _, leaf in child:GetChildren() do
-						if leaf:IsA("GuiObject") and leaf.BackgroundTransparency < 1 or (leaf:IsA("GuiButton")) then
-							add(groupName .. "." .. leaf.Name, leaf)
-						end
-					end
-				else
+				if inner and not child:IsA("GuiButton") and depth < 4 then
+					walk(groupName, child, depth + 1)
+				elseif depth == 0 or child:IsA("GuiButton") or child.BackgroundTransparency < 1 then
 					add(groupName .. "." .. child.Name, child)
 				end
 			end
 		end
+	end
+	for groupName, group in Hud.layoutInfo().groups do
+		walk(groupName, group, 0)
 	end
 	for _, z in robloxZones() do
 		table.insert(items, { name = "ROBLOX." .. z.name, position = z.position, size = z.size, group = "ROBLOX" })

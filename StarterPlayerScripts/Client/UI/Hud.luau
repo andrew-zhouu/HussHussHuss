@@ -1,12 +1,15 @@
 -- The always-on HUD, organised by importance:
 --   1. HUSS, the action you repeat                     } the two action buttons (Actions.luau),
 --   2. SHOW OFF, the payoff, always in the same place  } a pair at the thumb's corner
---   3. HUSS Power and rank, the next goal, HUSS Energy and the training strip
---   4. The menu: one compact button per panel, in groups
---   5. Boosts, and tertiary notes (a test session)
--- Where each group goes is data (Layout.luau): nine regions anchored to the safe area stack what
--- is put in them, so nothing below has a hand-set position. Popups, toasts, banners and the
--- cinematic overlay are drawn over everything. See the vault's UI Layout note.
+--   3. UPGRADES, BALLS, MOVES: what HUSS Power buys (in the hybrid layouts larger, green, and
+--      apart from the other menus)
+--   4. HUSS Power and rank, HUSS Energy and the training meter
+--   5. The other menus: one compact blue button each
+--   6. The next goal and the boosts under it, toasts, hints, tertiary notes (a test session)
+-- Where each group goes, which menu buttons show and how big things are is data (Layout.luau):
+-- nine regions anchored to the safe area stack what is put in them, so nothing below has a
+-- hand-set position. Popups, toasts, banners and the cinematic overlay are drawn over everything.
+-- See the vault's UI Layout note.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -71,7 +74,8 @@ local groups = {}
 local scale = 1
 local energyMeter, energyBar, energyFill
 local focusMeter, focusLabel
-local trainStrip, trainPill, trainCaption, trainLocked
+local trainStrip, trainPill, trainRow, trainHead
+local trainLockedText = nil -- what the meter says in a zone that is not yours yet
 local trainShownUntil = 0
 local trainKey = nil
 local trainHot = false
@@ -79,12 +83,20 @@ local powerHolder, powerLabel, rankLabel, rankMeter
 local huss, show
 local hintLabel
 local letterTop, letterBottom, titleSlam, titleStroke, inspireLabel, cheerButton
-local menuButtons = {}
-local menuDots = {}
-local navButtons = {} -- in order: { button, group }
+local menuButtons = {} -- [name] = the button on screen
+local menuDots = {} -- [name] = its notification bubble
+local dotState = {} -- [dot key] = { visible, text }: kept when the menu is rebuilt
+local extraMenu = {} -- buttons added at run time (Hud.addMenuButton), in order
+local menuKey = nil -- what the menu buttons were last built for
 local navGroupFrames = {}
 local navGrid
+local progButtons = {} -- the core progression buttons, for their "something to buy" light
 local actionRows = {}
+local slots = {} -- containers inside a group that another group can be placed in ("@actions")
+local tokens = Layout.tokens(Layout.DEFAULT, "desktop") -- the sizes in use (Layout.tokens)
+local boostForm, boostKey = "chips", nil
+local bottomShift = 0 -- how far the bottom centre moves left to clear the thumb's row (rescale)
+local selectionRect, selectionRound -- what a gamepad's selection looks like on our buttons
 local lastNudge = 0
 local lastPowerPop = 0
 local vignette
@@ -140,32 +152,47 @@ local function buildGoal()
 	groups.goal = Layout.group("Goal", Enum.FillDirection.Vertical, S.s, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Top)
 end
 
--- Boosts and multipliers, one chip each; tertiary notes on their own.
+-- Boosts and multipliers, one chip or badge each (the arrangement's form); tertiary notes on their own.
 local function buildBoosts()
 	groups.boosts = Layout.group("Boosts", Enum.FillDirection.Vertical, S.xs, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Top)
+	-- Badges wear their value on a tab across the top edge: the padding keeps it inside the group.
+	Instance.new("UIPadding").Parent = groups.boosts
 	groups.tag = Layout.group("Tag", Enum.FillDirection.Vertical, S.xs, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Bottom)
 	groups.toasts = Layout.group("Toasts", Enum.FillDirection.Vertical, S.xs, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Top)
 end
 
--- HUSS Energy: what HUSSing fills and a show-off spends. The training strip and its caption sit
--- on top of it while you are in a zone.
+-- HUSS Energy: what HUSSing fills and a show-off spends. While you are in a training zone one tray
+-- sits over it: the zone's name, its meter with what to do written inside, and the multiplier.
 local function buildEnergy()
-	local energy = Layout.group("Energy", Enum.FillDirection.Vertical, S.s, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Bottom)
+	-- The tray stands a little above the bar, clear of the bar's caption tab.
+	local energy = Layout.group("Energy", Enum.FillDirection.Vertical, S.l, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Bottom)
 	groups.energy = energy
 
-	trainCaption = Kit.pill({ Name = "TrainingCaption", Text = "", Color = "navy", TextSize = T.caption, Height = 22, LayoutOrder = 1, Visible = false, Parent = energy })
-	trainCaption.Label.Font = Theme.fontBody
-	trainCaption.BackgroundTransparency = 0.15
-
-	trainStrip = Kit.frame({ Name = "TrainingStrip", Size = UDim2.fromOffset(0, 30), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 2, Visible = false, Parent = energy })
-	Kit.list(trainStrip, Enum.FillDirection.Horizontal, S.s, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
-	trainPill = Kit.pill({ Name = "Zone", Text = "", Color = "orange", Icon = "hoop", TextSize = T.small, Height = 28, LayoutOrder = 1, Parent = trainStrip })
+	trainStrip = Kit.frame({ Name = "TrainingStrip", Size = UDim2.new(), AutomaticSize = Enum.AutomaticSize.XY, BackgroundColor3 = WHITE, LayoutOrder = 1, Visible = false, Parent = energy })
+	trainStrip.BackgroundTransparency = 0.08
+	Kit.corner(trainStrip, 20)
+	Kit.stroke(trainStrip, INK, Theme.strokeSmall)
+	Kit.shade(trainStrip, P.navy)
+	local row = Kit.frame({ Name = "Row", Size = UDim2.new(), AutomaticSize = Enum.AutomaticSize.XY, ZIndex = 2, Parent = trainStrip })
+	trainRow = Kit.list(row, Enum.FillDirection.Horizontal, S.s, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
+	Kit.padding(row, 6, 6, 12, 6)
+	-- On a narrow screen the zone and the multiplier make a line of their own over the meter, one at
+	-- each end (arrangeEnergy).
+	trainHead = Kit.frame({ Name = "Head", Size = UDim2.fromOffset(tokens.meter, 30), LayoutOrder = 1, ZIndex = 2 })
+	Kit.list(trainHead, Enum.FillDirection.Horizontal, S.s, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center).HorizontalFlex = Enum.UIFlexAlignment.SpaceBetween
+	trainPill = Kit.pill({ Name = "Zone", Text = "", Color = "orange", Icon = "hoop", TextSize = T.small, Height = 28, LayoutOrder = 1, ZIndex = 2, Parent = row })
 	trainPill.Label.Font = Theme.fontDisplay
-	focusMeter = Kit.meter({ Name = "Meter", Size = UDim2.fromOffset(130, 16), Color = "cyan", LayoutOrder = 2, Parent = trainStrip })
-	focusLabel = Kit.label({ Name = "Mult", Size = UDim2.fromOffset(56, 30), AutomaticSize = Enum.AutomaticSize.X, Font = Theme.fontDisplay, TextSize = T.title, Text = "x1", TextColor3 = C.energy, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 3, Parent = trainStrip })
-	trainLocked = Kit.label({ Name = "Locked", Size = UDim2.fromOffset(0, 30), AutomaticSize = Enum.AutomaticSize.X, Font = Theme.fontBody, TextSize = T.small, Text = "", LayoutOrder = 4, Visible = false, Parent = trainStrip })
+	focusMeter = Kit.meter({ Name = "Meter", Size = UDim2.fromOffset(tokens.meter, 24), Color = "cyan", TextSize = T.caption, LayoutOrder = 2, ZIndex = 2, Parent = row })
+	-- The instruction lives in the meter: one line, never smaller than the tag size.
+	local instruction = focusMeter.label
+	instruction.Font = Theme.fontBodyHeavy
+	instruction.TextScaled = true
+	instruction.TextTruncate = Enum.TextTruncate.AtEnd
+	Kit.make("UITextSizeConstraint", { MaxTextSize = T.caption, MinTextSize = T.tag, Parent = instruction })
+	Kit.padding(instruction, 10, 2, 10, 2)
+	focusLabel = Kit.label({ Name = "Mult", Size = UDim2.fromOffset(44, 30), AutomaticSize = Enum.AutomaticSize.X, Font = Theme.fontDisplay, TextSize = T.title, Text = "x1", TextColor3 = C.energy, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 3, ZIndex = 2, Parent = row })
 
-	energyMeter = Kit.meter({ Name = "EnergyBar", Size = UDim2.fromOffset(440, 34), Color = "cyan", Icon = "energy", IconSize = 70, TextSize = T.body, LayoutOrder = 3, ZIndex = 2, Parent = energy })
+	energyMeter = Kit.meter({ Name = "EnergyBar", Size = UDim2.fromOffset(440, 34), Color = "cyan", Icon = "energy", IconSize = 70, TextSize = T.body, LayoutOrder = 2, ZIndex = 2, Parent = energy })
 	energyBar, energyFill = energyMeter.frame, energyMeter.fill
 	energyMeter.icon.Position = UDim2.new(0, 4, 0.5, -4)
 	Kit.padding(energyMeter.label, 30, 0, 0, 0)
@@ -174,71 +201,111 @@ local function buildEnergy()
 	tab.Position = UDim2.new(0, 44, 0, -1)
 end
 
--- The menu: compact buttons in groups (getting stronger; going places; free stuff). Blue, so the
--- two action buttons keep the colour; the icons carry the personality.
+-- Every menu button the HUD can show: what it opens (a panel, and a tab of it), its icon and its
+-- label. Which of them an arrangement shows, in which group and form, is data (Layout.MENUS).
+-- `dot` names the notification a button carries when that is not its own name. The secondary
+-- buttons are blue, so colour stays with the actions and with what HUSS Power buys (green); the
+-- icons carry the personality.
 local MENU = {
-	{ name = "upgrades", icon = "upgrades", label = "UPGRADES", group = 1 },
-	{ name = "balls", icon = "ball", label = "BALLS", group = 1 },
-	{ name = "moves", icon = "moves", label = "MOVES", group = 1 },
-	{ name = "venues", icon = "venues", label = "VENUES", group = 2 },
-	{ name = "lockin", icon = "lockin", label = "LOCK IN", group = 2 },
-	{ name = "more", icon = "rewards", label = "REWARDS", group = 3 },
+	upgrades = { icon = "upgrades", label = "UPGRADES" },
+	balls = { icon = "ball", label = "BALLS" },
+	moves = { icon = "moves", label = "MOVES" },
+	venues = { icon = "venues", label = "VENUES" },
+	lockin = { icon = "lockin", label = "LOCK IN" },
+	more = { icon = "rewards", label = "REWARDS" },
+	-- The hybrid layouts give the REWARDS panel's store, settings and codes tabs their own buttons.
+	rewards = { icon = "rewards", label = "REWARDS", panel = "more", tab = "daily", dot = "more" },
+	shop = { icon = "gem", label = "SHOP", panel = "more", tab = "store" },
+	settings = { icon = "gear", label = "SETTINGS", panel = "more", tab = "settings" },
+	codes = { icon = "key", label = "CODES", panel = "more", tab = "codes" },
 }
 
-local function navGroupFrame(index: number)
-	local frame = navGroupFrames[index]
-	if not frame then
-		frame = Layout.group("NavGroup" .. index, Enum.FillDirection.Vertical, S.s)
-		frame.LayoutOrder = index
-		frame.Parent = groups.nav
-		navGroupFrames[index] = frame
+local function openMenu(name: string)
+	local entry = MENU[name]
+	if entry and Hud.onMenu then
+		Hud.onMenu(entry.panel or name, entry.tab)
 	end
-	return frame
 end
 
-local function addMenuButton(entry)
-	local class = Layout.CLASSES[Hud.class]
+local function attachDot(name: string, button: GuiObject, size: number, inset: number)
+	local dot = Kit.dot({ Name = "Dot", Size = size, Position = UDim2.new(1, -inset, 0, inset), Visible = false, ZIndex = 8, Parent = button })
+	menuDots[name] = dot
+	local state = dotState[MENU[name].dot or name]
+	if state and state.visible then
+		dot.Visible = true
+		dot.Label.Text = state.text or "!"
+	end
+end
+
+-- A secondary button: blue, square, its icon over a one-line label.
+local function navButton(name: string, order: number)
+	local entry = MENU[name]
 	local button = Kit.chunky({
-		Name = "Menu_" .. entry.name,
-		Size = UDim2.fromOffset(class.nav, class.nav),
+		Name = "Menu_" .. name,
+		Size = UDim2.fromOffset(tokens.nav, tokens.nav),
 		Color = "blue",
 		Icon = entry.icon,
 		IconLayout = "top",
-		IconSize = class.navIcon,
+		IconSize = tokens.navIcon,
 		Text = entry.label,
-		TextSize = T.tag,
+		TextSize = tokens.navText,
 		TextScaled = true,
 		Radius = 16,
 		Lip = 5,
 		StrokeThickness = 3,
-		LayoutOrder = #navButtons + 1,
+		LayoutOrder = order,
 	}, function()
-		if Hud.onMenu then
-			Hud.onMenu(entry.name)
-		end
+		openMenu(name)
 	end)
-	button.Label.Size = UDim2.new(1, -6, 0, 14)
+	button.Label.Size = UDim2.new(1, -6, 0, tokens.navText + 3)
 	-- One line, shrunk to fit if it must: a word never breaks across two.
 	button.Label.TextWrapped = false
 	button.Label:FindFirstChildOfClass("UITextSizeConstraint").MinTextSize = 9
-	menuButtons[entry.name] = button
-	menuDots[entry.name] = Kit.dot({ Name = "Dot", Size = 20, Position = UDim2.new(1, -3, 0, 3), Visible = false, ZIndex = 8, Parent = button })
-	table.insert(navButtons, { button = button, group = entry.group or 3 })
+	button.SelectionImageObject = selectionRect
+	attachDot(name, button, 20, 3)
+	menuButtons[name] = button
+	return button
+end
+
+-- A core progression button: green (what HUSS Power buys) and larger. In a stack it is a wide tile,
+-- its icon then its name in display type; in a row or a column, a square with the icon on top.
+local function progButton(name: string, order: number, form: string)
+	local entry = MENU[name]
+	local wide = form == "stack"
+	local size = wide and tokens.tile or Vector2.new(tokens.square, tokens.square)
+	local button = Kit.chunky({
+		Name = "Menu_" .. name,
+		Size = UDim2.fromOffset(size.X, size.Y),
+		Color = "green",
+		Font = Theme.fontDisplay,
+		Icon = entry.icon,
+		IconLayout = wide and "left" or "top",
+		IconSize = wide and tokens.tileIcon or tokens.squareIcon,
+		Text = entry.label,
+		TextSize = wide and T.title or T.small,
+		TextScaled = true,
+		Radius = wide and 18 or 20,
+		Lip = 6,
+		StrokeThickness = 4,
+		LayoutOrder = order,
+	}, function()
+		openMenu(name)
+	end)
+	button.Label.TextWrapped = false
+	if not wide then
+		button.Label.Size = UDim2.new(1, -8, 0, T.small + 4)
+	end
+	button.SelectionImageObject = selectionRect
+	attachDot(name, button, wide and 26 or 24, 4)
+	menuButtons[name] = button
+	table.insert(progButtons, { name = name, sheen = Actions.sheen(button), next = os.clock() + 1 + order })
 	return button
 end
 
 local function buildNav()
 	groups.nav = Layout.group("Nav", Enum.FillDirection.Vertical, S.l)
-	navGrid = Kit.frame({ Name = "NavGrid", Size = UDim2.new(), AutomaticSize = Enum.AutomaticSize.XY, Visible = false, Parent = groups.nav })
-	local grid = Instance.new("UIGridLayout")
-	grid.Name = "Grid"
-	grid.CellPadding = UDim2.fromOffset(S.s, S.s)
-	grid.FillDirectionMaxCells = 3
-	grid.SortOrder = Enum.SortOrder.LayoutOrder
-	grid.Parent = navGrid
-	for _, entry in MENU do
-		addMenuButton(entry)
-	end
+	-- Core progression: filled by buildMenu when the arrangement's menu has it.
+	groups.prog = Layout.group("Progression", Enum.FillDirection.Vertical, S.s, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Bottom)
 end
 
 -- The two action buttons --------------------------------------------------------------------------
@@ -284,12 +351,23 @@ local function buildActions()
 		end,
 	})
 	show.set("away", 0, nil)
+	huss.button.SelectionImageObject = selectionRound
+	show.button.SelectionImageObject = selectionRect
 
-	-- For touch screens: a row that keeps room for Roblox's jump button (see arrangeActions).
-	actionRows.bottom = Layout.group("ThumbRow", Enum.FillDirection.Horizontal, S.m, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center)
+	-- For touch screens: the right thumb's row, the pair and then room for Roblox's jump button
+	-- (as tall as the button reaches), standing on the bottom edge so that whatever is stacked on
+	-- the row clears the jump button too (see arrangeActions).
+	actionRows.bottom = Layout.group("ThumbRow", Enum.FillDirection.Horizontal, S.m, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Bottom)
 	actionRows.bottom.LayoutOrder = 1
+	actionRows.pair = Layout.group("Pair", Enum.FillDirection.Horizontal, S.m, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center)
+	actionRows.pair.LayoutOrder = 1
+	actionRows.pair.Parent = actionRows.bottom
 	actionRows.jump = Layout.spacer("JumpButton", Vector2.zero, 2)
 	actionRows.jump.Parent = actionRows.bottom
+	-- The inset layout: a column beside HUSS in which UPGRADES, BALLS and MOVES stand on SHOW OFF.
+	actionRows.inset = Layout.group("InsetColumn", Enum.FillDirection.Vertical, S.l, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Bottom)
+	actionRows.inset.LayoutOrder = 1
+	slots.actions = actionRows.inset
 end
 
 local function buildHint()
@@ -490,30 +568,34 @@ function Hud.setTraining(zone, unlocked: boolean)
 	local entered = key ~= nil
 	trainKey = key
 	if not entered then
-		-- The strip stays while the meter drains, then the frame loop puts it away. (Walking out
-		-- of a zone that was never yours is not worth a goodbye.)
-		trainShownUntil = trainLocked.Visible and 0 or os.clock() + 1.1
-		if trainLocked.Visible then
-			trainLocked.Visible = false
+		-- The tray stays while the meter drains, then the frame loop puts it away. (Walking out of
+		-- a zone that was never yours is not worth a goodbye.)
+		local wasLocked = trainLockedText ~= nil
+		trainLockedText = nil
+		trainShownUntil = wasLocked and 0 or os.clock() + 1.1
+		if wasLocked then
 			trainStrip.Visible = false
 		end
 		return
 	end
 	trainHot = false
+	trainPill.Label.Text = string.upper(zone.name)
 	if unlocked then
 		trainPill.BackgroundColor3 = zone.color
 		Icons.apply(trainPill.Glyph, ZONE_ICONS[zone.id] or "whistle")
-		trainPill.Label.Text = string.upper(zone.name)
+		trainLockedText = nil
+		Kit.shade(focusMeter.fill, P.cyan)
+		focusLabel.TextColor3 = C.energy
 	else
+		-- Not yours yet: what it takes, written in the empty meter; HUSSing here is worth x1.
 		trainPill.BackgroundColor3 = C.disabled
 		Icons.apply(trainPill.Glyph, "locked")
-		trainPill.Label.Text = string.upper(zone.name)
-		trainLocked.Text = TrainingZones.requirementText(zone)
-		trainCaption.Label.Text = "You can still HUSS here, at x1"
+		local venue = zone.requirement and zone.requirement.venue and Venues.get(zone.requirement.venue)
+		trainLockedText = venue and string.format("GET ON %s'S LIST", string.upper(venue.name)) or string.upper(TrainingZones.requirementText(zone))
+		focusMeter.set(0, trainLockedText)
+		focusLabel.Text = "x1"
+		focusLabel.TextColor3 = C.sub
 	end
-	focusMeter.frame.Visible = unlocked
-	focusLabel.Visible = unlocked
-	trainLocked.Visible = not unlocked
 	trainStrip.Visible = not Hud.cinematic
 	Kit.pop(trainStrip, 0.12, 0.26)
 	Kit.pop(trainPill, 0.16, 0.3)
@@ -525,18 +607,17 @@ function Hud.trainingLockedIn()
 	Kit.pop(focusMeter.frame, 0.06, 0.25)
 end
 
--- Per frame: the meter, the multiplier and the caption over them.
+-- Per frame: the meter, what it says and the multiplier beside it. A short meter (a phone, a TV)
+-- gets the short words rather than smaller ones.
 local function updateTraining(derived)
 	local focus = State.get("focus") or 0
 	local zone = Hud.trainingZone
 	local showing = zone ~= nil or focus > 0.02 or os.clock() < trainShownUntil
 	if not showing or Hud.cinematic then
 		trainStrip.Visible = false
-		trainCaption.Visible = false
 		return focus
 	end
 	trainStrip.Visible = true
-	trainCaption.Visible = true
 	if zone and not Hud.trainingUnlocked then
 		return focus
 	end
@@ -545,7 +626,6 @@ local function updateTraining(derived)
 		cap = TrainingZones.mult(zone, derived.focusLevel or 0) -- no waiting for the server to say so
 	end
 	local mult = 1 + focus * (cap - 1)
-	focusMeter.set(focus)
 	focusLabel.Text = Format.mult(math.floor(mult * 100 + 0.5) / 100)
 	local hot = focus >= 0.99
 	if hot ~= trainHot then
@@ -553,13 +633,16 @@ local function updateTraining(derived)
 		Kit.shade(focusMeter.fill, hot and P.gold or P.cyan)
 		focusLabel.TextColor3 = hot and C.power or C.energy
 	end
+	local long = tokens.meter >= 200
+	local text
 	if not zone then
-		trainCaption.Label.Text = "Left the zone  ·  back to x1"
+		text = long and "LEFT THE ZONE  ·  BACK TO x1" or "BACK TO x1"
 	elseif hot then
-		trainCaption.Label.Text = string.format("LOCKED IN  ·  every HUSS %s", Format.mult(cap))
+		text = long and string.format("LOCKED IN  ·  EVERY HUSS %s", Format.mult(cap)) or string.format("LOCKED IN  ·  %s", Format.mult(cap))
 	else
-		trainCaption.Label.Text = string.format("Keep HUSSing to lock in  ·  up to %s", Format.mult(cap))
+		text = long and string.format("KEEP HUSSING  ·  UP TO %s", Format.mult(cap)) or string.format("KEEP HUSSING  ·  %s", Format.mult(cap))
 	end
+	focusMeter.set(focus, text)
 	return focus
 end
 
@@ -688,15 +771,57 @@ function Hud.menuButton(name: string)
 	return menuButtons[name]
 end
 
-function Hud.setMenuDot(name: string, visible: boolean)
-	local dot = menuDots[name]
-	if dot and dot.Visible ~= visible then
-		dot.Visible = visible
-		if visible then
-			Kit.pop(menuButtons[name], 0.15, 0.3)
-			Kit.pop(dot, 0.5, 0.4)
+-- A notification on a menu button: something to buy, to claim, or ready. text: a count, or "!".
+-- name is the notification's key (a button shows the one named by its `dot`, or its own name).
+function Hud.setMenuDot(name: string, visible: boolean, text: string?)
+	local was = dotState[name] ~= nil and dotState[name].visible
+	dotState[name] = { visible = visible, text = text }
+	for buttonName, dot in menuDots do
+		local entry = MENU[buttonName]
+		if entry and (entry.dot or buttonName) == name then
+			dot.Label.Text = text or "!"
+			if dot.Visible ~= visible then
+				dot.Visible = visible
+				if visible and not was then
+					Kit.pop(menuButtons[buttonName], 0.15, 0.3)
+					Kit.pop(dot, 0.5, 0.4)
+				end
+			end
 		end
 	end
+end
+
+-- Where the tutorial's hand goes to point at HUSS ("huss") or SHOW OFF: over it, or on it when the
+-- progression buttons stand on the actions and the space over them is taken.
+function Hud.actionPointer(which: string): (Vector2, string)
+	local button = which == "huss" and huss.button or show.button
+	local h = button.Size.Y.Offset
+	local region = Layout.placement(Hud.arrangement, Hud.class, "prog")
+	if region == "BottomRight" or region == "@actions" then
+		return Vector2.new(8, h * 0.22), "👆"
+	end
+	return Vector2.new(0, -(h / 2 + 34)), "👇"
+end
+
+-- Where the tutorial's hand goes to point at a menu button: beside it on the side its group leaves
+-- free, or on it in a grid. Returns the offset from the button's centre (design pixels) and the hand.
+function Hud.menuPointer(name: string): (Vector2, string)
+	local button = menuButtons[name]
+	local size = button and button.Size or UDim2.fromOffset(60, 60)
+	local w, h = size.X.Offset, size.Y.Offset
+	local inProg = button ~= nil and button:IsDescendantOf(groups.prog)
+	local form = inProg and Hud.progForm or Hud.navForm
+	if form == "column" and not inProg then
+		return Vector2.new(w / 2 + 40, 0), "👈"
+	elseif form == "grid2" or form == "grid3" then
+		return Vector2.new(4, 30), "👆"
+	elseif inProg and form == "row" then
+		return Vector2.new(0, -(h / 2 + 40)), "👇"
+	elseif inProg then
+		-- A stack or a column at the right edge: the hand comes from the left.
+		return Vector2.new(-(w / 2 + 40), 0), "👉"
+	end
+	return Vector2.new(0, h / 2 + 40), "👆"
 end
 
 function Hud.elements()
@@ -711,8 +836,53 @@ end
 -- State -> HUD ---------------------------------------------------------------------------------------
 local chips = {}
 
--- One chip per boost or multiplier. text nil removes it. Chips are navy: the icon says what it is.
-local function setChip(key: string, text: string?, icon: string?, note: string?, parent: Instance?)
+-- Each boost or multiplier: its icon, the colour of its value, and its place in a row (the lasting
+-- LOCK IN multiplier on the outside, timed boosts inwards, in the order they matter).
+local BOOSTS = {
+	hype = { icon = "megaphone", tone = "pink", order = 1 },
+	town = { icon = "fire", tone = "orange", order = 2 },
+	energy = { icon = "energy", tone = "cyan", order = 3 },
+	power = { icon = "power", tone = "gold", order = 4 },
+	rebirth = { icon = "lockin", tone = "red", order = 5 },
+}
+
+-- A boost as a badge: its icon, its value on a tab across the top edge, the time left under the
+-- icon. The whole line ("x2 ENERGY  ·  4:10") shows beside it while the pointer is on it, or after
+-- a tap.
+local function makeBadge(key: string, info)
+	local size = tokens.badge
+	local badge = Kit.frame({ Name = "Chip_" .. key, Size = UDim2.fromOffset(size, size), BackgroundColor3 = WHITE, LayoutOrder = info.order, Parent = groups.boosts })
+	Kit.corner(badge, 12)
+	Kit.stroke(badge, INK, Theme.strokeSmall)
+	Kit.shade(badge, P.navy)
+	Kit.icon(info.icon, { Name = "Glyph", Size = math.floor(size * 0.66), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), ZIndex = 3, Parent = badge })
+	local value = Kit.pill({ Name = "Value", Text = "", Color = info.tone, TextSize = T.caption, Height = 18, ZIndex = 5, Parent = badge })
+	value.AnchorPoint = Vector2.new(0.5, 0.5)
+	value.Position = UDim2.new(0.5, 0, 0, 0)
+	value.Label.Font = Theme.fontDisplay
+	Kit.label({ Name = "Timer", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.new(1, 6, 0, 15), Font = Theme.fontBodyHeavy, TextSize = T.caption, Text = "", TextColor3 = Color3.fromRGB(255, 244, 200), ZIndex = 5, Parent = badge })
+	local tip = Kit.pill({ Name = "Tip", Text = "", Color = "navy", TextSize = T.small, Height = 26, ZIndex = 9, Parent = badge })
+	tip.Visible = false
+	tip.AnchorPoint = Vector2.new(1, 0.5)
+	tip.Position = UDim2.new(0, -S.s, 0.5, 0)
+	badge.MouseEnter:Connect(function()
+		tip.Visible = true
+	end)
+	badge.MouseLeave:Connect(function()
+		tip.Visible = false
+	end)
+	badge.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch then
+			tip.Visible = not tip.Visible
+		end
+	end)
+	return badge
+end
+
+-- One chip or badge per boost (the arrangement's form). text nil removes it. value: the short
+-- form for a badge ("x2"). note: the time left, or a word; timed: whether the note is a time.
+local function setChip(key: string, text: string?, value: string?, note: string?, timed: boolean?)
+	local info = BOOSTS[key]
 	local chip = chips[key]
 	if not text then
 		if chip then
@@ -721,16 +891,32 @@ local function setChip(key: string, text: string?, icon: string?, note: string?,
 		end
 		return
 	end
+	if boostForm == "chips" then
+		if not chip then
+			chip = Kit.chip({ Name = "Chip_" .. key, Icon = info.icon, Text = text, Note = note, Color = "navy", TextSize = T.small, Height = 28, LayoutOrder = info.order, Parent = groups.boosts })
+			chips[key] = chip
+			Kit.pop(chip, 0.2, 0.3)
+		end
+		local row = chip.Row
+		row.Label.Text = text
+		row.Note.Text = note or ""
+		row.Note.Visible = note ~= nil
+		return
+	end
 	if not chip then
-		chip = Kit.chip({ Name = "Chip_" .. key, Icon = icon, Text = text, Note = note, Color = "navy", TextSize = T.small, Height = 28, Parent = parent or groups.boosts })
+		chip = makeBadge(key, info)
 		chips[key] = chip
 		Kit.pop(chip, 0.2, 0.3)
 	end
-	local row = chip.Row
-	row.Label.Text = text
-	row.Note.Text = note or ""
-	row.Note.Visible = note ~= nil
+	local timer = timed and note or nil
+	chip.Value.Label.Text = value or text
+	chip.Timer.Text = timer or ""
+	chip.Timer.Visible = timer ~= nil
+	chip.Tip.Label.Text = note and (text .. "  ·  " .. note) or text
+	-- Without a timer the icon takes the middle.
+	chip.Glyph.Position = UDim2.fromScale(0.5, timer and 0.4 or 0.52)
 end
+
 
 local function refreshEnergy()
 	local derived = State.derived()
@@ -819,15 +1005,16 @@ local function refreshChips()
 	local boosts = State.get("boosts") or {}
 	local energyLeft = (boosts.energy or 0) - now
 	local powerLeft = (boosts.power or 0) - now
-	setChip("energy", energyLeft > 0 and "x2 ENERGY" or nil, "energy", energyLeft > 0 and Format.duration(energyLeft) or nil)
-	setChip("power", powerLeft > 0 and "x2 POWER" or nil, "power", powerLeft > 0 and Format.duration(powerLeft) or nil)
+	setChip("energy", energyLeft > 0 and "x2 ENERGY" or nil, "x2", energyLeft > 0 and Format.duration(energyLeft) or nil, true)
+	setChip("power", powerLeft > 0 and "x2 POWER" or nil, "x2", powerLeft > 0 and Format.duration(powerLeft) or nil, true)
 	local server = State.get("server") or {}
 	local serverNow = workspace:GetServerTimeNow()
 	local hypeLeft = (server.hypeUntil or 0) - serverNow
 	-- Locked-in venues boost the whole server: show the one that counts (or the whole town).
-	local eventText, eventLeft
+	local eventText, eventValue, eventLeft
 	if server.wholeTown and (server.townUntil or 0) > serverNow then
-		eventText, eventLeft = string.format("TOWN x%s", tostring(Config.WHOLE_TOWN_MULT)), server.townUntil - serverNow
+		eventValue = "x" .. tostring(Config.WHOLE_TOWN_MULT)
+		eventText, eventLeft = "TOWN " .. eventValue, server.townUntil - serverNow
 	else
 		local bestVenue
 		for id, untilTime in server.events or {} do
@@ -838,13 +1025,15 @@ local function refreshChips()
 			end
 		end
 		if bestVenue then
-			eventText = string.format("%s x%s", string.upper(bestVenue.name), tostring(bestVenue.eventMult))
+			eventValue = "x" .. tostring(bestVenue.eventMult)
+			eventText = string.format("%s %s", string.upper(bestVenue.name), eventValue)
 		end
 	end
-	setChip("town", eventText, "fire", eventText and Format.duration(eventLeft) or nil)
-	setChip("hype", hypeLeft > 0 and ("HYPE x" .. Config.SERVER_HYPE_MULT) or nil, "megaphone", hypeLeft > 0 and Format.duration(hypeLeft) or nil)
+	setChip("town", eventText, eventValue, eventText and Format.duration(eventLeft) or nil, true)
+	setChip("hype", hypeLeft > 0 and ("HYPE x" .. Config.SERVER_HYPE_MULT) or nil, "x" .. tostring(Config.SERVER_HYPE_MULT), hypeLeft > 0 and Format.duration(hypeLeft) or nil, true)
 	local rebirths = State.get("rebirths") or 0
-	setChip("rebirth", rebirths > 0 and ("x" .. Format.number(Formulas.rebirthMult(rebirths))) or nil, "lockin", rebirths > 0 and "LOCK IN" or nil)
+	local rebirthValue = "x" .. Format.number(Formulas.rebirthMult(rebirths))
+	setChip("rebirth", rebirths > 0 and rebirthValue or nil, rebirthValue, rebirths > 0 and "LOCK IN" or nil, false)
 	-- Tertiary: a quiet tag in a corner, not a chip among the boosts.
 	local volatile = State.get("volatile")
 	local tag = groups.tag:FindFirstChild("TestSession")
@@ -859,74 +1048,142 @@ end
 -- Arrangement ----------------------------------------------------------------------------------------
 -- Puts each group in its region for the current arrangement and device class, in its form.
 
-local function arrangeNav(form: string?)
-	local class = Layout.CLASSES[Hud.class]
-	local nav = groups.nav
-	local vertical = form == "column"
-	Hud.navForm = form
-	for _, entry in navButtons do
-		local button = entry.button
-		button.Size = UDim2.fromOffset(class.nav, class.nav)
-		button.Glyph.Size = UDim2.fromOffset(class.navIcon, class.navIcon)
+local function clearMenu()
+	for _, button in menuButtons do
+		button:Destroy()
 	end
-	if form == "grid" then
-		navGrid.Visible = true
-		navGrid.Grid.CellSize = UDim2.fromOffset(class.nav, class.nav)
-		for index, entry in navButtons do
-			entry.button.LayoutOrder = index
-			entry.button.Parent = navGrid
-		end
-		for _, frame in navGroupFrames do
-			frame.Visible = false
-		end
-		return
+	table.clear(menuButtons)
+	table.clear(menuDots)
+	table.clear(progButtons)
+	for _, frame in navGroupFrames do
+		frame:Destroy()
 	end
-	navGrid.Visible = false
-	nav.List.FillDirection = vertical and Enum.FillDirection.Vertical or Enum.FillDirection.Horizontal
-	for index, entry in navButtons do
-		local frame = navGroupFrame(entry.group)
-		frame.Visible = true
-		frame.List.FillDirection = vertical and Enum.FillDirection.Vertical or Enum.FillDirection.Horizontal
-		entry.button.LayoutOrder = index
-		entry.button.Parent = frame
+	table.clear(navGroupFrames)
+	if navGrid then
+		navGrid:Destroy()
+		navGrid = nil
 	end
 end
 
--- The jump button's room, in design pixels from the actions' corner (touch screens only).
-local function jumpRoom(size: Vector2, insets, margin: number): (number, number, number)
-	local left, top, _right, _bottom = Layout.jumpRect(size)
+-- The menu buttons, built for the arrangement's menu, its forms and the sizes in use. They are
+-- built again only when one of those changes (a device or an arrangement switch, a button added).
+local function buildMenu(navForm: string?, progForm: string?)
+	local spec = Layout.menu(Hud.arrangement)
+	local key = table.concat({
+		Hud.arrangement,
+		Hud.class,
+		tostring(navForm),
+		tostring(progForm),
+		tostring(tokens.nav),
+		tostring(tokens.navIcon),
+		tostring(tokens.navText),
+		tostring(tokens.tile),
+		tostring(tokens.square),
+		table.concat(extraMenu, ","),
+	}, "|")
+	if key == menuKey then
+		return
+	end
+	menuKey = key
+	clearMenu()
+	Hud.navForm = navForm
+	Hud.progForm = progForm
+	-- Secondary navigation: in its groups for a column or a row, in one grid otherwise. Buttons
+	-- added at run time join the last group.
+	local lists = {}
+	for index, names in spec.nav do
+		lists[index] = table.clone(names)
+	end
+	for _, name in extraMenu do
+		table.insert(lists[#lists], name)
+	end
+	local order = 0
+	if navForm == "grid2" or navForm == "grid3" then
+		navGrid = Layout.grid("NavGrid", tokens.nav, navForm == "grid2" and 2 or 3, S.s)
+		navGrid.Parent = groups.nav
+		for _, names in lists do
+			for _, name in names do
+				order += 1
+				navButton(name, order).Parent = navGrid
+			end
+		end
+	else
+		local direction = navForm == "column" and Enum.FillDirection.Vertical or Enum.FillDirection.Horizontal
+		groups.nav.List.FillDirection = direction
+		for index, names in lists do
+			local frame = Layout.group("NavGroup" .. index, direction, S.s)
+			frame.LayoutOrder = index
+			frame.Parent = groups.nav
+			navGroupFrames[index] = frame
+			for _, name in names do
+				order += 1
+				navButton(name, order).Parent = frame
+			end
+		end
+	end
+	-- Core progression, when the arrangement keeps it apart: a stack or a column at the edge, or
+	-- a row standing on the actions.
+	if spec.prog and progForm then
+		local list = groups.prog.List
+		list.FillDirection = progForm == "row" and Enum.FillDirection.Horizontal or Enum.FillDirection.Vertical
+		list.HorizontalAlignment = progForm == "column" and Enum.HorizontalAlignment.Center or Enum.HorizontalAlignment.Right
+		list.Padding = UDim.new(0, S.s)
+		local index = 0
+		for _, names in spec.prog do
+			for _, name in names do
+				index += 1
+				progButton(name, index, progForm).Parent = groups.prog
+			end
+		end
+	end
+end
+
+-- The jump button's room, in design pixels from the actions' corner (touch screens only): how
+-- wide and how tall a block it takes out of that corner.
+local function jumpRoom(size: Vector2, insets, margin: number): (number, number)
+	local left, top = Layout.jumpRect(size)
 	-- Distances from the region's bottom-right corner (inside the safe area and the margin).
 	local edgeRight = insets[3] + margin * scale
 	local edgeBottom = insets[4] + margin * scale
 	local width = math.max(0, (size.X - left) - edgeRight) / scale
 	local height = math.max(0, (size.Y - top) - edgeBottom) / scale
-	local jump = math.min(size.X, size.Y) <= 500 and Layout.ROBLOX.jumpSmall or Layout.ROBLOX.jumpLarge
-	local centre = math.max(0, (jump.right + jump.size / 2) - edgeRight) / scale
-	return width, height, centre
+	return width, height
 end
 
 local function arrangeActions(form: string?, screenSize: Vector2, insets)
-	local class = Layout.CLASSES[Hud.class]
 	local actions = groups.actions
-	huss.resize(class.huss)
-	show.resize(class.show)
+	huss.resize(tokens.huss)
+	show.resize(tokens.show)
 	local list = actions.List
 	actionRows.bottom.Parent = nil
+	actionRows.inset.Parent = nil
 	if form == "thumb" then
 		-- Touch: the same pair as on a desktop, beside Roblox's jump button. HUSS next to the
 		-- jump, SHOW OFF to its left: the right thumb's three buttons in one row.
-		local width = jumpRoom(screenSize, insets, class.margin)
+		local width, height = jumpRoom(screenSize, insets, tokens.margin)
 		list.FillDirection = Enum.FillDirection.Vertical
 		list.HorizontalAlignment = Enum.HorizontalAlignment.Right
 		list.Padding = UDim.new(0, S.m)
-		-- Only its width matters: the buttons sit beside the jump button, not over it.
-		actionRows.jump.Size = UDim2.fromOffset(width, 1)
-		actionRows.bottom.List.VerticalAlignment = Enum.VerticalAlignment.Center
-		show.button.LayoutOrder = 0
-		show.button.Parent = actionRows.bottom
-		huss.button.LayoutOrder = 1
-		huss.button.Parent = actionRows.bottom
+		actionRows.jump.Size = UDim2.fromOffset(width, height)
+		actionRows.bottom.List.Padding = UDim.new(0, tokens.pair)
+		actionRows.pair.List.Padding = UDim.new(0, tokens.pair)
+		show.button.LayoutOrder = 1
+		show.button.Parent = actionRows.pair
+		huss.button.LayoutOrder = 2
+		huss.button.Parent = actionRows.pair
 		actionRows.bottom.Parent = actions
+		return
+	end
+	if form == "inset" then
+		-- Two columns: [what you buy, standing on SHOW OFF] [HUSS], on one baseline.
+		list.FillDirection = Enum.FillDirection.Horizontal
+		list.VerticalAlignment = Enum.VerticalAlignment.Bottom
+		list.Padding = UDim.new(0, tokens.pair)
+		actionRows.inset.Parent = actions
+		show.button.LayoutOrder = 2
+		show.button.Parent = actionRows.inset
+		huss.button.LayoutOrder = 2
+		huss.button.Parent = actions
 		return
 	end
 	show.button.Parent = actions
@@ -938,47 +1195,116 @@ local function arrangeActions(form: string?, screenSize: Vector2, insets)
 		list.HorizontalAlignment = Enum.HorizontalAlignment.Center
 		list.Padding = UDim.new(0, S.l)
 	else
-		-- Side by side, SHOW OFF centred on HUSS: up and to the left of its lowest point.
+		-- Side by side, SHOW OFF centred on HUSS, a little room between them.
 		list.FillDirection = Enum.FillDirection.Horizontal
 		list.VerticalAlignment = Enum.VerticalAlignment.Center
-		list.Padding = UDim.new(0, S.m)
+		list.Padding = UDim.new(0, tokens.pair)
 	end
 end
 
 local function arrangeEnergy(form: string?)
-	local class = Layout.CLASSES[Hud.class]
-	local width = class.energy.X
+	local width = tokens.energy.X
 	if form == "dock" then
 		-- As wide as the two buttons under it.
-		width = class.huss + class.show + S.m
+		width = tokens.huss + tokens.show + tokens.pair
 		groups.energy.List.HorizontalAlignment = Enum.HorizontalAlignment.Right
 	else
 		groups.energy.List.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	end
-	energyBar.Size = UDim2.fromOffset(width, class.energy.Y)
+	energyBar.Size = UDim2.fromOffset(width, tokens.energy.Y)
+	-- The training tray: one line (zone, meter, multiplier), or on a narrow screen two (the zone and
+	-- the multiplier over a meter as wide as the energy bar).
+	local row = trainRow.Parent
+	focusMeter.frame.Size = UDim2.fromOffset(tokens.meter, 24)
+	if tokens.train == "stacked" then
+		trainRow.FillDirection = Enum.FillDirection.Vertical
+		trainRow.Padding = UDim.new(0, S.xs)
+		trainHead.Size = UDim2.fromOffset(tokens.meter, 30)
+		trainHead.Parent = row
+		trainPill.Parent = trainHead
+		focusLabel.Parent = trainHead
+		focusLabel.LayoutOrder = 2
+	else
+		trainRow.FillDirection = Enum.FillDirection.Horizontal
+		trainRow.Padding = UDim.new(0, S.s)
+		trainPill.Parent = row
+		focusLabel.Parent = row
+		focusLabel.LayoutOrder = 3
+		trainHead.Parent = nil
+	end
+end
+
+-- Chips in a column, badges in a row (one row holds every boost there is), or badges in a column.
+local function arrangeBoosts(form: string?, region: string?)
+	form = form or "chips"
+	local frame = groups.boosts
+	local list = frame.List
+	local right = region == nil or string.find(region, "Right") ~= nil
+	local centre = region ~= nil and string.find(region, "Center") ~= nil
+	list.HorizontalAlignment = right and Enum.HorizontalAlignment.Right or (centre and Enum.HorizontalAlignment.Center or Enum.HorizontalAlignment.Left)
+	local key = form .. ":" .. tokens.badge
+	if key ~= boostKey then
+		boostKey = key
+		boostForm = form == "chips" and "chips" or "badges"
+		for _, chip in chips do
+			chip:Destroy()
+		end
+		table.clear(chips)
+	end
+	local padding = frame:FindFirstChildOfClass("UIPadding")
+	if form == "badges" then
+		list.FillDirection = Enum.FillDirection.Horizontal
+		list.VerticalAlignment = Enum.VerticalAlignment.Top
+		list.Padding = UDim.new(0, S.xs)
+		padding.PaddingTop = UDim.new(0, 10) -- the value tabs stand out of the top edge
+	elseif form == "badgecolumn" then
+		list.FillDirection = Enum.FillDirection.Vertical
+		list.Padding = UDim.new(0, S.l)
+		padding.PaddingTop = UDim.new(0, 10)
+	else
+		list.FillDirection = Enum.FillDirection.Vertical
+		list.Padding = UDim.new(0, S.xs)
+		padding.PaddingTop = UDim.new(0, 0)
+	end
 end
 
 local function arrange(screenSize: Vector2, insets)
 	local name = Hud.arrangement
 	local class = Hud.class
-	for groupName, frame in groups do
+	for regionName, region in regions do
+		region.UIListLayout.Padding = UDim.new(0, Layout.gap(name, regionName))
+	end
+	-- Padding on its right moves a centred region's contents left by half of it (see rescale).
+	regions.BottomCenter.UIPadding.PaddingRight = UDim.new(0, 2 * bottomShift)
+	-- The menu first: its buttons are built for the forms the arrangement asks for.
+	local _, _, navForm = Layout.placement(name, class, "nav")
+	local progRegion, _, progForm = Layout.placement(name, class, "prog")
+	buildMenu(navForm, progRegion and progForm or nil)
+	for _, groupName in Layout.GROUPS do
+		local frame = groups[groupName]
 		local region, order, form = Layout.placement(name, class, groupName)
 		frame.LayoutOrder = order
-		frame.Parent = region and regions[region] or parking
+		local parent = parking
+		if region and string.sub(region, 1, 1) == "@" then
+			-- Inside another group (a slot it keeps for this, or the group itself).
+			local host = string.sub(region, 2)
+			parent = slots[host] or groups[host] or parking
+		elseif region then
+			parent = regions[region]
+		end
+		frame.Parent = parent
 		if groupName == "status" then
 			frame.List.FillDirection = form == "bar" and Enum.FillDirection.Horizontal or Enum.FillDirection.Vertical
 			frame.List.VerticalAlignment = form == "bar" and Enum.VerticalAlignment.Center or Enum.VerticalAlignment.Top
-		elseif groupName == "nav" then
-			arrangeNav(form)
 		elseif groupName == "actions" then
 			arrangeActions(form, screenSize, insets)
 		elseif groupName == "energy" then
 			arrangeEnergy(form)
 		elseif groupName == "boosts" then
-			local right = region == "TopRight" or region == "Right" or region == "BottomRight"
-			frame.List.HorizontalAlignment = right and Enum.HorizontalAlignment.Right or (region and string.find(region, "Center") and Enum.HorizontalAlignment.Center or Enum.HorizontalAlignment.Left)
+			arrangeBoosts(form, region)
 		end
 	end
+	refreshChips()
 end
 
 -- Key caps on the action buttons, for the input in use.
@@ -1007,38 +1333,46 @@ function Hud.setArrangement(name: string)
 	return Hud.arrangement
 end
 
--- For the UI lab: the regions, the groups and the device class.
-function Hud.layoutInfo()
-	return { regions = regions, groups = groups, class = Hud.class, arrangement = Hud.arrangement, scale = scale }
-end
-
--- A new menu button (a new panel): it joins the end of its group, and the menu makes room.
-function Hud.addMenuButton(entry)
-	local button = addMenuButton(entry)
+-- For the UI lab: sizes to try instead of the arrangement's (huss, show, pair, tile, ...), or nil.
+Hud.sizeOverrides = nil
+function Hud.setSizes(overrides)
+	Hud.sizeOverrides = overrides
 	if Hud.refreshInputHints then
 		Hud.refreshInputHints()
 	end
-	return button
+	return tokens
+end
+
+-- For the UI lab: the regions, the groups, the device class and the sizes in use.
+function Hud.layoutInfo()
+	return { regions = regions, groups = groups, class = Hud.class, arrangement = Hud.arrangement, scale = scale, tokens = tokens }
+end
+
+-- A new menu button (a new panel): it joins the end of the secondary menu, which makes room.
+-- entry: name, icon, label, and the panel (and tab) it opens if that is not its name.
+function Hud.addMenuButton(entry)
+	MENU[entry.name] = { icon = entry.icon, label = entry.label, panel = entry.panel, tab = entry.tab, dot = entry.dot }
+	if not table.find(extraMenu, entry.name) then
+		table.insert(extraMenu, entry.name)
+	end
+	if Hud.refreshInputHints then
+		Hud.refreshInputHints()
+	end
+	return menuButtons[entry.name]
 end
 
 function Hud.removeMenuButton(name: string)
-	local button = menuButtons[name]
-	if not button then
+	local index = table.find(extraMenu, name)
+	if not index then
 		return
 	end
-	for index, entry in navButtons do
-		if entry.button == button then
-			table.remove(navButtons, index)
-			break
-		end
-	end
-	menuButtons[name] = nil
-	menuDots[name] = nil
-	button:Destroy()
+	table.remove(extraMenu, index)
 	if Hud.refreshInputHints then
 		Hud.refreshInputHints()
 	end
+	MENU[name] = nil
 end
+
 
 function Hud.init()
 	local playerGui = localPlayer:WaitForChild("PlayerGui")
@@ -1064,6 +1398,13 @@ function Hud.init()
 	parking = Kit.frame({ Name = "Unplaced", Visible = false, Parent = hudLayer })
 	popLayer = Kit.frame({ Name = "Pops", Size = UDim2.fromScale(1, 1), ZIndex = 8, Parent = root })
 	overlayLayer = Kit.frame({ Name = "Overlay", Size = UDim2.fromScale(1, 1), ZIndex = 10, Parent = root })
+
+	-- With a gamepad the selected button wears a gold outline that follows its shape.
+	selectionRect = Kit.make("Frame", { Name = "Selection", BackgroundTransparency = 1, Size = UDim2.new(1, 10, 1, 10), Position = UDim2.fromOffset(-5, -5) })
+	Kit.make("UICorner", { CornerRadius = UDim.new(0, 20), Parent = selectionRect })
+	Kit.make("UIStroke", { Color = Theme.palette.gold[1], Thickness = 4, Parent = selectionRect })
+	selectionRound = selectionRect:Clone()
+	selectionRound:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0.5, 0)
 
 	buildStatus()
 	buildGoal()
@@ -1102,9 +1443,10 @@ function Hud.init()
 		Hud.class = class
 		Hud.touchLayout = touch
 		Hud.phoneLayout = class == "phone"
-		local profile = Layout.CLASSES[class]
+		-- The sizes this arrangement uses on this class (and any the UI lab is trying).
+		tokens = Layout.tokens(Hud.arrangement, class, Hud.sizeOverrides)
 		-- 1280 x 720 fitted to the screen, times the class's reading-distance factor.
-		scale = math.clamp(math.min(size.X / 1280, size.Y / 720), 0.5, 1.5) * profile.scale
+		scale = math.clamp(math.min(size.X / 1280, size.Y / 720), 0.5, 1.5) * tokens.scale
 		uiScale.Scale = scale * k
 		-- UIScale shrinks the root too, so grow it back to cover the whole screen.
 		root.Position = UDim2.fromOffset(position.X, position.Y)
@@ -1118,7 +1460,28 @@ function Hud.init()
 		end
 		hudLayer.Position = UDim2.fromOffset(insets[1] / scale, insets[2] / scale)
 		hudLayer.Size = UDim2.new(1, -(insets[1] + insets[3]) / scale, 1, -(insets[2] + insets[4]) / scale)
-		local margin = profile.margin
+		-- On a touch screen the bottom centre (hint, training tray, energy) must clear the thumb's
+		-- row (SHOW OFF, HUSS, the jump button). Where it would not (a 16:9 phone) it takes the
+		-- narrow sizes, then moves left as far as it still must; the thumbstick is further left.
+		bottomShift = 0
+		local _, _, actionsForm = Layout.placement(Hud.arrangement, class, "actions")
+		if actionsForm == "thumb" then
+			local hudWidth = (size.X - insets[1] - insets[3]) / scale - 2 * tokens.margin
+			local function overhang()
+				local jumpWidth = jumpRoom(size, insets, tokens.margin)
+				local actionsLeft = hudWidth - (jumpWidth + 2 * tokens.pair + tokens.huss + tokens.show)
+				-- One line: the zone's name (about 150), the meter, the multiplier, the paddings.
+				local tray = tokens.train == "stacked" and tokens.energy.X or tokens.meter + 228
+				return hudWidth / 2 + math.max(tray, tokens.energy.X) / 2 + S.l - actionsLeft
+			end
+			if overhang() > 0 then
+				for key, value in Layout.NARROW do
+					tokens[key] = value
+				end
+			end
+			bottomShift = math.max(0, overhang())
+		end
+		local margin = tokens.margin
 		hudPadding.PaddingLeft = UDim.new(0, margin)
 		hudPadding.PaddingRight = UDim.new(0, margin)
 		hudPadding.PaddingTop = UDim.new(0, margin)
@@ -1131,9 +1494,10 @@ function Hud.init()
 			barBottom = GuiService.TopbarInset.Max.Y
 		end
 		regions.TopLeft.UIPadding.PaddingTop = UDim.new(0, math.max(0, (barBottom + 8 - insets[2]) / scale - margin))
-		-- The player list (the game has leaderstats) owns the top right on desktop and console.
+		-- The player list (the game has leaderstats) owns the top right where it is open while you
+		-- play: that region starts under it.
 		local list = Layout.ROBLOX.playerList
-		regions.TopRight.UIPadding.PaddingTop = UDim.new(0, (class == "desktop" or class == "console") and list.height / scale or 0)
+		regions.TopRight.UIPadding.PaddingTop = UDim.new(0, list.classes[class] and list.height / scale or 0)
 		arrange(size, insets)
 		refreshKeys()
 	end
@@ -1223,6 +1587,16 @@ function Hud.init()
 			refreshShowButton()
 			if next(chips) ~= nil then
 				refreshChips()
+			end
+			-- Something to buy: now and then the light crosses that button (one at a time).
+			local now = os.clock()
+			for _, entry in progButtons do
+				local dot = menuDots[entry.name]
+				if dot and dot.Visible and now >= entry.next then
+					entry.next = now + 5
+					entry.sheen(0.6)
+					break
+				end
 			end
 			if derived and State.get("energy") >= derived.capacity then
 				refreshEnergy()

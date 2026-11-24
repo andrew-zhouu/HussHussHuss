@@ -57,6 +57,16 @@ local function sweep(gradient: UIGradient, duration: number?)
 	tween(gradient, duration or 0.42, { Offset = Vector2.new(1.2, 0) })
 end
 
+-- The same light for any chunky button (a menu button with something to buy behind it).
+-- Returns play(duration).
+function Actions.sheen(button: GuiObject)
+	local face = button:FindFirstChild("Face") :: Frame
+	local gradient = addSweep(face, face.ZIndex + 2)
+	return function(duration: number?)
+		sweep(gradient, duration or 0.6)
+	end
+end
+
 -- A ring that leaves the button's edge and fades: one per HUSS, a big one on a beat.
 local function ringPool(button: GuiObject, round: boolean, lip: number)
 	local pool, cursor = {}, 0
@@ -300,6 +310,12 @@ function Actions.showOff(props)
 		size = newSize
 		button.Size = UDim2.fromOffset(size, size)
 		glyph.Size = UDim2.fromOffset(math.floor(size * 0.5), math.floor(size * 0.5))
+		-- The words grow with the button (21 at the first pass's 104).
+		local limit = button.Label:FindFirstChildOfClass("UITextSizeConstraint")
+		if limit then
+			limit.MaxTextSize = math.max(21, math.floor(size * 0.19))
+		end
+		button.Label.Size = UDim2.new(1, -8, 0, math.max(24, math.floor(size * 0.2)))
 	end
 
 	function controller.setKey(text: string?)

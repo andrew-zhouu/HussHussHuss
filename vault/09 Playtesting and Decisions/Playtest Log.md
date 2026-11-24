@@ -11,6 +11,19 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-11-24: the hybrid layouts, in the UI lab
+
+**Build:** the working tree on `ui-hybrid` (the commit this entry is part of). **Evidence:** stills cut from Studio recordings of the game in the [[UI Lab]], read by the assistant; the lab's overlap check over every layout and screen; dev-link presses with state read back; one short recording of the action buttons. **No scripted regression run:** presentation only; the rewired buttons were pressed directly.
+
+- **Compiles and runs:** 63 scripts, no script errors; the console shows only the older asset-type warning.
+- **Candidates:** H1 Split, H2 Shelf, H3 Inset and A Rail on desktop, laptop, console, tablet and phone, in a fresh profile and in a late one with every kind of boost (the `late` scenario and `client boosts on`), at the court; and on the party stage, SHOW OFF ready, on desktop, console and phone. 52 stills in `review/ui-hybrid/`, and one of Split on the small phone, with side-by-side sheets and before-and-after pairs against the layout pass's stills.
+- **Overlaps:** none, for the four layouts on six screens (desktop, laptop, console, tablet, phone, small phone), fresh and late: 48 combinations (`tools/uilab/matrix.sh`). An extra menu button (`stress on`) made room on every screen for Split and Shelf. Dock and Band, kept from the first pass, overlap when five boosts show: noted, not fixed.
+- **Fixed from what the checks and stills showed:** the training tray touching SHOW OFF on the tablet (it now goes on two lines there); SHOW OFF running over the energy bar on the small 16:9 phone in every layout, Rail included, which the first pass had not tested (a narrow-screen rule now gives way); the badges' tips showing without a hover; the tray too close to the energy bar's caption; the tutorial's hand above HUSS landing on MOVES; a cramped tray beside SHOW OFF on the console.
+- **The new buttons:** each of the nine menu buttons opened its panel; SHOP opened the store tab, and SETTINGS pressed with the store open switched to the settings tab instead of closing.
+- **SHOW OFF away from a stage now guides you to one,** as the layout pass meant it to: pressed at the court in the late profile, it set the guide to OVERTIME (`tracked overtime`, `marker OVERTIME`). **Correction to the layout pass's entry below:** nothing set `Hud.onGuideToStage` then, so the press only showed a toast; the marker that check saw came from the tutorial's reminders. VenueUI now sets it.
+- **Motion,** from a recording at 15 frames a second: at the hybrid's desktop size HUSS's sweep, rings and third-beat gold ring scale with it; SHOW OFF holds its ready state with the payout tab; UPGRADES shows its count.
+- **Not checked:** real phones, tablets and consoles; a gamepad (selection outlines, focus order); whether a console shows the player list; the sweep on affordable buttons over a long session; how the bigger buttons feel to Andrew.
+
 ## 2026-11-24: the layout pass, in the UI lab
 
 **Build:** the working tree on `ui-layout` (the commit this entry is part of). **Evidence:** stills cut from Studio recordings of the game in the [[UI Lab]], read by the assistant; the lab's overlap check; dev-link presses with state read back; two short recordings of the action buttons. **No scripted regression run:** presentation only, and the rewired buttons were pressed directly.

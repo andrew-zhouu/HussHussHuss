@@ -17,9 +17,9 @@ sources:
 An inventory of everything on screen. How it is built is in [[UI System]]; the look is in [[UI Design System]]; where it goes and why is in [[UI Layout]].
 
 > [!warning] Built, not yet accepted
-> This is the layout pass of 2026-11-24 (`ui-layout` branch, on top of the UI overhaul on `ui-overhaul`), waiting for Andrew's review. Earlier layouts are in [[Baseline Screenshots]].
+> This is the hybrid layout of 2026-11-24, H1 Split (`ui-hybrid` branch, on top of the layout pass on `ui-layout` and the UI overhaul on `ui-overhaul`), waiting for Andrew's review. The other layouts can be switched on in the [[UI Lab]]; earlier ones are in [[Baseline Screenshots]].
 
-![[32-ui-layout-before-after.jpg]]
+![[37-ui-hybrid-before-after.jpg]]
 
 ## Always on screen
 
@@ -27,14 +27,15 @@ An inventory of everything on screen. How it is built is in [[UI System]]; the l
 | --- | --- | --- | --- |
 | HUSS Power | Top centre | Top centre | Spendable power, counting up |
 | Rank | Under HUSS Power | Same | Current rank and progress to the next |
-| Next goal | Top left, under Roblox's top bar | Top right | The next venue with progress, or the best venue you can play. Opens VENUES |
-| Boosts | Right edge, middle | Top right, under the goal | Boosts with timers, venue lock-in or server hype, the LOCK IN multiplier |
-| Menu | A column down the left edge | A 3 by 2 grid under the top bar | UPGRADES, BALLS, MOVES · VENUES, LOCK IN · REWARDS, each with a red dot when something waits |
-| HUSS Energy tank | Bottom centre | Same | Energy against capacity; gold and pulsing when full |
-| Training strip | On the tank | Same | The zone you are in, the lock-in meter, what a HUSS is worth now; locked version for zones not yet earned ([[Training Zones]]) |
-| HUSS | Bottom right | Bottom right, beside the jump button | Click, tap or hold; key cap F (keyboard) or RT (gamepad); FULL when the tank is |
-| SHOW OFF | Left of HUSS, always | Same | Away, charging, ready or closed, with a tab: how close you are, the payout, or GUEST LIST ([[UI Layout]]) |
-| Hint line | Bottom centre, over the strip | Same | Tutorial prompts |
+| Next goal | Top right (on desktop under the player list) | Top right | The next venue with progress, or the best venue you can play. Opens VENUES. Appears after the tutorial |
+| Boosts | A row of badges right under the goal | Same | Timed boosts, venue lock-in or server hype, the LOCK IN multiplier: value on a tab, time under the icon, the full line on hover or tap |
+| UPGRADES, BALLS, MOVES | A stack of wide green buttons standing on SHOW OFF and HUSS | A column of green squares at the right edge, over the jump button | Opens each panel; a red bubble when something is affordable (UPGRADES counts them), and now and then a sweep of light |
+| Other menus | A 2 by 3 grid of blue buttons, left edge | A 3 by 2 grid under the top bar | VENUES, LOCK IN, REWARDS, SHOP, SETTINGS, CODES; SHOP, SETTINGS and CODES open those tabs of the REWARDS panel |
+| HUSS Energy tank | Bottom centre | Same; on a narrow phone a little left, clear of the thumb's buttons | Energy against capacity; gold and pulsing when full |
+| Training tray | Over the tank | Same; on two lines on tablets and narrow phones | The zone, the lock-in meter with what to do written in it, what a HUSS is worth now; for a zone not yet earned, what it takes ([[Training Zones]]) |
+| HUSS | Bottom right, the largest control | Bottom right, beside the jump button | Click, tap or hold; key cap F (keyboard) or RT (gamepad); FULL when the tank is |
+| SHOW OFF | Left of HUSS with a gap, always | Same | Away, charging, ready or closed, with a tab: how close you are, the payout, or GUEST LIST ([[UI Layout]]) |
+| Hint line | Bottom centre, over the tray | Same | Tutorial prompts |
 | Test-session tag | Bottom left | Under the menu | Only while saving is off |
 
 ## Moments
@@ -62,11 +63,11 @@ One window whose content is swapped: a striped blue body, a title tab in the pan
 | SHOW-OFF MOVES | Numbered cards: owned, equipped, the next to buy |
 | VENUES | A card per venue and per training zone: what it gives, what it takes, a guide button. See [[Venue Unlocks]] |
 | LOCK IN | What it gives, resets and keeps; progress; a two-step confirm |
-| REWARDS | Tabs for the daily streak, daily drills, playtime gifts, codes and the store; settings |
+| REWARDS | Tabs for the daily streak, daily drills, playtime gifts, the store and codes, and settings; the HUD's SHOP, SETTINGS and CODES buttons open their tab directly, REWARDS opens the daily streak |
 
 ## First session
 
-`Onboarding.luau` points at one thing at a time: HUSS until full, walk to the party, press SHOW OFF, buy an upgrade. The server owns the step; the client only draws the arrow, the hint and the marker.
+`Onboarding.luau` points at one thing at a time: HUSS until full, walk to the party, press SHOW OFF, buy an upgrade. The server owns the step; the client only draws the hand, the hint and the marker. The HUD says where the hand goes (`Hud.actionPointer`, `Hud.menuPointer`): beside a button on the side its group leaves free, or on it when every side is taken.
 
 ## Known gaps
 
@@ -74,7 +75,7 @@ One window whose content is swapped: a striped blue body, a title tab in the pan
 > - Everything on a real phone and tablet, including where Roblox's own top bar, thumbstick and jump button land against ours. The [[UI Lab]] overlay marks them from Roblox's published sizes, approximately.
 > - Whether the uploaded icon atlas shows for other players (moderation).
 >
-> Not yet restyled beyond fonts and colours: the onboarding arrow and the intro card. The other two layout candidates (B and C) can be switched on in the [[UI Lab]]. The VENUES panel's cards keep their earlier layout, drawn by the new kit. See [[Known Issues]] and [[Verification Status]].
+> Not yet restyled beyond fonts and colours: the onboarding hand and the intro card. The other layout candidates (H2 Shelf, H3 Inset, A Rail, B Dock, C Band) can be switched on in the [[UI Lab]]. The VENUES panel's cards keep their earlier layout, drawn by the new kit. See [[Known Issues]] and [[Verification Status]].
 
 ## Source
 

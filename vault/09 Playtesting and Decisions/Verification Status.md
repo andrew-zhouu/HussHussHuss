@@ -40,6 +40,9 @@ The running answer to "do we actually know that works?". Update it whenever some
 | The layout pass: no HUD piece overlaps another, or Roblox's top bar, player list, jump button, thumbstick or notches, on emulated desktop, laptop, tablet, phone and console | The lab's overlap check | 2026-11-24 |
 | The menu takes a seventh button without anything else moving | `stress on` on five emulated devices | 2026-11-24 |
 | After the layout pass: menu buttons, buying, SHOW OFF (a real show-off on a stage; guidance away from one), the tutorial's pointer | Dev-link presses, state read back, stills | 2026-11-24 |
+| The hybrid layouts (Split, Shelf, Inset) and Rail: no HUD piece overlaps another or Roblox's controls on six emulated screens (the small 16:9 phone included), for a fresh profile and a late one with five boosts | `tools/uilab/matrix.sh` | 2026-11-24 |
+| The hybrid menu: all nine buttons open their panel; SHOP, SETTINGS and CODES open their tab of REWARDS | Dev-link presses; the selected tab read back | 2026-11-24 |
+| HUSS and SHOW OFF feedback keeps its proportions at the hybrid's desktop size | A recording at 15 frames a second, cut into a sheet | 2026-11-24 |
 
 ## Not verified
 
@@ -51,6 +54,7 @@ The running answer to "do we actually know that works?". Update it whenever some
 - Whether the new HUSS and moves 1 to 3 ([[Performed Animation]]) are good. They have been read from frames by the assistant and never watched by a person. The clips are in `review/`.
 - Whether the HUSS is pleasant to repeat hundreds of times, and how it looks while walking.
 - Whether layout A is the one Andrew wants over B and C, and whether the HUSS and SHOW OFF feedback is satisfying rather than tiring ([[UI Layout]]). Stills and two clips are in `review/ui-layout/`.
+- Whether H1 Split is the hybrid layout Andrew wants over H2 Shelf and H3 Inset, and whether the bigger HUSS, SHOW OFF and progression buttons feel right ([[UI Layout]]). Stills, sheets and a clip are in `review/ui-hybrid/`.
 
 **Not run since the UI overhaul of 2026-11-24**
 
@@ -75,7 +79,8 @@ The running answer to "do we actually know that works?". Update it whenever some
 - Whether our HUD overlaps Roblox's player list, chat or mobile controls. Captures do not include them; the [[UI Lab]] overlay marks them approximately.
 - The safe-area probe on a notched phone: only emulated insets have been tried.
 - The sizes of Roblox's top bar, player list, jump button and thumbstick that the layout steps around (`Layout.ROBLOX`), and `GuiService.TopbarInset` on a real device.
-- A gamepad on a real console: selection starting in a panel, B closing it, the key caps.
+- A gamepad on a real console: selection starting in a panel, B closing it, the key caps, the gold selection outlines on our buttons.
+- Whether a console shows Roblox's player list while you play. The hybrid layouts assume not, and put the goal card in the top right there.
 
 **Needs ears**
 

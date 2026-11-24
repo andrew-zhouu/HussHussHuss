@@ -421,6 +421,10 @@ end
 function VenueUI.init()
 	buildTracker()
 	Panels.register("venues", "🗺️  VENUES", buildPanel)
+	-- SHOW OFF pressed away from a stage: guide the player to the best stage they may use.
+	Hud.onGuideToStage = function()
+		VenueUI.track(Venues.best(State.data))
+	end
 
 	for _, key in { "runPower", "totalPower", "rebirths", "tutorial", "derived", "venues", "zones" } do
 		State.changed(key):Connect(function()

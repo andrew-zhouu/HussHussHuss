@@ -142,6 +142,25 @@ Captured on 2026-11-24 on the `ui-layout` branch in the [[UI Lab]]. The "before"
 ![[36-ui-layout-guides.jpg]]
 *36. The chosen layout with the lab's guides: the safe area less the margin, the regions and the groups.*
 
+## After: the hybrid pass
+
+Captured on 2026-11-24 on the `ui-hybrid` branch in the [[UI Lab]]: a fresh profile, and the `late` scenario with every kind of boost (`client boosts on`). The "before" in 37 is the layout pass's Rail, captured the same day. See [[UI Layout]].
+
+![[37-ui-hybrid-before-after.jpg]]
+*37. Desktop and console at the court, late profile: the layout pass's Rail and the hybrid H1 Split.*
+
+![[38-ui-hybrid-candidates-desktop.jpg]]
+*38. The three hybrid candidates and Rail on a desktop screen, late profile, every boost.*
+
+![[39-ui-hybrid-candidates-phone.jpg]]
+*39. The same on a phone; Split and Inset share their phone layout.*
+
+![[40-ui-hybrid-fresh-and-late.jpg]]
+*40. Split for a fresh player and a late one, desktop and phone: the top right fills as the player progresses.*
+
+![[41-ui-hybrid-devices.jpg]]
+*41. Split on desktop, laptop, console, tablet and phone, late profile.*
+
 ## Related
 
 - [[Visual References]]

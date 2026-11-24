@@ -129,6 +129,7 @@ Required by both the server and the client.
 | [stills.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/uilab/stills.py) | Cuts one still per flash from a UI-lab recording, cropped to the emulated device. | [[UI Lab]] |
 | [compare.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/uilab/compare.py) | Pairs before-and-after stills of the same name, labelled. | [[UI Lab]] |
 | [grid.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/uilab/grid.py) | Lays labelled stills side by side, for comparing candidates or devices. | [[UI Lab]] |
+| [matrix.sh](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/uilab/matrix.sh) | Runs the lab's overlap check for each HUD layout on six emulated screens, one line each. | [[UI Lab]] |
 | [serve.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/ui/serve.py) | Serves `assets/ui` to the browser and saves the rendered icon atlas back into `assets/ui/build/`. | [[UI Lab]] |
 | [icons_module.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/ui/icons_module.py) | Writes `Icons.luau` from the atlas layout and the uploaded image ids. | [[UI Design System]] |
 | [make_icons.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/assets/ui/icons/make_icons.py) | Draws every UI icon and effect sprite as SVG. | [[UI Design System]] |

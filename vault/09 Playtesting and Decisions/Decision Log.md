@@ -11,6 +11,36 @@ Decisions that shaped the game, newest first, with who made them and why. Entrie
 
 ---
 
+## 2026-11-24: the hybrid layout, H1 Split, with H2 and H3 kept
+
+**By:** Andrew set the structure (a 2 by 3 grid of secondary menus on the left; UPGRADES, BALLS and MOVES larger on the right; bigger HUSS and SHOW OFF; the goal and the boosts together at the top right) and asked for several ways to place the right-hand side; Claude built three and chose. **Status:** built, awaiting his review; he may prefer another.
+
+H1 Split stacks three wide green buttons on the actions, with the goal and a row of boost badges above. H2 Shelf puts the three as a row of squares on the action pair; H3 Inset makes the right side two columns ([[UI Layout]]). **Why H1:** its labels are the most readable (22 px against 14), it reads top to bottom as where you are going, what you can buy and what you do, and nothing in it moves when boosts come and go. **Cost:** the right edge carries three groups, and on a 1280 by 720 screen the boosts must be badges, not chips, to fit. H2 is the strongest alternative. Switching is one line (`Layout.DEFAULT`) or a lab command; Rail, Dock and Band stay as well.
+
+## 2026-11-24: what HUSS Power buys is green and apart
+
+**By:** Claude, from Andrew's hierarchy (core progression third, after HUSS and SHOW OFF, before status and the other menus). **Status:** built, awaiting his review.
+
+UPGRADES, BALLS and MOVES are green, the design system's colour for buying, larger than the other menus and away from them; the other six stay blue and compact. Each panel keeps its own colour on its title. **Why:** colour then says what each group is for: orange to act, pink to show off, green to grow, blue to go somewhere else. Using the panels' own colours (orange for BALLS) would have set an orange button next to HUSS. **Cost:** the three differ only by icon and label.
+
+## 2026-11-24: SHOP, SETTINGS and CODES get their own buttons
+
+**By:** Claude, filling Andrew's six-slot grid with functions that exist. **Status:** built, awaiting his review.
+
+The secondary grid is VENUES, LOCK IN, REWARDS, SHOP, SETTINGS, CODES. SHOP, SETTINGS and CODES open those tabs of the REWARDS panel, which is unchanged; REWARDS opens on the daily streak. **Why:** Andrew asked for Shop and Settings, and for a sixth existing function rather than an invented one; codes were reachable only as a tab. **Cost:** the panel's tab bar and the buttons now overlap in what they reach.
+
+## 2026-11-24: boosts as badges in the hybrid layouts
+
+**By:** Claude. **Status:** built, awaiting Andrew's review.
+
+Each boost is a small square: its icon, its value on a tab, the time left under it; the whole line shows on hover or tap. Five fit in one row under the goal card. **Why:** five chips stacked do not fit between the desktop player list and the progression buttons at 1280 by 720; the research's one example of the pattern (Bee Swarm Simulator) shows icons with timers ([[UI Layout Research]]). **Cost:** the boost's name is only in the tip, so the icon has to carry it. H2 Shelf keeps the full chips.
+
+## 2026-11-24: on a console the top right is ours
+
+**By:** Claude, to meet Andrew's console note (the OVERTIME card at the top right with a safe-area margin). **Status:** an assumption, untested.
+
+The HUD keeps the top right clear for Roblox's player list on desktop only. On a console it assumes the list is reached from Roblox's menu, not shown while you play, and puts the goal card in that corner at the TV margin. **Why:** his note, and nothing found that shows a console player list there. **Cost:** if a console does show it, the card sits under it; one table entry (`Layout.ROBLOX.playerList.classes`) brings the reserve back.
+
 ## 2026-11-24: Roblox's own controls are designed around
 
 **By:** Claude. **Status:** built, awaiting Andrew's review.
