@@ -10,7 +10,7 @@ export type Look = "classic" | "glaze"
 
 Icons.ATLAS = "rbxassetid://97822046412094"
 Icons.STRIPES = "rbxassetid://125220037274982" -- 64 x 64, tiles
-Icons.GLAZE = "" -- "" until the Glaze atlas is uploaded
+Icons.GLAZE = "rbxassetid://107447383730376" -- "" until the Glaze atlas is uploaded
 
 -- A Glaze cell holds the drawing with transparent room round it for the edge and the shadow:
 -- a label this many times the classic size shows the drawing at the classic size.

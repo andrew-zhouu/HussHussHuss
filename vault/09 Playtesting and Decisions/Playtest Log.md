@@ -11,6 +11,18 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-11-25: the uploaded art and icon atlases, in Studio
+
+**Build:** `ui-overhaul-2` at 373b33e plus the ids (`uploads.json`, `Art.luau`, `Icons.luau` regenerated), two `dev.ps1 cycle` runs, Studio playtests driven by the dev link. **Evidence:** Studio captures judged by eye, and the image source of every visible picture read from the client.
+
+- **Upload:** the six art atlases (`art_balls_a`, `art_balls_b`, `art_balls_c`, `art_moves_a`, `art_moves_b`, `art_forms`) and `atlas_glaze` uploaded through Studio's `upload_image` from `tools/ui/serve.py`. All seven fetched with `AssetFetchStatus.Success` and drew correctly on screen side by side (no moderation placeholder): the twelve balls, the eight moves, the seven forms, and the sticker icons with the shopping bag (`review/ui2/final/uploaded-atlases.jpg`, git-ignored).
+- **In the game, preview off:** Basketballs, Moves and LOCK IN showed every picture and sticker icon from the uploaded atlases, none from the preview (captures `uploaded-balls.jpg`, `uploaded-moves.jpg`, `uploaded-lockin.jpg`).
+- **The preview now stays out of the way:** after the second rebuild it did not load (`not needed: every atlas is uploaded`); the client's Lua heap after boot was 8.9 MB, against 18.9 MB when the preview had loaded.
+- **Console:** only the known `rbxassetid://203785492` warning.
+- **Known Issues closed:** the Glaze `ballwhite` icon tinting its own sticker edge cannot happen: the Glaze look keeps `ballwhite`'s classic drawing (finishing round), and with the art uploaded it only appears where a ball has no picture.
+
+**Result:** the uploaded atlases are what the game draws. Not checked: a real phone, a tablet or a console.
+
 ## 2026-11-25: UI Overhaul 2.0's finishing round and the final recordings, in Studio
 
 **Build:** `ui-overhaul-2` at 45bf9ef plus the changes (not committed), `dev.ps1 cycle` with the art and icon preview (`art_preview.py ball move form icons`), Studio playtests driven by the dev link and simulated mouse and keyboard. **Evidence:** Studio captures and recordings judged by eye; values read in the client. Files in `review/ui2/icons/` and `review/ui2/final/` (local).

@@ -11,6 +11,18 @@ Decisions that shaped the game, newest first, with who made them and why. Entrie
 
 ---
 
+## 2026-11-25: the UI overhaul's images are uploaded through Studio
+
+**By:** Andrew (*"Upload via Studio"*), the uploads by Claude. **Status:** done.
+
+The seven images the overhaul needs, the six art atlases (`art_balls_a`, `art_balls_b`, `art_balls_c`, `art_moves_a`, `art_moves_b`, `art_forms`) and `atlas_glaze`, were uploaded through Studio rather than by hand. **Why:** his choice when asked. **Consequence:** their ids are in `assets/ui/build/uploads.json`; a changed atlas needs a new upload and a new id.
+
+## 2026-11-25: the art preview only stands in for what is not uploaded
+
+**By:** Claude. **Status:** in force on `ui-overhaul-2`.
+
+The Studio-only preview used to override every picture it carried, uploaded or not, so a playtest showed the preview instead of the uploaded atlases. It now skips anything with an id and does not load at all when everything is uploaded; `art preview force` shows the data anyway, for art changed since its upload. **Why:** a playtest should show what players will see, and the preview cost about 10 MB of Lua heap.
+
 ## 2026-11-25: banners and open windows (Glaze)
 
 **By:** the lead (creative director), 2026-11-25. **Status:** built on `ui-overhaul-2`; replaces the Stage 3B choice to draw banners above windows.

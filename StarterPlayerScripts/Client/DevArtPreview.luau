@@ -275,14 +275,45 @@ function DevArtPreview.available(): boolean
 	return RunService:IsStudio() and dataFolder() ~= nil
 end
 
--- Decodes every picture in the data and points Art at it. Runs in its own thread; `done(count)`.
-function DevArtPreview.load(done)
+-- Whether a picture of the data already has an uploaded atlas, which the game then draws instead.
+local function uploaded(kind: string, index: number): boolean
+	if kind == "icons" then
+		return Icons.GLAZE ~= ""
+	end
+	local pictures = Art.pictures[kind]
+	local picture = pictures and pictures[index]
+	return picture ~= nil and (Art.ATLASES[picture.atlas] or "") ~= ""
+end
+
+-- True when some picture the game can draw has no uploaded atlas yet, so the preview has work to do.
+function DevArtPreview.needed(): boolean
+	if Icons.GLAZE == "" then
+		return true
+	end
+	for kind, pictures in Art.pictures do
+		for index in pictures do
+			if not uploaded(kind, index) then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- Decodes the pictures in the data and points Art at them. Runs in its own thread; `done(count)`.
+-- Only pictures whose atlas has no uploaded id are shown, so a playtest draws the uploaded atlases
+-- wherever they exist; `force` shows every picture in the data (for art changed since its upload).
+function DevArtPreview.load(done, force: boolean?)
 	if DevArtPreview.status == "loading" then
 		return
 	end
 	local folder = dataFolder()
 	if not RunService:IsStudio() or not folder then
 		DevArtPreview.status = "no data"
+		return
+	end
+	if not force and not DevArtPreview.needed() then
+		DevArtPreview.status = "not needed: every atlas is uploaded"
 		return
 	end
 	DevArtPreview.status = "loading"
@@ -317,6 +348,9 @@ function DevArtPreview.load(done)
 		table.sort(keys)
 		for _, key in keys do
 			local picture = pictures[key]
+			if not force and uploaded(picture.kind, picture.index) then
+				continue
+			end
 			local ok, problem = pcall(function()
 				for number = 1, picture.total do
 					assert(picture.parts[number], "part " .. number .. " of " .. picture.total .. " is missing")
@@ -330,10 +364,8 @@ function DevArtPreview.load(done)
 				end
 				image:WritePixelsBuffer(Vector2.zero, size, pixels)
 				if picture.kind == "icons" then
-					-- The Glaze icon atlas (art_preview.py `icons`), while it has no uploaded id.
-					if Icons.GLAZE == "" then
-						Icons.override(Content.fromObject(image))
-					end
+					-- The Glaze icon atlas (art_preview.py `icons`): while it has no uploaded id, or forced.
+					Icons.override(Content.fromObject(image))
 				else
 					Art.override(picture.kind, picture.index, Content.fromObject(image))
 				end

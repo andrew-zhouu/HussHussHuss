@@ -112,15 +112,15 @@ Original illustrations of the 12 basketballs and the 8 SHOW OFF moves, drawn as 
 | Pack | [tools/ui/art_atlas.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/ui/art_atlas.py) | Runs `make_art.py`, renders each SVG with Edge headless, downsamples with ffmpeg and packs six atlases in `assets/ui/build/`: `art_balls_a.png`, `art_balls_b.png`, `art_balls_c.png`, `art_moves_a.png`, `art_moves_b.png` and `art_forms.png` (the picture and cell sizes are a table at the top of the tool; the reason for them is in `tokens.json`, `assets.atlases`); writes `art.json` (where each picture is) and `art_sheet.png`; adds an empty id for each atlas to `uploads.json`. |
 | Wire | [tools/ui/art_module.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/ui/art_module.py) | Writes [UI/Art.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Art.luau) from `art.json` and the ids in `uploads.json`. |
 
-> [!warning] Unverified: not uploaded
-> `Art.luau` lists all twenty-seven pictures (balls, moves and forms), but none of the six art atlases is uploaded: every `art_*` id in `assets/ui/build/uploads.json` is empty, so `Art.apply` returns false and the Foil collection shows today's tinted ball icon in each picture's place. Since Stage 2 a Studio-only preview shows the twelve balls in a playtest before any upload ([[UI Lab]], "The art preview"); the moves and forms have not been seen in the game.
+> [!warning] Unverified on a real device
+> Uploaded through Studio on 2026-11-25 (Andrew: *"Upload via Studio"*): the six art atlases (`art_balls_a`, `art_balls_b`, `art_balls_c`, `art_moves_a`, `art_moves_b`, `art_forms`) and `atlas_glaze` have their ids in `assets/ui/build/uploads.json`, and `Art.luau` and `Icons.luau` were regenerated from it. In a rebuilt Studio playtest with the preview off every picture and sticker icon on Basketballs, Moves and LOCK IN came from the uploaded atlases ([[Playtest Log]]). Not seen on a phone, a tablet or a console.
 
 ### The Glaze icon atlas
 
 A second icon atlas beside the classic one: every icon with a white sticker edge baked in, plus the new `shopbag` icon for SHOP. [tools/ui/glaze_atlas.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/ui/glaze_atlas.py) builds it from the icons of `make_icons.py` (the classic atlas is untouched), and [tools/ui/icons_module.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/ui/icons_module.py) writes both atlases into `Icons.luau`. A call site asks for it with a third argument, `Icons.apply(image, name, "glaze")`. The pipeline is in [[UI Design System]].
 
-> [!warning] Unverified: built, not uploaded, not used
-> `atlas_glaze` in `uploads.json` is empty, so a `"glaze"` request falls back to the classic atlas, and `shopbag` shows the classic `moneybag`. Since Stage 1 every Glaze button and HUD icon asks for `"glaze"` (through `Kit.icon` with `Look = "glaze"`, which also makes the label `Icons.GLAZE_SCALE` bigger once the atlas has an id, `Kit.iconSize`), so the sticker icons will appear without a code change; nobody has seen that, and the size rule is untested. Two icons need a look once it is in use ([[Known Issues]]): `ballwhite` is tinted in the game, and `hoop`'s net reads busy with the edge.
+> [!warning] Unverified on a real device
+> Uploaded with the art on 2026-11-25. Every Glaze button and HUD icon asks for `"glaze"` (through `Kit.icon`, which makes the label `Icons.GLAZE_SCALE` bigger, `Kit.iconSize`), and SHOP shows the shopping bag. Seen only in Studio. `hoop`, the effect sprites and tinted icons keep their classic drawing ([[Decision Log]]).
 
 ## How it will be built
 
@@ -286,7 +286,6 @@ The engine has no radial masks, clip paths or ellipses: the banners' rays and th
 ## What is open
 
 > [!question] Open questions, for Andrew
-> - **Uploads (the last step before the look is final).** Seven images wait in `assets/ui/build/`: the six art atlases (`art_balls_a.png`, `art_balls_b.png`, `art_balls_c.png`, `art_moves_a.png`, `art_moves_b.png` and `art_forms.png`) and `atlas_glaze.png`. Does he upload them, or approve an upload through Studio? Their ids then go in `uploads.json`, and `art_module.py` and `icons_module.py` are run again.
 > - **The art itself.** His review of the ball, move and form illustrations, including whether the moves meet *"eight distinct visual identities based on their actual animations"*.
 > - **LOCK IN's wording.** The copy lists what a LOCK IN resets, but the code also resets Energy and Focus, and the player's form does not change at every level (`ShopService.luau`, `Config`; found while drawing the board). Should the copy say so, and what should NOW and NEXT show when the form does not change?
 > - **3D previews.** Whether any screen uses one. LOCK IN's now and next panels are designed to hold the player's own character.

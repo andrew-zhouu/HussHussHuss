@@ -1,13 +1,13 @@
 {
   "atlas": "rbxassetid://97822046412094",
   "stripes": "rbxassetid://125220037274982",
-  "uploaded": "2026-11-24",
+  "uploaded": "2026-11-24 (atlas, stripes); 2026-11-25 (the art atlases and atlas_glaze)",
   "by": "Roblox Studio (upload_image), from assets/ui/build/",
-  "art_balls_a": "",
-  "art_balls_b": "",
-  "art_balls_c": "",
-  "art_moves_a": "",
-  "art_moves_b": "",
-  "art_forms": "",
-  "atlas_glaze": ""
+  "art_balls_a": "rbxassetid://90362348777818",
+  "art_balls_b": "rbxassetid://131372622743763",
+  "art_balls_c": "rbxassetid://115415123788165",
+  "art_moves_a": "rbxassetid://123342654625372",
+  "art_moves_b": "rbxassetid://87520430414768",
+  "art_forms": "rbxassetid://94630562188633",
+  "atlas_glaze": "rbxassetid://107447383730376"
 }

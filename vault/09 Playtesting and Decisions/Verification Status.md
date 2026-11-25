@@ -82,10 +82,10 @@ The running answer to "do we actually know that works?". Update it whenever some
 - **Stage 2 (the Foil collection) has not been seen by Andrew or the lead**, nor on a real device. Not driven: a real finger's swipe (touch input could not be simulated; the swipe is code only), a real gamepad (only simulated button presses, which do not make Roblox report a gamepad, so focus and glyphs were seen at the console preset only), the left stick, hover and press at full speed by a person, Roblox's own reduced-motion setting (REDUCE EFFECTS was used). The EditableImages' memory was not measured. The real art atlases are not uploaded: the pictures seen were the dev preview.
 - **Stage 3A (Moves, LOCK IN) has not been seen by the lead or Andrew**, nor on a real device; a real swipe and a real gamepad were not driven; the stand-ins shown without art (the moves icon, a numbered medallion) were not looked at.
 - **The touch paths are unverified on a real touch screen:** the drag guard (which touches begin on a window, drags, a touch the system takes) and a slider's touch gesture could not be driven in Studio.
-- **The sticker icons are the Studio preview**, not the uploaded atlas.
+- **The uploaded art and sticker icons** have been seen only in Studio (2026-11-25), not on a real device.
 - **Stage 3B (the Glaze everyday windows) has not been seen by Andrew**, nor on a real device; not driven: a real finger (drag and the touch hit-test inset), a real gamepad, a real Robux prompt (the on-sale shop branch was checked with stand-in ids).
 - The prototype check was judged by eye from screenshots: no overlap check was run and nothing was measured. It did not include the collection or any menu.
-- The collection art and the Glaze icon atlas: built, not uploaded. The twelve ball pictures have been seen in the game only through the Studio-only dev preview (2026-11-25); the moves and forms not at all. The Glaze HUD asks for the atlas and shows the classic icons until it has an id; how it looks with the atlas, and the label size rule for it (`Kit.iconSize`), are untested.
+- The collection art and the Glaze icon atlas: uploaded through Studio on 2026-11-25 and drawn from Roblox in a Studio playtest with the preview off (every picture and sticker icon on Basketballs, Moves and LOCK IN, and the HUD); see [[Playtest Log]]. Not seen on a phone, a tablet or a console.
 
 **Needs Andrew's ear** (the venue audio pass of 2026-11-25, on `venue-audio`)
 

@@ -79,21 +79,21 @@ To add or change an icon: edit `make_icons.py`, run it, open `atlas.html?save=1`
 
 ### The Glaze icon atlas
 
-> [!warning] Unverified: built for UI Overhaul 2.0, awaiting upload, used by no screen
-> On the `ui-overhaul-2` branch since 2026-11-25. See [[UI Overhaul 2]].
+> [!warning] Unverified on a real device
+> Built for UI Overhaul 2.0 on the `ui-overhaul-2` branch (not on `main`). Uploaded through Studio on 2026-11-25; its id is in `assets/ui/build/uploads.json`, and every Glaze surface draws it. Seen only in Studio. See [[UI Overhaul 2]].
 
 A second atlas for the Glaze look: every icon with a white sticker edge baked in, under its own short shadow, plus `shopbag`, the shopping bag for SHOP, which only this atlas has. The classic atlas is not touched.
 
 1. `assets/ui/icons/make_icons.py` draws the icons, `shopbag` included.
 2. `tools/ui/glaze_atlas.py` runs it, wraps each drawing in the sticker edge (its width is in `assets/ui/reference/ui2/tokens.json`, `material.icons`), renders with Edge headless, and packs `assets/ui/build/atlas_glaze.png` on the classic atlas's grid, with its layout (`atlas_glaze.json`) and a sheet for judging the edge (`atlas_glaze_sheet.png`). It needs Edge and ffmpeg. The effect sprites get no edge.
-3. `tools/ui/icons_module.py` writes both atlases into `Icons.luau`, taking the ids from `uploads.json` (`atlas_glaze` is empty).
+3. `tools/ui/icons_module.py` writes both atlases into `Icons.luau`, taking the ids from `uploads.json`.
 
-In `Icons.luau`: `Icons.apply(image, name, "glaze")` asks for the Glaze icon; a Glaze cell has room round the drawing for the edge, so the label is made `Icons.GLAZE_SCALE` times bigger to keep the drawing's size. `Icons.hasGlaze()` says whether the atlas has an id, and `Icons.isGlaze(image)` whether an image got a Glaze icon. Without the id it falls back to the classic atlas, and an icon only Glaze has shows its stand-in from `Icons.FALLBACK` (`shopbag` shows `moneybag`). No call site passes `"glaze"` yet, so the game looks exactly as before. Two icons need a look in use ([[Known Issues]]): `ballwhite` and `hoop`.
+In `Icons.luau`: `Icons.apply(image, name, "glaze")` asks for the Glaze icon; a Glaze cell has room round the drawing for the edge, so the label is made `Icons.GLAZE_SCALE` times bigger to keep the drawing's size. `Icons.hasGlaze()` says whether the atlas has an id, and `Icons.isGlaze(image)` whether an image got a Glaze icon. Without the id it falls back to the classic atlas, and an icon only Glaze has shows its stand-in from `Icons.FALLBACK` (`shopbag` shows `moneybag`). Every Glaze and Foil surface asks for `"glaze"`; the classic look never does. `hoop`, the effect sprites and any tinted icon keep the classic drawing ([[Decision Log]]).
 
 ## Collection art
 
-> [!warning] Unverified: built for UI Overhaul 2.0, not uploaded, not used by any screen
-> On the `ui-overhaul-2` branch since 2026-11-25. See [[UI Overhaul 2]].
+> [!warning] Unverified on a real device
+> Built for UI Overhaul 2.0 on the `ui-overhaul-2` branch (not on `main`). The atlases were uploaded through Studio on 2026-11-25 and the Foil windows draw them; seen only in Studio. See [[UI Overhaul 2]].
 
 Beside the icons, a second pipeline makes the pictures of the 12 basketballs, the 8 SHOW OFF moves and the 7 LOCK IN forms: original illustrations, one family, each drawn from what the game itself shows (a ball's look in `CharacterFX`, a move's choreography, a form's cosmetics in the server's `Cosmetics`). Unlike the icons they have no sticker edge and no shadow: the interface puts each one on its own stage.
 

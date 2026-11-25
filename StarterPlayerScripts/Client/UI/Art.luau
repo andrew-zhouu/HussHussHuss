@@ -14,12 +14,12 @@ Art.COUNT = { ball = 12, move = 8, form = 7 }
 
 -- Each atlas and its asset id ("" until it is uploaded).
 Art.ATLASES = {
-	art_balls_a = "",
-	art_balls_b = "",
-	art_balls_c = "",
-	art_moves_a = "",
-	art_moves_b = "",
-	art_forms = "",
+	art_balls_a = "rbxassetid://90362348777818",
+	art_balls_b = "rbxassetid://131372622743763",
+	art_balls_c = "rbxassetid://115415123788165",
+	art_moves_a = "rbxassetid://123342654625372",
+	art_moves_b = "rbxassetid://87520430414768",
+	art_forms = "rbxassetid://94630562188633",
 }
 
 -- kind -> index -> the picture's atlas and rect { x, y, width, height }.

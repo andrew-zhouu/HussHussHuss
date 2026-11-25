@@ -77,9 +77,7 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 
 **The resets list leaves things out.** A LOCK IN also resets HUSS Energy and Lock-In Focus (`ShopService.luau`), which neither look's copy lists. An open question for Andrew ([[UI Overhaul 2]]). *2026-11-25.*
 
-**A Glaze button's hover and a pop share one scale.** `Kit.pop` (a bubble arriving, an affordable buy) sets the button's scale and eases it back to 1, so a button under the pointer loses its hover growth until the pointer leaves and comes back. The classic button has the same race at 1.04. *From the code, 2026-11-25.*
-
-**The Glaze `ballwhite` icon would tint its own sticker edge.** The game tints `ballwhite` with `ImageColor3` (the balls panel's badges, `Panels.luau`); on a Glaze icon that colours the white edge too. Needs another way to colour it before that call site uses `"glaze"`. *From the code, 2026-11-25.* See [[UI Design System]].
+**In the classic look, a button's hover and a pop share one scale.** `Kit.pop` (a bubble arriving, an affordable buy) sets the button's scale and eases it back to 1, so a button under the pointer loses its hover growth (1.04) until the pointer leaves and comes back. Fixed in the Glaze look on `ui-overhaul-2` (a pop settles back to the hover's size); the classic look keeps it so that it stays as it was. *From the code, 2026-11-25.*
 
 **The Glaze `hoop` icon's net reads busy with the sticker edge.** *Noted by the lead designer session on the atlas sheet (`assets/ui/build/atlas_glaze_sheet.png`), 2026-11-25.* See [[UI Design System]].
 

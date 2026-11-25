@@ -647,9 +647,11 @@ function commands.foil(action, value)
 	return string.format("foil: request delay %.1f s | a request out: %s", Windows.testDelay, tostring(Windows.busy()))
 end
 
--- art preview [on|off|status]: the collection art from the dev build's picture data (tools/ui/
--- art_preview.py writes it; DevArtPreview decodes it), shown through Art.override before any atlas is
--- uploaded. It loads by itself a few seconds into a Studio playtest when the data is there.
+-- art preview [on|force|off|status]: the collection art from the dev build's picture data (tools/ui/
+-- art_preview.py writes it; DevArtPreview decodes it), shown through Art.override for the pictures
+-- whose atlas is not uploaded yet. It loads by itself a few seconds into a Studio playtest when the
+-- data is there and something is not uploaded. `force` shows every picture in the data, uploaded or
+-- not: for art changed since its upload.
 local DevArtPreview = require(script.Parent.DevArtPreview)
 local MovesWindow = require(script.Parent.UI.MovesWindow)
 local LockInWindow = require(script.Parent.UI.LockInWindow)
@@ -665,14 +667,14 @@ end
 DevArtPreview.loaded.Event:Connect(previewLoaded)
 function commands.art(action, mode)
 	if action ~= "preview" then
-		return "art preview [on|off|status]"
+		return "art preview [on|force|off|status]"
 	end
-	if mode == "on" then
+	if mode == "on" or mode == "force" then
 		if not DevArtPreview.available() then
 			return "no preview data in this build: python tools/ui/art_preview.py, then the dev cycle"
 		end
 		local heap = collectgarbage("count")
-		DevArtPreview.load()
+		DevArtPreview.load(nil, mode == "force")
 		while DevArtPreview.status == "loading" do
 			task.wait(0.1)
 		end
@@ -2951,8 +2953,9 @@ function DevTools.init()
 			Hud.toast(look == "glaze" and "Look: GLAZE (F6 for classic)" or "Look: CLASSIC (F6 for Glaze)")
 		end
 	end)
-	-- The art preview, when this build carries its data: in the background, after the boot.
-	if DevArtPreview.available() then
+	-- The art preview, when this build carries its data and some atlas is not uploaded yet: in the
+	-- background, after the boot.
+	if DevArtPreview.available() and DevArtPreview.needed() then
 		task.delay(3, DevArtPreview.load)
 	end
 	local devEvent = Net.devEvent()

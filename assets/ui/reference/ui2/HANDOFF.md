@@ -44,6 +44,6 @@ Moves and LOCK IN in Foil; Upgrades, Shop (honest coming-soon), Settings with Co
 
 ## Open, and who it waits on
 
-- Art and icon atlases are not uploaded (the art atlases listed in `tokens.json`, `assets.atlases`, and `atlas_glaze.png`). Andrew uploads them, or approves an upload through Studio; ids go in `assets/ui/build/uploads.json`, then `python tools/ui/art_module.py` and `python tools/ui/icons_module.py`.
+- The art and icon atlases were uploaded through Studio on 2026-11-25 (Andrew's choice); their ids are in `assets/ui/build/uploads.json`. A changed atlas needs a new upload: put the new id there, then run `python tools/ui/art_module.py` and `python tools/ui/icons_module.py`.
 - A selected tab in a Glaze window is a white plate with ink text (the Rewards board shows gold; build white).
 - Anything the boards leave undrawn (x10 and MAX quotes, "GUIDING", an already-claimed day, a gift ready to open, phone layouts of the Glaze windows) follows the nearest drawn state and is shown to the lead before it is called done.
