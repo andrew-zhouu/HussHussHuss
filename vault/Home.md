@@ -76,6 +76,7 @@ He then asked for a hybrid layout (`ui-hybrid`, H1 Split chosen) and, after play
 - [[UI Layout]]: where everything goes, by importance, on every device
 - [[Reward Feedback]]: what a show-off pays, light for an ordinary one, a celebration for a milestone
 - [[VFX]] · [[SFX and Music]] · [[Sound System]] · [[Camera Feedback]]
+- [[Venue Audio]]: the venues' music and DJs, and what each place sounds like
 - [[Polish Backlog]]: ideas, not commitments
 
 ### 8. Blender pipeline

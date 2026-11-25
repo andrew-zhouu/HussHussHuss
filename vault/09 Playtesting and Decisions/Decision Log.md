@@ -1,7 +1,7 @@
 ---
 area: playtesting
 status: log
-updated: 2026-11-24
+updated: 2026-11-25
 ---
 # Decision Log
 
@@ -10,6 +10,25 @@ Decisions that shaped the game, newest first, with who made them and why. Entrie
 "Andrew" means a direction he gave. "Claude" means a call made during development that he may want to change.
 
 ---
+
+## 2026-11-25: the venues get their own music, DJs and soundscapes
+
+**By:** Andrew (the venue music and soundscape brief, and his answers to the questions on it). Each location should be identifiable by audio alone, with spatial transitions (the club's bass muffled from the alley, opening up as you walk in). The party: a casual house party, looser than the club, party-pop, hip-hop, funk or dance welcome. OVERTIME: *"mainstream dance-pop with a strong house/club influence ... catchy, energetic, upbeat club music with strong basslines, infectious rhythms, and memorable grooves"*, not cinematic EDM, a phonk montage or nonstop festival drops; *"prioritize musical quality over BPM or genre labels"*. Vocals: hooks, chops and occasional lyrics are fine, but *"avoid songs with prominent, continuous singing that competes with the HUSS vocals and crowd chant"*. *"Only use music we're permitted to use in the game."* Tempo: *"Do not significantly slow down HUSSING just to match the background track"*; the HUSS, its voice and the chant keep their cadence, dancers, lights and DJ effects may follow the music, and nothing is forced onto one rigid tempo. The OVERTIME DJ reacts visibly (a hand up on a build, reaching for the decks on a cut, reacting to the crowd HUSSing, bringing the beat back), in proportion: triggers now, big animation work in the cinematic pass. A rotation of two or three tracks may come, but *"one strong default per venue is fine until I've approved the alternatives"*; he picks by ear from a shortlist with each track's name, asset id, style and why it was shortlisted. LOCK IN keeps `AURA = ∞` everywhere. If the library lacks good club music, report back rather than make mediocre loops. When a crowd converts, *"the HUSS chant should become the central musical and comedic event."* The current soundscape stays as an A/B fallback; `main` stays untouched.
+
+**By:** Claude:
+
+- **The new audio graph for the music** (`AudioPlayer` and effect nodes) instead of `Sound`s: real filters for the DJ's moves and for walls and doors, stereo in the room, and meters with spectra to check them by measurement. The old Sounds stay as the previous soundscape and as the fallback for a venue whose track does not load.
+- **Positions from the server's clock**, so every player in a venue hears the same bar, drop and breakdown, and track events can fall on bar lines.
+- **Tempo lock within a few percent** at OVERTIME only: the music moves to the chant (a pitch change too small to matter), never the chant to the music.
+- **The breakdown hands the room to the chant**, and the beat comes back on a bar while the celebration settles; four styles by chance, never twice running, so repeated show-offs do not sound the same.
+- **The lock-in waits for a whole crowd's chant**: the record stops, the chant has the room alone, and `AURA = ∞` drops in with the lock-in's banner or the show's end.
+- **The court without music** in this pass (the ball, the night and the party in the distance), the lonely loop one button away.
+- **Shortlists:** Monstercat and APM Music only (rights holders' own uploads), checked for a beat that could be measured; defaults "I Can't" (OVERTIME) and "Pool Party (a)" (the party), both provisional. Left out: tracks whose beat could not be placed, "feat." vocals, covers.
+- **Loudness matched by measurement** (an analyzer's RMS, at the level the old tracks played).
+
+**Status:** built on `venue-audio`, measured in Studio, not heard by anyone ([[Venue Audio]], [[Verification Status]]).
+
+**Why:** the brief, and the evidence that the chant must stay on top: measured with `fx mask`, a whole crowd's chant over the new music came out at +10.8 dB at the party and +21.1 dB at OVERTIME, against +7.9 and +15.6 dB over the old music with the same tool. (The new reading includes the cut under the chant, which the old one could not see.)
 
 ## 2026-11-25: the chant leads, and the extras are left to chance
 

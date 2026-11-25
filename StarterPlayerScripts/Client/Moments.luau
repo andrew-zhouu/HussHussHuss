@@ -29,9 +29,11 @@ local function newWorld()
 end
 local live = newWorld()
 
--- Whether `name` plays now and as what: the variant's name, or nil and why not.
-local function decide(world, name: string, spec, ctx, clock: number): (string?, string)
-	local always = Moments.scale == math.huge
+-- Whether `name` plays now and as what: the variant's name, or nil and why not. `scale` is the
+-- chance's multiplier (Moments.scale unless given).
+local function decide(world, name: string, spec, ctx, clock: number, scale: number?): (string?, string)
+	scale = scale or Moments.scale
+	local always = scale == math.huge
 	if not always then
 		local last = world.last[name]
 		if last and clock - last < (spec.cooldown or 0) then
@@ -58,7 +60,7 @@ local function decide(world, name: string, spec, ctx, clock: number): (string?, 
 	if type(chance) == "function" then
 		chance = chance(ctx)
 	end
-	chance = math.clamp((chance or 1) * Moments.scale, 0, 1)
+	chance = math.clamp((chance or 1) * scale, 0, 1)
 	if not always and math.random() >= chance then
 		return nil, string.format("dice (%d%%)", math.floor(chance * 100 + 0.5))
 	end
@@ -119,6 +121,21 @@ function Moments.roll(name: string, ctx): string?
 	table.insert(Moments.log, name .. ": " .. (variant or why))
 	while #Moments.log > 8 do
 		table.remove(Moments.log, 1)
+	end
+	return variant
+end
+
+-- Rolls a moment whose spec is given rather than in SoundBank.moments (the places' ambience, the
+-- DJs: MusicBank), with the same rules and the same memory, so at priority 0 it waits while the
+-- crowd celebrates and never takes a celebration's place. options: scale (the chance's multiplier,
+-- default Moments.scale), quiet (left out of the log).
+function Moments.rollWith(name: string, spec, ctx, options): string?
+	local variant, why = decide(live, name, spec, ctx or {}, os.clock(), options and options.scale)
+	if not (options and options.quiet) then
+		table.insert(Moments.log, name .. ": " .. (variant or why))
+		while #Moments.log > 8 do
+			table.remove(Moments.log, 1)
+		end
 	end
 	return variant
 end

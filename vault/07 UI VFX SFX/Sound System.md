@@ -1,10 +1,12 @@
 ---
 area: ui-vfx-sfx
 status: mixed
-updated: 2026-11-24
+updated: 2026-11-25
 sources:
   - StarterPlayerScripts/Client/Audio.luau
   - StarterPlayerScripts/Client/SoundBank.luau
+  - StarterPlayerScripts/Client/VenueMusic.luau
+  - StarterPlayerScripts/Client/Soundscape.luau
   - StarterPlayerScripts/Client/VoiceTakes.luau
   - StarterPlayerScripts/Client/HussFeel.luau
   - StarterPlayerScripts/Client/ShowFeel.luau
@@ -36,6 +38,8 @@ How the game's sound is put together since the VFX and SFX overhaul of 2026-11-2
 | The audience | [CrowdReact.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/CrowdReact.luau) | The crowd's answers: call-outs as guests turn, cheers by the size of the moment, confetti, hype, the ovation and the tank-fill payoff; performs the moments' variants. |
 | The dice | [Moments.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/Moments.luau) | Chance, cooldowns, priorities, a budget of optional layers and weighted no-repeat choice for the expressive extras (`SoundBank.moments`). |
 | Each move's own sounds | [Moves.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/Moves.luau) | A move's signature: see [[SFX and Music]]. |
+| The venues' music | [VenueMusic.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/VenueMusic.luau), [MusicBank.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/MusicBank.luau) | Since 2026-11-25: each venue's track, its DJ and how it carries; the music calls in `Audio.luau` go to it (`Audio.musicHost`). See [[Venue Audio]]. |
+| The places | [Soundscape.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/Soundscape.luau) | Since 2026-11-25: ambience beds and one-shots by place, the court's squeaks, the alley's walls on the ball. See [[Venue Audio]]. |
 | The sound lab | [DevTools.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/DevTools.luau) | Studio only: every sound and treatment on buttons, and the `fx` commands. |
 
 ## Cues: a sound that never repeats exactly
@@ -50,8 +54,8 @@ To add or change a sound, edit its cue in `SoundBank.luau`. Nothing else needs t
 
 Three buses, one volume control each in SETTINGS ([[HUD and Panels]]):
 
-- **Music**: the venues' tracks and the lonely court.
-- **Effects**: the player's own sounds, the moves and the interface.
+- **Music**: the venues' tracks and the lonely court. Since 2026-11-25 the venues' music is played by [[Venue Audio]]'s chain, whose level follows this volume, the off switch and the duck under each chant word, as the old Sounds did.
+- **Effects**: the player's own sounds, the moves and the interface. The ball on the floor is on a group of its own at this volume ("Ball"), so the alley's walls can be heard on it while the HUSS's voice stays dry (`Audio.ballRoom`).
 - **Crowd**: the crowd's chant, feet, hands and reactions. Its voices go through a small room reverb.
 
 Volumes are saved with the player in tenths. The older on/off switches for music and effects still count: an "off" bus shows as OFF, and turning it up turns it back on.

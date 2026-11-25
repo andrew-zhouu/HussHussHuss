@@ -1,7 +1,7 @@
 ---
 area: playtesting
 status: reference
-updated: 2026-11-24
+updated: 2026-11-25
 ---
 # Verification Status
 
@@ -57,11 +57,24 @@ The running answer to "do we actually know that works?". Update it whenever some
 | The clear mix: the chant at +15.9 dB over the celebration at its words (+5.9 in the last pass); the moments fire at their set rates with cooldowns, priorities and the budget holding; repeated reactions vary; the fallback versions switch; under 1 ms per second for CrowdReact | `fx mask`, `fx dice`, `fx pop`, `fx listen`, `fx perf` in Studio ([[Playtest Log]]) | 2026-11-25 |
 | The audience pass: the crowd answers on the impact and its voices start with the wave; the chant against the music went from about 13 dB under to about 3 to 5 dB under (before the mid cut) for a five-guest show-off; reactions follow the four tiers; the ovation fires once a streak; the previous mode turns them all off; confetti cannons, puffs and the tank-fill fountain fly as described; under 1 ms per second for CrowdReact | `fx watch`, `fx listen`, `fx perf`, Studio recordings ([[Playtest Log]]) | 2026-11-24 |
 | The recorded chant: 3, 5, 7 or 8 crowd voices by crowd size, each at a different guest (31 to 87 studs from the camera), all eight locked in; one voice, speed only, drums only and the old text-to-speech chant all play; combined level grows about 3 dB from a few to everyone; ShowFeel 0.6 ms per second with a locked-in crowd chanting | `fx listen`, `fx perf` in Studio | 2026-11-24 |
+| The venue audio pass (`venue-audio`) runs without script errors; each venue's new track keeps time with the server (its position reads a steady 45 to 70 ms behind, and no correction was needed once that is averaged), loops on bar lines, switches in the lab, gives way to the previous soundscape and back, and follows the Music volume | Dev link; the running client's audio nodes read in Studio ([[Playtest Log]]) | 2026-11-25 |
+| How the venues' music carries: full range in the club, the highs gone through its entrance, only bass through its walls into the alley, the party faint and low from the court; walking in crossfades over the threshold without a jump | `fx venue meter`; a traced walk-in | 2026-11-25 |
+| The DJs' sequences: the OVERTIME breakdown and its return on the bar; a whole crowd's breakdown, stopped record and held-back lock-in; the party's reaction hold; each with its gestures | `fx venue trace` and `breaktrace`; real show-offs | 2026-11-25 |
+| The chant stays over the new music: a whole crowd at +10.8 dB at the party and +21.1 dB at OVERTIME | `fx mask` in Studio | 2026-11-25 |
+| The places' ambience and the alley's walls on the ball come on where they should; squeaks on a cut and a stop on the court | Instances read in the running client; a scripted run and stop | 2026-11-25 |
+| The venue audio's script cost: about 1.4 ms (music) and 1 ms (places) per second of play at 15 fps | `fx perf` in Studio | 2026-11-25 |
 
 ## Not verified
 
 > [!warning] Unverified
 > Nothing below has been confirmed. Do not describe any of it as working.
+
+**Needs Andrew's ear** (the venue audio pass of 2026-11-25, on `venue-audio`)
+
+- The tracks: which candidate at each venue, and whether the defaults ("I Can't", "Pool Party (a)") are good enough; whether "I Can't"'s vocal hook competes with the chant; whether the party now sounds looser than the club.
+- The places: whether each is recognizable with your eyes shut; whether the beds sound continuous or looped; whether the club through its walls and doors sounds real; whether the alley's walls on the ball help or muddy it; whether the squeaks fit.
+- The DJs: whether the breakdowns hand the room to the chant and the beat comes back with a lift; whether four styles are variety enough; whether the held-back lock-in drop lands; the tempo lock on or off; `AURA = ∞` against the chant.
+- Loudness: the tracks were matched by RMS, which is not loudness as heard.
 
 **Needs Andrew's ear** (the sound pass of 2026-11-24, on `vfx-sfx`)
 

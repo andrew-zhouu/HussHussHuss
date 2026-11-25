@@ -107,18 +107,34 @@ Audio.SOUNDS = SOUNDS
 Audio.MUSIC = MUSIC
 
 local pools = {}
-local sfxGroup, musicGroup, crowdGroup, cheerGroup
+local sfxGroup, musicGroup, crowdGroup, cheerGroup, ballGroup
 local courtSound
 local venueTracks = {} -- [venue id] = { sound, eq, volume, track, locked, duckUntil, dips, stopped, stopToken }
 local musicOn, sfxOn = true, true
 local busVolume = { Music = 1, Effects = 1, Crowd = 1 }
 -- "Cheer" is the crowd's celebration (cheers, call-outs, whistles, the bed): the Crowd volume in
 -- SETTINGS, on a group of its own so it can step back under each word of the chant (Audio.duckWord).
+-- "Ball" is the ball on the floor: the Effects volume, on a group of its own so a place's walls
+-- can give it their sound (Audio.ballRoom) and leave the voice dry.
 local function groupOf(bus: string?)
 	if bus == "Cheer" then
 		return cheerGroup
+	elseif bus == "Ball" then
+		return ballGroup
 	end
 	return bus == "Crowd" and crowdGroup or (bus == "Music" and musicGroup or sfxGroup)
+end
+
+-- The venue music's new host (VenueMusic, the venue audio pass of 2026-11-25). For a venue it
+-- owns, the music calls below are its and the venue's Sound here stays silent; for any other (the
+-- previous soundscape chosen, or its track not loaded) everything here is as it was.
+Audio.musicHost = nil
+local function hostOf(venueId: string?)
+	local host = Audio.musicHost
+	if host and host.owns(venueId or "party") then
+		return host
+	end
+	return nil
 end
 
 local function makeSound(parent, id: number, volume: number, group)
@@ -824,6 +840,11 @@ end
 -- The venue's music steps back to `level` of itself for `seconds`. Each `source` (default "show")
 -- holds its own dip, and the deepest one going wins: a crowd chanting cannot undo a show-off's.
 function Audio.musicDip(venueId: string?, level: number, seconds: number, source: string?)
+	local host = hostOf(venueId)
+	if host then
+		host.dip(venueId or "party", level, seconds, source)
+		return
+	end
 	local entry = venueTracks[venueId or "party"]
 	if entry then
 		entry.dips = entry.dips or {}
@@ -848,6 +869,11 @@ end
 -- A crowd turning: the venue's music winds down like a stopped tape over `seconds` and stays off
 -- until Audio.musicResume (or the lock-in track, which resumes it).
 function Audio.musicStop(venueId: string?, seconds: number?)
+	local host = hostOf(venueId)
+	if host then
+		host.stop(venueId or "party", seconds)
+		return
+	end
 	local entry = venueTracks[venueId or "party"]
 	if not entry then
 		return
@@ -876,6 +902,10 @@ function Audio.musicStop(venueId: string?, seconds: number?)
 end
 
 function Audio.musicResume(venueId: string?)
+	local host = hostOf(venueId)
+	if host then
+		host.resume(venueId or "party")
+	end
 	local entry = venueTracks[venueId or "party"]
 	if entry then
 		entry.stopToken = nil
@@ -889,6 +919,11 @@ end
 -- carve, not only a dip, so the voices come through and the beat stays. `dB` of cut for `seconds`
 -- (the deepest asked for meanwhile wins); it eases in and out.
 function Audio.carve(venueId: string?, dB: number, seconds: number)
+	local host = hostOf(venueId)
+	if host then
+		host.carve(venueId or "party", dB, seconds)
+		return
+	end
 	local entry = venueTracks[venueId or "party"]
 	if not entry then
 		return
@@ -901,14 +936,23 @@ function Audio.carve(venueId: string?, dB: number, seconds: number)
 end
 
 function Audio.duck(venueId: string?, seconds: number)
+	local host = hostOf(venueId)
+	if host then
+		host.duck(venueId or "party", seconds)
+		return
+	end
 	local entry = venueTracks[venueId or "party"]
 	if entry then
 		entry.duckUntil = os.clock() + seconds
 	end
 end
 
--- While a venue is locked in, its DJ plays the lock-in track.
+-- While a venue is locked in, its DJ plays the lock-in track. (The new host always hears of it, so
+-- it knows even for a venue it does not own yet; the Sound here follows too, silent while hosted.)
 function Audio.setLockedMode(venueId: string, enabled: boolean)
+	if Audio.musicHost then
+		Audio.musicHost.setLocked(venueId, enabled)
+	end
 	local entry = venueTracks[venueId]
 	if not entry or entry.locked == enabled then
 		return
@@ -921,6 +965,15 @@ function Audio.setLockedMode(venueId: string, enabled: boolean)
 	entry.sound.SoundId = asset(enabled and MUSIC.locked or MUSIC[entry.track])
 	entry.sound.TimePosition = 0
 	entry.sound:Play()
+end
+
+-- The lock-in's banner (Notifications): a lock-in the new host holds back while a whole crowd's
+-- chant has the room drops in now.
+function Audio.lockInMoment(venueId: string)
+	local host = Audio.musicHost
+	if host and host.lockInMoment then
+		host.lockInMoment(venueId)
+	end
 end
 
 -- Volumes (SETTINGS): Music, Effects, Crowd, 0 to 1, all at full unless the player changes them.
@@ -937,6 +990,7 @@ local function applySettings()
 		sfxGroup.Volume = busVolume.Effects
 		crowdGroup.Volume = busVolume.Crowd
 		cheerGroup.Volume = busVolume.Crowd
+		ballGroup.Volume = busVolume.Effects
 	end
 	for bus, fader in voiceBus do
 		fader.Volume = busVolume[bus] or 1
@@ -945,6 +999,23 @@ end
 
 function Audio.busVolume(bus: string): number
 	return busVolume[bus] or 1
+end
+
+-- How much of a place's walls the ball sounds in: 0 dry (the court, outdoors), 1 the alley (a
+-- slap back off the walls, a short room). The voice is not on this group: it stays dry.
+local ballRoomNow = -1
+function Audio.ballRoom(amount: number)
+	amount = math.clamp(amount, 0, 1)
+	if not ballGroup or math.abs(amount - ballRoomNow) < 0.01 then
+		return
+	end
+	ballRoomNow = amount
+	local slap, room = ballGroup:FindFirstChild("Walls"), ballGroup:FindFirstChild("Room")
+	local on = amount > 0.02
+	slap.Enabled = on
+	room.Enabled = on
+	slap.WetLevel = -40 + 27 * amount -- -13 dB in the alley
+	room.WetLevel = -40 + 25 * amount -- -15 dB
 end
 
 -- For the UI lab: how loud the ball and the player's voice are this frame, to measure when each is
@@ -1012,6 +1083,27 @@ function Audio.init()
 	cheerGroup = Instance.new("SoundGroup")
 	cheerGroup.Name = "CrowdCheer"
 	cheerGroup.Parent = SoundService
+	-- The ball: the Effects volume, and the alley's walls when you are in it (Audio.ballRoom).
+	ballGroup = Instance.new("SoundGroup")
+	ballGroup.Name = "Ball"
+	ballGroup.Parent = SoundService
+	local slap = Instance.new("EchoSoundEffect")
+	slap.Name = "Walls"
+	slap.Delay = 0.075
+	slap.Feedback = 0.18
+	slap.DryLevel = 0
+	slap.WetLevel = -40
+	slap.Enabled = false
+	slap.Parent = ballGroup
+	local room = Instance.new("ReverbSoundEffect")
+	room.Name = "Room"
+	room.DecayTime = 0.7
+	room.Density = 0.7
+	room.Diffusion = 0.6
+	room.DryLevel = 0
+	room.WetLevel = -40
+	room.Enabled = false
+	room.Parent = ballGroup
 
 	-- The voice graph: takes -> a fader per bus (-> a room for the crowd) -> the speakers.
 	voiceFolder = Instance.new("Folder")
@@ -1128,21 +1220,39 @@ function Audio.init()
 		local clock = os.clock()
 		local alone = 1
 		local anyLocked = false
+		local host = Audio.musicHost
 		for id, entry in venueTracks do
 			local muffle = WorldSpec.musicMuffle(id, position)
+			alone = math.min(alone, muffle)
+			anyLocked = anyLocked or entry.locked
+			local sound = entry.sound
+			if hostOf(id) then
+				-- The new host plays this venue: this Sound waits, silent.
+				sound.Volume = 0
+				if sound.IsPlaying then
+					sound:Pause()
+				end
+				continue
+			elseif sound.IsPaused then
+				sound:Resume()
+			end
 			local carve = (entry.carveUntil and clock < entry.carveUntil) and (entry.carveTo or 0) or 0
 			entry.carveNow = (entry.carveNow or 0) + (carve - (entry.carveNow or 0)) * 0.35
 			entry.eq.HighGain = -36 * muffle
 			entry.eq.MidGain = -16 * muffle - entry.carveNow
-			alone = math.min(alone, muffle)
-			anyLocked = anyLocked or entry.locked
 			if not entry.stopped then
 				local targetVolume = (clock < entry.duckUntil and 0.08 or entry.volume) * dipOf(entry, clock)
-				local sound = entry.sound
 				sound.Volume += (targetVolume - sound.Volume) * (targetVolume < sound.Volume and 0.6 or 0.2)
 			end
 		end
-		courtSound.Volume = anyLocked and 0 or 0.3 * alone
+		-- The lonely loop at the court: the previous soundscape's; this pass leaves the court to the
+		-- ball and the night (the sound lab can bring it back: VenueMusic.courtMusic).
+		local courtLevel = 0.3 * alone
+		if host and host.mode == "new" then
+			courtLevel = host.courtMusic and courtLevel or 0
+			anyLocked = anyLocked or host.anyLocked()
+		end
+		courtSound.Volume = anyLocked and 0 or courtLevel
 	end)
 end
 

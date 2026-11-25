@@ -1,10 +1,12 @@
 ---
 area: ui-vfx-sfx
 status: mixed
-updated: 2026-11-24
+updated: 2026-11-25
 sources:
   - StarterPlayerScripts/Client/Audio.luau
   - StarterPlayerScripts/Client/SoundBank.luau
+  - StarterPlayerScripts/Client/MusicBank.luau
+  - StarterPlayerScripts/Client/VenueMusic.luau
   - StarterPlayerScripts/Client/HussFeel.luau
   - StarterPlayerScripts/Client/ShowFeel.luau
   - StarterPlayerScripts/Client/Moves.luau
@@ -81,9 +83,15 @@ A clip's sounds are fired by the same timeline markers as its effects ([[Animati
 > [!warning] Unverified
 > The Windmill Dunk's sounds were placed by frame and chosen by name, like every other sound in the game. Nobody has heard the sequence.
 
-## Music tells the story
+## Music and places
 
-> [!success] Implemented
+> [!success] Implemented on the `venue-audio` branch, 2026-11-25
+> The venues' music, their DJs and what each place sounds like are now in [[Venue Audio]]: new tracks for both venues (candidates in the sound lab), the club heard through its walls and doors, DJ breakdowns that hand the room to the chant, and ambience for the court, the alley, the party and the club.
+
+### The previous soundscape
+
+> [!success] Implemented, kept as the A/B fallback
+> In `Audio.luau`, one switch away (`VenueMusic.setMode("previous")`, the sound lab's VENUE AUDIO page), and what plays for a venue whose new track does not load.
 
 - **On the court:** a lonely lo-fi loop.
 - **From each venue:** its own track, playing in 3D from the DJ booth. From outside you hear only muffled bass; it opens up as you walk in. At the club the wall does the muffling.
@@ -91,7 +99,7 @@ A clip's sounds are fired by the same timeline markers as its effects ([[Animati
 - **A show-off that inspires people** cuts the venue's music for a beat: the record scratch.
 - **A whole-venue lock-in** swaps that venue's track for the lock-in track until the event ends.
 
-Each venue's tempo (`bpm` in `Config.Venues`) drives its crowd and lights, so what you see is in time with what you hear.
+There, each venue's tempo (`bpm` in `Config.Venues`) drives its crowd and lights. In this pass the dancers and the lights follow the music's own beat, and the converted HUSS on the venue's tempo ([[Venue Audio]]).
 
 ## Limitations
 
@@ -102,7 +110,7 @@ Each venue's tempo (`bpm` in `Config.Venues`) drives its crowd and lights, so wh
 - The HUSS's voice is a temporary reference take of unknown licence (above), until a recording we have the rights to replaces it (a data change, [[Sound System]]). Text-to-speech, the voice before it, is in the sound lab for comparison only.
 - The classic sounds that remain (impacts, interface, announcements) are still one sound per job with pitch variation.
 - No mixing pass by ear.
-- No reactive music: Andrew put that later.
+- The music reacts to show-offs and lock-ins ([[Venue Audio]]), not to ordinary HUSSing: Andrew put that later.
 
 ## What it should become
 
@@ -115,7 +123,7 @@ Each venue's tempo (`bpm` in `Config.Venues`) drives its crowd and lights, so wh
 
 > [!question] Open questions
 > - Who records the final HUSS: Andrew, a voice actor, or a commission? Whoever it is, the slot is ready: the tool measures any take of three HUSSes, and only its ids and a line in `assets/SOURCES.md` change.
-> - Is any of the current music final?
+> - Which of the venue track candidates is final ([[Venue Audio]])?
 
 ## The rule that does not change
 
@@ -124,5 +132,6 @@ Each venue's tempo (`bpm` in `Config.Venues`) drives its crowd and lights, so wh
 ## Related
 
 - [[Sound System]] for how the sound is built, the voice and the sound lab
+- [[Venue Audio]] for the venues' music, their DJs and the places' ambience
 - [[Show-Off Cinematics]] for when each sound plays during a show-off
 - [[VFX]] and [[Camera Feedback]]

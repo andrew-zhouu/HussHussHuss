@@ -23,8 +23,9 @@ local Bank = {}
 Bank.cues = {
 	-- The ball on the floor: fourteen dribble takes ("Basketball Dribble N", Pro Sound Effects), one
 	-- to three bounces each, cut on the hit. The attack is the whole sound: about 50 ms, then the ring.
+	-- On the "Ball" bus: the Effects volume, and the alley's walls when you train there.
 	ball = {
-		bus = "Effects", volume = 0.62, length = 0.24, pitch = { 0.95, 1.05 }, level = { 0.9, 1 }, gap = 0.03, spatial = true,
+		bus = "Ball", volume = 0.62, length = 0.24, pitch = { 0.95, 1.05 }, level = { 0.9, 1 }, gap = 0.03, spatial = true,
 		variants = {
 			{ 9113336143, 0.278, 1.25 }, -- Dribble 2
 			{ 9113336397, 0.318, 1.05 }, -- 3
@@ -47,7 +48,7 @@ Bank.cues = {
 	},
 	-- The third beat's ball: one close, hard bounce ("Basketball 3"), under the ordinary one.
 	ballBig = {
-		bus = "Effects", volume = 0.5, length = 0.3, pitch = { 0.9, 0.97 }, gap = 0.08, spatial = true,
+		bus = "Ball", volume = 0.5, length = 0.3, pitch = { 0.9, 0.97 }, gap = 0.08, spatial = true,
 		variants = { { 9113329573, 0.008, 1.0 } },
 	},
 	-- Weight: the body landing into the pound ("Body Hits Thuds", Pro Sound Effects). Third beats only.

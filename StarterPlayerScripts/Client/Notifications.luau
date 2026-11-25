@@ -94,6 +94,8 @@ function handlers.venueLocked(payload)
 	Audio.play("shimmer")
 	VFX.flash(Color3.fromRGB(255, 160, 60), 0.35, 0.9)
 	startLockedMode(venue.id, serverNow() + payload.seconds)
+	-- With the boom: the lock-in track, if it waited for a whole crowd's chant (VenueMusic).
+	Audio.lockInMoment(venue.id)
 end
 
 -- You just got on a venue's list (for good). payload.zones = training zones that came with it.

@@ -16,6 +16,10 @@ local Crowd = require(script.Parent.Crowd)
 local WorldFX = {}
 
 WorldFX.updateMs = 0 -- cost of the last update (dev perf readout)
+-- The music's beat and how present it is, per venue (VenueMusic sets these): function(venueId,
+-- serverNow) -> beat count or nil; function(venueId) -> 0..1.
+WorldFX.beatOf = nil
+WorldFX.pulseOf = nil
 
 local PALETTE = {
 	Color3.fromRGB(255, 70, 170), Color3.fromRGB(60, 225, 255), Color3.fromRGB(255, 205, 80),
@@ -344,7 +348,9 @@ local function updateGroup(group, dt: number, now: number, clock: number, camera
 	dt = group.carriedDt
 	group.carriedDt = 0
 
-	local beat = now * group.bpm / 60
+	-- On the music's beat where it has one (VenueMusic), else the venue's own tempo; through a
+	-- breakdown the lights stop pulsing with the kick that has dropped out.
+	local beat = WorldFX.beatOf and WorldFX.beatOf(group.id, now) or now * group.bpm / 60
 	local beatFrac = beat % 1
 	local step = floor(beat * 2)
 	local targetLocked = group.townMode and 1 or Crowd.inspiredFraction(group.id)
@@ -352,7 +358,7 @@ local function updateGroup(group, dt: number, now: number, clock: number, camera
 	local locked = group.lockedSmooth
 	group.flash = math.max(0, group.flash - dt * 1.4)
 	local flash = group.flash
-	local kick = math.max(0, 1 - beatFrac * 3.2)
+	local kick = math.max(0, 1 - beatFrac * 3.2) * (WorldFX.pulseOf and WorldFX.pulseOf(group.id) or 1)
 
 	if step ~= group.lastStep then
 		group.lastStep = step

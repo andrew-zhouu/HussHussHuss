@@ -22,10 +22,39 @@ has been imported.
 What the game uses today is not in this repository as files:
 
 - **Audio:** Roblox-hosted sounds and music from Roblox's licensed libraries (Pro Sound Effects,
-  APM Music, DistroKid, Roblox). Every id is listed with its title and source in
-  `StarterPlayerScripts/Client/Audio.luau` and `SoundBank.luau`. **Except, temporarily, the HUSS's
-  voice:** the take above and the crowd voices made from it, uploaded privately for development.
-  They must be replaced before the game is published.
+  APM Music, Monstercat, DistroKid, Roblox). Every id is listed with its title and source in
+  `StarterPlayerScripts/Client/Audio.luau`, `SoundBank.luau` and `MusicBank.luau` (the venues'
+  music and the places' ambience, below). **Except, temporarily, the HUSS's voice:** the take
+  above and the crowd voices made from it, uploaded privately for development. They must be
+  replaced before the game is published.
+
+### The venues' music and the places' sounds (venue audio pass, 2026-11-25)
+
+Each is in Roblox's licensed audio library, uploaded by the rights holder's own Roblox account
+(the "Library" column), found with `AssetService:SearchAudio` and kept to those accounts. Library
+audio is licensed for use inside Roblox experiences; nothing here is downloaded, copied into Git or
+used outside Roblox. Nothing comes from the meme's original recording.
+
+| Use | Title (artist) | Library (uploader) | Roblox id |
+| --- | --- | --- | --- |
+| OVERTIME, default | I Can't (Tony Romera) | Monstercat | 5410082805 |
+| OVERTIME, candidate | You Got It (Keith Goodey) | APM Music (APMOfficial) | 1842830516 |
+| OVERTIME, candidate | Crab Rave (Noisestorm) | Monstercat | 5410086218 |
+| OVERTIME, the track before | Edm Party Time (Sonoton Vanguard) | APM Music | 1847692770 |
+| The party, default | Pool Party (a) (Juice on Demand) | APM Music | 1840134072 |
+| The party, candidate | Playful Electro Funk (AXS) | APM Music | 1836160504 |
+| The party, candidate | Frat Party Frontin (c) (Jump) | APM Music | 1838028790 |
+| The party, candidate | Disco Sapiens (Eddy David Abidi) | APM Music | 1835725225 |
+| The party, the track before | Party Hype A (Sonoton Vanguard) | APM Music | 1847444965 |
+| LOCK IN, every venue | AURA = ∞ (AURA x PHONK) | DistroKid | 95131770144654 |
+| The court at night | Night Insects Orchestra | APM Music | 1836178589 |
+| The alley's air conditioner | Command Room Tone Deep AC Hum | Pro Sound Effects | 9125446267 |
+| The party's guests | Teens Party Walla 2 | Pro Sound Effects | 9119957697 |
+| The line outside OVERTIME | Crowd Exterior Club 2 | Pro Sound Effects | 9114010433 |
+| Laughter at the party | Teen Laughter (five takes) | Pro Sound Effects | 9119957175, 9119957158, 9119957449, 9119957454, 9119958043 |
+| Splashes in the pool | Pool Jumps Splashes (three takes) | Pro Sound Effects | 9117823374, 9117822127, 9117822998 |
+| The alley | Dumpster Bangs 1; Chain-Link Fence Rattle 2 | Pro Sound Effects | 9114203990, 9113755459 |
+| Sneakers on the court | Sneaker Squeak Long Rubbery Squeak 1 and 2 | Pro Sound Effects | 9119303968, 9119304133 |
 - **Particle textures:** the engine's built-in ones (`rbxasset://textures/...`), which ship with
   every Roblox client.
 - **Fonts:** Roblox's built-in fonts (Luckiest Guy, Fredoka One, Gotham/Montserrat), available to

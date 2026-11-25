@@ -19,6 +19,9 @@ local CharacterFX = require(script.Parent.CharacterFX)
 local Crowd = require(script.Parent.Crowd)
 local CrowdReact = require(script.Parent.CrowdReact)
 local Moments = require(script.Parent.Moments)
+local MusicBank = require(script.Parent.MusicBank)
+local Soundscape = require(script.Parent.Soundscape)
+local VenueMusic = require(script.Parent.VenueMusic)
 local HussController = require(script.Parent.HussController)
 local HussFeel = require(script.Parent.HussFeel)
 local Moves = require(script.Parent.Moves)
@@ -36,6 +39,9 @@ local VenueUI = require(script.Parent.UI.VenueUI)
 local DevTools = {}
 
 local localPlayer = Players.LocalPlayer
+local labWalk -- walks your character along a path (defined with the sound lab, used by `fx venue walk`)
+local labGui = nil -- the sound lab, once made
+local labPages = nil -- its pages: { huss, venue }
 local commands = {}
 local cameraLock = nil -- { position, lookAt }
 
@@ -1531,6 +1537,71 @@ function commands.fx(a, b, c, d, e)
 			Audio.wordDuck.enabled = b == "on"
 		end
 		return "duck under words " .. tostring(Audio.wordDuck.enabled)
+	elseif a == "venue" then
+		-- fx venue                               both venues' music and the soundscape, a line each
+		-- fx venue mode new|previous             this pass or the soundscape before it
+		-- fx venue track <venue> <key>           a venue's track (MusicBank keys)
+		-- fx venue break <venue> <fraction>      a breakdown as if that much of the crowd turned
+		-- fx venue style auto|filter|cut|echo|lowpass
+		-- fx venue stop|resume <venue>           the record stopping (a whole crowd) and back
+		-- fx venue lock <venue> on|off           the lock-in track
+		-- fx venue meter <venue>                 levels and bands: the room, sent outside, heard
+		-- fx venue trace <venue> [s]; fx venue breaktrace <venue> <fraction> [s]
+		-- fx venue tempo on|off                  OVERTIME's track at the chant's tempo
+		-- fx venue ambience on|off; fx venue court on|off (the lonely loop)
+		if b == "mode" then
+			VenueMusic.setMode(tostring(c))
+		elseif b == "track" then
+			VenueMusic.setTrack(tostring(c), tostring(d))
+		elseif b == "break" then
+			return VenueMusic.labBreakdown(tostring(c), tonumber(d) or 0.5)
+		elseif b == "style" then
+			VenueMusic.forceStyle = (c ~= "auto" and c) or nil
+		elseif b == "stop" then
+			VenueMusic.stop(tostring(c), 0.9)
+		elseif b == "resume" then
+			VenueMusic.resume(tostring(c))
+		elseif b == "lock" then
+			VenueMusic.setLocked(tostring(c), d == "on")
+		elseif b == "meter" then
+			return VenueMusic.meter(c or "overtime")
+		elseif b == "walk" then
+			-- fx venue walk club|clubOut|alley|party: walks you that way (then `fx venue trace`)
+			task.spawn(labWalk, tostring(c))
+			return "walking " .. tostring(c)
+		elseif b == "trace" then
+			-- fx venue trace <venue> [seconds]: the chain, a row every 0.4 s (at most 15 s)
+			return VenueMusic.trace(c or "overtime", math.min(tonumber(d) or 8, 15))
+		elseif b == "breaktrace" then
+			-- fx venue breaktrace <venue> <fraction> [seconds]: a breakdown, traced from its start
+			VenueMusic.labBreakdown(c or "overtime", tonumber(d) or 0.5)
+			return VenueMusic.trace(c or "overtime", math.min(tonumber(e) or 10, 15))
+		elseif b == "tempo" then
+			VenueMusic.tempoLock = c == "on"
+			VenueMusic.retime()
+		elseif b == "ambience" then
+			Soundscape.enabled = c ~= "off"
+		elseif b == "court" then
+			VenueMusic.courtMusic = c == "on"
+		end
+		local levels = {}
+		for name, level in Soundscape.levels do
+			table.insert(levels, string.format("%s %.2f", name, level))
+		end
+		table.sort(levels)
+		return string.format(
+			"%s | %s | %s | soundscape %s, ambience %s: %s; %s; last %s | dj: %s%s",
+			VenueMusic.mode, VenueMusic.describe("party"), VenueMusic.describe("overtime"),
+			VenueMusic.mode, tostring(Soundscape.enabled), table.concat(levels, ", "), Soundscape.where, Soundscape.last,
+			table.concat(VenueMusic.log, " ; "),
+			next(VenueMusic.failed) and (" | FAILED: " .. table.concat((function()
+				local list = {}
+				for _, why in VenueMusic.failed do
+					table.insert(list, why)
+				end
+				return list
+			end)(), "; ")) or ""
+		)
 	elseif a == "mask" then
 		-- fx mask [seconds] [venue]: is the chant heard over the rest when its words land? For each
 		-- word: the chant's level against the celebration's (cheers, call-outs, the bed) and the
@@ -1590,7 +1661,9 @@ function commands.fx(a, b, c, d, e)
 					cheerP += heard(s) ^ 2
 				end
 			end
-			table.insert(samples, { os.clock(), math.sqrt(chantP), math.sqrt(cheerP), music and heard(music) or 0 })
+			-- The venue's music: the new chain's meters when it plays the venue, else the old Sound.
+			local musicHeard = VenueMusic.owns(venueId) and VenueMusic.heard(venueId) or (music and heard(music) or 0)
+			table.insert(samples, { os.clock(), math.sqrt(chantP), math.sqrt(cheerP), musicHeard })
 			if #samples % 30 == 0 then
 				gather()
 			end
@@ -1709,7 +1782,9 @@ function commands.fx(a, b, c, d, e)
 				end
 			end
 			chantPeak = math.max(chantPeak, math.sqrt(chantPower))
-			if music then
+			if VenueMusic.owns(venueId) then
+				musicPeak = math.max(musicPeak, VenueMusic.heard(venueId))
+			elseif music then
 				musicPeak = math.max(musicPeak, music.PlaybackLoudness * music.Volume * gain(music, musicPart.Position))
 			end
 			voicePeak = math.max(voicePeak, select(3, Audio.speaking("player")))
@@ -1925,6 +2000,17 @@ function commands.fx(a, b, c, d, e)
 		VFX.quiet = b == "on"
 		return "effects " .. (VFX.quiet and "off (lab)" or "on")
 	elseif a == "panel" then
+		-- fx panel [venue|huss]: shows or hides the sound lab; with a page, shows that page
+		if b == "venue" or b == "huss" then
+			if not (labGui and labGui.Enabled) then
+				DevTools.soundLab()
+			end
+			if labPages then
+				labPages.huss.Visible = b == "huss"
+				labPages.venue.Visible = b == "venue"
+			end
+			return "sound lab: " .. b
+		end
 		return "sound lab " .. (DevTools.soundLab() and "shown" or "hidden")
 	elseif a == "perf" then
 		-- fx perf [seconds]: the worst case for the new sound and look, measured: HUSS held at full
@@ -1932,6 +2018,7 @@ function commands.fx(a, b, c, d, e)
 		-- what they keep in memory.
 		local seconds = tonumber(b) or 6
 		local hussBefore, showBefore, reactBefore = HussFeel.spent, ShowFeel.spent, CrowdReact.spent
+		local musicBefore, sceneBefore = VenueMusic.spent, Soundscape.spent
 		local frames, worst, crowdWorst = 0, 0, 0
 		local meter = RunService.RenderStepped:Connect(function(dt)
 			frames += 1
@@ -1947,28 +2034,39 @@ function commands.fx(a, b, c, d, e)
 		HussFeel.driveOverride = nil
 		meter:Disconnect()
 		local elapsed = os.clock() - start
-		local sounds, voices = 0, 0
-		for _, d in game:GetService("SoundService"):GetDescendants() do
-			if d:IsA("Sound") then
-				sounds += 1
-			elseif d:IsA("AudioTextToSpeech") or d:IsA("AudioPlayer") then
-				voices += 1
+		local sounds, voices, playing, audioNodes = 0, 0, 0, 0
+		for _, root in { game:GetService("SoundService"), workspace:FindFirstChild("ClientFX") } do
+			for _, d in (root and root:GetDescendants() or {}) do
+				if d:IsA("Sound") then
+					sounds += 1
+					if d.IsPlaying then
+						playing += 1
+					end
+				elseif d:IsA("AudioTextToSpeech") or d:IsA("AudioPlayer") then
+					voices += 1
+					if d:IsA("AudioPlayer") and d.IsPlaying then
+						playing += 1
+					end
+				elseif d:IsA("AudioFilter") or d:IsA("AudioEqualizer") or d:IsA("AudioFader") or d:IsA("AudioEcho") or d:IsA("AudioEmitter") or d:IsA("AudioAnalyzer") then
+					audioNodes += 1
+				end
 			end
 		end
 		return string.format(
-			"%.0fs held at full momentum, %s | HussFeel %.3f ms/s, ShowFeel %.3f ms/s, CrowdReact %.3f ms/s | crowd update worst %.2f ms | %.1f fps (capped), worst frame %.0f ms | %d Sounds, %d voice takes | lua heap %.1f MB",
+			"%.0fs held at full momentum, %s | HussFeel %.3f ms/s, ShowFeel %.3f ms/s, CrowdReact %.3f ms/s, VenueMusic %.3f ms/s, Soundscape %.3f ms/s | crowd update worst %.2f ms | %.1f fps (capped), worst frame %.0f ms | %d Sounds, %d players/voices, %d playing, %d audio nodes | lua heap %.1f MB",
 			elapsed, ShowFeel.lastChant ~= "" and ("chant: " .. ShowFeel.lastChant) or "no chant",
 			(HussFeel.spent - hussBefore) * 1000 / elapsed, (ShowFeel.spent - showBefore) * 1000 / elapsed,
 			(CrowdReact.spent - reactBefore) * 1000 / elapsed,
-			crowdWorst, frames / elapsed, worst * 1000, sounds, voices, gcinfo() / 1024
+			(VenueMusic.spent - musicBefore) * 1000 / elapsed, (Soundscape.spent - sceneBefore) * 1000 / elapsed,
+			crowdWorst, frames / elapsed, worst * 1000, sounds, voices, playing, audioNodes, gcinfo() / 1024
 		)
 	end
-	return "fx: mode, voice, when, nudge, take, word, actor, drive, huss, sustain, build, mash, interrupt, fill, levels, sync, cue, say, crowd, chant, listen, watch, react, pop, hype, reduce, quiet, panel, perf"
+	return "fx: mode, voice, when, nudge, take, word, actor, drive, huss, sustain, build, mash, interrupt, fill, levels, sync, cue, say, crowd, chant, listen, watch, react, pop, hype, reduce, quiet, panel, perf, venue"
 end
 
 -- The sound lab: a panel on the screen in Studio to hear and see every part of the HUSS's sound and
--- look live, without devlink (F7 shows and hides it). Studio only, like everything here.
-local labGui = nil
+-- look live, without devlink (F7 shows and hides it). Studio only, like everything here. (labGui,
+-- labPages: declared at the top, for `fx panel`.)
 local labStop = false
 local labTrace = {}
 
@@ -1996,6 +2094,40 @@ local function labHold(seconds: number, ramp: boolean, rate: number?)
 	end)
 end
 
+-- Walks your character along a path at walking pace, to hear a way in or out (the sound lab's WALK
+-- row, `fx venue walk <name>`).
+local labWalks = {
+	club = { Vector3.new(0, 3, 45), Vector3.new(0, 3, 6), Vector3.new(0, 3, -50) }, -- in the club's frame
+	clubOut = { Vector3.new(0, 3, -50), Vector3.new(0, 3, 0), Vector3.new(0, 3, 45) },
+	alley = { Vector3.new(98, 3, -40), Vector3.new(64, 3, -40), Vector3.new(30, 3, -40) },
+	party = { Vector3.new(0, 3, 10), Vector3.new(0, 3, -62), Vector3.new(0, 3, -124) }, -- world
+}
+labWalk = function(name: string)
+	local path = labWalks[name]
+	if not path then
+		return
+	end
+	local points = {}
+	for _, p in path do
+		table.insert(points, name == "party" and p or WorldSpec.Club.cframe:PointToWorldSpace(p))
+	end
+	local first, second = points[1], points[2]
+	local devEvent = Net.devEvent()
+	if devEvent then
+		devEvent:FireServer("tp", "at", first.X, first.Y, first.Z, second.X, first.Y, second.Z)
+	end
+	task.wait(1.2)
+	local character = localPlayer.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then
+		return
+	end
+	for index = 2, #points do
+		humanoid:MoveTo(points[index])
+		humanoid.MoveToFinished:Wait()
+	end
+end
+
 local function labShow(move: number)
 	devServer("move", move)
 	devServer("energy", 1)
@@ -2011,28 +2143,37 @@ function DevTools.soundLab(): boolean
 	gui.Name = "SoundLab"
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 60
-	-- It scrolls: it is taller than a laptop's Studio window.
-	local panel = Instance.new("ScrollingFrame")
-	panel.Name = "Panel"
-	panel.AnchorPoint = Vector2.new(1, 0.5)
-	panel.Position = UDim2.new(1, -10, 0.5, 0)
-	panel.Size = UDim2.new(0, 352, 0.94, 0)
-	panel.CanvasSize = UDim2.new()
-	panel.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	panel.ScrollingDirection = Enum.ScrollingDirection.Y
-	panel.ScrollBarThickness = 6
-	panel.BorderSizePixel = 0
-	panel.BackgroundColor3 = Color3.fromRGB(16, 18, 38)
-	panel.BackgroundTransparency = 0.08
-	panel.Parent = gui
-	Instance.new("UICorner").Parent = panel
-	local pad = Instance.new("UIPadding")
-	pad.PaddingTop, pad.PaddingBottom, pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 8), UDim.new(0, 8), UDim.new(0, 8), UDim.new(0, 8)
-	pad.Parent = panel
-	local list = Instance.new("UIListLayout")
-	list.Padding = UDim.new(0, 3)
-	list.SortOrder = Enum.SortOrder.LayoutOrder
-	list.Parent = panel
+	-- Two pages (the HUSS and the crowd; the venues' audio), each a scrolling panel: they are
+	-- taller than a laptop's Studio window.
+	local function makePage(name: string): ScrollingFrame
+		local page = Instance.new("ScrollingFrame")
+		page.Name = name
+		page.AnchorPoint = Vector2.new(1, 0.5)
+		page.Position = UDim2.new(1, -10, 0.5, 0)
+		page.Size = UDim2.new(0, 352, 0.94, 0)
+		page.CanvasSize = UDim2.new()
+		page.AutomaticCanvasSize = Enum.AutomaticSize.Y
+		page.ScrollingDirection = Enum.ScrollingDirection.Y
+		page.ScrollBarThickness = 6
+		page.BorderSizePixel = 0
+		page.BackgroundColor3 = Color3.fromRGB(16, 18, 38)
+		page.BackgroundTransparency = 0.08
+		page.Parent = gui
+		Instance.new("UICorner").Parent = page
+		local pad = Instance.new("UIPadding")
+		pad.PaddingTop, pad.PaddingBottom, pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 8), UDim.new(0, 8), UDim.new(0, 8), UDim.new(0, 8)
+		pad.Parent = page
+		local list = Instance.new("UIListLayout")
+		list.Padding = UDim.new(0, 3)
+		list.SortOrder = Enum.SortOrder.LayoutOrder
+		list.Parent = page
+		return page
+	end
+	local panel = makePage("Panel")
+	local venuePanel = makePage("VenueAudio")
+	venuePanel.Visible = false
+	labPages = { huss = panel, venue = venuePanel }
+	local target = panel -- the page being built
 	local order = 0
 	local highlights = {} -- { button, isOn }
 	local function text(content: string, size: number, color: Color3?)
@@ -2047,7 +2188,7 @@ function DevTools.soundLab(): boolean
 		label.TextXAlignment = Enum.TextXAlignment.Left
 		label.TextWrapped = true
 		label.Text = content
-		label.Parent = panel
+		label.Parent = target
 		return label
 	end
 	local function row(title: string, buttons)
@@ -2060,7 +2201,7 @@ function DevTools.soundLab(): boolean
 		frame.BackgroundTransparency = 1
 		frame.Size = UDim2.new(1, 0, 0, 0)
 		frame.AutomaticSize = Enum.AutomaticSize.Y
-		frame.Parent = panel
+		frame.Parent = target
 		local grid = Instance.new("UIGridLayout")
 		grid.CellSize = UDim2.new(1 / math.min(#buttons, 4), -4, 0, 28)
 		grid.CellPadding = UDim2.fromOffset(4, 4)
@@ -2142,6 +2283,17 @@ function DevTools.soundLab(): boolean
 		end
 	end
 
+	local function tabs()
+		row("", {
+			{ "HUSS & CROWD", function()
+				panel.Visible, venuePanel.Visible = true, false
+			end, function() return panel.Visible end },
+			{ "VENUE AUDIO", function()
+				panel.Visible, venuePanel.Visible = false, true
+			end, function() return venuePanel.Visible end },
+		})
+	end
+	tabs()
 	text("SOUND LAB  ·  Studio only  ·  F7 hides it", 14, Color3.fromRGB(255, 205, 70))
 	row("THE HUSS (rehearsed: earns nothing)", {
 		{ "HUSS x3", function()
@@ -2339,6 +2491,118 @@ function DevTools.soundLab(): boolean
 	status.Size = UDim2.new(1, 0, 0, 112)
 	status.TextYAlignment = Enum.TextYAlignment.Top
 
+	-- The venues' audio: their music, the places, the DJs (VenueMusic, Soundscape) -------------------
+	target = venuePanel
+	tabs()
+	text("VENUE AUDIO  ·  the music, the places, the DJs", 14, Color3.fromRGB(255, 205, 70))
+	row("SOUNDSCAPE (A/B)", {
+		{ "This pass", function() VenueMusic.setMode("new") end, function() return VenueMusic.mode == "new" end },
+		{ "Before", function() VenueMusic.setMode("previous") end, function() return VenueMusic.mode == "previous" end },
+		{ "Ambience", function() Soundscape.enabled = not Soundscape.enabled end, function() return Soundscape.enabled end },
+		{ "Court loop", function() VenueMusic.courtMusic = not VenueMusic.courtMusic end, function() return VenueMusic.courtMusic end },
+	})
+	row("GO TO (then listen)", {
+		{ "Party floor", function() devServer("tp", "arrival", "party") end },
+		{ "OVERTIME", function() devServer("tp", "arrival", "overtime") end },
+		{ "Court", function() devServer("tp", "court") end },
+		{ "Alley", function() devServer("tp", "alley") end },
+	})
+	row("WALK (the way in and out, at walking pace)", {
+		{ "Into club", function() labWalk("club") end },
+		{ "Out of club", function() labWalk("clubOut") end },
+		{ "Alley → club", function() labWalk("alley") end },
+		{ "Court → party", function() labWalk("party") end },
+	})
+	local function trackRow(venueId: string, title: string)
+		local buttons = {}
+		for _, key in MusicBank.playlists[venueId] do
+			local track = MusicBank.tracks[key]
+			local label = #track.title > 13 and (string.sub(track.title, 1, 12) .. "…") or track.title
+			table.insert(buttons, {
+				label,
+				function() VenueMusic.setTrack(venueId, key) end,
+				function() return VenueMusic.choice[venueId] == key end,
+			})
+		end
+		row(title, buttons)
+	end
+	trackRow("overtime", "OVERTIME TRACK (first: the default; last: the old one)")
+	trackRow("party", "PARTY TRACK (first: the default; last: the old one)")
+	row("DJ AT OVERTIME (as if a show-off turned this much)", {
+		{ "Small", function() VenueMusic.labBreakdown("overtime", 0.15) end },
+		{ "Half", function() VenueMusic.labBreakdown("overtime", 0.5) end },
+		{ "Most", function() VenueMusic.labBreakdown("overtime", 0.85) end },
+		{ "Stop", function() VenueMusic.stop("overtime", 0.9) end },
+		{ "Resume", function() VenueMusic.resume("overtime") end },
+		{ "Lock-in", function() devServer("town", "overtime") end },
+		{ "AURA on", function() VenueMusic.setLocked("overtime", true) end },
+		{ "AURA off", function() VenueMusic.setLocked("overtime", false) end },
+	})
+	local function setStyle(name: string?)
+		return function()
+			VenueMusic.forceStyle = name
+		end, function()
+			return VenueMusic.forceStyle == name
+		end
+	end
+	local autoOn, autoIs = setStyle(nil)
+	local filterOn, filterIs = setStyle("filter")
+	local cutOn, cutIs = setStyle("cut")
+	local echoOn, echoIs = setStyle("echo")
+	local lowOn, lowIs = setStyle("lowpass")
+	row("BREAKDOWN (Auto: by chance, never twice running)", {
+		{ "Auto", autoOn, autoIs },
+		{ "Filter", filterOn, filterIs },
+		{ "Cut", cutOn, cutIs },
+		{ "Echo", echoOn, echoIs },
+		{ "Lowpass", lowOn, lowIs },
+	})
+	row("DJ AT THE PARTY", {
+		{ "Reaction", function() VenueMusic.labBreakdown("party", 0.5) end },
+		{ "Stop", function() VenueMusic.stop("party", 0.9) end },
+		{ "Resume", function() VenueMusic.resume("party") end },
+		{ "Lock-in", function() devServer("town", "party") end },
+	})
+	row("TEMPO AND VARIETY", {
+		{ "Lock tempo", function()
+			VenueMusic.tempoLock = not VenueMusic.tempoLock
+			VenueMusic.retime()
+		end, function() return VenueMusic.tempoLock end },
+		{ "Rotation", function() VenueMusic.rotation = not VenueMusic.rotation end, function() return VenueMusic.rotation end },
+		{ "DJ moves", function() VenueMusic.djMoves = not VenueMusic.djMoves end, function() return VenueMusic.djMoves end },
+		{ "Squeaks", function() Soundscape.squeaks = not Soundscape.squeaks end, function() return Soundscape.squeaks end },
+	})
+	local function setVolume(key: string, value: any)
+		return function()
+			Panels.action("setSetting", key, value)
+		end
+	end
+	local function settingIs(key: string, value: any)
+		return function()
+			local settings = State.get("settings") or {}
+			return settings[key] == value
+		end
+	end
+	row("VOLUME (as in SETTINGS)", {
+		{ "Music 0", setVolume("musicVolume", 0), settingIs("musicVolume", 0) },
+		{ "Music ½", setVolume("musicVolume", 0.5), settingIs("musicVolume", 0.5) },
+		{ "Music 1", setVolume("musicVolume", 1), settingIs("musicVolume", 1) },
+		{ "Music off", function()
+			local settings = State.get("settings") or {}
+			Panels.action("setSetting", "music", settings.music == false)
+		end, settingIs("music", false) },
+		{ "Crowd 0", setVolume("crowdVolume", 0), settingIs("crowdVolume", 0) },
+		{ "Crowd 1", setVolume("crowdVolume", 1), settingIs("crowdVolume", 1) },
+		{ "Effects 0", setVolume("effectsVolume", 0), settingIs("effectsVolume", 0) },
+		{ "Effects 1", setVolume("effectsVolume", 1), settingIs("effectsVolume", 1) },
+	})
+	local venueStatus = text("", 12, Color3.fromRGB(210, 220, 255))
+	venueStatus.Size = UDim2.new(1, 0, 0, 170)
+	venueStatus.TextYAlignment = Enum.TextYAlignment.Top
+	local why = text("", 11, Color3.fromRGB(150, 170, 230))
+	why.Size = UDim2.new(1, 0, 0, 90)
+	why.TextYAlignment = Enum.TextYAlignment.Top
+
 	local oldTrace = Audio.trace
 	Audio.trace = function(kind, name)
 		table.insert(labTrace, (kind == "voice" and "VOICE " or "") .. name)
@@ -2350,6 +2614,9 @@ function DevTools.soundLab(): boolean
 		end
 	end
 	task.spawn(function()
+		-- (The panel is put on the screen just below: wait for it. Without this the loop found no
+		-- parent and stopped at once, so the highlights and the status lines never refreshed.)
+		task.wait()
 		while gui.Parent do
 			if gui.Enabled then
 				for _, item in highlights do
@@ -2369,6 +2636,34 @@ function DevTools.soundLab(): boolean
 					table.concat({ log[#log - 1] or "", log[#log] or "" }, " ; "),
 					recorded.failed and ("\n" .. recorded.failed) or ""
 				)
+				if venuePanel.Visible then
+					local levels = {}
+					for name, level in Soundscape.levels do
+						if level > 0.01 then
+							table.insert(levels, string.format("%s %.2f", name, level))
+						end
+					end
+					table.sort(levels)
+					local failed = {}
+					for _, reason in VenueMusic.failed do
+						table.insert(failed, reason)
+					end
+					local djLog = VenueMusic.log
+					venueStatus.Text = string.format(
+						"%s soundscape\n%s\n%s\nplaces: %s\nambience: %s · last %s\nDJ: %s\n%s%s",
+						VenueMusic.mode == "new" and "THIS PASS'S" or "THE PREVIOUS",
+						VenueMusic.describe("overtime"), VenueMusic.describe("party"),
+						Soundscape.where, #levels > 0 and table.concat(levels, ", ") or "none", Soundscape.last,
+						table.concat({ djLog[#djLog - 2] or "", djLog[#djLog - 1] or "", djLog[#djLog] or "" }, " ; "),
+						VenueMusic.tempoLock and "tempo lock on" or "tempo lock off",
+						#failed > 0 and ("\nNOT LOADED: " .. table.concat(failed, "; ")) or ""
+					)
+					local function about(venueId: string): string
+						local track = MusicBank.tracks[VenueMusic.choice[venueId]]
+						return track and string.format("%s — %s, %s (%s, %d): %s", track.title, track.artist, track.style, track.library, track.id, track.why) or ""
+					end
+					why.Text = about("overtime") .. "\n" .. about("party")
+				end
 			end
 			task.wait(0.2)
 		end

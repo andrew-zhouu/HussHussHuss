@@ -1,7 +1,7 @@
 ---
 area: playtesting
 status: log
-updated: 2026-11-24
+updated: 2026-11-25
 ---
 # Playtest Log
 
@@ -10,6 +10,35 @@ Dated results, newest first. Entries are not rewritten; a correction is a new en
 Numbers here are a record of what was true on the date. The current values live in the code.
 
 ---
+
+## 2026-11-25: venue music, DJs and soundscapes, measured
+
+**Build:** the working tree on `venue-audio` (the commit this entry is part of). **Evidence:**
+
+- waveform analysis in Studio of every candidate track (`AudioPlayer:GetWaveformAsync`: an onset envelope, its autocorrelation for the tempo, the beat's phase in windows across the track for the grid, energy per bar for the loop, drops and builds);
+- an `AudioAnalyzer` on each track at four points of its loop for its loudness;
+- the dev link (`fx venue`, `fx venue meter`, `fx venue trace`, `fx venue breaktrace`, `fx mask`, `fx perf`), real show-offs (`show <venue> force`) and the running client's instances read directly.
+
+Studio was in the background at 15 fps. **Nothing was heard**: the assistant cannot hear, and the review clips would be silent.
+
+- **The beat grids hold.** Checked in ten windows across each track: "I Can't", "You Got It", "Pool Party (a)", "Playful Electro Funk" (115 bpm after a correction from 115.4, whose error drifted window by window), "Frat Party Frontin (c)", "Disco Sapiens", "Party Hype A" and "AURA = ∞" sat within a few tens of milliseconds all through (a constant offset of about 15 ms, the detector's). "Crab Rave" within about 45 ms. "Clarity" did not hold (errors of ±200 ms alternating): left out. "Party Hype A" measured 140.0 bpm and "Crab Rave" 124.9, against the 140 and 125 their publishers give.
+- **Loudness:** the analyzer's RMS ran from 0.21 ("AURA = ∞") to 0.41 ("Crab Rave") before the gains; the gains bring every track to the old tracks' level (0.26).
+- **A Sound's PlaybackLoudness is 1000 × an AudioAnalyzer's RmsLevel** for the same audio (median of 160 readings; the ratio of the means 992), so `fx mask` and `fx watch` compare the new music with the chant on one scale.
+- **Where you are** (`fx venue meter`, a section of "I Can't" each time, so levels are rough):
+  - inside OVERTIME, the room's sound full range (low −20, mid −28, high −39 dB);
+  - 12 studs outside its entrance, heard through the doorway with the highs gone (low −28, mid −31, high −66 dB) and a cutoff near 1.4 kHz;
+  - in the alley, the club's bass only (cutoff 160 Hz: low −38, mid −56 dB);
+  - on the court, the party across the street at about −40 dB in the lows and nothing above.
+- **Walking in** (the character walked from 45 studs out to 50 in, the faders read every half second): outside, only the muffled path, its cutoff opening from 270 Hz to 1.5 kHz as the door neared; across the threshold the room faded in over about 1.5 s of walking.
+- **The OVERTIME breakdown (cut style, half the crowd)**, traced every 0.4 s: the DJ reached for the decks, the music went silent (the chant alone) for a bar, came back high-passed at 650 Hz under "headphones", swept up to 1.3 kHz under "raise" for the last bar and dropped back on the bar under "hype", 7.2 s after the start.
+- **A real show-off at OVERTIME (the whole crowd)**, first build: the high-pass rose under the move with "raise", then the impact's duck and the breakdown; but the lock-in track started at the impact, because the server's state arrives then, and the record stopped over it. **After the fix:** breakdown at the impact, "lock-in, after the chant", the record stopped as the last guest turned, 3 s of the chant alone, then `AURA = ∞` dropped in with "hype" when the show ended. The DJ pumped a fist with the chant's big HUSS in the silence.
+- **A show-off at the party (79 % turned):** the low-pass closed to 3 kHz for the move, the impact's duck, "reach" with the scratch, the music held at about a third through the reaction with "point", then the chant's dips and the DJ's fist.
+- **The chant over the music, whole crowd chanting, `fx mask`:** at the party +10.8 dB (the previous soundscape +7.9); at OVERTIME +21.1 dB (previous +15.6). The new reading includes the cut in the voices' range, which the old reading did not.
+- **A/B and volume:** "Before" played the old Sounds and stopped the new decks; "This pass" paused the old ones. Music volume 0 took the new music's level to 0; back to 1, its room meter read 0.23.
+- **Ambience:** the alley bed and the ball's walls (echo −13 dB, room −15 dB) on in the alley, insects off there; the party's laughter and splashes, the alley's dumpster and the club's whoops played by chance. Sneaker squeaks first failed (the character's speed and direction change over several frames; the check compared one frame with the last) and played on a cut and on a stop after the fix.
+- **Time:** a deck plays at exactly its speed (3.164 s of track in 3.115 s at ×1.0158), but its `TimePosition` reads a steady 45 to 70 ms behind the server clock's position, moving in 21 ms steps. With a 90 ms threshold the first build "corrected" OVERTIME's deck 19 times in half a minute at the court, each an audible skip. The drift is now averaged and only a slip over 250 ms is corrected.
+- **Cost** (`fx perf`, the whole club crowd chanting, HUSS held, 15 fps capped): VenueMusic 2.3 ms/s and Soundscape 1.5 ms/s at first; 1.4 and 1.0 ms/s after writing to audio nodes only on change and resting a venue's decks while you are inside the other. 10 sounds and players playing, 37 audio nodes, Lua heap 7.5 to 18 MB.
+- **The DJ seen from the floor:** the booth hides most of him; with his arms up his hands clear his head by about half a stud ([[Known Issues]]).
 
 ## 2026-11-25: the second crowd file in the game
 

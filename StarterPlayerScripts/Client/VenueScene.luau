@@ -430,7 +430,8 @@ function VenueScene.init()
 		for _, scene in sceneList do
 			for _, wall in scene.walls do
 				if cameraDistance(wall.part.Position) < 260 then
-					refreshWall(scene, wall, now * Crowd.bpm(scene.venue.id) / 60, WorldFX.lockedFraction(scene.venue.id))
+					local beat = WorldFX.beatOf and WorldFX.beatOf(scene.venue.id, now) or now * Crowd.bpm(scene.venue.id) / 60
+					refreshWall(scene, wall, beat, WorldFX.lockedFraction(scene.venue.id))
 				end
 			end
 		end

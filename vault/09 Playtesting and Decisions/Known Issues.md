@@ -1,7 +1,7 @@
 ---
 area: playtesting
 status: reference
-updated: 2026-11-24
+updated: 2026-11-25
 ---
 # Known Issues
 
@@ -18,6 +18,16 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 **The camera loses the performer in the procedural moves (5 to 8).** It follows them so high into the night sky that they are a dot by the moon, then swings round behind them and frames the venue's sign (THE PARTY fills the screen) while the crowd converts. Effects on the ball (the Meteor Dunk's fire, the trail) cannot be seen from there. *Seen in Studio recordings of the Meteor Dunk and Ascension, 2026-11-24.* See [[Show-Off Cinematics]].
 
 **The sound has not been heard.** Studio recordings on this PC are silent and nothing can record the sound without installing a recording driver, which Andrew has not asked for. Sound can only be judged live in Studio, with the sound lab ([[Sound System]]). *2026-11-24.*
+
+**The venue music has not been chosen by ear.** Both defaults ("I Can't" at OVERTIME, "Pool Party (a)" at the party) and every candidate were picked from library descriptions and measurements; "I Can't" carries a vocal hook that may compete with the chant. Their loudness was matched by RMS, which is not loudness as heard. *2026-11-25, [[Venue Audio]].*
+
+**The club's DJ barely reads from the dance floor.** His booth hides most of him, and with his arms up his hands clear his head by about half a stud, so his gestures (a hand up on a build, hands up on a drop) are hard to see from the floor even with his new glowing gloves. For the cinematic pass: raise him, or show him on camera. *Measured in Studio, 2026-11-25.*
+
+**`AURA = ∞` runs at its own tempo during a lock-in**, a little faster than both venues' chants (and too far from them to lock to), so the locked-in crowd's HUSS drifts against its beat. As before this pass. *Measured tempos, 2026-11-25.*
+
+**"Edm Party Time" (OVERTIME's old track) loops whole** in the new engine: its beat could not be measured reliably, so it has no bar-aligned loop or drops there. It plays as before in the previous soundscape. *2026-11-25.*
+
+**The places' beds are short library recordings** (5 to 10 s) played as chunks crossfaded from random points; under close listening a recognizable laugh or shout in one may still come back now and then. *By design, not yet heard.*
 
 **The sound lab covers the right side of the HUD** while it is open. Studio only; F7 hides it. Since the audience pass it scrolls, because it had grown taller than a laptop's Studio window. *2026-11-24.*
 

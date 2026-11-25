@@ -41,6 +41,13 @@ Crowd.clearCamera = false -- during a cinematic: hide any figure the camera is s
 -- 1 was everyone on their own beat; at 0.3 they HUSS roughly together, close enough to read as one
 -- chant (ShowFeel's), loose enough to look like people. A locked-in venue is exact (0).
 Crowd.HUSS_LOOSENESS = 0.3
+-- The music's beat at a venue, for those dancing to it (VenueMusic sets this): function(venueId,
+-- serverNow) -> beat count, or nil to dance on the venue's own tempo. The converted HUSS on the
+-- venue's tempo whatever the music does: the chant keeps its cadence (Andrew, 2026-11-25).
+Crowd.danceBeatOf = nil
+-- The DJs' gestures (VenueMusic): [venue id] = { name, from, to } (os.clock), blended over the DJ's
+-- own dancing while it lasts. Names: raise, reach, headphones, hype, point, pump.
+Crowd.djGestures = {}
 
 local NOTICE_RANGE = 75 -- studs from the performer within which the crowd watches a show-off
 local CLEAR_RADIUS = 5.5 -- a figure this close to the cinematic camera is hidden
@@ -206,6 +213,10 @@ local function buildNpc(slot, crowd)
 		extra(makePart("Visor", Vector3.new(1.34, 0.42, 0.14) * scale, Color3.fromRGB(60, 225, 255), Enum.Material.Neon), "head", CFrame.new(0, 0.12 * scale, -0.78 * scale))
 		extra(makePart("CupL", Vector3.new(0.3, 0.8, 0.8) * scale, Color3.fromRGB(255, 196, 70), Enum.Material.Neon), "head", CFrame.new(-0.9 * scale, 0.1 * scale, 0))
 		extra(makePart("CupR", Vector3.new(0.3, 0.8, 0.8) * scale, Color3.fromRGB(255, 196, 70), Enum.Material.Neon), "head", CFrame.new(0.9 * scale, 0.1 * scale, 0))
+		-- Glowing gloves: in the club's dark his hands are what the floor sees him do (VenueMusic's
+		-- gestures: a hand up on a build, hands up on a drop).
+		extra(makePart("GloveL", Vector3.new(1.08, 0.42, 1.08) * scale, Color3.fromRGB(60, 225, 255), Enum.Material.Neon), "armL", CFrame.new(0, -0.82 * scale, 0))
+		extra(makePart("GloveR", Vector3.new(1.08, 0.42, 1.08) * scale, Color3.fromRGB(60, 225, 255), Enum.Material.Neon), "armR", CFrame.new(0, -0.82 * scale, 0))
 	elseif kind == "dj" then
 		-- Headphones.
 		extra(makePart("Band", Vector3.new(1.5, 0.22, 0.3) * scale, Color3.fromRGB(20, 20, 26)), "head", CFrame.new(0, 0.66 * scale, 0))
@@ -432,6 +443,79 @@ local function watchPose(npc, w: number, focus: Vector3?)
 	target.headYaw *= 1 - w
 end
 
+-- A DJ's gesture over his dancing: eases in over 0.2 s and out over 0.35 s after it ends.
+local function djGesture(npc, beat, clock)
+	local venueId = npc.crowd and npc.crowd.id
+	local g = venueId and Crowd.djGestures[venueId]
+	if not g then
+		return
+	end
+	if clock >= g.to + 0.35 then
+		Crowd.djGestures[venueId] = nil
+		return
+	end
+	local w = math.clamp((clock - g.from) / 0.2, 0, 1) * math.clamp((g.to + 0.35 - clock) / 0.35, 0, 1)
+	local function to(key, value)
+		target[key] += (value - target[key]) * w
+	end
+	local name = g.name
+	if name == "raise" then -- one hand up, pumping with the build; the other on the deck
+		to("armRx", 3.05 + sin(TAU * beat) * 0.12)
+		to("armRz", 0.12)
+		to("armLx", 1.0)
+		to("bounce", abs(sin(pi * beat * 2)) * 0.22)
+		to("headPitch", 0.12)
+	elseif name == "reach" then -- both hands down to the decks, leaning in over them
+		to("armRx", 1.05)
+		to("armRz", 0.3)
+		to("armLx", 1.05)
+		to("armLz", 0.3)
+		to("lean", -0.22)
+		to("headPitch", -0.45)
+		to("bounce", 0)
+		to("twist", 0)
+	elseif name == "headphones" then -- a cup to his ear, the other hand on the deck, nodding
+		to("armLx", 2.35)
+		to("armLz", 0.62)
+		to("armRx", 1.1)
+		to("armRz", 0.25)
+		to("headPitch", -0.18 - abs(sin(pi * beat)) * 0.16)
+		to("twist", 0.12)
+		to("bounce", abs(sin(pi * beat)) * 0.12)
+	elseif name == "hype" then -- both arms up and out, jumping
+		to("armRx", 2.95)
+		to("armLx", 2.95)
+		to("armRz", 0.55)
+		to("armLz", 0.55)
+		to("bounce", abs(sin(pi * beat)) * 0.6)
+		to("headPitch", 0.2)
+	elseif name == "point" then -- pointing out at the crowd, in time
+		to("armRx", 1.75 + sin(TAU * beat) * 0.15)
+		to("armRz", 0.05)
+		to("armLx", 1.0)
+		to("headPitch", 0)
+	elseif name == "pump" then -- a fist up with the crowd's big HUSS
+		local k = math.clamp((clock - g.from) / 0.12, 0, 1)
+		to("armRx", 1.2 + 1.9 * k)
+		to("armRz", 0.1)
+		to("bounce", 0.25 * k)
+	end
+end
+
+function Crowd.setDjGesture(venueId: string, name: string?, seconds: number?)
+	if not name then
+		Crowd.djGestures[venueId] = nil
+		return
+	end
+	local clock = os.clock()
+	local current = Crowd.djGestures[venueId]
+	if current and current.name == name and clock < current.to then
+		current.to = math.max(current.to, clock + (seconds or 1)) -- the same again: it lasts longer
+		return
+	end
+	Crowd.djGestures[venueId] = { name = name, from = clock, to = clock + (seconds or 1) }
+end
+
 local function partyPose(npc, beat, clock)
 	local b = beat * npc.speed + npc.phase
 	local kind = npc.kind
@@ -442,6 +526,7 @@ local function partyPose(npc, beat, clock)
 		target.armLx = 0.9
 		target.headPitch = -0.2 * abs(sin(pi * beat))
 		target.twist = sin(pi * beat * 0.5) * 0.15
+		djGesture(npc, beat, clock)
 		return
 	elseif kind == "bouncer" then
 		-- Arms crossed, scanning the street.
@@ -662,6 +747,8 @@ local function updateCrowd(crowd, dt: number, now: number, clock: number, camera
 	crowd.carriedDt = 0
 
 	local beat = now * crowd.bpm / 60
+	-- Dancing follows the music's beat where there is one; the HUSS keeps the venue's.
+	local danceBeat = Crowd.danceBeatOf and Crowd.danceBeatOf(crowd.id, now) or beat
 	local beatIndex = math.floor(beat)
 	local blend = math.min(1, dt * 18)
 	local townSync = crowd.townSync
@@ -800,7 +887,7 @@ local function updateCrowd(crowd, dt: number, now: number, clock: number, camera
 				shockPose(npc, clock - npc.stateSince)
 			end
 		else
-			partyPose(npc, beat, clock)
+			partyPose(npc, danceBeat, clock)
 			if npc.watch > 0.01 then
 				watchPose(npc, npc.watch, focus)
 			end
