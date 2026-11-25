@@ -88,31 +88,65 @@ ${action(S)}
 }
 
 // LOCK IN -------------------------------------------------------------------------------------------
-const FORMS = [[0, 'Just A Guy'], [1, 'Sweatband Mode'], [2, 'Steam Lungs'], [3, 'Flame On'], [5, 'Thunder Chest'], [8, 'Halo Hooper'], [12, 'Final Form']];
+// Config.Transformations, with each form's picture (review/ui2/art/png). The pictures share one frame
+// and floor line (feet at y = 480 of 512), so shown at one size they show the true growth. `crop` is
+// the medallion's head-and-shoulders window in picture pixels: [top, size], centred on x = 250.
+const FORMS = [
+  [0, 'Just A Guy', '01_just_a_guy', [172, 230]],
+  [1, 'Sweatband Mode', '02_sweatband_mode', [162, 230]],
+  [2, 'Steam Lungs', '03_steam_lungs', [150, 236]],
+  [3, 'Flame On', '04_flame_on', [140, 244]],
+  [5, 'Thunder Chest', '05_thunder_chest', [124, 254]],
+  [8, 'Halo Hooper', '06_halo_hooper', [86, 272]],
+  [12, 'Final Form', '07_final_form', [38, 300]],
+];
 const form = (r) => { let b = FORMS[0]; for (const f of FORMS) if (r >= f[0]) b = f; return b; }; // Formulas.transformation
 const BASE = 7.5e10, GROWTH = 10; // Config.REBIRTH_BASE_REQUIREMENT, REBIRTH_REQUIREMENT_GROWTH
-const figure = () => `<span class="fig"><i class="hd"></i><i class="tor"></i><i class="arm l"></i><i class="arm r"></i><i class="leg l"></i><i class="leg r"></i></span>`;
+const scale = (r) => 1 + Math.min(0.6, r * 0.04); // Formulas.characterScale (REBIRTH_SCALE_PER_LEVEL, _MAX)
+// Format.number: truncates, never rounds up; suffixes as in Format.luau.
+const SFX = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc', 'Ud', 'Dd'];
+const gfmt = (n) => {
+  if (n < 1000) return String(Math.floor(n));
+  const t = Math.floor(Math.log10(n) / 3), s = n / 10 ** (t * 3);
+  const x = s >= 100 ? Math.floor(s) : s >= 10 ? Math.floor(s * 10 + 1e-9) / 10 : Math.floor(s * 100 + 1e-9) / 100;
+  return x + SFX[t];
+};
+const pic = (f, extra = '') => `<img class="fp" src="${ART}${f[2]}.png" alt=""${extra}>`;
+const crop = (f) => { const [top, size] = f[3]; return `<img src="${ART}${f[2]}.png" alt="" style="width:${(51200 / size).toFixed(1)}%;left:${(-(250 - size / 2) / size * 100).toFixed(1)}%;top:${(-top / size * 100).toFixed(1)}%">`; };
 
 export function lockin({ phone = false, r = 0, run = 4.13e10, confirm = false } = {}) {
   const W = phone ? 1277 : 1280, H = phone ? 590 : 720;
   const req = BASE * GROWTH ** r, ok = run >= req, now = form(r), nxt = form(r + 1);
   const ratio = Math.min(1, run / req);
-  const ladder = FORMS.map(([lv, n]) => {
-    const c = lv <= r ? 'on' : nxt[0] === lv && nxt !== now ? 'nx' : 'off';
-    return `<span class="md ${c}"><i class="coin"><b>${lv}</b></i><span class="mn">${n.toUpperCase()}</span></span>`;
+  const last = FORMS[FORMS.length - 1], same = nxt === now, final = now === last;
+  const upcoming = FORMS.find((f) => f[0] > r); // the next form on the ladder, if any
+  const ladder = FORMS.map((f) => {
+    const c = f[0] <= r ? 'on' : f === upcoming ? 'nx' : 'off';
+    const tag = same && f === upcoming ? `<i class="lv">LEVEL ${f[0]}</i>` : '';
+    return `<span class="md ${c}">${tag}<i class="coin">${crop(f)}</i><b class="n">${f[0]}</b><span class="mn">${f[1].toUpperCase()}</span></span>`;
   }).join('<i class="rung"></i>');
   const reached = FORMS.filter(([lv]) => lv <= r).length;
   const btn = !ok
-    ? `<div class="lk-btn plate no"><img class="ic" src="${I.locked}" alt=""><span>LOCK IN</span><em>EARN ${fmt(req - run)} MORE THIS RUN</em></div>`
+    ? `<div class="lk-btn plate no"><img class="ic" src="${I.locked}" alt=""><span>LOCK IN</span><em>EARN ${gfmt(req - run)} MORE THIS RUN</em></div>`
     : `<button type="button" class="cd red lk-btn${confirm ? ' again' : ''}"><i class="swp"></i><img class="ic" src="${I.lockin}" alt=""><span class="o3">${confirm ? 'TAP AGAIN!' : 'LOCK IN'}</span>${confirm ? '<i class="tmr"></i>' : ''}</button>`;
   const chip = (ic, t) => `<span class="it"><img src="${I[ic]}" alt="">${t}</span>`;
-  return `<section class="board b2 fm li ${phone ? 'ph' : 'dk'}${ok ? ' ok' : ''}${confirm ? ' cf' : ''} dim bgp" data-w="${W}" style="width:${W}px;height:${H}px"><div class="win">
+  // When the next level brings no new form, the NEXT picture is the same one, grown by the real
+  // ratio of the two levels' character scales (from the feet line).
+  // One zoom for both pedestals, chosen from NEXT so its figure fills the panel as Final Form does:
+  // finalFormScale / nextScale, about the feet line. NOW keeps its true height against NEXT.
+  const zoom = scale(last[0]) / scale(r + 1);
+  const grow = same ? scale(r + 1) / scale(r) : 1;
+  const zNow = ` style="transform:scale(${zoom.toFixed(4)})"`, zNext = ` style="transform:scale(${(zoom * grow).toFixed(4)})"`;
+  const capt = !same ? '<span class="big">You also get bigger</span>'
+    : final ? `<span class="big two"><b>THE LAST FORM${scale(r + 1) > scale(r) ? ", A LITTLE BIGGER" : ""}</b>THE MULTIPLIER KEEPS CLIMBING</span>`
+    : `<span class="big two"><b>SAME FORM, A LITTLE BIGGER</b>${upcoming[1].toUpperCase()} AT LEVEL ${upcoming[0]}</span>`;
+  return `<section data-zoom="${zoom.toFixed(3)}" class="board b2 fm li ${phone ? 'ph' : 'dk'}${ok ? ' ok' : ''}${confirm ? ' cf' : ''}${same ? ' same' : ''} dim bgp" data-w="${W}" style="width:${W}px;height:${H}px"><div class="win">
 <i class="tex"></i><i class="spot"></i><i class="hair"></i><i class="flr"></i>
 <div class="cd red ttl" style="--lp:10px"><img class="ic" src="${I.lockin}" alt=""><span class="o3">LOCK IN</span></div>
 <button type="button" class="cd red cls" aria-label="Close"><span class="o2">✕</span></button>
 <div class="lad"><span class="lc"><b>${reached}<small>/${FORMS.length}</small></b>FORMS</span><span class="rail">${ladder}</span></div>
-<div class="ped now"><span class="pt">NOW</span><span class="bay"><i class="cone"></i><i class="base"></i>${figure()}</span><span class="fn">${now[1].toUpperCase()}</span></div>
-<div class="ped nxt"><span class="pt">NEXT</span><span class="bay"><i class="cone"></i><i class="base"></i>${figure()}</span><span class="fn o2">${nxt[1].toUpperCase()}</span><span class="big">You also get bigger</span></div>
+<div class="ped now"><span class="pt">NOW</span><span class="bay"><i class="cone"></i><i class="base"></i>${pic(now, zNow)}</span><span class="fn">${now[1].toUpperCase()}</span></div>
+<div class="ped nxt"><span class="pt">NEXT</span><span class="bay"><i class="cone"></i><i class="base"></i>${pic(nxt, zNext)}</span><span class="fn o2">${nxt[1].toUpperCase()}</span>${capt}</div>
 <div class="cen">
   <div class="hl o2">${r === 0 ? 'READY TO REALLY LOCK IN?' : 'LOCK-IN LEVEL ' + r}</div>
   <div class="sub">Start your training arc over and come back <b>permanently stronger</b>.</div>
@@ -121,7 +155,7 @@ export function lockin({ phone = false, r = 0, run = 4.13e10, confirm = false } 
 </div>
 <div class="gk give"><span class="gh"><img src="${I.close}" alt="">RESETS</span><span class="row">${chip('power', 'HUSS POWER')}${chip('upgrades', 'UPGRADES')}${chip('ball', 'BASKETBALL')}${chip('moves', 'MOVES')}</span></div>
 <div class="gk keep"><span class="gh"><img src="${I.check}" alt="">KEEPS</span><span class="row">${chip('venues', 'VENUES')}${chip('whistle', 'TRAINING ZONES')}${chip('crown', 'RANK')}${chip('trophy', 'STATS')}</span></div>
-<div class="req"><img class="ic" src="${I.power}" alt=""><span class="bar"><i style="width:${(ratio * 100).toFixed(1)}%"></i><b class="o2">${fmt(run)} / ${fmt(req)} earned this run</b></span></div>
+<div class="req"><img class="ic" src="${I.power}" alt=""><span class="bar"><i style="width:${(ratio * 100).toFixed(1)}%"></i><b class="o2">${gfmt(run)} / ${gfmt(req)} earned this run</b></span></div>
 ${btn}
 </div></section>`;
 }
@@ -137,5 +171,7 @@ export function boards() {
     'lockin-ready': [lockin({ run: 8.26e10 }), 1280, 720],
     'lockin-confirm': [lockin({ run: 8.26e10, confirm: true }), 1280, 720],
     'lockin-phone': [lockin({ phone: true }), 1277, 590],
+    'lockin-samestep': [lockin({ r: 3, run: 5.24e13 }), 1280, 720],
+    'lockin-final': [lockin({ r: 12, run: 3.18e22 }), 1280, 720],
   };
 }

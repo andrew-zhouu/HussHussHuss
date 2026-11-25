@@ -161,24 +161,14 @@
 .li .ped .bay{position:relative;width:100%;height:100%;border:5px solid var(--ink);border-radius:26px;overflow:hidden;background:linear-gradient(180deg,#24186c,#120a3a);box-shadow:inset 0 0 0 3px #4a3cb8,inset 0 -12px 0 rgba(0,0,0,.25)}
 .li .ped .cone{position:absolute;left:50%;top:0;width:150%;height:100%;transform:translateX(-50%);clip-path:polygon(40% 0,60% 0,85% 100%,15% 100%);background:linear-gradient(180deg,rgba(200,190,255,.28),rgba(200,190,255,.04));filter:blur(5px)}
 .li .ped .base{position:absolute;left:12%;right:12%;bottom:22px;height:34px;border-radius:50%;background:radial-gradient(ellipse,#7a6ad8,#3a2c8e 70%);border:4px solid var(--ink);box-shadow:0 6px 0 #0d0730}
-.li .fig{position:absolute;left:50%;bottom:44px;width:92px;height:190px;transform:translateX(-50%);transform-origin:50% 100%}
-.li .fig i{position:absolute;border:4px solid var(--ink);background:linear-gradient(90deg,#8d86b8,#b8b2dc 45%,#7a73a6);border-radius:10px}
-.li .fig .hd{left:24px;top:0;width:44px;height:44px;border-radius:12px}
-.li .fig .tor{left:16px;top:48px;width:60px;height:70px;border-radius:12px}
-.li .fig .arm{top:50px;width:20px;height:68px;border-radius:9px}
-.li .fig .arm.l{left:-6px;transform:rotate(8deg)}.li .fig .arm.r{right:-6px;transform:rotate(-8deg)}
-.li .fig .leg{top:114px;width:26px;height:76px;border-radius:9px}
-.li .fig .leg.l{left:20px}.li .fig .leg.r{right:20px}
 .li .ped .fn{position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:3px 18px 1px;border:4px solid var(--ink);border-radius:16px;font:400 22px/1.2 'Luckiest Guy';letter-spacing:.6px;background:#d9d4f4;color:var(--ink);box-shadow:0 5px 0 rgba(6,3,30,.6);z-index:4}
 .li .ped .big{position:absolute;bottom:-44px;left:0;right:0;text-align:center;font:700 13px 'Fredoka';color:#ffd8dc;white-space:nowrap}
 .li .ped.now .bay{filter:saturate(.7)}
-.li .ped.now .fig{filter:brightness(.85)}
 .li .ped.nxt .pt{background:linear-gradient(#ffa8a8,#ff3b4f 55%,#d1162f);color:#fff;text-shadow:0 2px 0 var(--ink),1.5px 0 0 var(--ink),-1.5px 0 0 var(--ink),0 -1.5px 0 var(--ink)}
 .li .ped.nxt .bay{background:radial-gradient(90% 60% at 50% 62%,rgba(255,120,120,.55),rgba(255,120,120,0) 70%),linear-gradient(180deg,#3a1e8c,#1a0c4a);box-shadow:inset 0 0 0 3px #ff5a6a,inset 0 -12px 0 rgba(0,0,0,.25),0 0 0 4px var(--gold),0 0 0 7px var(--ink),0 0 34px 8px rgba(255,90,100,.45)}
 .li .ped.nxt .cone{background:linear-gradient(180deg,rgba(255,236,190,.7),rgba(255,200,160,.08));animation:fmcone 3s ease-in-out infinite}
 @keyframes fmcone{50%{opacity:.7}}
 .li .ped.nxt .base{background:radial-gradient(ellipse,#fff2b0,var(--gold) 45%,#c8142e 100%)}
-.li .ped.nxt .fig i{background:linear-gradient(90deg,#d8d2f4,#fff 45%,#c2bbe6);box-shadow:0 0 18px rgba(255,236,190,.55)}
 .li .ped.nxt .fn{background:linear-gradient(#ffa8a8,#ff3b4f 55%,#d1162f);color:#fff}
 /* the centre: the multiplier change is the loudest thing on the board */
 .li .cen{position:absolute;display:grid;justify-items:center;text-align:center;z-index:3}
@@ -228,9 +218,7 @@
 /* ---- LOCK IN desktop ---- */
 .li.dk .lad{left:352px;top:16px}
 .li.dk .ped.now{left:96px;top:146px;width:196px;height:192px}
-.li.dk .ped.now .fig{transform:translateX(-50%) scale(.68)}
 .li.dk .ped.nxt{left:850px;top:110px;width:220px;height:210px}
-.li.dk .ped.nxt .fig{transform:translateX(-50%) scale(.8)}
 .li.dk .cen{left:312px;top:120px;width:520px}
 .li.dk .gk{top:380px;height:82px}
 .li.dk .gk.give{left:24px;width:520px}
@@ -294,9 +282,7 @@
 .li.ph .ped .fn{font-size:24px}
 .li.ph .ped .big{font-size:15px;bottom:-44px}
 .li.ph .ped.now{left:34px;top:140px;width:186px;height:168px}
-.li.ph .ped.now .fig{transform:translateX(-50%) scale(.58)}
 .li.ph .ped.nxt{left:872px;top:122px;width:206px;height:184px}
-.li.ph .ped.nxt .fig{transform:translateX(-50%) scale(.7)}
 .li.ph .cen{left:236px;top:106px;width:620px}
 .li.ph .cen .hl{font-size:32px}
 .li.ph .cen .sub{font-size:17px}
@@ -319,3 +305,60 @@
 .mv .stg.st-lock .art{filter:saturate(.72) brightness(.82) drop-shadow(0 12px 10px rgba(10,4,40,.45))}
 .mv .stg.st-lock .sw{filter:saturate(.75) brightness(.86)}
 .mv .stg.st-lock .beam{opacity:.45}
+
+/* ---- the forms' own pictures (round 3 follow-up) ---- */
+/* the ladder: each medallion is a round head-and-shoulders crop of its form; the level sits on it */
+.li .md{position:relative}
+.li .md .coin{position:relative;overflow:hidden;background:radial-gradient(circle at 50% 40%,#5a4bc8,#241a6e)}
+.li .md .coin img{position:absolute;max-width:none}
+.li .md .n{position:absolute;top:34px;left:50%;margin-left:10px;min-width:22px;height:22px;padding:0 5px;border-radius:99px;border:2.5px solid var(--ink);background:#2b2176;color:#cfc8f2;font:400 14px/19px 'Luckiest Guy';text-align:center;z-index:2}
+.li .md .mn{margin-top:2px}
+.li .md.on .coin{background:radial-gradient(circle at 50% 40%,#ffb0b8,#ff4a5c 60%,#c8142e)}
+.li .md.on .n{background:linear-gradient(#ffa8a8,#ff3b4f);color:#fff;text-shadow:0 1.5px 0 var(--ink)}
+.li .md.nx .coin{background:radial-gradient(circle at 50% 40%,#fffbd0,var(--gold) 60%,var(--gold2))}
+.li .md.nx .n{top:40px;background:linear-gradient(#fff7b0,var(--gold));color:var(--ink)}
+.li .md.off{opacity:1}
+.li .md.off .coin img{filter:brightness(.58) saturate(.85)}
+.li .md.off .coin{background:radial-gradient(circle at 50% 40%,#3a2c8e,#1a1250)}
+.li .md .lv{position:absolute;top:-13px;left:50%;transform:translateX(-50%) rotate(-3deg);padding:1px 8px 0;border:2.5px solid var(--ink);border-radius:99px;background:linear-gradient(#fff7b0,var(--gold));color:var(--ink);font:400 12px/1.3 'Luckiest Guy';letter-spacing:.5px;white-space:nowrap;z-index:3;box-shadow:0 2px 0 rgba(27,16,53,.5)}
+/* the pedestals: one picture size for NOW and NEXT, feet on the disc, never cropped */
+.li .ped .fp{position:absolute;left:50%;z-index:2;transform-origin:48.83% 93.75%;filter:drop-shadow(0 6px 6px rgba(6,3,30,.5))}
+.li .ped.now .fp{filter:brightness(.86) saturate(.85) drop-shadow(0 6px 6px rgba(6,3,30,.5))}
+.li .ped .fp{translate:-50% 0}
+.li .ped .base{bottom:12px;height:30px}
+.li .ped.now .bay{filter:none}
+.li .ped .big.two{display:grid;gap:1px;font:800 12px/1.25 'Montserrat';letter-spacing:.6px;color:#ffd8dc}
+.li .ped .big.two b{font:400 16px/1.15 'Luckiest Guy';letter-spacing:.6px;color:#fff;text-shadow:0 2px 0 var(--ink),1.5px 0 0 var(--ink),-1.5px 0 0 var(--ink),0 -1.5px 0 var(--ink)}
+
+/* desktop: the window grows a little taller to seat the pictures */
+.li.dk .win{top:92px;height:584px}
+.li.dk .lad{top:18px}
+.li.dk .md .coin{width:52px;height:52px}
+.li.dk .md.nx .coin{width:58px;height:58px;margin-top:-3px}
+.li.dk .ped.now{left:92px;top:128px;width:212px;height:220px}
+.li.dk .ped.nxt{left:844px;top:128px;width:212px;height:220px}
+.li.dk .ped .fp{top:16px;width:188px;height:188px}
+.li.dk .ped .big{bottom:-42px}
+.li.dk .ped .big.two{bottom:-64px}
+.li.dk .cen{top:128px}
+.li.dk .gk{top:420px;height:72px}
+.li.dk .req{top:512px}
+.li.dk .lk-btn{top:502px;height:66px}
+.li.dk .lk-btn.plate{height:62px}
+
+/* phone */
+.li.ph .md .coin{width:52px;height:52px}
+.li.ph .md.nx .coin{width:58px;height:58px;margin-top:-3px}
+.li.ph .md .n{font-size:15px;min-width:24px;height:24px;line-height:21px}
+.li.ph .ped.now{left:30px;top:122px;width:196px;height:190px}
+.li.ph .ped.nxt{left:878px;top:122px;width:196px;height:190px}
+.li.ph .ped .fp{top:14px;width:162px;height:162px}
+.li.ph .ped .base{bottom:10px;height:26px}
+.li.ph .ped .big.two{font-size:15px;bottom:-66px}
+.li.ph .ped .big.two b{font-size:16px}
+.li.ph .gk{top:384px;height:76px}
+.li.ph .req{top:472px;height:50px}
+.li.ph .lk-btn{top:464px;height:62px}
+.li.ph .lk-btn.plate{height:58px}
+.li.ph .ped .big{font-size:15px}
+.li.ph .ped .big.two{font-size:15px;letter-spacing:.2px;left:-40px;right:-40px}
