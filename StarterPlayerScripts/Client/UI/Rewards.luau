@@ -323,6 +323,7 @@ local lastCodeNotice = { text = nil, clock = -math.huge } -- the latest CODE RED
 local onCodeNotice = nil -- the open card's function(text), while it waits for that line
 
 local function buildCodeCard(face)
+	local busy = false -- a redemption is out to the server
 	local answer = Kit.frame({ Name = "Answer", Position = UDim2.fromOffset(110, CODE_CARD.answer), Size = UDim2.new(1, -122, 0, CODE_CARD.answerHeight), BackgroundColor3 = CODE_ANSWERS.ok.fill, BackgroundTransparency = 1, ZIndex = 4, Parent = face })
 	Kit.corner(answer, 10)
 	local answerStroke = Kit.stroke(answer, INK, 2)
@@ -373,11 +374,15 @@ local function buildCodeCard(face)
 		ZIndex = 5,
 		Parent = row,
 	}, function()
-		if box.Text == "" then
+		-- One request at a time: a second tap while the first is out would be answered "already used"
+		-- and overwrite what the first one gave.
+		if box.Text == "" or busy then
 			return
 		end
+		busy = true
 		local asked = os.clock()
 		local ok, message = Panels.request("redeemCode", box.Text)
+		busy = false
 		if not ok then
 			-- The server's own words, under the title that says which answer it is.
 			show(message == USED_MESSAGE and "used" or "bad", message)
@@ -390,13 +395,18 @@ local function buildCodeCard(face)
 			show("ok", lastCodeNotice.text)
 		else
 			show("ok", nil)
-			onCodeNotice = function(text)
+			local waiting
+			waiting = function(text)
 				if answer.Parent then
 					show("ok", text)
 				end
 			end
+			onCodeNotice = waiting
 			task.delay(5, function()
-				onCodeNotice = nil
+				-- Only this redemption's: a later one may be waiting by now.
+				if onCodeNotice == waiting then
+					onCodeNotice = nil
+				end
 			end)
 		end
 	end)

@@ -3,6 +3,7 @@ area: ui-vfx-sfx
 status: implemented
 updated: 2026-11-25
 sources:
+  - StarterPlayerScripts/Client/UI/BallCollection.luau
   - StarterPlayerScripts/Client/UI/Hud.luau
   - StarterPlayerScripts/Client/UI/Panels.luau
   - StarterPlayerScripts/Client/UI/VenueUI.luau
@@ -21,7 +22,7 @@ An inventory of everything on screen. How it is built is in [[UI System]]; the l
 > This is the hybrid layout of 2026-11-24, H1 Split, with the polish and proportions passes that followed Andrew's reviews of it (`ui-proportions` branch, on top of `ui-polish`, `ui-hybrid`, the layout pass on `ui-layout` and the UI overhaul on `ui-overhaul`), waiting for his review. The other layouts can be switched on in the [[UI Lab]]; earlier ones are in [[Baseline Screenshots]].
 
 > [!todo] Planned: UI Overhaul 2.0
-> Approved 2026-11-25: the Basketballs panel becomes a Foil showcase and the other windows are redrawn (stages 2 and 3, not started). See [[UI Overhaul 2]]. The table below is the **classic look**.
+> Approved 2026-11-25: the Basketballs panel becomes a Foil showcase (stage 2, built) and the other windows are redrawn (stage 3, not started). See [[UI Overhaul 2]]. The table below is the **classic look**.
 
 > [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25: the Glaze HUD (Stage 1)
 > In the Glaze look (the branch's default; the [[UI Lab]]'s `look classic` brings back the table below) the same elements stand in the same places, in the Glaze material ([[UI Design System]]), with these differences:
@@ -32,6 +33,7 @@ An inventory of everything on screen. How it is built is in [[UI System]]; the l
 > - **UPGRADES, BALLS, MOVES:** smaller wide tiles on a desktop, name set against the right; shorter tiles on a TV, so four boosts fit under the goal.
 > - **HUSS Power** in a navy capsule with a thin gold ring inside, its caption on a gold tab; **rank** on a navy pill; **next goal** a navy plate with the venue's icon breaking out of it; **boosts** badges with the value on a tab above and the time on a tab hanging under; **energy tank** a tube on its own lip with a striped fill. On touch screens the tank gives up length until it clears SHOW OFF.
 > - **Windows** open from 90% with a spring and close to 94%; their buttons are Glaze buttons. Their layouts are unchanged (stage 3).
+> - **BALLS** opens the Foil collection (stage 2, 2026-11-25): a showcase of one ball on a big card between its neighbours, with the one button that says what you can do with it (BUY with the price, the price still to earn, OWNED, IN YOUR HANDS, or which ball to buy first), and a grid of all twelve behind the key at the top right; a meter of twelve slots over both. Buying is the same action as before. See [[UI Overhaul 2]].
 
 ![[37-ui-hybrid-before-after.jpg]]
 

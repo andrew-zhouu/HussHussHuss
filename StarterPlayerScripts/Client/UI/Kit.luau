@@ -223,8 +223,18 @@ function Kit.scaleOf(instance)
 	return scale
 end
 
--- Quick "pop" (scale punch) for feedback.
+-- True when the Glaze look's motion is stilled (REDUCE EFFECTS or the system's reduced motion): the
+-- feedback that only moves (pops, punches, shakes, rings, sweeps) is left out. The classic look keeps
+-- all of it as it was.
+function Kit.still(): boolean
+	return Theme.look == "glaze" and Motion.reduced()
+end
+
+-- Quick "pop" (scale punch) for feedback. None under Glaze with reduced motion (Kit.still).
 function Kit.pop(instance, amount: number?, duration: number?)
+	if Kit.still() then
+		return
+	end
 	local scale = Kit.scaleOf(instance)
 	scale.Scale = 1 + (amount or 0.18)
 	Kit.tween(scale, duration or 0.28, { Scale = 1 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
@@ -355,7 +365,8 @@ end
 -- props: Name, Size, Position, AnchorPoint, AutomaticSize, Color (palette name), Lip, Radius (pixels
 --        or "full"), StrokeThickness, Gloss (false, or the gloss's top transparency), RimLine (false
 --        for none), Shadow (false for none), BottomShade (false for none), FaceHeight (the face's
---        height when Size is not in pixels), ZIndex, LayoutOrder, Parent
+--        height when Size is not in pixels), Ring ({ Color, Inset, Thickness }: a thin ring inside
+--        the face), ZIndex, LayoutOrder, Parent
 -- Returns the holder and the face.
 function Kit.capsule(props)
 	local palette = Theme.paletteIn(props.Color or "navy", "glaze")
@@ -395,7 +406,36 @@ function Kit.capsule(props)
 	if props.RimLine ~= false then
 		rimLine(face, radius, z + 2)
 	end
+	if props.Ring then
+		-- A thin ring inside the face (the power capsule's gold ring).
+		local inset = props.Ring.Inset or 3
+		local ring = Kit.frame({ Name = "GoldRing", Position = UDim2.fromOffset(inset, inset), Size = UDim2.new(1, -2 * inset, 1, -2 * inset), ZIndex = z + 3, Parent = face })
+		glazeCorner(ring, type(radius) == "number" and radius - inset or radius)
+		Kit.stroke(ring, props.Ring.Color or Theme.glazePalette.gold[2], props.Ring.Thickness or G.outlineSmall)
+	end
 	return holder, face
+end
+
+-- A Glaze boost badge (the HUD's boosts): a small navy plate on its lip, the boost's icon, its value
+-- on a tab in the boost's colour across the top edge, the time left on a navy tab hanging under it
+-- (Theme.glaze.hud.badge), and a hidden pill beside it for the whole line (badge.Tip).
+-- props: Name, Size (pixels, the reference is 44), Icon, Color (the value tab's palette), TipTextSize,
+--        LayoutOrder, Parent
+function Kit.boostBadge(props)
+	local spec = G.hud.badge
+	local size = props.Size or 44
+	local lip = math.max(4, math.floor(G.lip.badge * size / 44 + 0.5))
+	local badge = Kit.capsule({ Name = props.Name or "Badge", Size = UDim2.fromOffset(size, size), Color = "navy", Lip = lip, Radius = math.floor(spec.radius * size / 44 + 0.5), StrokeThickness = G.outlineSmall, Gloss = spec.gloss, RimLine = false, LayoutOrder = props.LayoutOrder, Parent = props.Parent })
+	Kit.icon(props.Icon, { Name = "Glyph", Size = math.floor(size * spec.icon), Look = "glaze", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, (size - lip) / 2), ZIndex = 5, Parent = badge })
+	local value = Kit.tag({ Name = "Value", Text = "", Color = props.Color or "gold", TextSize = spec.tabText, Height = spec.tab, PadX = 7, Drop = false, ZIndex = 7, Parent = badge })
+	value.AnchorPoint = Vector2.new(0.5, 0.5)
+	value.Position = UDim2.new(0.5, 0, 0, -2)
+	local timer = Kit.tag({ Name = "Timer", Text = "", Color = "navy", Font = Theme.fontBodyHeavy, TextSize = spec.tabText - 1, Height = spec.tab - 1, PadX = 6, Drop = false, StrokeThickness = 2, ZIndex = 7, Parent = badge })
+	timer.AnchorPoint = Vector2.new(0.5, 0.5)
+	timer.Position = UDim2.new(0.5, 0, 1, spec.timerDrop)
+	local tip = Kit.pill({ Name = "Tip", Text = "", Color = "navy", TextSize = props.TipTextSize or 14, Height = spec.tipHeight, ZIndex = 9, Parent = badge })
+	tip.Visible = false
+	return badge
 end
 
 -- Keeps a plate as wide as what it holds (`content`, which sizes itself: AutomaticSize X), at least

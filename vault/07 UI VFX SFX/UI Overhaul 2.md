@@ -18,13 +18,17 @@ sources:
   - StarterPlayerScripts/Client/UI/Kit.luau
   - StarterPlayerScripts/Client/UI/Layout.luau
   - StarterPlayerScripts/Client/UI/Hud.luau
+  - StarterPlayerScripts/Client/UI/Foil.luau
+  - StarterPlayerScripts/Client/UI/BallCollection.luau
+  - StarterPlayerScripts/Client/DevArtPreview.luau
+  - tools/ui/art_preview.py
 ---
 # UI Overhaul 2
 
 The second redesign of the interface, approved by Andrew on 2026-11-25 and worked on the `ui-overhaul-2` branch. It changes how the game looks and how its menus present things; it does not change what they do. The interface as it was before this branch is the **classic look**, described in [[UI System]], [[UI Design System]], [[UI Layout]] and [[HUD and Panels]]; it stays in the game as the fallback.
 
-> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25: Stage 1
-> The look switch and the Glaze HUD (Stage 1, below). Checked in Studio at every UI lab device preset in both looks ([[Playtest Log]], 2026-11-25); not seen by Andrew yet, not on a real device. Approved by the lead with five corrections the same day, all built ("After the lead's review", below). Stages 2 and 3 (the Foil Basketballs, the other windows) are not started.
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25: Stages 1 and 2
+> The look switch and the Glaze HUD (Stage 1, below), approved by the lead with five corrections, all built. The Foil Basketballs collection (Stage 2, below), with the fixes from the review of Stage 1's code. Both checked in Studio at every UI lab device preset ([[Playtest Log]], 2026-11-25); Stage 2 not reviewed by the lead or Andrew yet; nothing on a real device. Stage 3 (the other windows) is not started.
 
 ## The idea: two modes, one game
 
@@ -54,7 +58,7 @@ Decided by Andrew on 2026-11-25 unless marked as the lead's ([[Decision Log]]).
 >
 > The sizes per device class are in `tokens.json` (`hud`), the record of what was asked; the built ones are `Layout.GLAZE_SIZES` in `Layout.luau`.
 
-> [!todo] Planned: the Basketballs collection (Foil)
+> [!success] Built in Stage 2 (below): the Basketballs collection (Foil)
 > *"I've decided to use Foil as the default Basketballs interface, rather than Hybrid."*
 > - **A featured showcase:** one ball at a time on a dark indigo stage, its neighbours either side.
 > - **Restrained gold.** *"Gold should emphasize the selected item, important collection details, and moments of progression. Ordinary basketball cards should retain their own distinctive colors."* What gold is used for is listed in `tokens.json` (`collection.goldIsFor`); each ball's card colours are in `palettesAdded.ballFrames`.
@@ -98,8 +102,8 @@ Original illustrations of the 12 basketballs and the 8 SHOW OFF moves, drawn as 
 | Pack | [tools/ui/art_atlas.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/ui/art_atlas.py) | Runs `make_art.py`, renders each SVG with Edge headless, downsamples with ffmpeg and packs six atlases in `assets/ui/build/`: `art_balls_a.png`, `art_balls_b.png`, `art_balls_c.png`, `art_moves_a.png`, `art_moves_b.png` and `art_forms.png` (the picture and cell sizes are a table at the top of the tool; the reason for them is in `tokens.json`, `assets.atlases`); writes `art.json` (where each picture is) and `art_sheet.png`; adds an empty id for each atlas to `uploads.json`. |
 | Wire | [tools/ui/art_module.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/ui/art_module.py) | Writes [UI/Art.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Art.luau) from `art.json` and the ids in `uploads.json`. |
 
-> [!warning] Unverified: not uploaded, not used
-> `Art.luau` lists all twenty-seven pictures (balls, moves and forms), but none of the six art atlases is uploaded: every `art_*` id in `assets/ui/build/uploads.json` is empty, so `Art.apply` returns false everywhere and a caller keeps its icon. No screen requires `Art.luau` yet. Nobody has seen the art in the game.
+> [!warning] Unverified: not uploaded
+> `Art.luau` lists all twenty-seven pictures (balls, moves and forms), but none of the six art atlases is uploaded: every `art_*` id in `assets/ui/build/uploads.json` is empty, so `Art.apply` returns false and the Foil collection shows today's tinted ball icon in each picture's place. Since Stage 2 a Studio-only preview shows the twelve balls in a playtest before any upload ([[UI Lab]], "The art preview"); the moves and forms have not been seen in the game.
 
 ### The Glaze icon atlas
 
@@ -167,6 +171,44 @@ The lead's or the implementer's calls where the design left a gap; each is in [[
 - **One lip per action across classes**: HUSS and SHOW OFF keep the desktop lip on every class (a lip that follows the size would need the button rebuilt on every resize).
 - **SHOW OFF's tab colour** keeps its meaning from the classic look (gold for a full send, green for a payout, navy while charging).
 
+## Stage 2: the Foil Basketballs collection
+
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25
+> Under the `glaze` look the BALLS button opens the Foil collection; under `classic` the BASKETBALLS panel is unchanged. The numbers live in the code: colours and each ball's card frame in `Theme.foil`, the parts' sizes in [UI/Foil.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Foil.luau) (written as the board's CSS writes them, a box including its border), the two layouts and the fit rule in [UI/BallCollection.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/BallCollection.luau), the timings in `Motion.luau`.
+>
+> | # | Item | Where | State |
+> | --- | --- | --- | --- |
+> | 1 | **Foil parts in the kit:** the window (indigo light, spotlight, crossed hairlines, gold hairline, the orange title tab and the round red close), the collectible card at two sizes in its item's frame colours (strip, seal, padlock, NEXT flag, gold ring with its halo, in-hand ring, focus ring), the meter and count, the grid key, the wallet, the dark plate, the ledge and floor light, the sweep, the seal stamp, the confetti. The big button's five forms are made by the screen from a Glaze button and a plate | `Foil.luau`, `BallCollection.luau` | Built |
+> | 2 | **The showcase:** the featured card in the gold ring, two neighbours each side (one on the compact layout) at the token scales and brightness, the picture breaking out of its window, ledge and floor light, arrows, the comparison line, the button, the hint; stepping springs; opens on the next ball (the ball in hand when all are owned) | `BallCollection.luau` | Built; within 1 design pixel of the board at desktop |
+> | 3 | **The grid** behind the key: all twelve, no scrolling; a pick returns to the showcase on that ball; the key shows the view it goes to; a cross-fade | `BallCollection.luau` | Built |
+> | 4 | **States and the button** as `collection.states` and `stateStrip` say; locked cards keep their colours, dimmed, with a padlock | `Foil.luau`, `BallCollection.luau` | Built; seen in `fresh`, `mid`, `broke`, `max` |
+> | 5 | **Buying:** the existing action and sound, then the card's pop, the seal on the ball it replaces, IN HAND moving, the slot and count, the multiplier flying up, the showcase moving on. A refusal shows the server's own words (on the comparison line) and changes nothing | `BallCollection.luau` | Built; a real purchase recorded |
+> | 6 | **Finishing the set:** COMPLETE with a crown, the hairline to full gold, one burst of gold confetti in the window; no popup | `Foil.luau`, `BallCollection.luau` | Built; seen at `max` (the burst through the lab's `celebrate`: a real twelfth purchase was not made) |
+> | 7 | **Art** through `Art.apply`, today's tinted ball icon where there is none; a Studio-only preview from the atlases (`art_preview.py` writes the data into the git-ignored `devart/`, only the dev build carries it, `DevArtPreview.luau` decodes it into EditableImages for `Art.override`) | `DevArtPreview.luau`, `tools/ui/art_preview.py`, `dev.project.json` | Built; the preview at the atlases' 511 px loads in 1 to 2.5 s |
+> | 8 | **Fitting the screen:** the wide layout from a 1180 by 640 canvas, the compact one below it (phones, a TV); scaled down to fit inside a margin (36 on a TV), counting what stands out of the window; touch controls at 66, sized back up after a fit (at most 1.15) | `BallCollection.place` | Built; checked at all eight presets |
+> | 9 | **Input:** hover, click, Left and Right keys; swipe on touch; gamepad (D-pad, bumpers, left stick, A, Y, B, the white ring, glyphs); bound only while open | `BallCollection.luau`, `ShowOffController.luau` (Y is ignored while the window has the gamepad) | Built; gamepad by simulated buttons; swipe not driven |
+> | 10 | **Motion:** deal-in, carousel step, the picture arriving, card hover, the idle rule, the buy sequence; REDUCE EFFECTS and reduced motion still them | `Motion.luau`, `BallCollection.luau`, `Foil.luau` | Built; recorded both ways |
+> | 11 | **The lab:** `balls show\|grid\|select <n>\|buy\|celebrate\|info`, `art preview`; `open balls`, `click PanelClose` and `click BuyBall_<n>` work in both looks; Onboarding points at nothing inside the panel | `DevTools.luau` | Built |
+
+> [!warning] Unverified
+> - Not seen by the lead or Andrew; nothing on a real phone, tablet or console; a real swipe and a real gamepad were not driven (simulated buttons only); Roblox's own reduced-motion setting was not tried (REDUCE EFFECTS was).
+> - The pictures seen are the dev preview's: the atlases are not uploaded.
+
+### Where it differs from the boards
+
+The light and the glows are built from what the atlas has ([[Decision Log]], 2026-11-25): the spotlight is an ellipse rather than a trapezoid, the crossed hairlines are wider and fainter, the gold ring's glow is stacked outlines, a picture's shadow is not blurred and a locked picture is tinted rather than desaturated. The game's formatter writes x1K where the board drew x1000. The compact grid's rows are closer than the board's so that the cards stay inside the window, and the phone grid hides the wallet. The board's 10-point labels are 11. The spring's overshoot is Back's (as in Stage 1).
+
+### After the review of Stage 1's code (2026-11-25)
+
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25
+> A review of the Stage 1 commit found defects; fixed in this stage:
+> - **A look switch during a hold on the HUSS button** left HUSS tapping by itself: the old button was destroyed before its release arrived. A hold now ends when the button is built again (`Hud.luau`).
+> - **The press flag before the HUSS:** the HUSS still comes first on the frame, but the button counts as pressed before it, so the third HUSS no longer pops a pressed button (this had changed the classic look).
+> - **REDEEM once at a time,** and a second redemption's line is no longer cleared by the first one's timer (`Rewards.luau`).
+> - **REDUCE EFFECTS under Glaze** now also stills the HUSS feedback (punch, rings, light), the full tank's head-shake (a red word instead), SHOW OFF's arrival, the full tank's sweep and every `Kit.pop` (`Kit.still`); the classic look keeps all of it.
+> - **The HUD's own numbers** moved from `Hud.luau` into `Theme.glaze.hud`; the gold ring is a `Kit.capsule` option and the boost badge is `Kit.boostBadge`; no visual change (a fingerprint of the HUD's drawing before and after).
+> - **After a HUD rebuild** the tutorial's hand points at the new button at once, and a gamepad's selection moves to the new button of the same name.
+
 ## What is open
 
 > [!question] Open questions, for Andrew
@@ -177,7 +219,8 @@ The lead's or the implementer's calls where the design left a gap; each is in [[
 > - **Real devices.** Like the current UI, nothing of this has been seen on a phone, tablet or console ([[Verification Status]]).
 
 > [!question] Open questions, for the design
-> - **References still to draw:** tablet and console boards for the collection, and the states the boards leave out (HANDOFF.md lists them).
+> - **References still to draw:** tablet and console boards for the collection (Stage 2 uses the wide layout on a tablet and the compact one on a TV, by the `windows` rule), and the states the boards leave out (HANDOFF.md lists them).
+> - **Stage 2's own choices** ([[Decision Log]], 2026-11-25): his or the lead's review may change any of them.
 > - **The two layout notes** from the prototype check (the console's dot against a boost's timer, the small phone's energy bar near SHOW OFF) are built in Stage 1 (below); Andrew has not seen them.
 > - **Stage 1's own choices** (below, "Decided while building"): his review may change any of them.
 

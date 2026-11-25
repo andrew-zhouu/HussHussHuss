@@ -35,6 +35,28 @@ Motion.windowClose = { time = 0.1, style = QUAD, direction = IN, to = 0.94 }
 -- The reduced variant: one plain, short change for everything that would have moved.
 Motion.reducedChange = { time = 0.12, style = QUAD, direction = OUT }
 
+-- The Foil collection (tokens.json `motion`). A deal: cards arrive left to right when the window opens,
+-- each rising from `rise` below, the whole deal over within `within`.
+Motion.dealIn = { time = 0.18, stagger = 0.025, rise = 12, within = 0.35, style = BACK, direction = OUT }
+-- A step of the carousel: a spring with one overshoot (the design asks about 1.4: Back's is fixed);
+-- reduced, a plain 0.15 with none.
+Motion.carouselStep = { time = 0.44, style = BACK, direction = OUT, reduced = 0.15 }
+-- The featured picture arriving: it drops from `drop` above, squashed, lands a little low and wide.
+Motion.featuredArrives = { time = 0.44, drop = 30, from = Vector2.new(0.8, 1.2), land = Vector2.new(1.08, 0.9), landAt = 0.6 }
+-- The pointer on a card (mouse only): it lifts and tilts, and the light crosses it once.
+Motion.cardHover = { time = 0.3, lift = 10, tilt = -1.5, sweep = 0.75, gridLift = 7, gridTilt = -1.2, style = BACK, direction = OUT }
+-- What moves by itself: only the thing you can buy (the next ball when you can afford it).
+Motion.idle = { ringBreath = 1.8, sweepEvery = 4.2, sweepDelay = 1.2, bobPeriod = 3, bobDistance = 6, raysTurn = 22, slotBreath = 1.4 }
+-- Buying: the button's press, the new card's pop, the seal stamped on the ball it replaces, the
+-- meter's slot and count, the multiplier flying up, then the showcase moving on to the next ball.
+Motion.buy = { cardPop = 0.6, popLift = 14, popScale = 1.08, sealStamp = 0.5, sealFrom = 2.6, sealSpin = -40, meterTick = 0.45, tickScale = 1.35, tickTilt = -6, flyUp = 0.9, flyRise = 80, advanceAfter = 0.95 }
+-- A refused buy: the server's words stay on the comparison line this long; the button shakes its head.
+Motion.refusal = { hold = 2.5, shakes = 6, distance = 6, step = 0.035 }
+-- Showcase and grid cross-fade.
+Motion.viewSwitch = { time = 0.22 }
+-- Finishing the set: one short burst of gold confetti inside the window.
+Motion.complete = { pieces = 36, time = 1.3, hairline = 0.4 }
+
 -- For the UI lab: true / false to force the reduced variant; nil follows the settings.
 Motion.forceReduced = nil :: boolean?
 

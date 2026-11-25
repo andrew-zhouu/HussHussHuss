@@ -87,6 +87,9 @@ assets/**/renders/
 assets/**/cache/
 assets/**/tmp/
 
+# --- The dev-only art preview (tools/ui/art_preview.py writes it; only dev.project.json maps it) ---
+devart/
+
 # --- Animation review recordings (local only; see review/README.md in the working copy) ---
 review/
 HussLab.rbxl

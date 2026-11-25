@@ -232,6 +232,11 @@ function Actions.huss(props)
 	-- beat: 1, 2, 3 (the third HUSS of a streak is the big one).
 	function controller.tapped(beat: number)
 		lastTap = os.clock()
+		if stillness(glaze) then
+			-- Reduced motion (Glaze): no punch, rings or light; the press itself (the face on its lip)
+			-- says the HUSS was taken.
+			return
+		end
 		local big = beat == 3
 		labelScale.Scale = big and 1.32 or 1.12
 		tween(labelScale, big and 0.32 or 0.2, { Scale = 1 }, Enum.EasingStyle.Back)
@@ -251,6 +256,15 @@ function Actions.huss(props)
 
 	-- Tried to HUSS with a full tank: a quick shake of the head.
 	function controller.blocked()
+		if stillness(glaze) then
+			-- Reduced motion (Glaze): the word goes red for a moment instead of the shake.
+			local label = button.Label
+			label.TextColor3 = Theme.palette.red[1]
+			task.delay(0.3, function()
+				label.TextColor3 = WHITE
+			end)
+			return
+		end
 		local t = 0
 		local connection
 		connection = RunService.RenderStepped:Connect(function(dt)
@@ -406,7 +420,9 @@ function Actions.showOff(props)
 		if state ~= previous then
 			Kit.setChunky(button, { Color = ready and "pink" or "grey", Enabled = true, Icon = state == "closed" and "locked" or "venues" })
 			face.Shine.Visible = true
-			if ready and previous ~= "hidden" then
+			if ready and previous ~= "hidden" and stillness(glaze) then
+				-- Reduced motion (Glaze): the colour change alone says it.
+			elseif ready and previous ~= "hidden" then
 				-- The moment it becomes possible: a pop, a ring, the light across it.
 				Kit.pop(button, 0.16, 0.32)
 				ring(pink[1], 1.5, 6, 0.5)

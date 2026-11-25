@@ -3,6 +3,7 @@ area: ui-vfx-sfx
 status: implemented
 updated: 2026-11-25
 sources:
+  - StarterPlayerScripts/Client/UI/BallCollection.luau
   - StarterPlayerScripts/Client/UI/Motion.luau
   - StarterPlayerScripts/Client/UI/Kit.luau
   - StarterPlayerScripts/Client/UI/Theme.luau
@@ -23,7 +24,7 @@ How the interface is built and the pieces it is built from. The look and its rul
 > [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25: the look switch (Stage 1)
 > - **The look** is `Theme.look` (`"classic"` or `"glaze"`, `"glaze"` on that branch). Components read it when they are built; `Theme.setLook` fires `Theme.lookChanged`, and the HUD (`Hud.luau`), the goal card (`VenueUI.luau`) and the window (`Panels.luau`: built again and reopened on the same panel and tab) build what they draw again in the new look. The [[UI Lab]] switches it with `look`.
 > - **Motion** for the Glaze look has one module, [UI/Motion.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Motion.luau): press, release, hover, window open and close, and the reduced variant (REDUCE EFFECTS, or Roblox's Reduce Motion).
-> - **Panels can be look-aware:** `Panels.registerRewardsTab` takes the looks a tab shows in, and `Panels.registerSettingsSection` adds a card to SETTINGS (the Glaze look's CODES). In the Glaze look the REWARDS panel shows one entry's view (REWARDS, SHOP or SETTINGS, each with its own title and icon); `Panels.request` calls the server and returns its answer without a toast, for a card that answers in place.
+> - **Panels can be look-aware:** `Panels.registerRewardsTab` takes the looks a tab shows in, and `Panels.registerSettingsSection` adds a card to SETTINGS (the Glaze look's CODES). In the Glaze look the REWARDS panel shows one entry's view (REWARDS, SHOP or SETTINGS, each with its own title and icon); `Panels.request` calls the server and returns its answer without a toast, for a card that answers in place. `Panels.registerWindow(name, controller)` lets a panel open a window of its own in some looks: under Glaze, BALLS opens the Foil collection ([[UI Overhaul 2]], Stage 2), while open, close, the dim, B and the announcement queue stay Panels'.
 
 ## How it is built
 
@@ -55,6 +56,6 @@ The table and the construction rules are in [[UI Design System]]. Which screens 
 ## Related
 
 - [[UI Design System]] · [[UI Layout]] · [[HUD and Panels]] · [[UI Lab]]
-- [[UI Overhaul 2]]: the approved redesign; Stage 1 (the look switch and the Glaze HUD) built
+- [[UI Overhaul 2]]: the approved redesign; Stage 1 (the look switch and the Glaze HUD) and Stage 2 (the Foil Basketballs collection) built
 - [[UI References]] · [[UI Store Research]]
 - [[Polish Backlog]] · [[Visual Verification]]

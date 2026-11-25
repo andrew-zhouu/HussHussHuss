@@ -233,6 +233,12 @@ function Onboarding.init()
 				end
 			end
 		end
+		if arrowTarget and not arrowTarget.Parent then
+			-- The HUD built its buttons again (a new look, device or layout): point at the new one now.
+			arrowTarget = nil
+			arrow.Visible = false
+			refresh()
+		end
 		if arrow.Visible and arrowTarget and arrowTarget.Parent then
 			local hudRoot = Hud.elements().root
 			local scale = hudRoot.UIScale.Scale

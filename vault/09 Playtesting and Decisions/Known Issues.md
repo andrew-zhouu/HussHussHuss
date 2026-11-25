@@ -65,6 +65,14 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 
 **In the Glaze look, on a TV with four boosts, the boosts' timers end 2 design pixels above the bubble on UPGRADES,** under the right edge's clearance of 16 (nothing overlaps or is hidden; 16 above the tile itself). After the lead's shorter TV tiles; reported to him with the numbers rather than another rule. *Measured in Studio, 2026-11-25.* See [[UI Overhaul 2]].
 
+**A toast is drawn under the Foil collection.** The server's refusal of a purchase (and any toast) appears at the top centre, in the HUD, under the window's backdrop and behind the collection's window. The collection shows a refused buy's message on its own comparison line instead. Whether the classic window hides toasts the same way was not checked. *Studio, 2026-11-25.* See [[UI Overhaul 2]].
+
+**The tutorial's pointing hand is drawn over an open window.** During the first session's HUSS step the hand that points at HUSS (Onboarding, ZIndex 50 on the HUD's root) stays over the Basketballs window (seen in a `fresh` profile); it was so for the classic panels too. *Studio, 2026-11-25.*
+
+**In the Glaze look with a first-pass arrangement (`rail`, `dock`, `band`), the one "more" button reaches only one of REWARDS, SHOP and SETTINGS.** Those arrangements' menu is the classic one (a single "more" button), while Glaze gives each entry its own window. Lab-only: the game uses H1 Split. *From the Stage 1 review, 2026-11-25.* See [[UI Lab]].
+
+**Nested CanvasGroups do not fade together.** A CanvasGroup inside another draws on its own: the outer group's transparency and corner clipping do not reach it (measured in Studio, 2026-11-25). The Foil collection fades each card's group with its view by hand (`applyAlpha`); anything new inside a card's group must do the same. *2026-11-25.* See [[UI Overhaul 2]].
+
 **A Glaze button's hover and a pop share one scale.** `Kit.pop` (a bubble arriving, an affordable buy) sets the button's scale and eases it back to 1, so a button under the pointer loses its hover growth until the pointer leaves and comes back. The classic button has the same race at 1.04. *From the code, 2026-11-25.*
 
 **The Glaze `ballwhite` icon would tint its own sticker edge.** The game tints `ballwhite` with `ImageColor3` (the balls panel's badges, `Panels.luau`); on a Glaze icon that colours the white edge too. Needs another way to colour it before that call site uses `"glaze"`. *From the code, 2026-11-25.* See [[UI Design System]].

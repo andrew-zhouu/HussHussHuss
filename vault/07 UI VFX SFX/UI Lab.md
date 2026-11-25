@@ -11,6 +11,9 @@ sources:
   - tools/uilab/compare.py
   - tools/uilab/matrix.sh
   - tools/ui/serve.py
+  - tools/ui/art_preview.py
+  - StarterPlayerScripts/Client/DevArtPreview.luau
+  - StarterPlayerScripts/Client/UI/BallCollection.luau
 ---
 # UI Lab
 
@@ -43,6 +46,8 @@ The game itself, in a Studio playtest (`tools\dev.ps1 cycle`, then Play), with S
 | `client states on\|off` | Every state of SHOW OFF, HUSS, a menu button and a buy button on one screen |
 | `client open <panel> [tab]`, `close`, `results`, `hud off` | A panel, the payout card, the HUD hidden. In the Glaze look `open more daily\|drills\|gifts` opens REWARDS, `open more store` SHOP and `open more settings\|codes` SETTINGS (each entry's own window) |
 | `client uisync` | Flashes the corner square: "capture this" |
+| `client balls show\|grid\|select <n>\|buy\|celebrate\|info` | Drives the Foil collection, the Glaze look's BALLS window (`open balls` opens it): its view, the ball in the middle, a press of its big button (the real purchase, with its sequence; refused with the server's own words when it is not affordable), the set-complete moment without a purchase (for a capture), and `info`: the layout it chose, how far it is scaled to fit, touch sizes, the view, the ball and its state, the button's form. `click BuyBall_<n>` (the classic panel's names) shows ball n and presses the button; `click BallsPrev`, `BallsNext`, `BallsView`, `BallsAction` and `PanelClose` press its controls. Since 2026-11-25 ([[UI Overhaul 2]]) |
+| `client art preview [on\|off\|status]` | The collection art before its atlases are uploaded (below). `status` also prints the Lua heap |
 
 ## Capturing
 
@@ -57,11 +62,15 @@ A shot's name can carry a folder and its own rectangle (`phone/court@46:0:1328:6
 
 A recording is the whole viewport scaled a little smaller, by different amounts across and down (1408 by 560 for 1421 by 574): `stills.py` scales a rectangle's x and y separately. Stills cut before 2026-11-24's proportions pass used one factor for both and lose a few pixels at the right edge. On 2026-11-25 (UI Overhaul 2 Stage 1) stills cut with `--viewport 1421:574` and a device rectangle still lost about 10 pixels on the right, and full frames of the `wide` and `off` presets lost the right edge's last pixels: for those two, a `screen_capture` (its file is the newest `mcp-Roblox_Studio-blob-*.jpg` in the session's tool-results folder) is the reliable still ([[Known Issues]]).
 
-Pressing and hovering for a recording: the Studio MCP `user_mouse_input` takes viewport coordinates *without* the top-bar inset, while the lab's positions (`AbsolutePosition` plus `GetGuiInset()`) include it: subtract the inset (58 here) or the pointer lands one button lower. To measure motion rather than watch it, log a property per `RenderStepped` from `execute_luau` (Client) while the input arrives (a delayed devlink command in the background, or `user_mouse_input`).
+Pressing and hovering for a recording: the Studio MCP `user_mouse_input` also takes an `instance_path` (`LocalPlayer.PlayerGui.HussHud.Root.PanelBackdrop.BallCollectionFit.BallCollection.Face.Meter.Well.Slot_10`), which needs no coordinates; `user_keyboard_input` sends gamepad buttons too (`ButtonA`, `ButtonY`, `ButtonL1`, `DPadLeft`...), but they do not make Roblox report a gamepad as the last input, so focus rings and button glyphs show only at the `console` preset. With coordinates, it takes viewport coordinates *without* the top-bar inset, while the lab's positions (`AbsolutePosition` plus `GetGuiInset()`) include it: subtract the inset (58 here) or the pointer lands one button lower. To measure motion rather than watch it, log a property per `RenderStepped` from `execute_luau` (Client) while the input arrives (a delayed devlink command in the background, or `user_mouse_input`).
 
 Motion (a reward, a card) is judged from recordings of real show-offs at full speed: `server energy 1`, then `server show party` (or a venue's id) inside a recording. A recording that runs past about thirty seconds is cut off there, so keep one sequence per recording. Studio clears its own recordings when it restarts: copy what you keep into `review/` first.
 
-Stills and comparisons for review go in `review/` (local, not in Git): `review/ui/` for the first overhaul, `review/ui-layout/` for the layout pass, `review/ui-hybrid/` for the hybrid pass, `review/ui-polish/` for the polish pass (with real show-offs in `motion/`), `review/ui-proportions/` for the proportions pass, `review/ui2/stage1/` for UI Overhaul 2's Stage 1 (`glaze-<preset>.jpg`, `classic-<preset>.jpg`, `press.mp4`, `window.mp4`).
+Stills and comparisons for review go in `review/` (local, not in Git): `review/ui/` for the first overhaul, `review/ui-layout/` for the layout pass, `review/ui-hybrid/` for the hybrid pass, `review/ui-polish/` for the polish pass (with real show-offs in `motion/`), `review/ui-proportions/` for the proportions pass, `review/ui2/stage1/` for UI Overhaul 2's Stage 1 (`glaze-<preset>.jpg`, `classic-<preset>.jpg`, `press.mp4`, `window.mp4`), `review/ui2/stage2/` for its Stage 2 (`show-<preset>.jpg`, `grid-<preset>.jpg`, `state-<scenario>-<which>.jpg`, `buy.mp4`, `browse.mp4`, `reduced.mp4`, `classic-balls.jpg`).
+
+## The art preview
+
+The collection art ([[UI Overhaul 2]]) shows through `Art.apply`, which has nothing to show until its atlases are uploaded. So that the pictures can be judged in Studio before that, `python tools/ui/art_preview.py` (balls by default; `ball move form` for every kind; `--size N`; `--clean`) cuts each picture from its atlas in `assets/ui/build/`, deflates it and writes it, base64-encoded, into small ModuleScripts in `devart/` at the repository's root, each under about 190,000 characters. `devart/` is git-ignored and only `dev.project.json` maps it (as `StarterPlayerScripts.DevArt`, an optional path: the build works without it); a release build (`default.project.json`) never carries it. In a Studio playtest `DevArtPreview.luau` decodes it into EditableImages a few milliseconds a frame, three seconds after the client starts, and hands each to `Art.override`; an open collection shows them at once. Measured 2026-11-25: the twelve balls at the atlases' own 511 pixels in about 1 to 2.5 seconds (focused or not), no hitch seen; see [[Playtest Log]].
 
 ## Designing before building
 

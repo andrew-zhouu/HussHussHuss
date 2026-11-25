@@ -3,6 +3,7 @@ area: ui-vfx-sfx
 status: implemented
 updated: 2026-11-25
 sources:
+  - StarterPlayerScripts/Client/UI/Foil.luau
   - StarterPlayerScripts/Client/UI/Theme.luau
   - StarterPlayerScripts/Client/UI/Kit.luau
   - StarterPlayerScripts/Client/UI/Icons.luau
@@ -32,6 +33,10 @@ The look every screen is built in since the UI overhaul of 2026-11-24, and the r
 > - **New parts:** `capsule` (a Glaze plate with no button: the power capsule, rank pill, goal card, boost badges), `tag` (a small Glaze tab: ink text on light plates, outlined white on the others; `setTag`, `resizeTag`), `tube` (the Glaze energy bar: a tube on its own lip, striped glossy fill; the same controller as `meter`), the Glaze `dot` (white ring, tilted), `fitWidth` (a plate as wide as its content: a plate cannot use AutomaticSize, its layers are sized as a share of it).
 > - **Icons** in Glaze parts ask for the Glaze atlas (`Kit.icon` with `Look = "glaze"`), with the classic icons standing in until it is uploaded.
 > - The classic drawing is unchanged: every Glaze branch is taken only when the look is `glaze`.
+> - **Stilled motion:** `Kit.still()` is true under Glaze when REDUCE EFFECTS or reduced motion is on; then `Kit.pop` does nothing and the HUSS and SHOW OFF feedback that only moves is left out (since the Stage 1 review, 2026-11-25). The HUD's own proportions are `Theme.glaze.hud`; `capsule` takes a `Ring` (the power capsule's gold ring) and `Kit.boostBadge` is the boost badge.
+
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25: the Foil parts (Stage 2)
+> The Foil mode's parts are in [UI/Foil.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Foil.luau), its colours and each ball's card frame in `Theme.foil`. Sizes are written as the reference CSS writes them (a box including its border; `Foil.box` turns one into an engine frame, whose outline is drawn outside it). Parts: `window`, `card` (featured and grid sizes, each with a compact variant; `setState`, `setPicked`, `setFocus`, `refreshArt`), `strip`, `meter`, `key`, `wallet`, `plate`, `ledge`, `floorGlow`, `halo`, `sweep`, `glyph`, `focusRing`, `separator`, `stampSeal`, `confetti`, `lockedColours`. The engine has no radial gradient, blur or blend modes, so the light and the glows are the atlas's `fx_glow` and `fx_rays`, the stripes tile and UIGradients; a card is a CanvasGroup for its brightness and fade (nested groups do not fade together: [[Known Issues]]). Used by the Basketballs collection ([[UI Overhaul 2]], Stage 2).
 
 ![[30-ui-design-system.jpg]]
 

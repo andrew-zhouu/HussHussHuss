@@ -67,6 +67,24 @@ function Panels.register(name: string, title: string, build, color: string?)
 	end
 end
 
+-- A window of its own for a panel, in some looks (the Glaze look's Foil collection for BALLS): the
+-- panel opens it instead of filling the shared window. controller: looks ({ glaze = true }),
+-- open(parent) (parent: the backdrop), close() -> seconds until it is gone, refresh().
+-- Open, close, the dim, B and the announcement queue stay this module's.
+local windows = {}
+local customOpen = nil -- the controller showing now
+function Panels.registerWindow(name: string, controller)
+	windows[name] = controller
+end
+
+local function customFor(name: string)
+	local controller = windows[name]
+	if controller and (controller.looks == nil or controller.looks[Theme.look]) then
+		return controller
+	end
+	return nil
+end
+
 -- Calls the server and returns what it said, showing nothing: (ok, the server's reason when not ok).
 -- For a screen that answers in place (the Glaze look's codes card). The reason is the server's own
 -- words, or the same "couldn't reach" line Panels.action gives.
@@ -340,11 +358,7 @@ builders.upgrades = function()
 end
 
 -- BALLS ----------------------------------------------------------------------------------------------
-local BALL_SWATCH = {
-	Color3.fromRGB(176, 92, 44), Color3.fromRGB(236, 122, 40), Color3.fromRGB(198, 104, 56), Color3.fromRGB(205, 210, 222),
-	Color3.fromRGB(255, 200, 60), Color3.fromRGB(255, 96, 24), Color3.fromRGB(150, 228, 255), Color3.fromRGB(205, 90, 255),
-	Color3.fromRGB(90, 60, 190), Color3.fromRGB(30, 26, 40), Color3.fromRGB(255, 232, 130), Color3.fromRGB(255, 255, 255),
-}
+local BALL_SWATCH = Theme.ballSwatch -- each ball's icon tint
 
 builders.balls = function()
 	local header = Kit.frame({ Name = "Header", Size = UDim2.new(1, 0, 0, 44), Parent = content })
@@ -870,7 +884,12 @@ function Panels.close()
 	closeToken += 1
 	local token = closeToken
 	local gone = 0.11
-	if Theme.look == "glaze" then
+	if customOpen then
+		-- A window of its own: it closes itself; the dim fades with it.
+		gone = customOpen.close()
+		customOpen = nil
+		Motion.tween(backdrop, Motion.reducedChange, { BackgroundTransparency = 1 }, math.max(gone, 0.01))
+	elseif Theme.look == "glaze" then
 		-- Glaze (Motion): to 94% and gone; with REDUCE EFFECTS only the dim fades.
 		local spec = Motion.windowClose
 		gone = Motion.reduced() and Motion.reducedChange.time or spec.time
@@ -899,7 +918,24 @@ function Panels.open(name: string, tab: string?)
 		currentRewardsTab = tab
 	end
 	clearContent()
+	if customOpen then
+		customOpen.close()
+		customOpen = nil
+	end
 	Panels.current = name
+	local custom = customFor(name)
+	frame.holder.Visible = custom == nil
+	if custom then
+		customOpen = custom
+		backdrop.Visible = true
+		backdrop.BackgroundTransparency = 1
+		Motion.tween(backdrop, Motion.reducedChange, { BackgroundTransparency = DIM }, Motion.windowOpen.dim)
+		custom.open(backdrop)
+		table.insert(refreshers, custom.refresh)
+		Audio.play("open")
+		Panels.opened:Fire(name)
+		return
+	end
 	local title = TITLES[name] or { name }
 	local iconLook = nil
 	if name == "more" and Theme.look == "glaze" then

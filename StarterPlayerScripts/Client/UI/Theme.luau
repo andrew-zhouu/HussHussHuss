@@ -158,6 +158,32 @@ Theme.glaze = {
 	hussTop = rgb(255, 200, 90),
 }
 
+-- The Glaze HUD's own proportions, from the reference board and the engine prototype (vault: UI
+-- Overhaul 2), at the desktop canvas; Layout.GLAZE_SIZES has the sizes per device class.
+--   power    the HUSS Power capsule: plate height and corners, the bolt (size, centre, tilt), the
+--            value's size, the gold ring inside the face, the value's paddings
+--   rank     the rank pill: height, lip, the trophy (size, centre), paddings, label size
+--   badge    a boost badge at 44: corners, icon share, gloss, the value tab's height and text, and
+--            how far the timer tab hangs under the badge (the right edge's fit counts it)
+--   energy   the energy bar's icon, as a share of the bar's height
+--   caption  the gold and cyan caption tabs (HUSS POWER, HUSS ENERGY)
+--   insides  how a menu button or tile lays out its icon and label, measured on the reference at the
+--            height `reference`: stacked (icon over label), wide (icon then label), rewards (two cells,
+--            icon, label and a note under it); `minLip` is the least lip at any size
+Theme.glaze.hud = {
+	power = { height = 56, radius = 22, icon = 74, iconCentre = Vector2.new(21, 27), iconTilt = -8, text = 34, ring = rgb(255, 211, 77), ringInset = 3, padLeft = 64, padRight = 24 },
+	rank = { height = 30, lip = Theme.glaze.lip.badge, icon = 40, iconCentre = Vector2.new(14, 8), padLeft = 38, padRight = 12, text = 15 },
+	badge = { radius = 14, icon = 38 / 44, gloss = 0.6, tab = 15, tabText = 11, hang = 15 / 2 + 6, timerDrop = 4, tipHeight = 26 },
+	energy = { icon = 80 / 44 },
+	caption = { height = 16, text = 11, heightShare = 0.36, textShare = 0.25 }, -- shares: of the energy bar's height
+	insides = {
+		minLip = 6,
+		stacked = { reference = 88, pad = 6, label = 17, minPad = 4 },
+		wide = { reference = 78, left = 4, gap = 6, right = 18, tiltExtra = -1, labelPad = 8 },
+		rewards = { reference = 88, left = 4, gap = 8, right = 10, labelPad = 4, noteText = 11, noteGap = 2, notePad = 5, label = 21, iconShare = 0.73 },
+	},
+}
+
 -- Palettes the Glaze look adds or replaces (tokens.json, `palettesAdded`): { light, base, dark, lip }.
 Theme.glazePalette = {
 	gold = { rgb(255, 247, 176), rgb(255, 210, 63), rgb(242, 165, 22), rgb(138, 79, 0) },
@@ -166,6 +192,72 @@ Theme.glazePalette = {
 -- Palettes whose plates are light enough for ink text (no outline); on the others text is white and
 -- outlined (tokens.json, `type.rules`).
 Theme.lightPlates = { gold = true, cyan = true, cream = true, green = true }
+
+-- ---- Foil ------------------------------------------------------------------------------------------
+-- The Foil mode (UI Overhaul 2.0): collectibles on a dark indigo showcase lit from above. Its colours,
+-- copied from tokens.json (`palettesAdded`, `collection`), which stays as the record; the sizes of its
+-- parts are in Foil.luau (the kit's Foil parts) and the collection's layout in BallCollection.luau.
+local hex = Color3.fromHex
+Theme.foil = {
+	window = { centre = hex("#3A2A9C"), mid = hex("#2A1C7C"), edge = hex("#170E4A"), lip = hex("#0E0834") },
+	spotlight = hex("#D6C8FF"),
+	well = hex("#120A3C"), -- the meter's trough, the comparison line's plate
+	plate = hex("#150D44"),
+	hairline = hex("#FFD23F"),
+	label = hex("#D9CEFF"), -- COLLECTION, the grid key's glyph
+	hint = hex("#C9BFFF"),
+	compare = hex("#E6DEFF"),
+	better = hex("#9DFF7A"), -- the multiplier you would get; the next slot's breath
+	refusal = hex("#FFB3B3"), -- the server's "not yet" on the comparison line
+	multiplier = hex("#FFE14A"),
+	multiplierLocked = hex("#D2D6EE"),
+	ledge = { top = hex("#8F7CFF"), bottom = hex("#4A3AB8"), lip = hex("#1C1262") },
+	key = { top = hex("#4A3CB8"), bottom = hex("#2A1F86"), lip = hex("#140C46") },
+	slot = hex("#2B2176"),
+	inHandRing = hex("#6FE3FF"),
+	halo = hex("#FFD65A"), -- the light round the picked card (tokens: gold at 50%, blurred)
+	-- The state strips (tokens.json `palettesAdded.stateStrip`): a fill (a palette name or two colours)
+	-- and the text's colour; `outlined` text is white with its ink outline.
+	strips = {
+		owned = { fill = { hex("#FFFFFF"), hex("#FFFFFF") }, text = hex("#138A27"), icon = "check" },
+		inHand = { palette = "blue", text = Color3.new(1, 1, 1), outlined = true },
+		nextAffordable = { palette = "green", text = Color3.new(1, 1, 1), outlined = true, icon = "power" },
+		nextNotYet = { fill = { hex("#5567CF"), hex("#27317E") }, text = hex("#DFE5FF"), icon = "power" },
+		locked = { fill = { hex("#1D2250"), hex("#1D2250") }, text = hex("#C3C9EE"), icon = "locked" },
+		featuredNext = { palette = "gold", text = Theme.ink, display = true },
+	},
+	-- A locked item keeps its own colours, mixed toward slate (tokens.json `lockedCard`): how much of
+	-- its own colour each stop keeps, and the picture's tint (the engine cannot desaturate an image:
+	-- the tint darkens it toward slate instead).
+	slate = { hex("#8A90B4"), hex("#5D638A"), hex("#363A5C") },
+	lockedKeep = { 0.66, 0.62, 0.58 },
+	lockedWindow = { hex("#5A6090"), hex("#333866") },
+	lockedArt = Color3.fromRGB(196, 198, 214),
+	-- Each ball's card frame (tokens.json `palettesAdded.ballFrames`), by ball id: light, base, dark,
+	-- lip, the art window's inner and outer colour.
+	balls = {
+		{ hex("#F6CFA8"), hex("#CF8A58"), hex("#93522A"), hex("#5B2F12"), hex("#FFF1E0"), hex("#F0C49C") },
+		{ hex("#FFD9A6"), hex("#FF9434"), hex("#DC5C00"), hex("#8A3600"), hex("#FFF3E0"), hex("#FFCF94") },
+		{ hex("#FFE6C0"), hex("#F0A556"), hex("#B46A22"), hex("#6E3B0C"), hex("#FFF6E6"), hex("#FFDAA8") },
+		{ hex("#FFFFFF"), hex("#C9D3EA"), hex("#8090B8"), hex("#465078"), hex("#FFFFFF"), hex("#D2DBF0") },
+		{ hex("#FFFBC8"), hex("#FFD640"), hex("#E69C00"), hex("#8A5A00"), hex("#FFFBE0"), hex("#FFE074") },
+		{ hex("#FFC878"), hex("#FF6E2E"), hex("#C62410"), hex("#7A0F06"), hex("#FFF0D8"), hex("#FFAE6C") },
+		{ hex("#F4FEFF"), hex("#A2E7FF"), hex("#3E98EE"), hex("#1C5AA8"), hex("#FFFFFF"), hex("#C4F0FF") },
+		{ hex("#FFD6FF"), hex("#EA62FF"), hex("#8E22D4"), hex("#52108A"), hex("#FFF0FF"), hex("#F2B4FF") },
+		{ hex("#BFAAFF"), hex("#6038D2"), hex("#2C167C"), hex("#170A4A"), hex("#ECE4FF"), hex("#A08CEE") },
+		{ hex("#8A76B4"), hex("#3A2860"), hex("#150A2A"), hex("#000000"), hex("#DCD2F6"), hex("#7464A4") },
+		{ hex("#FFFDE4"), hex("#FFE660"), hex("#FFA618"), hex("#B85E00"), hex("#FFFFFF"), hex("#FFEE98") },
+		{ hex("#FFFFFF"), hex("#E2FDFF"), hex("#8CEBFF"), hex("#35B6E0"), hex("#FFFFFF"), hex("#DCFCFF") },
+	},
+}
+
+-- The tint the classic look gives each ball's icon (BALLS panel), and the Foil cards' stand-in picture
+-- while the art atlas has no id.
+Theme.ballSwatch = {
+	rgb(176, 92, 44), rgb(236, 122, 40), rgb(198, 104, 56), rgb(205, 210, 222),
+	rgb(255, 200, 60), rgb(255, 96, 24), rgb(150, 228, 255), rgb(205, 90, 255),
+	rgb(90, 60, 190), rgb(30, 26, 40), rgb(255, 232, 130), rgb(255, 255, 255),
+}
 
 -- A palette in a look: Glaze's own where it has one, else the shared one.
 function Theme.paletteIn(color, look: Look?): { Color3 }

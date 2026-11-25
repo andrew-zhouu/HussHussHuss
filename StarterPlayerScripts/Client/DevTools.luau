@@ -429,6 +429,8 @@ end
 -- tools/uilab/ runs shot lists and turns the recording into stills. See the vault's UI Lab note.
 --   device <phone|phoneSmall|tablet|laptop|desktop|console|off>   lay the UI out as that screen
 --   look classic|glaze  the interface's look (UI Overhaul 2.0), switched live (F6 flips it too)
+--   balls show|grid|select <n>|buy|celebrate|info   drive the Foil collection (Glaze's BALLS window)
+--   art preview [on|off|status]   the collection art from the dev build's picture data (before upload)
 --   overlay on|off      where Roblox's own controls sit (the captures cannot show them)
 --   layout <split|shelf|inset|rail|dock|band>   switch the HUD arrangement (Layout.ARRANGEMENTS)
 --   sizes <huss> <show> [pair] | sizes off   try other sizes for HUSS, SHOW OFF and the gap between
@@ -612,6 +614,56 @@ function commands.look(name)
 		LabTheme.setLook(name)
 	end
 	return string.format("look %s (classic, glaze) | glaze atlas %s | reduced motion %s", LabTheme.look, require(script.Parent.UI.Icons).hasGlaze() and "uploaded" or "not uploaded: classic icons stand in", tostring(require(script.Parent.UI.Motion).reduced()))
+end
+
+-- balls show|grid|select <n>|buy|celebrate|info: drive the Foil collection (the Glaze look's BALLS
+-- window; `open balls` opens it). `buy` presses its big button as a click would (the real purchase);
+-- `celebrate` plays the set-complete moment without a purchase, for a capture.
+local BallCollection = require(script.Parent.UI.BallCollection)
+function commands.balls(action, value)
+	if not BallCollection.isOpen and action ~= "info" then
+		return "the collection is not open (look glaze, then open balls)"
+	end
+	if action == "show" or action == "grid" then
+		BallCollection.setView(action)
+	elseif action == "select" then
+		BallCollection.select(tonumber(value) or 1)
+	elseif action == "buy" then
+		task.spawn(BallCollection.press)
+		return "pressed (see `balls info` in a moment)"
+	elseif action == "celebrate" then
+		BallCollection.celebrate()
+	end
+	return BallCollection.info()
+end
+
+-- art preview [on|off|status]: the collection art from the dev build's picture data (tools/ui/
+-- art_preview.py writes it; DevArtPreview decodes it), shown through Art.override before any atlas is
+-- uploaded. It loads by itself a few seconds into a Studio playtest when the data is there.
+local DevArtPreview = require(script.Parent.DevArtPreview)
+local function previewLoaded()
+	BallCollection.refreshArt()
+end
+DevArtPreview.loaded.Event:Connect(previewLoaded)
+function commands.art(action, mode)
+	if action ~= "preview" then
+		return "art preview [on|off|status]"
+	end
+	if mode == "on" then
+		if not DevArtPreview.available() then
+			return "no preview data in this build: python tools/ui/art_preview.py, then the dev cycle"
+		end
+		local heap = collectgarbage("count")
+		DevArtPreview.load()
+		while DevArtPreview.status == "loading" do
+			task.wait(0.1)
+		end
+		return string.format("%s | Lua heap %.1f MB -> %.1f MB", DevArtPreview.status, heap / 1024, collectgarbage("count") / 1024)
+	elseif mode == "off" then
+		DevArtPreview.unload()
+		BallCollection.refreshArt()
+	end
+	return string.format("%s | data %s | Lua heap %.1f MB", DevArtPreview.status, DevArtPreview.available() and "present" or "absent", collectgarbage("count") / 1024)
 end
 
 function commands.layout(name)
@@ -2802,6 +2854,10 @@ function DevTools.init()
 			Hud.toast(look == "glaze" and "Look: GLAZE (F6 for classic)" or "Look: CLASSIC (F6 for Glaze)")
 		end
 	end)
+	-- The art preview, when this build carries its data: in the background, after the boot.
+	if DevArtPreview.available() then
+		task.delay(3, DevArtPreview.load)
+	end
 	local devEvent = Net.devEvent()
 	if not devEvent then
 		return

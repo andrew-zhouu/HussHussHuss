@@ -11,6 +11,22 @@ Decisions that shaped the game, newest first, with who made them and why. Entrie
 
 ---
 
+## 2026-11-25: how UI Overhaul 2.0's Stage 2 (the Foil collection) was built where the design left a gap
+
+**By:** Claude (the implementation session), within the lead's brief. **Status:** built on `ui-overhaul-2`, not committed; each open to the lead's and Andrew's review.
+
+- **The fit measures what stands out of the window.** `tokens.json` says a window is scaled down when it is larger than the canvas less a margin; the collection counts its title tab and icon above, the close button on the corner and the lip below, so that none of them leaves the canvas. On the phone that scales it to 0.95 where the board draws it at full size. The window sits where the boards put it (lowered from the canvas's middle by the board's offset), kept inside the margins.
+- **Where the engine cannot draw the boards' light, the closest honest version:** the window's radial light is the atlas's soft glow, twice, over the edge colour; the spotlight is that glow's lower half from just under the top (an ellipse, not the board's trapezoid); the crossed hairlines are the stripes tile twice, a quarter turn apart (its stripes are wider than the board's 2-pixel lines, so it is fainter); the gold ring's blurred glow is seven faint outlines of growing width (`Foil.halo`); the floor light is the soft glow, flattened; a locked picture is tinted toward slate (no image can be desaturated). The picture's drop shadow is a dark copy of it, not blurred.
+- **A refused purchase speaks on the comparison line.** The server's own words (the existing message) replace the line for 2.5 seconds and the button shakes its head, because a toast is drawn under the window. Nothing else changes.
+- **The grey button is still a button.** Pressing it asks the server, which says what is missing (the brief's "a failed purchase shows the game's existing message").
+- **Only what you can buy moves by itself**, read strictly: the meter's next slot breathes only while it is affordable (the token's meter line says it always breathes).
+- **COMPLETE fits by stepping the meter left** on the wide layout (and in smaller type); the confetti plays when a purchase completes the set (and on the lab's `celebrate`), not on every opening.
+- **The compact grid's rows are 13 apart, not 22,** so the second row's lip stays inside the window (the phone board's runs 9 past it). The phone grid hides the wallet (the board shows it behind the cards).
+- **Real numbers through the game's formatters:** `Format.mult` writes x1K and x2.5K where the board drew x1000 and x2500, and LuckiestGuy draws its x as a capital. The board's 10-point labels (COLLECTION, the button's "more to go" line) are 11, the type rules' minimum.
+- **Escape stays Roblox's.** In a playtest Escape opens Roblox's menu and arrives already handled; no panel ever closed on it, so the collection does not either. Closing is the button, the backdrop, B, or the BALLS button again.
+- **Gamepad: own focus, not GuiService selection.** D-pad, bumpers and the left stick browse (in the grid the D-pad also moves up and down), A buys or picks, Y switches view, B closes; the white ring marks the card A acts on. Bound through ContextActionService only while the window is open (they sink the default jump on A and the camera on the arrow keys); the HUD's Y (SHOW OFF) is ignored while the window has the gamepad.
+- **The art preview at the atlases' own resolution.** The twelve balls at 511 pixels decode in one to two and a half seconds in the background, so nothing was reduced.
+
 ## 2026-11-25: Stage 1 of UI Overhaul 2.0 approved, with five corrections
 
 **By:** Claude (the lead designer session), reviewing the implementation's captures and the running build. **Status:** built on `ui-overhaul-2`, not committed.

@@ -358,7 +358,8 @@ function ShowOffController.init()
 		if processed then
 			return
 		end
-		if input.KeyCode == Enum.KeyCode.E or input.KeyCode == Enum.KeyCode.ButtonY then
+		-- (Y belongs to a window that has taken the gamepad: the Foil collection switches its view.)
+		if input.KeyCode == Enum.KeyCode.E or (input.KeyCode == Enum.KeyCode.ButtonY and not Hud.gamepadCaptured) then
 			if Hud.venue then
 				ShowOffController.request()
 			end
