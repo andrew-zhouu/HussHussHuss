@@ -70,7 +70,9 @@ end
 -- The Glaze card (UI Overhaul 2.0): a navy plate on its lip (Kit.capsule), the venue's icon breaking
 -- out of its left end instead of a tile, the same three lines beside it. The face is the classic
 -- card's height; the lip adds to it.
-local GLAZE_CARD = { width = 232, face = 50, radius = 18, gloss = 0.75, icon = 56, iconCentre = Vector2.new(28, 23), left = 60 }
+-- 2026-11-25 (the HUD's readability pass): the caption 13 and the action line 15 (were 11 and 13), the
+-- face 8 taller for them.
+local GLAZE_CARD = { width = 240, face = 58, radius = 18, gloss = 0.75, icon = 60, iconCentre = Vector2.new(28, 26), left = 62, caption = 13, name = 20, go = 15 }
 
 local function trackerHit(card)
 	card.Activated:Connect(function()
@@ -100,11 +102,11 @@ local function buildGlazeTracker()
 	tracker = card
 	Kit.capsule({ Name = "Plate", Size = UDim2.fromScale(1, 1), FaceHeight = spec.face, Color = "navy", Lip = lip, Radius = spec.radius, Gloss = spec.gloss, ZIndex = 1, Parent = card })
 	trackerBadge = Kit.icon("🎧", { Name = "Badge", Size = spec.icon, Look = "glaze", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(spec.iconCentre.X, spec.iconCentre.Y), Rotation = Theme.glaze.icons.tilt, ZIndex = 6, Parent = card })
-	trackerCaption = Kit.text({ Name = "Caption", Position = UDim2.fromOffset(spec.left, 5), Size = UDim2.new(1, -spec.left - 8, 0, 12), Font = Theme.fontBodyHeavy, Text = "NEXT VENUE", TextSize = 11, TextColor3 = Color3.fromRGB(197, 204, 255), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6, Parent = card })
-	trackerName = Kit.text({ Name = "Name", Position = UDim2.fromOffset(spec.left, 17), Size = UDim2.new(1, -spec.left - 8, 0, 20), Font = Theme.fontDisplay, Text = "", TextSize = 19, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6, Parent = card })
+	trackerCaption = Kit.text({ Name = "Caption", Position = UDim2.fromOffset(spec.left, 5), Size = UDim2.new(1, -spec.left - 8, 0, spec.caption + 1), Font = Theme.fontBodyHeavy, Text = "NEXT VENUE", TextSize = spec.caption, TextColor3 = Color3.fromRGB(197, 204, 255), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6, Parent = card })
+	trackerName = Kit.text({ Name = "Name", Position = UDim2.fromOffset(spec.left, 19), Size = UDim2.new(1, -spec.left - 8, 0, spec.name + 1), Font = Theme.fontDisplay, Text = "", TextSize = spec.name, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6, Parent = card })
 	Kit.textStroke(trackerName, Theme.ink, 2)
-	trackerBar = Kit.progress({ Position = UDim2.fromOffset(spec.left, 38), Size = UDim2.new(1, -spec.left - 12, 0, 10), Color = "gold", ZIndex = 6, Parent = card })
-	trackerGo = Kit.text({ Name = "Go", Position = UDim2.fromOffset(spec.left, 35), Size = UDim2.new(1, -spec.left - 8, 0, 14), Font = Theme.fontUI, Text = "", TextSize = 13, TextColor3 = Color3.fromRGB(150, 255, 160), TextXAlignment = Enum.TextXAlignment.Left, Visible = false, ZIndex = 6, Parent = card })
+	trackerBar = Kit.progress({ Position = UDim2.fromOffset(spec.left, 43), Size = UDim2.new(1, -spec.left - 12, 0, 10), Color = "gold", ZIndex = 6, Parent = card })
+	trackerGo = Kit.text({ Name = "Go", Position = UDim2.fromOffset(spec.left, 40), Size = UDim2.new(1, -spec.left - 8, 0, spec.go + 1), Font = Theme.fontUI, Text = "", TextSize = spec.go, TextColor3 = Color3.fromRGB(150, 255, 160), TextXAlignment = Enum.TextXAlignment.Left, Visible = false, ZIndex = 6, Parent = card })
 	Kit.textStroke(trackerGo, Theme.ink, 1.5)
 	trackerHit(card)
 end
@@ -509,7 +511,8 @@ function VenueUI.init()
 				waiting = true
 			end
 		end
-		Hud.setMenuDot("venues", waiting)
+		-- A venue you are on the list of and have never performed at: one to go and try (it pings).
+		Hud.setMenuDot("venues", waiting, nil, "claim")
 	end
 	for _, key in { "runPower", "venues", "rebirths" } do
 		State.changed(key):Connect(refreshDot)

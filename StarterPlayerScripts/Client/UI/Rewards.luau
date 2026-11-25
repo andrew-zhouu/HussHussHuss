@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Signal = require(ReplicatedStorage.Shared.Signal)
 local Audio = require(script.Parent.Parent.Audio)
 local State = require(script.Parent.Parent.State)
 local Hud = require(script.Parent.Hud)
@@ -65,6 +66,33 @@ local function questReady(): boolean
 	end
 	return false
 end
+
+-- What can be claimed right now, from the state the server sent (the same rules as RetentionService's
+-- claims): gifts, how many in a row from the next one whose playtime has been reached (they open one at
+-- a time, each right after the last); drills, how many are done and not claimed; daily, 1 when today's
+-- reward has not been taken. Nothing for what is only coming up.
+local function claims()
+	local gifts = State.get("gifts") or {}
+	local seconds = giftSeconds()
+	local giftCount = 0
+	local index = (gifts.claimed or 0) + 1
+	while Config.PlaytimeGifts[index] and seconds >= Config.PlaytimeGifts[index].minutes * 60 do
+		giftCount += 1
+		index += 1
+	end
+	local drillCount = 0
+	for _, quest in (State.get("quests") or {}).list or {} do
+		if not quest.claimed and quest.progress >= quest.goal then
+			drillCount += 1
+		end
+	end
+	local daily = dailyClaimable() and 1 or 0
+	return { gifts = giftCount, drills = drillCount, daily = daily, total = giftCount + drillCount + daily }
+end
+Rewards.claims = claims
+-- Fired (with the new claims) when any of the counts changes: a claim, a gift's time reached, a drill
+-- finished, a new day. Rewards.init keeps it current.
+Rewards.claimsChanged = Signal.new()
 
 -- DAILY ----------------------------------------------------------------------------------------------
 local function buildDaily(parent, refreshers)
@@ -548,9 +576,11 @@ local function buildStore(parent, refreshers)
 end
 
 function Rewards.init()
-	Panels.registerRewardsTab("daily", "📅 DAILY", 1, buildDaily)
+	-- GIFTS, DRILLS, DAILY (Andrew, 2026-11-25: the quick reason to come in first, the long-term return
+	-- reason last; a hypothesis about what brings players back, not a measured one; no reward changes).
+	Panels.registerRewardsTab("gifts", "🎁 GIFTS", 1, buildGifts)
 	Panels.registerRewardsTab("drills", "🎯 DRILLS", 2, buildDrills)
-	Panels.registerRewardsTab("gifts", "🎁 GIFTS", 3, buildGifts)
+	Panels.registerRewardsTab("daily", "📅 DAILY", 3, buildDaily)
 	Panels.registerRewardsTab("store", "💎 STORE", 4, buildStore)
 	-- CODES: a tab of its own in the classic look; in the Glaze look a card in SETTINGS.
 	Panels.registerRewardsTab("codes", "⌨️ CODES", 5, buildCodes, { classic = true })
@@ -580,12 +610,16 @@ function Rewards.init()
 		if (State.get("tutorial") or 1) < Config.Tutorial.DONE then
 			return nil
 		end
-		if giftReady() then
-			return "GIFT READY!"
-		elseif dailyClaimable() then
+		local now = claims()
+		local kinds = (now.gifts > 0 and 1 or 0) + (now.drills > 0 and 1 or 0) + now.daily
+		if kinds > 1 then
+			return string.format("%d TO CLAIM!", now.total)
+		elseif now.gifts > 0 then
+			return now.gifts > 1 and string.format("%d GIFTS READY!", now.gifts) or "GIFT READY!"
+		elseif now.daily > 0 then
 			return "DAILY READY!"
-		elseif questReady() then
-			return "DRILL DONE!"
+		elseif now.drills > 0 then
+			return now.drills > 1 and string.format("%d DRILLS DONE!", now.drills) or "DRILL DONE!"
 		end
 		local gifts = State.get("gifts") or {}
 		local gift = Config.PlaytimeGifts[(gifts.claimed or 0) + 1]
@@ -599,27 +633,31 @@ function Rewards.init()
 		return nil
 	end
 
-	-- Menu dot when something is waiting, and one polite nudge after joining.
+	-- The claims (Rewards.claims): the REWARDS button's bubble counts them all (a claim's bubble, which
+	-- pings), the window's tabs each show their own; both follow claimsChanged. Checked when the state
+	-- changes and once a second (a gift's time, a new day); the signal fires only when a count changes.
+	local shownClaims = ""
 	local function refreshDot()
 		local tutorialDone = (State.get("tutorial") or 1) >= Config.Tutorial.DONE
-		Hud.setMenuDot("more", tutorialDone and (dailyClaimable() or questReady() or giftReady()))
+		local now = claims()
+		Hud.setMenuDot("more", tutorialDone and now.total > 0, tostring(now.total), "claim")
 		Hud.setMenuNote("more", note())
+		local key = string.format("%d:%d:%d:%s", now.gifts, now.drills, now.daily, tostring(tutorialDone))
+		if key ~= shownClaims then
+			shownClaims = key
+			Rewards.claimsChanged:Fire(now)
+		end
 	end
+	Rewards.refreshClaims = refreshDot
 	for _, key in { "daily", "quests", "gifts", "tutorial" } do
 		State.changed(key):Connect(refreshDot)
 	end
 	task.spawn(function()
-		local ticks = 0
 		while true do
-			-- Every second for the note's countdown; the dot as before, every five.
+			-- Every second: the note's countdown, and a gift's time or a new day reached.
 			task.wait(1)
-			ticks += 1
 			if State.ready then
-				if ticks % 5 == 0 then
-					refreshDot()
-				else
-					Hud.setMenuNote("more", note())
-				end
+				refreshDot()
 			end
 		end
 	end)

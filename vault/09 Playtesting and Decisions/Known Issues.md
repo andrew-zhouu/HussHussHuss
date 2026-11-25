@@ -75,8 +75,6 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 
 **A look switch during a cinematic leaves a window open and bound.** `Panels.open` returns early while `Hud.cinematic` is set, so a look switched then rebuilds nothing and the open window stays with its bindings until it is closed. Only reachable from the lab (F6, `look`). *From the Stage 2 review, 2026-11-25.*
 
-**The classic LOCK IN panel's resets list leaves things out.** A LOCK IN also resets HUSS Energy and Lock-In Focus (`ShopService.luau`), which the classic panel's copy does not list. The Glaze window lists them (Andrew's direction, [[UI Overhaul 2]], final round); the classic look is not changed by the overhaul. *2026-11-25.*
-
 **In the classic look, a button's hover and a pop share one scale.** `Kit.pop` (a bubble arriving, an affordable buy) sets the button's scale and eases it back to 1, so a button under the pointer loses its hover growth (1.04) until the pointer leaves and comes back. Fixed in the Glaze look on `ui-overhaul-2` (a pop settles back to the hover's size); the classic look keeps it so that it stays as it was. *From the code, 2026-11-25.*
 
 **The Glaze `hoop` icon's net reads busy with the sticker edge.** *Noted by the lead designer session on the atlas sheet (`assets/ui/build/atlas_glaze_sheet.png`), 2026-11-25.* See [[UI Design System]].
@@ -97,7 +95,7 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 
 **The game's defining sound is a stock effect.** See [[SFX and Music]].
 
-**The classic LOCK IN panel has no arming moment.** A fast double tap on its button LOCKS IN, as it always has; the Glaze window ignores presses for a moment after the first ([[LOCK IN]]). Left as it was: the classic look is not changed by the overhaul. *Code reading, 2026-11-25.*
+**On a small phone the full HUSS comes close to SHOW OFF's tab.** While the tank is full HUSS grows a little (`Actions.HUSS_FULL.growTouch`); at the 667 by 375 preset the end of SHOW OFF's GO TO A STAGE tab comes within a few pixels of its edge. Not seen on a real phone. *Studio emulation, 2026-11-25.*
 
 **The Glaze VENUES window's rows scroll sideways when they hold more than fit**, but nothing yet says there is more past the edge besides the scroll bar. *Studio, stand-in venues, 2026-11-25.*
 

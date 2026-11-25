@@ -44,7 +44,7 @@ Upgrade prices grow geometrically per level. Ball and move prices are hand-fitte
 
 ## Ranks
 
-Earned from all-time HUSS Power, so they survive LOCK IN. Each rank adds a permanent power bonus and changes the aura and the name plate.
+Earned from all-time HUSS Power, so they survive LOCK IN. Each rank adds a permanent power bonus and changes the aura and the name plate. The interface calls them **titles** (Glaze, since 2026-11-25): the HUD's title plate shows the one you hold and the bar to the next, and TITLES shows them all, the next one revealed and the rest as mystery cards ([[UI Overhaul 2]], the polish pass).
 
 ## Design notes for the overhaul
 

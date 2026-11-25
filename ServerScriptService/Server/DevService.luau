@@ -214,6 +214,43 @@ function commands.lockin(session, level, run)
 	return string.format("lock-in level %d | run %s / %s", profile.rebirths, Format.number(profile.runPower), Format.number(requirement))
 end
 
+-- titles <index> [share]: a test session's all-time HUSS Power set to where title `index` starts, plus
+-- `share` (0..1) of the way to the next one, for the UI lab's title states (TitlesWindow, the HUD's title
+-- plate). Going up announces the new title as the game does (Profiles.recompute).
+function commands.titles(session, index, share)
+	local profile = session.profile
+	local i = math.clamp(math.floor(tonumber(index) or 1), 1, #Config.Ranks)
+	local rank, nextRank = Config.Ranks[i], Config.Ranks[i + 1]
+	local s = math.clamp(tonumber(share) or 0, 0, 0.999)
+	profile.totalPower = nextRank and math.floor(rank.need + s * (nextRank.need - rank.need)) or rank.need
+	Profiles.dirty(session, "totalPower")
+	Profiles.recompute(session)
+	return string.format("title %d (%s) | all-time %s", Formulas.rankIndex(profile.totalPower), Config.Ranks[Formulas.rankIndex(profile.totalPower)].name, Format.number(profile.totalPower))
+end
+
+-- rewards <gifts> <drills> <daily>: a test session's claims, for the UI lab's reward badges: today's playtime
+-- set so `gifts` gifts are ready (none opened yet), `drills` of today's drills done and not claimed (the rest
+-- under way), and today's daily reward ready (1) or taken (0). Nothing is granted.
+function commands.rewards(session, gifts, drills, daily)
+	local profile = session.profile
+	local ready = math.clamp(math.floor(tonumber(gifts) or 0), 0, #Config.PlaytimeGifts)
+	profile.gifts.claimed = 0
+	if ready > 0 then
+		profile.gifts.seconds = Config.PlaytimeGifts[ready].minutes * 60 + 1
+	else
+		profile.gifts.seconds = 30
+	end
+	local done = math.floor(tonumber(drills) or 0)
+	for index, quest in profile.quests.list or {} do
+		quest.claimed = false
+		quest.progress = index <= done and quest.goal or math.floor(quest.goal * 0.4)
+	end
+	local today = math.floor(os.time() / 86400)
+	profile.daily.lastDay = (tonumber(daily) or 0) >= 1 and today - 1 or today
+	Profiles.dirty(session, "gifts", "quests", "daily")
+	return string.format("rewards: %d gift(s) ready, %d drill(s) done, daily %s", ready, math.min(done, #(profile.quests.list or {})), profile.daily.lastDay < today and "ready" or "taken")
+end
+
 function commands.reset(session)
 	local fresh = DataService.newProfile()
 	for key, value in fresh do

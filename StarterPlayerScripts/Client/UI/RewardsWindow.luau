@@ -1,7 +1,9 @@
 -- REWARDS in the Glaze mode (UI Overhaul 2.0, Stage 3B; boards `rewards`, `rewards-drills`,
--- `rewards-gifts`): three tabs, the selected one a white plate with ink text (the lead's call), each tab a
--- window of its own height. DAILY: the seven days, today's raised with its CLAIM; DRILLS: the three rows
--- with their meters, rewards and CLAIM; GIFTS: the five gifts on a timeline and the time to the next.
+-- `rewards-gifts`): three tabs, GIFTS, DRILLS, DAILY (in that order since 2026-11-25), the selected one a
+-- white plate with ink text (the lead's call), each tab a window of its own height and a red bubble with
+-- its count while something in it can be claimed. GIFTS: the five gifts on a timeline and the time to the
+-- next; DRILLS: the three rows with their meters, rewards and CLAIM; DAILY: the seven days, today's raised
+-- with its CLAIM. The REWARDS button opens the first tab with something to claim, else GIFTS.
 -- Every claim is the existing action (claimDaily, claimQuest, claimGift) through Windows.request, with
 -- the classic panel's sound. States the boards do not draw follow the nearest drawn one: today already
 -- claimed is today's tile in the claimed form (still raised); a gift that is ready has the gift's card
@@ -31,29 +33,44 @@ local GW = Theme.glazeWindow
 local INK = Theme.ink
 local WHITE = Color3.new(1, 1, 1)
 
-local TABS = { { "daily", "DAILY", "calendar" }, { "drills", "DRILLS", "whistle" }, { "gifts", "GIFTS", "rewards" } }
+-- GIFTS, DRILLS, DAILY (Andrew, 2026-11-25: the quick reason first, the long-term return reason last; a
+-- hypothesis, so no reward or rule changes with it). Each tab wears a red bubble with its count while
+-- something in it can be claimed (Rewards.claims), whichever tab is open.
+local TABS = { { "gifts", "GIFTS", "rewards" }, { "drills", "DRILLS", "whistle" }, { "daily", "DAILY", "calendar" } }
 
 -- The boards' geometry (menus.css `.tabs`, `.dy`, `.dr`, `.gl`, `.gf`, `.nx`), design pixels inside the
 -- window. Each tab's window height and drop are its board's.
 local STYLE = {
-	tabs = { x = 330, y = 18, width = 160, height = 48, lip = 7, text = 22, icon = 50, gap = 12 },
+	tabs = { x = 330, y = 18, width = 160, height = 48, lip = 7, text = 22, icon = 50, gap = 12, badge = 34 },
 	headline = { y = 92, text = 30 },
 	rule = { y = 92, text = 14 },
 	daily = {
 		top = 160, width = 132, todayWidth = 150, compactWidths = { width = 140, todayWidth = 158, gap = 10 }, height = 216, todayHeight = 262, raise = 16, gap = 14,
 		day = 21, icon = 72, todayIcon = 78, amount = 24, todayAmount = 27, boost = 24, boostText = 12.5,
-		seal = 64, tag = 11, claim = { side = 10, bottom = 18, height = 46, lip = 7, text = 22 },
+		seal = 64, tag = 13, claim = { side = 10, bottom = 18, height = 46, lip = 7, text = 22 },
 		streak = { y = 424, height = 30, text = 15, note = 13 },
 	},
 	drills = { top = 132, step = 120, height = 104, tile = 70, name = 24, meter = 26, meterText = 15, reward = 11, chip = 44, chipText = 26, control = Vector2.new(200, 56), controlText = 26, plateText = 19 },
-	gifts = { top = 178, width = 176, height = 252, gap = 34, line = 296, lineHeight = 14, minutes = 30, minutesText = 15, icon = 96, seal = 68, amount = 26, boost = 24, status = 38, statusText = 18, next = { y = 462, height = 52, small = 12, value = 28 } },
+	gifts = { top = 178, width = 176, height = 252, gap = 34, line = 296, lineHeight = 14, minutes = 30, minutesText = 15, icon = 96, seal = 68, amount = 26, boost = 24, status = 38, statusText = 18, next = { y = 462, height = 52, small = 14, value = 28 } },
 }
 
 local function layouts(height: number, drop: number)
 	return { wide = { window = Vector2.new(1120, height), drop = drop }, compact = { window = Vector2.new(1120, height + 20), drop = 0 } }
 end
 local VIEWS = {}
-local tab = "daily" -- the tab showing (kept while the window is closed, like the classic panel's)
+local tab = "gifts" -- the tab showing (kept while the window is closed, like the classic panel's)
+
+-- Which tab REWARDS opens on (its HUD button asks for "auto"): the first, in the tabs' order, with
+-- something to claim; with nothing to claim, GIFTS.
+local function autoTab(): string
+	local now = Rewards.claims()
+	for _, entry in TABS do
+		if (now[entry[1]] or 0) > 0 then
+			return entry[1]
+		end
+	end
+	return TABS[1][1]
+end
 
 -- ---- shared pieces -------------------------------------------------------------------------------------
 
@@ -317,7 +334,7 @@ local function buildGifts(ctx)
 	Kit.stroke(pinkRing, GW.giftNext, 2)
 	local nextRow = Kit.frame({ Name = "Row", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, ZIndex = z + 3, Parent = nextPlate })
 	Kit.list(nextRow, Enum.FillDirection.Horizontal, 12, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
-	Kit.padding(nextRow, 60, 0, 22, 0)
+	Kit.padding(nextRow, 68, 0, 22, 0) -- clear of the timer that breaks out of its left end
 	Kit.icon("timer", { Name = "Timer", Size = 68, Look = "glaze", Position = UDim2.fromOffset(-8, -18), Rotation = -8, ZIndex = z + 4, Parent = nextPlate })
 	local nextSmall = Kit.text({ Name = "Small", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Font = Theme.fontBodyHeavy, Text = "NEXT GIFT IN", TextSize = size(next.small), TextColor3 = Color3.fromHex("#D8DCFF"), LayoutOrder = 1, ZIndex = z + 3, Parent = nextRow })
 	local nextValue = Kit.label({ Name = "Value", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Font = Theme.fontUI, Text = "", TextSize = next.value, Stroke = 2.5, LayoutOrder = 2, ZIndex = z + 3, Parent = nextRow })
@@ -325,19 +342,24 @@ local function buildGifts(ctx)
 	local cards = {}
 	local shownKey = nil
 	local row = Kit.frame({ Name = "Gifts", Size = UDim2.fromScale(1, 1), ZIndex = z + 3, Parent = ctx.face })
-	local function drawCards(claimed: number, readyIndex: number?)
+	-- readyCount: how many gifts from the next one have their playtime reached (Rewards.claims). The next
+	-- one has OPEN; the others are ready too and open one after another, so they say READY (2026-11-25:
+	-- they showed a 0:00 timer).
+	local function drawCards(claimed: number, readyCount: number)
 		row:ClearAllChildren()
 		table.clear(cards)
+		local readyIndex = readyCount > 0 and claimed + 1 or nil
 		for index, gift in gifts do
 			local done = index <= claimed
 			local isNext = index == claimed + 1
 			local ready = index == readyIndex
+			local waitingTurn = index > claimed + 1 and index <= claimed + readyCount
 			local holderFrame = Kit.frame({ Name = "Gift" .. index, Position = UDim2.fromOffset(x0 + (index - 1) * (S.width + S.gap), S.top), Size = UDim2.fromOffset(S.width, S.height), ZIndex = z + 3, Parent = row })
 			if isNext then
 				raised(holderFrame, 22, GW.giftNext, z + 3)
 			end
 			local face, setTint = Glaze.plate({ Name = "Card", Size = Vector2.new(S.width, S.height), ZIndex = z + 4, Parent = holderFrame })
-			setTint(done and "done" or (ready and "ready" or nil))
+			setTint(done and "done" or ((ready or waitingTurn) and "ready" or nil))
 			local inner = S.width - 8
 			local chip = Glaze.chip({ Name = "Minutes", Color = isNext and "pink" or (done and "green" or "white"), Text = minutesLabel(gift.minutes), TextSize = size(S.minutesText), Height = S.minutes, PadX = 12, ZIndex = z + 8, Parent = holderFrame })
 			chip.AnchorPoint = Vector2.new(0.5, 0)
@@ -349,7 +371,7 @@ local function buildGifts(ctx)
 			end
 			local amount = Kit.text({ Name = "Amount", Position = UDim2.fromOffset(0, 120), Size = UDim2.new(1, 0, 0, S.amount + 2), Font = Theme.fontUI, Text = "", TextSize = S.amount, TextColor3 = GW.good, TextTransparency = done and 0.5 or 0, ZIndex = z + 6, Parent = face })
 			boostChip(gift.boost, face, 156, z + 6, size)
-			local status, statusLabel, setStatus = Glaze.statePlate({ Name = "Status", Position = UDim2.new(0, 8 + 3, 1, -10 - S.status + 3), Size = UDim2.new(1, -16 - 6, 0, S.status - 6), Kind = done and "list" or "navy", Icon = done and "check" or "timer", IconSize = 24, Radius = 12, Text = done and "OPENED" or "", TextSize = S.statusText, ZIndex = z + 6, Parent = face })
+			local status, statusLabel, setStatus = Glaze.statePlate({ Name = "Status", Position = UDim2.new(0, 8 + 3, 1, -10 - S.status + 3), Size = UDim2.new(1, -16 - 6, 0, S.status - 6), Kind = done and "list" or (waitingTurn and "gold" or "navy"), Icon = done and "check" or (waitingTurn and "rewards" or "timer"), IconSize = 24, Radius = 12, Text = done and "OPENED" or (waitingTurn and "READY" or ""), TextSize = S.statusText, ZIndex = z + 6, Parent = face })
 			local open
 			if ready then
 				status.Visible = false
@@ -357,7 +379,7 @@ local function buildGifts(ctx)
 					RewardsWindow.claimGift()
 				end)
 			end
-			cards[index] = { gift = gift, amount = amount, statusLabel = statusLabel, setStatus = setStatus, done = done, holder = holderFrame, open = open }
+			cards[index] = { gift = gift, amount = amount, statusLabel = statusLabel, setStatus = setStatus, done = done, ready = ready or waitingTurn, holder = holderFrame, open = open }
 		end
 	end
 
@@ -368,15 +390,16 @@ local function buildGifts(ctx)
 		local claimed = state.claimed or 0
 		local seconds = Rewards.giftSeconds()
 		local nextGift = gifts[claimed + 1]
-		local readyIndex = (nextGift and seconds >= nextGift.minutes * 60) and claimed + 1 or nil
-		local key = claimed .. ":" .. tostring(readyIndex)
+		local readyCount = Rewards.claims().gifts
+		local readyIndex = readyCount > 0 and claimed + 1 or nil
+		local key = claimed .. ":" .. readyCount
 		if key ~= shownKey then
 			shownKey = key
-			drawCards(claimed, readyIndex)
+			drawCards(claimed, readyCount)
 		end
-		for index, card in cards do
+		for _, card in cards do
 			card.amount.Text = "+" .. Format.number(Rewards.scaled(card.gift.mult))
-			if not card.done and index ~= readyIndex then
+			if not card.done and not card.ready then
 				card.statusLabel.Text = Format.duration(math.max(0, math.ceil(card.gift.minutes * 60 - seconds)))
 			end
 		end
@@ -401,8 +424,8 @@ local function buildGifts(ctx)
 			nextSmall.Text = "ALL OPENED TODAY"
 			nextValue.Text = "BACK TOMORROW"
 		elseif readyIndex then
-			nextSmall.Text = "NEXT GIFT"
-			nextValue.Text = "READY TO OPEN"
+			nextSmall.Text = readyCount > 1 and "GIFTS" or "NEXT GIFT"
+			nextValue.Text = readyCount > 1 and string.format("%d READY TO OPEN", readyCount) or "READY TO OPEN"
 		else
 			nextSmall.Text = "NEXT GIFT IN"
 			nextValue.Text = Format.duration(math.max(0, math.ceil(nextGift.minutes * 60 - seconds)))
@@ -445,7 +468,7 @@ end
 
 local function build(ctx, name: string)
 	local T = STYLE.tabs
-	local _, selectTab = Glaze.tabs({
+	local _, selectTab, tabButtons = Glaze.tabs({
 		Tabs = TABS,
 		Height = T.height + T.lip,
 		MinWidth = T.width,
@@ -458,6 +481,39 @@ local function build(ctx, name: string)
 		OnSelect = select,
 	})
 	selectTab(name)
+	-- Each tab's bubble: its count of claims (DAILY: "!"), shown while there is one, whichever tab is
+	-- open; it pops in when it appears and pings now and then (the HUD's claim bubble, a size down).
+	local badges = {}
+	for key, button in tabButtons do
+		badges[key] = Kit.dot({ Name = "Badge", Look = "glaze", Size = T.badge, Position = UDim2.new(1, -4, 0, -1), Visible = false, ZIndex = button.ZIndex + 12, Parent = button })
+	end
+	local function showBadges(now)
+		for key, dot in badges do
+			local count = now[key] or 0
+			local visible = count > 0
+			if visible then
+				Kit.setDotText(dot, key == "daily" and "!" or tostring(count))
+			end
+			if dot.Visible ~= visible then
+				dot.Visible = visible
+				if visible then
+					Kit.pop(dot, 0.6, 0.45)
+				end
+			end
+		end
+	end
+	showBadges(Rewards.claims())
+	ctx.connect(Rewards.claimsChanged, showBadges)
+	ctx.every(Theme.glaze.dot.pulseEvery, function()
+		local order = 0
+		for _, entry in TABS do
+			local dot = badges[entry[1]]
+			if dot and dot.Visible then
+				task.delay(order * 0.3, Kit.dotPing, dot)
+				order += 1
+			end
+		end
+	end)
 	local content = BUILDERS[name](ctx)
 	current = content
 	-- The bumpers step through the tabs.
@@ -563,7 +619,10 @@ function RewardsWindow.viewFor(name: string?)
 	elseif name == "store" then
 		return ShopWindow.view
 	end
-	if name and VIEWS[name] then
+	if name == "auto" then
+		-- The REWARDS button: what can be claimed first, else GIFTS (autoTab).
+		tab = autoTab()
+	elseif name and VIEWS[name] then
 		tab = name
 	end
 	return viewOf(tab)

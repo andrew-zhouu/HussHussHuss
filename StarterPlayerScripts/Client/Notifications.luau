@@ -67,7 +67,13 @@ function handlers.rank(payload)
 		Audio.play("shimmer", { volume = 0.3 })
 		return
 	end
-	Hud.banner("RANK UP!", string.upper(payload.name) .. "   ·   " .. bonus, rank and rank.color or nil, 2.8)
+	-- Glaze calls them titles (the HUD's title plate, TITLES): the banner says NEW TITLE!, and the plate
+	-- lights up under it without a tag of its own.
+	local glaze = Theme.look == "glaze"
+	if glaze then
+		Hud.rankUp(string.upper(payload.name), rank and rank.color or nil, nil, true)
+	end
+	Hud.banner(glaze and "NEW TITLE!" or "RANK UP!", string.upper(payload.name) .. "   ·   " .. bonus, rank and rank.color or nil, 2.8)
 	Audio.play("shimmer")
 	VFX.flash(rank and rank.color or Color3.new(1, 1, 1), 0.18, 0.5)
 end

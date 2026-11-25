@@ -18,14 +18,16 @@ local State = require(script.Parent.Parent.State)
 local Hud = require(script.Parent.Hud)
 local Icons = require(script.Parent.Icons)
 local Kit = require(script.Parent.Kit)
+local LockInConfirm = require(script.Parent.LockInConfirm)
 local Motion = require(script.Parent.Motion)
 local Theme = require(script.Parent.Theme)
 
 local Panels = {}
 
 local DIM = 0.4 -- the backdrop behind an open window
--- LOCK IN asks twice: after the first press the button waits this long for the second (both looks).
-Panels.LOCKIN_CONFIRM = 4
+-- LOCK IN asks twice, in both looks, through LockInConfirm: after the first press (and its arming moment)
+-- the button waits this long for the second.
+Panels.LOCKIN_CONFIRM = LockInConfirm.WINDOW
 
 Panels.opened = Signal.new() -- (name)
 Panels.closed = Signal.new()
@@ -487,8 +489,10 @@ builders.lockin = function()
 	})
 	local meter = Kit.meter({ Name = "Run", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -18), Size = UDim2.new(1, -60, 0, 36), Color = "red", Icon = "power", IconSize = 58, TextSize = 17, ZIndex = 3, Parent = face })
 	local barLabel = meter.label
-	local confirm = false
 	local button
+	-- Two presses, as in the Foil window, through the same confirmation (LockInConfirm; Andrew, 2026-11-25:
+	-- a fast double click here used to reset a run): the first says TAP AGAIN!, a press in the arming
+	-- moment right after it does nothing, the second sends once and says LOCKING IN... until the answer.
 	button = Kit.chunky({
 		Name = "LockInButton",
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -505,42 +509,65 @@ builders.lockin = function()
 		StrokeThickness = 5,
 		Parent = holder,
 	}, function()
-		if not confirm then
-			confirm = true
-			Kit.setChunky(button, { Text = "TAP AGAIN!" })
-			task.delay(Panels.LOCKIN_CONFIRM, function()
-				if confirm then
-					confirm = false
-					Kit.setChunky(button, { Text = "LOCK IN" })
-				end
-			end)
+		local rebirths = State.get("rebirths") or 0
+		if (State.get("runPower") or 0) < Formulas.rebirthRequirement(rebirths) then
 			return
 		end
-		confirm = false
-		if Panels.action("rebirth") then
+		local result = LockInConfirm.press(function()
+			return Panels.action("rebirth"), nil
+		end)
+		if result == "sent" then
 			Panels.close()
 		end
 	end)
+	local function showStage(stage: string)
+		if not button.Parent then
+			return
+		end
+		if stage == "arming" or stage == "armed" then
+			Kit.setChunky(button, { Text = "TAP AGAIN!", Color = "red" })
+			if stage == "armed" then
+				Kit.pop(button, 0.06, 0.25)
+			end
+		elseif stage == "sending" then
+			Kit.setChunky(button, { Text = "LOCKING IN...", Color = "red" })
+		else
+			Kit.setChunky(button, { Text = "LOCK IN" })
+		end
+	end
+	local stageConnection
+	stageConnection = LockInConfirm.changed:Connect(function(stage)
+		if not button.Parent then
+			stageConnection:Disconnect()
+			return
+		end
+		showStage(stage)
+	end)
+	LockInConfirm.reset()
 	local function refresh()
 		local rebirths = State.get("rebirths") or 0
 		local requirement = Formulas.rebirthRequirement(rebirths)
 		local run = State.get("runPower") or 0
 		local nextForm = Formulas.transformation(rebirths + 1)
 		headline.Text = rebirths == 0 and "READY TO REALLY LOCK IN?" or ("LOCK-IN LEVEL " .. rebirths)
+		-- What resets and what stays, as ShopService's `rebirth` does it (the Foil window's lists, in words).
 		body.Text = string.format(
 			"Start your training arc over and come back <font color=\"#C4122E\">permanently stronger</font>.\n"
 				.. "• HUSS multiplier  <font color=\"#1B1035\">%s  »  %s</font>\n"
 				.. "• Transformation: <font color=\"#D9530B\">%s</font> (you also get bigger)\n"
-				.. "• Resets: HUSS Power, upgrades, basketball and moves.\n"
-					.. "• <font color=\"#0B6B1E\">Keeps: your venues and training zones</font>, rank and stats.",
+				.. "• Resets: HUSS Power and Energy, every upgrade (Lock-In Focus too), basketball, moves, the training meter.\n"
+				.. "• <font color=\"#0B6B1E\">Keeps: your title, venues, unlocked training zones</font>, stats, passes and boosts.",
 			Format.mult(Formulas.rebirthMult(rebirths)),
 			Format.mult(Formulas.rebirthMult(rebirths + 1)),
 			nextForm.name
 		)
 		local ratio = math.clamp(run / requirement, 0, 1)
 		meter.set(ratio, string.format("%s / %s earned this run", Format.number(run), Format.number(requirement)))
-		if not confirm then
+		local stage = LockInConfirm.stage()
+		if stage == "idle" then
 			Kit.setChunky(button, { Enabled = ratio >= 1, Color = "red" })
+		elseif ratio < 1 and stage ~= "sending" then
+			LockInConfirm.reset()
 		end
 	end
 	table.insert(refreshers, refresh)
@@ -888,6 +915,9 @@ function Panels.close()
 	if not Panels.current then
 		return
 	end
+	if Panels.current == "lockin" then
+		LockInConfirm.reset() -- a confirmation never outlives its window (either look)
+	end
 	Panels.current = nil
 	Hud.windowOpen = false
 	closeToken += 1
@@ -919,7 +949,8 @@ function Panels.close()
 end
 
 function Panels.open(name: string, tab: string?)
-	if not builders[name] or Hud.cinematic then
+	-- A panel the classic look does not have (TITLES) opens only in the look that has its window.
+	if not (builders[name] or customFor(name)) or Hud.cinematic then
 		return
 	end
 	closeToken += 1
@@ -1067,7 +1098,10 @@ function Panels.init()
 		local open, tab = Panels.current, currentRewardsTab
 		table.clear(refreshers)
 		buildWindow()
-		if open then
+		if open and not (builders[open] or customFor(open)) then
+			-- Nothing to show it in this look (TITLES under classic): it closes.
+			Panels.close()
+		elseif open then
 			Panels.current = nil
 			Panels.open(open, open == "more" and tab or nil)
 		end
@@ -1099,12 +1133,13 @@ function Panels.init()
 				affordable += 1
 			end
 		end
-		Hud.setMenuDot("upgrades", affordable > 0, tostring(affordable))
+		-- What HUSS Power could buy keeps still ("buy"); LOCK IN ready is a moment to take, its bubble pings.
+		Hud.setMenuDot("upgrades", affordable > 0, tostring(affordable), "buy")
 		local nextBall = Config.Balls[State.get("ball") + 1]
-		Hud.setMenuDot("balls", nextBall ~= nil and power >= nextBall.cost)
+		Hud.setMenuDot("balls", nextBall ~= nil and power >= nextBall.cost, nil, "buy")
 		local nextMove = Config.Moves[State.get("moveMax") + 1]
-		Hud.setMenuDot("moves", nextMove ~= nil and power >= nextMove.cost)
-		Hud.setMenuDot("lockin", (State.get("runPower") or 0) >= Formulas.rebirthRequirement(State.get("rebirths") or 0))
+		Hud.setMenuDot("moves", nextMove ~= nil and power >= nextMove.cost, nil, "buy")
+		Hud.setMenuDot("lockin", (State.get("runPower") or 0) >= Formulas.rebirthRequirement(State.get("rebirths") or 0), nil, "claim")
 	end
 	for _, key in { "power", "upgrades", "ball", "moveMax", "rebirths", "runPower" } do
 		State.changed(key):Connect(refreshDots)

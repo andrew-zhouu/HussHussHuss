@@ -5,14 +5,18 @@
 -- `lockin`).
 --
 -- The rules are the game's (Config's REBIRTH settings and Transformations, Formulas, ShopService): the
--- requirement, the multiplier, the forms and body scales. The button asks twice, as the classic panel
--- does (Panels.LOCKIN_CONFIRM): the first press turns it into TAP AGAIN!, lights up what resets and
+-- requirement, the multiplier, the forms and body scales. The button asks twice, through the confirmation
+-- both looks share (LockInConfirm): the first press turns it into TAP AGAIN!, lights up what resets and
 -- turns the run's bar red with what a second press does; its own bar fills in gold through the arming
 -- moment (Motion.lockInArming: a press while it fills is the rest of a double tap and does nothing),
 -- flashes, and runs down through the confirmation window, after which everything goes back. Only the
 -- second press sends the existing action (Windows.request, one at a time): the button says LOCKING IN!
 -- until the server answers, and on success the window closes as before. Opening the window always
 -- starts at the first step.
+--
+-- On a phone (the compact layout) the type is larger (2026-11-25: the chips came out near 8.5 points), the
+-- two panels hold their chips two to a row, and the line under the headline and the captions under the
+-- pedestals are left out to make the room.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -24,6 +28,7 @@ local State = require(script.Parent.Parent.State)
 local Foil = require(script.Parent.Foil)
 local Windows = require(script.Parent.Windows)
 local Kit = require(script.Parent.Kit)
+local LockInConfirm = require(script.Parent.LockInConfirm)
 local Motion = require(script.Parent.Motion)
 local Panels = require(script.Parent.Panels)
 local Theme = require(script.Parent.Theme)
@@ -42,18 +47,19 @@ local CROPS = { { 172, 230 }, { 162, 230 }, { 150, 236 }, { 140, 244 }, { 124, 2
 -- The copy (the line is the classic panel's wording, Panels.luau `builders.lockin`).
 local SUB = 'Start your training arc over and come back <font color="#%s">permanently stronger</font>.'
 -- What a LOCK IN resets and keeps, as ShopService's `rebirth` does it (checked 2026-11-25): HUSS Power is
--- the spendable and this run's (the all-time total, which sets your rank, stays); every upgrade goes
--- back to 0, Lock-In Focus named on its own because it sounds as if it would stay (Andrew asked for
--- it and HUSS Energy to be said, 2026-11-25); the basketball and the moves go back to the first ones.
--- Game passes, running boosts, the daily streak, drills, gifts and codes are never touched. (The
--- training meter empties too; it refills in a few HUSSes, so it is not listed.)
+-- the spendable and this run's (the all-time total, which sets your title, stays); every upgrade goes
+-- back to 0, Lock-In Focus named on its own because it sounds as if it would stay (Andrew asked for it and
+-- HUSS Energy to be said), the rest as OTHER UPGRADES so it reads as one of them; the basketball and the
+-- moves go back to the first ones; the training meter (session.focus) empties. The training zones you have
+-- earned stay earned: ZONES UNLOCKED beside TRAINING METER says which goes (Andrew, 2026-11-25). Game
+-- passes, running boosts, the daily streak, drills, gifts and codes are never touched.
 local RESETS = {
-	{ "power", "HUSS POWER" }, { "energy", "HUSS ENERGY" }, { "ball", "BASKETBALLS" },
-	{ "upgrades", "UPGRADES" }, { "focus", "LOCK-IN FOCUS" }, { "moves", "MOVES" },
+	{ "power", "HUSS POWER" }, { "energy", "HUSS ENERGY" }, { "ball", "BALLS & MOVES" },
+	{ "focus", "LOCK-IN FOCUS" }, { "upgrades", "OTHER UPGRADES" }, { "hoop", "TRAINING METER" },
 }
 local KEEPS = {
-	{ "crown", "RANK" }, { "venues", "VENUES" }, { "whistle", "TRAINING ZONES" },
-	{ "trophy", "STATS" }, { "shopbag", "GAME PASSES" }, { "timer", "BOOSTS" },
+	{ "trophy", "TITLE" }, { "venues", "VENUES" }, { "whistle", "ZONES UNLOCKED" },
+	{ "star", "STATS" }, { "shopbag", "GAME PASSES" }, { "timer", "BOOSTS" },
 }
 -- The run's bar while the confirmation is open.
 local CONFIRM_LINE = "TAP AGAIN TO LOCK IN: YOUR RUN STARTS OVER"
@@ -73,17 +79,21 @@ local LAYOUTS = {
 		cta = { x = 700, y = 536, size = Vector2.new(400, 66), lip = 11, radius = 24, price = 42, waitPrice = 30, small = 15, icon = 62, more = 13, info = 30, lockInfo = 30, infoIcon = 34, label = 42, plateSub = 13 },
 		floor = { y = 320, size = Vector2.new(900, 220) },
 	},
+	-- The phone (2026-11-25, Andrew: the chips came out near 8.5 points on a phone): nothing under 17 that
+	-- carries meaning, the chips 21, two to a row in panels twice as tall; the line under the headline
+	-- (sub = 0) and the captions under the pedestals (captionText = 0) are left out for the room, and
+	-- the pedestals are a little shorter. The window keeps its height, so it fits a phone as before.
 	compact = {
-		window = Vector2.new(1109, 568),
+		window = Vector2.new(1109, 576),
 		drop = 2,
-		ladder = { x = 318, y = 10, count = 64, gap = 10, width = 88, height = 92, rung = 4, rungWidth = 12, rungY = 23, coin = 52, coinNext = 58, badge = 24, badgeText = 15, badgeX = 22, nameGap = 5, nameText = 15, nextRing = 6, nextNameWiden = 14, names = "next", tagText = 15, countText = 26, countSmall = 17, countCaption = 15 },
-		now = { x = 30, y = 122, size = Vector2.new(196, 190), picture = 162, pictureTop = 14, baseBottom = 10, baseHeight = 26, tabText = 19, nameText = 24, captionText = 15 },
-		next = { x = 878, y = 122, size = Vector2.new(196, 190), picture = 162, pictureTop = 14, baseBottom = 10, baseHeight = 26, tabText = 19, nameText = 24, captionText = 15 },
-		centre = { x = 236, y = 116, width = 620, headline = 32, sub = 17, subY = 40, now = 62, next = 108, multY = 150, chevron = 38, gap = 14, caption = 15, captionY = 222 },
-		-- Six chips a panel, three to a row, the two panels one width (2026-11-25: the window grew 32).
-		panels = { y = 384, height = 108, give = { x = 14, width = 532 }, keep = { x = 558, width = 532 }, spec = { title = 19, chip = 30, text = 15, icon = 24, gap = 4, pad = 10, cols = 3, colGap = 6, rowGap = 6 } },
-		requirement = { x = 40, y = 504, size = Vector2.new(620, 50), text = 20 },
-		cta = { x = 684, y = 496, size = Vector2.new(400, 62), lip = 11, radius = 24, price = 38, waitPrice = 30, small = 15, icon = 56, more = 15, info = 30, lockInfo = 30, infoIcon = 34, label = 38, plateSub = 15 },
+		ladder = { x = 318, y = 10, count = 64, gap = 10, width = 88, height = 92, rung = 4, rungWidth = 12, rungY = 23, coin = 52, coinNext = 58, badge = 26, badgeText = 18, badgeX = 22, nameGap = 5, nameText = 18, nextRing = 6, nextNameWiden = 20, names = "next", tagText = 18, countText = 28, countSmall = 19, countCaption = 17 },
+		now = { x = 34, y = 126, size = Vector2.new(190, 164), picture = 138, pictureTop = 12, baseBottom = 10, baseHeight = 24, tabText = 20, nameText = 24, captionText = 0 },
+		next = { x = 885, y = 126, size = Vector2.new(190, 164), picture = 138, pictureTop = 12, baseBottom = 10, baseHeight = 24, tabText = 20, nameText = 24, captionText = 0 },
+		centre = { x = 244, y = 112, width = 620, headline = 34, sub = 0, subY = 40, now = 64, next = 110, multY = 98, chevron = 40, gap = 14, caption = 18, captionY = 166 },
+		-- Six chips a panel, two to a row.
+		panels = { y = 318, height = 180, give = { x = 14, width = 532 }, keep = { x = 558, width = 532 }, spec = { title = 22, chip = 36, text = 21, icon = 30, gap = 6, pad = 12, cols = 2, colGap = 10, rowGap = 6 } },
+		requirement = { x = 40, y = 512, size = Vector2.new(620, 54), text = 22 },
+		cta = { x = 684, y = 504, size = Vector2.new(400, 64), lip = 11, radius = 24, price = 38, waitPrice = 30, small = 19, icon = 56, more = 19, info = 30, lockInfo = 30, infoIcon = 34, label = 40, plateSub = 19 },
 		floor = { y = 300, size = Vector2.new(860, 210) },
 		glyph = 15,
 	},
@@ -92,10 +102,7 @@ LockInWindow.LAYOUTS = LAYOUTS
 
 -- ---- state ---------------------------------------------------------------------------------------------
 local ui = nil
-local confirm = false -- the first press has been made; the next one sends
-local confirmToken = 0
-local armedAt = 0 -- os.clock() from which a second press counts (Motion.lockInArming)
-local sending = false -- the second press is out: LOCKING IN! until the server answers
+-- Where the two presses are is LockInConfirm's (shared with the classic panel).
 local message = nil -- the server's refusal, shown under the headline for a moment
 local connections = {}
 local idleTweens = {}
@@ -185,7 +192,9 @@ local function build(parent: GuiObject)
 	local c = layout.centre
 	local centre = Kit.frame({ Name = "Centre", Position = UDim2.fromOffset(c.x, c.y), Size = UDim2.fromOffset(c.width, c.captionY + c.caption + 12), ZIndex = z + 6, Parent = face })
 	built.headline = Kit.label({ Name = "Headline", Size = UDim2.new(1, 0, 0, c.headline + 4), Font = Theme.fontDisplay, Text = "", TextSize = c.headline, Stroke = 3, ZIndex = z + 7, Parent = centre })
-	built.sub = Kit.text({ Name = "Sub", Position = UDim2.fromOffset(0, c.subY), Size = UDim2.new(1, 0, 0, c.sub + 6), Font = Theme.fontUI, Text = "", TextSize = c.sub, TextColor3 = F.compare, RichText = true, TextWrapped = true, ZIndex = z + 7, Parent = centre })
+	built.sub = Kit.text({ Name = "Sub", Position = UDim2.fromOffset(0, c.subY), Size = UDim2.new(1, 0, 0, math.max(c.sub, 17) + 6), Font = Theme.fontUI, Text = "", TextSize = math.max(c.sub, 17), TextColor3 = F.compare, RichText = true, TextWrapped = true, ZIndex = z + 7, Parent = centre })
+	-- The compact layout leaves the line out (sub = 0), except to show a refusal.
+	built.subShown = c.sub > 0
 	local row = Kit.frame({ Name = "Multiplier", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, c.multY), Size = UDim2.new(0, 0, 0, c.next + 10), AutomaticSize = Enum.AutomaticSize.X, ZIndex = z + 7, Parent = centre })
 	Kit.list(row, Enum.FillDirection.Horizontal, c.gap, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
 	built.multNow = Kit.label({ Name = "Now", Size = UDim2.new(0, 0, 0, c.now + 6), AutomaticSize = Enum.AutomaticSize.X, Font = Theme.fontDisplay, Text = "", TextSize = c.now, TextColor3 = LI.multNow, Stroke = 4, LayoutOrder = 1, ZIndex = z + 8, Parent = row })
@@ -234,7 +243,15 @@ function render()
 	local run = State.get("runPower") or 0
 	local requirement = Formulas.rebirthRequirement(r)
 	local ready = run >= requirement
-	local signature = table.concat({ tostring(ui), r, Format.number(run), tostring(ready), tostring(confirm), tostring(confirm and os.clock() >= armedAt), tostring(sending), tostring(message), tostring(Windows.gamepad()), tostring(Motion.reduced()) }, "|")
+	local stage = LockInConfirm.stage()
+	if not ready and (stage == "arming" or stage == "armed") then
+		-- No longer ready (a refusal, a reset elsewhere): back to the first step.
+		LockInConfirm.reset()
+		stage = LockInConfirm.stage()
+	end
+	local confirm = stage == "arming" or stage == "armed"
+	local sending = stage == "sending"
+	local signature = table.concat({ tostring(ui), r, Format.number(run), tostring(ready), stage, tostring(message), tostring(Windows.gamepad()), tostring(Motion.reduced()) }, "|")
 	if signature == lastRender then
 		return
 	end
@@ -280,11 +297,9 @@ function render()
 	-- The centre.
 	ui.headline.Text = r == 0 and "READY TO REALLY LOCK IN?" or ("LOCK-IN LEVEL " .. r)
 	ui.sub.Text = message and string.format('<font color="#%s">%s</font>', F.refusal:ToHex(), message) or string.format(SUB, LI.stronger:ToHex())
+	ui.sub.Visible = ui.subShown or message ~= nil
 	ui.multNow.Text = Foil.mult(Formulas.rebirthMult(r))
 	ui.multNext.Text = Foil.mult(Formulas.rebirthMult(r + 1))
-	if not ready and not sending then
-		confirm = false
-	end
 	-- The confirmation open (TAP AGAIN!): what resets lights up and the run's bar says what is coming.
 	local asking = confirm or sending
 	ui.resets.alert(asking)
@@ -295,14 +310,13 @@ function render()
 		ui.action.set("button", { color = "red", icon = "lockin", text = "LOCKING IN!" })
 	elseif not ready then
 		ui.action.set("plate", { tint = "grey", icon = "locked", text = "LOCK IN", textColor = Color3.fromRGB(199, 203, 230), sub = string.format("EARN %s MORE THIS RUN", Format.number(requirement - run)) })
-	elseif confirm and os.clock() < armedAt then
+	elseif stage == "arming" then
 		-- Arming: it already says TAP AGAIN!, and its bar fills in gold; a press now is the rest of a
 		-- double tap and does nothing. The countdown starts when the bar is full.
-		ui.action.set("button", { color = "red", icon = "lockin", text = "TAP AGAIN!", timer = Panels.LOCKIN_CONFIRM, charge = armedAt - os.clock() })
+		ui.action.set("button", { color = "red", icon = "lockin", text = "TAP AGAIN!", timer = LockInConfirm.WINDOW, charge = LockInConfirm.armedAt() - os.clock() })
 	elseif confirm then
 		-- The bar shows the time really left (a window built again partway through keeps it).
-		local left = math.clamp((armedAt + Panels.LOCKIN_CONFIRM - os.clock()) / Panels.LOCKIN_CONFIRM, 0, 1)
-		ui.action.set("button", { color = "red", icon = "lockin", text = "TAP AGAIN!", timer = Panels.LOCKIN_CONFIRM, timerLeft = left })
+		ui.action.set("button", { color = "red", icon = "lockin", text = "TAP AGAIN!", timer = LockInConfirm.WINDOW, timerLeft = LockInConfirm.left() })
 	else
 		ui.action.set("button", { color = "red", icon = "lockin", text = "LOCK IN" })
 	end
@@ -350,61 +364,30 @@ local function armedFlash()
 end
 
 function press()
-	if not ui or Windows.busy() or sending then
+	if not ui or Windows.busy() then
 		return false
 	end
 	local r = level()
 	if (State.get("runPower") or 0) < Formulas.rebirthRequirement(r) then
 		return false
 	end
-	if confirm and os.clock() < armedAt then
-		-- Still arming (the gold bar is filling): a press this soon after the first is the rest of a
-		-- double tap, not a second press. The bar shows why nothing happens.
-		return false
-	end
-	if not confirm then
-		-- The first press only asks again (as the classic panel does); it goes back after the window,
-		-- which starts once the arming moment is over (the lead, 2026-11-25: Motion.lockInArming).
-		confirm = true
-		confirmToken += 1
-		local token = confirmToken
-		local arming = Motion.lockInArming
-		armedAt = os.clock() + arming
-		lastRender = nil
-		render()
-		task.delay(arming, function()
-			if token == confirmToken and confirm then
-				lastRender = nil
-				render()
-				armedFlash()
-			end
+	-- The first press only asks again; a press while it arms (the gold bar filling) is the rest of a double
+	-- tap and does nothing; once armed, the second press sends, once (LockInConfirm). What the button says
+	-- follows the stage (LockInConfirm.changed: render).
+	local result, refusal = LockInConfirm.press(function()
+		return Windows.request("rebirth", {}, function()
+			return level() > r
 		end)
-		task.delay(arming + Panels.LOCKIN_CONFIRM, function()
-			if token == confirmToken and confirm then
-				confirm = false
-				lastRender = nil
-				render()
-			end
-		end)
-		return false
-	end
-	confirm = false
-	confirmToken += 1
-	sending = true
-	lastRender = nil
-	render()
-	local ok, refusal = Windows.request("rebirth", {}, function()
-		return level() > r
 	end)
-	if ok then
+	if result == "sent" then
 		-- Done: the window closes, whichever build of it is open now (as the classic panel does).
 		if LockInWindow.isOpen and Panels.current == "lockin" then
 			Panels.close()
 		end
-		sending = false
 		return true
+	elseif result ~= "refused" then
+		return false
 	end
-	sending = false
 	if ui then
 		local shown = ui
 		message = refusal
@@ -442,9 +425,19 @@ function LockInWindow.open(parent: GuiObject)
 	parentFrame = parent
 	LockInWindow.isOpen = true
 	-- Always the first step: opening (by hand or from the lab) never arms the confirmation.
-	confirm = false
-	confirmToken += 1
+	LockInConfirm.reset()
 	message = nil
+	-- Each change of stage redraws; the moment it is armed, the button flashes.
+	table.insert(connections, LockInConfirm.changed:Connect(function(stage)
+		if not LockInWindow.isOpen then
+			return
+		end
+		lastRender = nil
+		render()
+		if stage == "armed" then
+			armedFlash()
+		end
+	end))
 	game:GetService("GuiService").SelectedObject = nil -- the HUD button that opened it must not keep A
 	ui = build(parent)
 	lastRender = nil
@@ -474,8 +467,7 @@ end
 
 function LockInWindow.close(): number
 	LockInWindow.isOpen = false
-	confirm = false
-	confirmToken += 1
+	LockInConfirm.reset()
 	if unbind then
 		unbind()
 		unbind = nil
@@ -498,8 +490,8 @@ function LockInWindow.info(): string
 		return "closed"
 	end
 	local r = level()
-	local stage = sending and "sending" or (confirm and (os.clock() < armedAt and "arming" or "armed") or "idle")
-	return string.format("open | %s layout | fit %.3f | level %d | run %s / %s | confirm %s (%s) | action %s", ui.fitting.kind, ui.fitting.fit, r, Format.number(State.get("runPower") or 0), Format.number(Formulas.rebirthRequirement(r)), tostring(confirm), stage, tostring(ui.action.form))
+	local stage = LockInConfirm.stage()
+	return string.format("open | %s layout | fit %.3f | level %d | run %s / %s | confirm %s (%s) | action %s", ui.fitting.kind, ui.fitting.fit, r, Format.number(State.get("runPower") or 0), Format.number(Formulas.rebirthRequirement(r)), tostring(stage == "arming" or stage == "armed"), LockInConfirm.info(), tostring(ui.action.form))
 end
 
 function LockInWindow.refreshArt()

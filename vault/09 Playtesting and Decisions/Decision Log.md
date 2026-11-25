@@ -11,6 +11,23 @@ Decisions that shaped the game, newest first, with who made them and why. Entrie
 
 ---
 
+## 2026-11-25: UI 2.0's polish pass: exaggerate what matters, titles, the energy bar, HUSS when full, badges and REWARDS
+
+**By:** Andrew (the direction and every requirement below); Claude (how, and the choices listed at the end). **Status:** built on `ui-overhaul-2`, not merged.
+
+Andrew, after playing the Glaze HUD: important things were tiny and understated, and *"Visual exaggeration should be a deliberate part of our design language"*. He asked for: the power and title module much larger, clickable, with the next title named and progress toward it, opening a title progression screen that reveals only the next title; a thicker energy bar whose HUSS ENERGY label reads instantly, translucent while charging and solid when full, keeping its swell when full; HUSS with working tap rings while charging and an enlarged, shinier, restless ready state when full that does not confuse which button spends the energy; a readability pass over the HUD's labels; much larger notification badges with a pop, an idle pulse only for what is genuinely actionable; REWARDS reordered GIFTS, DRILLS, DAILY (*"a UX hypothesis, not a proven retention improvement"*) with claim badges on each tab from the real claim state; LOCK IN's copy separating the training meter from the zones that stay and Lock-In Focus from the meter, readable on phones, and the classic panel made as safe as the Foil one. No gameplay numbers, prices, thresholds or rules change. **Why:** *"Players should not have to squint to understand our game."*
+
+**Claude's choices, which Andrew may change:**
+- The module is two stacked plates in one button (the counter, then a title plate with the per cent beside the title and the next title written in the bar after NEXT), with a gold knob and an arrow as the affordance; it shows a per cent, not amounts, so the all-time figure is not read against the spendable counter above it. TITLES explains the amounts.
+- TITLES is a Foil window (the collectibles' indigo, as LOCK IN's ladder) with a scrolling path of eleven cards, not all eleven at once, so names stay large.
+- The interface calls ranks **titles**; in the Glaze look the major rank-up banner says NEW TITLE! (the classic look keeps RANK UP!), and LOCK IN's KEEPS says TITLE.
+- Charging translucency is on the bar's body (30%) and a little on the fill (14%); the outline is drawn again over it so it stays crisp.
+- HUSS when full grows 10% (7% on touch), takes a saturated gold with a white inner line, a glow and rays, and rattles every 2.2 s; each rattle makes SHOW OFF pop, so the restless button points at what spends the energy.
+- Bubble tones: claims (REWARDS, LOCK IN ready, a venue never performed at) ping every few seconds; counts of things to buy (UPGRADES, BALLS, MOVES) stay still. Counts over 9 read 9+; DAILY's tab says ! rather than 1.
+- REWARDS opens on the first tab with something to claim, else GIFTS; the nudge on joining still opens DAILY.
+- LOCK IN's lists: HUSS POWER, HUSS ENERGY, BALLS & MOVES, LOCK-IN FOCUS, OTHER UPGRADES, TRAINING METER; TITLE, VENUES, ZONES UNLOCKED, STATS, GAME PASSES, BOOSTS. On phones the line under the headline and the captions under the pedestals are dropped to make the chips 21.
+- A title colour that is nearly white (ASCENDED) gets a silver card.
+
 ## 2026-11-25: LOCK IN says what it resets, and its confirmation answers every press
 
 **By:** Andrew (what is said, and keeping the two presses and the double-tap protection); Claude (how). **Status:** built on `ui-overhaul-2`, Glaze look only.

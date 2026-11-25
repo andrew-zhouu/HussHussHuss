@@ -1465,7 +1465,8 @@ function Foil.pedestal(props)
 	if nextOne then
 		Kit.textStroke(nameLabel, INK, 2.5)
 	end
-	local caption = Kit.text({ Name = "Caption", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, spec.nameText / 2 + 12), Size = UDim2.new(1, 80, 0, spec.captionText * 2.6), Font = Theme.fontUI, Text = "", TextSize = spec.captionText, TextColor3 = LI.caption, RichText = true, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = z + 6, Parent = holder })
+	-- The caption under the name plate (none where the layout gives it no size: LOCK IN's compact layout).
+	local caption = Kit.text({ Name = "Caption", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, spec.nameText / 2 + 12), Size = UDim2.new(1, 80, 0, spec.captionText * 2.6), Font = Theme.fontUI, Text = "", TextSize = math.max(spec.captionText, 1), TextColor3 = LI.caption, RichText = true, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Visible = spec.captionText > 0, ZIndex = z + 6, Parent = holder })
 	local pedestal = { holder = holder }
 	-- index: the form's picture; zoom: the shared zoom (times any growth); caption: rich text or nil.
 	function pedestal.set(index: number, zoom: number, name: string, captionText: string?)

@@ -247,6 +247,21 @@ function Kit.still(): boolean
 	return Theme.look == "glaze" and Motion.reduced()
 end
 
+-- A lasting size for something that also pops and is hovered (HUSS while the tank is full): its resting
+-- scale becomes base times the hover's grow (the Glaze hover keeps the two apart: the attributes Base and
+-- Hover), over `time` seconds with a spring, or at once.
+function Kit.setBaseScale(instance, base: number, time: number?)
+	local scale = Kit.scaleOf(instance)
+	local rest = (scale:GetAttribute("Hover") or 1) * base
+	scale:SetAttribute("Base", base)
+	scale:SetAttribute("Rest", rest)
+	if time and time > 0 then
+		Kit.tween(scale, time, { Scale = rest }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+	else
+		scale.Scale = rest
+	end
+end
+
 -- Quick "pop" (scale punch) for feedback. None under Glaze with reduced motion (Kit.still).
 function Kit.pop(instance, amount: number?, duration: number?)
 	if Kit.still() then
@@ -764,8 +779,11 @@ local function glazeChunky(props, onClick)
 		local reduced = Motion.reduced()
 		local spec = Motion.hover
 		local time = on and spec.time or spec.out
-		-- The size a pop settles back to (Kit.pop): the hover's, not 1, while the pointer is on it.
-		local rest = (hovered and not reduced) and spec.grow or 1
+		-- The size a pop settles back to (Kit.pop): the hover's, not 1, while the pointer is on it (times a
+		-- lasting size, Kit.setBaseScale).
+		local hoverGrow = (hovered and not reduced) and spec.grow or 1
+		scale:SetAttribute("Hover", hoverGrow)
+		local rest = hoverGrow * (scale:GetAttribute("Base") or 1)
 		scale:SetAttribute("Rest", rest)
 		Motion.tween(scale, spec, { Scale = rest }, time)
 		Motion.tween(button, spec, { Rotation = (hovered and not reduced) and spec.tilt or 0 }, time)
@@ -1365,33 +1383,93 @@ function Kit.chip(props)
 	return chip, label, note
 end
 
--- The Glaze bubble: a white ring round the red, tilted a little, the count in display type.
+-- The Glaze bubble (Theme.glaze.dot): a dark drop under it, a white ring round the red, the red's ink
+-- outline, a white highlight across its top, the count or "!" in display type with an ink edge; tilted a
+-- little. dot.Label is its text. Kit.setDotText sets it (a count over 9 reads 9+, and the type steps down
+-- for two characters).
 local function glazeDot(props)
 	local spec = G.dot
 	local size = props.Size or spec.size
 	local z = props.ZIndex or 10
 	-- `size` is the bubble with its ink outline; the white ring is drawn round that.
+	local outer = size + 2 * spec.ring
 	local dot = Kit.frame({
 		Name = props.Name or "Dot",
-		Size = UDim2.fromOffset(size + 2 * spec.ring, size + 2 * spec.ring),
+		Size = UDim2.fromOffset(outer, outer),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = props.Position or UDim2.new(1, -4, 0, 4),
-		BackgroundColor3 = WHITE,
 		Rotation = spec.tilt,
 		ZIndex = z,
 		Visible = props.Visible ~= false,
 		Parent = props.Parent,
 	})
 	dot:SetAttribute("Look", "glaze")
-	Kit.round(dot)
+	dot:SetAttribute("Size", size)
+	local drop = Kit.frame({ Name = "Drop", Position = UDim2.fromOffset(0, math.max(2, math.floor(spec.drop * size / spec.size + 0.5))), Size = UDim2.fromScale(1, 1), BackgroundColor3 = INK, BackgroundTransparency = 0.45, ZIndex = z, Parent = dot })
+	Kit.round(drop)
+	local ring = Kit.frame({ Name = "Ring", Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, ZIndex = z, Parent = dot })
+	Kit.round(ring)
 	-- The red inside the ring; its ink outline is drawn outside it, so it is that much smaller.
 	local inner = size - 2 * G.outlineSmall
-	local red = Kit.frame({ Name = "Red", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(inner, inner), BackgroundColor3 = WHITE, ZIndex = z, Parent = dot })
+	local red = Kit.frame({ Name = "Red", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(inner, inner), BackgroundColor3 = WHITE, ZIndex = z + 1, Parent = dot })
 	Kit.round(red)
 	Kit.stroke(red, INK, G.outlineSmall)
 	Kit.shade(red, Theme.palette.red)
-	Kit.label({ Name = "Label", Size = UDim2.fromScale(1, 1), Position = UDim2.fromOffset(0, 1), Font = Theme.fontDisplay, Text = props.Text or "!", TextSize = math.floor(spec.font * size / spec.size + 0.5), Stroke = 1.5, ZIndex = z + 1, Parent = dot })
+	local shine = Kit.frame({ Name = "Shine", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.09, 0), Size = UDim2.new(0.62, 0, 0.32, 0), BackgroundColor3 = WHITE, ZIndex = z + 2, Parent = red })
+	Kit.round(shine)
+	local shineFade = Instance.new("UIGradient")
+	shineFade.Rotation = 90
+	shineFade.Transparency = NumberSequence.new(spec.gloss, 0.95)
+	shineFade.Parent = shine
+	local label = Kit.label({ Name = "Label", Size = UDim2.fromScale(1, 1), Position = UDim2.fromOffset(0, 1), Font = Theme.fontDisplay, Text = props.Text or "!", TextSize = math.floor(spec.font * size / spec.size + 0.5), Stroke = math.max(1.5, size / 16), ZIndex = z + 3, Parent = dot })
+	label:SetAttribute("Full", label.TextSize)
 	return dot
+end
+
+-- What a bubble says: "!" or a count (over 9: "9+"), in its full type size for one character and a step
+-- smaller for two. Works for either look's bubble.
+function Kit.setDotText(dot: GuiObject, text: string?)
+	local label = dot:FindFirstChild("Label")
+	if not label then
+		return
+	end
+	local value = text or "!"
+	local count = tonumber(value)
+	if count and count > 9 then
+		value = "9+"
+	end
+	label.Text = value
+	local full = label:GetAttribute("Full")
+	if full then
+		label.TextSize = #value > 1 and math.floor(full * 0.8 + 0.5) or full
+	end
+end
+
+-- A bubble that waits to be claimed calls now and then: it swells and a red ring leaves it (Theme.glaze.dot).
+-- Nothing with REDUCE EFFECTS (Kit.still).
+function Kit.dotPing(dot: GuiObject)
+	if Kit.still() or not dot.Visible then
+		return
+	end
+	local spec = G.dot
+	local scale = Kit.scaleOf(dot)
+	local rest = scale:GetAttribute("Rest") or 1
+	scale.Scale = rest
+	local up = TweenService:Create(scale, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = rest * spec.pulseScale })
+	up.Completed:Connect(function(state)
+		if state == Enum.PlaybackState.Completed then
+			Kit.tween(scale, 0.34, { Scale = rest }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+		end
+	end)
+	up:Play()
+	local ping = Kit.frame({ Name = "Ping", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.9, 0.9), ZIndex = dot.ZIndex, Parent = dot })
+	Kit.round(ping)
+	local stroke = Kit.stroke(ping, Theme.palette.red[2], 4)
+	Kit.tween(ping, 0.6, { Size = UDim2.fromScale(spec.ping, spec.ping) })
+	Kit.tween(stroke, 0.6, { Transparency = 1, Thickness = 1 })
+	task.delay(0.62, function()
+		ping:Destroy()
+	end)
 end
 
 -- A red bubble on a button's corner: "!" or a count.
@@ -1483,6 +1561,9 @@ end
 -- props: Name, Size, Position, AnchorPoint, Color (palette name), Lip, Icon, IconSize, TextSize, Font,
 --        LayoutOrder, ZIndex, Parent
 local STRIPE_TILE = 34
+-- How far the body's group reaches past the bar on every side: the ink outlines are drawn outside their
+-- rectangles, and a group cuts off what leaves it.
+local TUBE_MARGIN = 6
 function Kit.tube(props)
 	local z = props.ZIndex or 1
 	local size = props.Size or UDim2.fromOffset(240, 36)
@@ -1496,19 +1577,31 @@ function Kit.tube(props)
 		Parent = props.Parent,
 	})
 	frame:SetAttribute("Look", "glaze")
-	local shadow = Kit.frame({ Name = "Shadow", BackgroundColor3 = G.shadow.color, BackgroundTransparency = G.shadow.transparency, ZIndex = z, Parent = frame })
+	-- The body (the shadow, the lip, the trough) is one group: drawn as one picture, then made as see-through
+	-- as asked (meter.setGlass), so its layers never show through one another. The fill, the numbers, the
+	-- icon and the trough's outline are drawn over it and keep their own strength.
+	local m = TUBE_MARGIN
+	local body = Kit.make("CanvasGroup", { Name = "Body", BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(-m, -m), ZIndex = z, Parent = frame })
+	local shadow = Kit.frame({ Name = "Shadow", BackgroundColor3 = G.shadow.color, BackgroundTransparency = G.shadow.transparency, ZIndex = z, Parent = body })
 	glazeCorner(shadow, "full")
-	local lipFrame = Kit.frame({ Name = "Lip", BackgroundColor3 = Theme.palette.navy[4], ZIndex = z, Parent = frame })
+	local lipFrame = Kit.frame({ Name = "Lip", BackgroundColor3 = Theme.palette.navy[4], ZIndex = z, Parent = body })
 	glazeCorner(lipFrame, "full")
 	Kit.stroke(lipFrame, INK, G.outline)
-	local trough = Kit.frame({ Name = "Trough", BackgroundColor3 = Theme.surface.trough, ZIndex = z + 1, Parent = frame })
+	local trough = Kit.frame({ Name = "Trough", BackgroundColor3 = Theme.surface.trough, ZIndex = z + 1, Parent = body })
 	glazeCorner(trough, "full")
 	Kit.stroke(trough, INK, G.outline)
-	local fill = Kit.frame({ Name = "Fill", BackgroundColor3 = WHITE, ZIndex = z + 2, Parent = trough })
+	-- The trough's edge again, over the group: it stays dark and crisp while the body is see-through.
+	local rim = Kit.frame({ Name = "Rim", ZIndex = z + 1, Parent = frame })
+	glazeCorner(rim, "full")
+	Kit.stroke(rim, INK, G.outline)
+	-- Where the fill lives: the trough's rectangle, over the body.
+	local fillLayer = Kit.frame({ Name = "FillLayer", ZIndex = z + 2, Parent = frame })
+	local fill = Kit.frame({ Name = "Fill", BackgroundColor3 = WHITE, ZIndex = z + 2, Parent = fillLayer })
 	glazeCorner(fill, "full")
 	Kit.glazeShade(fill, Theme.paletteIn(props.Color or "gold", "glaze"))
 	-- Stripes inside the fill's round ends (a UICorner clips an image to its shape).
-	local stripes = Kit.make("ImageLabel", { Name = "Stripes", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = Icons.STRIPES, ImageTransparency = 0.72, ScaleType = Enum.ScaleType.Tile, TileSize = UDim2.fromOffset(STRIPE_TILE, STRIPE_TILE), ZIndex = z + 3, Parent = fill })
+	local STRIPES = 0.72
+	local stripes = Kit.make("ImageLabel", { Name = "Stripes", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = Icons.STRIPES, ImageTransparency = STRIPES, ScaleType = Enum.ScaleType.Tile, TileSize = UDim2.fromOffset(STRIPE_TILE, STRIPE_TILE), ZIndex = z + 3, Parent = fill })
 	glazeCorner(stripes, "full")
 	glazeGloss(fill, z + 4)
 	local label = Kit.label({ Name = "Label", Text = "", Font = props.Font or Theme.fontDisplay, TextSize = props.TextSize or 15, ZIndex = z + 5, Parent = frame })
@@ -1516,7 +1609,7 @@ function Kit.tube(props)
 	if props.Icon then
 		icon = Kit.icon(props.Icon, { Name = "Glyph", Size = props.IconSize or 60, Look = "glaze", AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = z + 6, Parent = frame })
 	end
-	local meter = { frame = frame, fill = fill, label = label, icon = icon, lip = 0 }
+	local meter = { frame = frame, fill = fill, label = label, icon = icon, lip = 0, body = body }
 	local ratioNow, inset = 0, 4
 	function meter.set(ratio: number, text: string?)
 		ratio = math.clamp(ratio, 0, 1)
@@ -1527,6 +1620,30 @@ function Kit.tube(props)
 			label.Text = text
 		end
 	end
+	-- How see-through the body (0 solid) and the fill are; over `time` seconds, or at once.
+	local glassTweens = {}
+	function meter.setGlass(bodyGlass: number, fillGlass: number, time: number?)
+		for _, t in glassTweens do
+			t:Cancel()
+		end
+		table.clear(glassTweens)
+		local goals = {
+			{ body, { GroupTransparency = bodyGlass } },
+			{ fill, { BackgroundTransparency = fillGlass } },
+			{ stripes, { ImageTransparency = STRIPES + (1 - STRIPES) * fillGlass } },
+		}
+		for _, entry in goals do
+			if time and time > 0 then
+				local t = TweenService:Create(entry[1], TweenInfo.new(time, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), entry[2])
+				t:Play()
+				table.insert(glassTweens, t)
+			else
+				for key, value in entry[2] do
+					(entry[1] :: any)[key] = value
+				end
+			end
+		end
+	end
 	-- A new size: the lip, the tube, the fill's inset and the shadow follow the height.
 	function meter.resize(newSize: Vector2)
 		frame.Size = UDim2.fromOffset(newSize.X, newSize.Y)
@@ -1534,11 +1651,15 @@ function Kit.tube(props)
 		meter.lip = lip
 		local tube = newSize.Y - lip
 		inset = math.max(3, math.floor(tube * 0.11 + 0.5))
-		trough.Size = UDim2.new(1, 0, 0, tube)
-		lipFrame.Position = UDim2.fromOffset(0, lip)
-		lipFrame.Size = UDim2.new(1, 0, 0, tube)
-		shadow.Position = UDim2.fromOffset(0, lip + G.shadow.drop)
-		shadow.Size = UDim2.new(1, 0, 0, tube)
+		body.Size = UDim2.new(1, 2 * m, 1, 2 * m + G.shadow.drop)
+		trough.Position = UDim2.fromOffset(m, m)
+		trough.Size = UDim2.new(1, -2 * m, 0, tube)
+		rim.Size = UDim2.new(1, 0, 0, tube)
+		fillLayer.Size = UDim2.new(1, 0, 0, tube)
+		lipFrame.Position = UDim2.fromOffset(m, m + lip)
+		lipFrame.Size = UDim2.new(1, -2 * m, 0, tube)
+		shadow.Position = UDim2.fromOffset(m, m + lip + G.shadow.drop)
+		shadow.Size = UDim2.new(1, -2 * m, 0, tube)
 		fill.Position = UDim2.fromOffset(inset, inset)
 		label.Size = UDim2.new(1, 0, 0, tube)
 		meter.set(ratioNow)

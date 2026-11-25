@@ -156,7 +156,12 @@ Theme.glaze = {
 	shadow = { drop = 6, inset = 2, transparency = 0.72, color = rgb(8, 4, 30) },
 	-- Icons break out of their buttons by at most `maxOverflow`, tilted a little.
 	icons = { maxOverflow = 6, tilt = -5 },
-	dot = { size = 26, ring = 2, font = 15, tilt = 8 },
+	-- A notification bubble at a desktop menu button's 88 (Andrew, 2026-11-25: the 26 one was an app's dot,
+	-- not a simulator's): the red with an ink outline and a white ring round it, a white highlight in its top,
+	-- a dark drop under it. A bubble that says something waits to be claimed (`claim`) pings now and then:
+	-- it swells to pulseScale and a red ring leaves it, every pulseEvery seconds; a count of things you can
+	-- buy keeps still. Neither moves with REDUCE EFFECTS.
+	dot = { size = 40, ring = 3, font = 26, tilt = 8, drop = 4, gloss = 0.3, min = 28, pulseEvery = 2.6, pulseScale = 1.16, ping = 1.9 },
 	-- HUSS's face: the reference lights it with a round highlight; on a straight ramp that light would
 	-- wash out the whole top, so the ramp starts lower (the engine prototype's value) and the gloss
 	-- band gives the highlight.
@@ -176,16 +181,27 @@ Theme.glaze = {
 --            height `reference`: stacked (icon over label), wide (icon then label), rewards (two cells,
 --            icon, label and a note under it); `minLip` is the least lip at any size
 Theme.glaze.hud = {
-	power = { height = 56, radius = 22, icon = 74, iconCentre = Vector2.new(21, 27), iconTilt = -8, text = 34, ring = rgb(255, 211, 77), ringInset = 3, padLeft = 64, padRight = 24 },
+	-- 2026-11-25 (Andrew: the power and the title were two tiny strips): the counter larger, and under it
+	-- the title plate, one button with it (status). Before: height 56, text 34, the rank a 30 pill at 15.
+	power = { height = 64, radius = 26, icon = 90, iconCentre = Vector2.new(24, 30), iconTilt = -8, text = 46, ring = rgb(255, 211, 77), ringInset = 3, padLeft = 80, padRight = 30, minWidth = 210 },
+	-- The title plate: the trophy breaking out of its left end, the title you hold (its colour) and how far
+	-- you are, the bar to the next title with that title's name in it, the gold knob that says it opens.
+	--   gap: from the counter's lip to the plate; name / next: the two names' largest sizes (they shrink to
+	--   fit, never under nameMin / nextMin); bar: the bar's height and text; knob: the round end's size.
+	title = { width = 470, height = 84, lip = 9, radius = 24, gap = 14, trophy = 66, trophyCentre = Vector2.new(20, 22), trophyTilt = -10, padLeft = 64, padRight = 40, padTop = 7, name = 28, nameMin = 19, percent = 24, bar = 28, barText = 20, nextMin = 15, knob = 44, knobIcon = 28 },
 	rank = { height = 30, lip = Theme.glaze.lip.badge, icon = 40, iconCentre = Vector2.new(14, 8), padLeft = 38, padRight = 12, text = 15 },
-	badge = { radius = 14, icon = 38 / 44, gloss = 0.6, tab = 15, tabText = 11, hang = 15 / 2 + 6, timerDrop = 4, tipHeight = 26 },
-	energy = { icon = 80 / 44 },
-	caption = { height = 16, text = 11, heightShare = 0.36, textShare = 0.25 }, -- shares: of the energy bar's height
+	-- Boost badges: the value and the timer tabs a size up (2026-11-25: 15 / 11 before).
+	badge = { radius = 14, icon = 38 / 44, gloss = 0.6, tab = 19, tabText = 14, hang = 19 / 2 + 6, timerDrop = 5, tipHeight = 26 },
+	-- The energy bar: the cloud's size as a share of the bar's height (at most iconMax), and HUSS ENERGY on
+	-- a tab standing on the bar's top edge, `overlap` of it over the outline. Charging, the bar's body is a
+	-- little see-through (glass: the trough, its lip and shadow; fillGlass: the fill); full, it is solid.
+	energy = { icon = 80 / 44, iconMax = 100, label = { height = 32, text = 21, overlap = 10, padX = 14 }, glass = 0.3, fillGlass = 0.14, solidTime = 0.35 },
+	caption = { height = 24, text = 16, heightShare = 0.36, textShare = 0.25 }, -- shares: of the energy bar's height
 	insides = {
 		minLip = 6,
 		stacked = { reference = 88, pad = 6, label = 17, minPad = 4 },
 		wide = { reference = 78, left = 4, gap = 6, right = 18, tiltExtra = -1, labelPad = 8 },
-		rewards = { reference = 88, left = 4, gap = 8, right = 10, labelPad = 4, noteText = 11, noteGap = 2, notePad = 5, label = 21, iconShare = 0.73 },
+		rewards = { reference = 88, left = 4, gap = 8, right = 10, labelPad = 4, noteText = 14, noteGap = 2, notePad = 6, label = 21, iconShare = 0.73 },
 	},
 }
 

@@ -702,7 +702,31 @@ function commands.moves(action, value)
 	return MovesWindow.info()
 end
 
-function commands.lockin(action)
+function commands.lockin(action, value)
+	local LockInConfirm = require(script.Parent.UI.LockInConfirm)
+	if action == "confirm" then
+		-- Where the confirmation both looks share stands (LockInConfirm).
+		return "confirm: " .. LockInConfirm.info()
+	end
+	if action == "double" then
+		-- Two presses `value` ms apart on the LOCK IN button of whichever look is open (Kit.registry), as a
+		-- fast double click would make them; what each did, and the LOCK IN level before and after.
+		local press = Kit.registry.LockInButton
+		if not press or Panels.current ~= "lockin" then
+			return "open lockin first"
+		end
+		local before = State.get("rebirths") or 0
+		local gap = (tonumber(value) or 60) / 1000
+		local lines = {}
+		task.spawn(press)
+		table.insert(lines, "press 1: " .. LockInConfirm.info())
+		task.wait(gap)
+		task.spawn(press)
+		table.insert(lines, string.format("press 2 (+%d ms): %s", math.floor(gap * 1000), LockInConfirm.info()))
+		task.wait(1)
+		table.insert(lines, string.format("after 1 s: %s | level %d -> %d", LockInConfirm.info(), before, State.get("rebirths") or 0))
+		return table.concat(lines, "\n")
+	end
 	if not LockInWindow.isOpen and action ~= "info" then
 		return "the lock in window is not open (look glaze, then open lockin)"
 	end
@@ -711,6 +735,58 @@ function commands.lockin(action)
 		task.wait(0.2)
 	end
 	return LockInWindow.info()
+end
+
+-- titles [info]: the TITLES window (open it with `open titles`); what the HUD's title plate shows.
+function commands.titles()
+	local TitlesWindow = require(script.Parent.UI.TitlesWindow)
+	local hud = Hud.elements().gui
+	local status = hud and hud:FindFirstChild("StatusButton", true)
+	local plate = status and status:FindFirstChild("Title")
+	local plateText = "no title plate (classic look)"
+	local nameLabel = plate and plate:FindFirstChild("Name")
+	if nameLabel then
+		local bar = plate:FindFirstChild("Bar")
+		local nextLabel = bar and bar:FindFirstChild("Next")
+		local percent = plate:FindFirstChild("Percent")
+		plateText = string.format("plate: %s %s (%d) | %s | %s (%d)", nameLabel.Text, percent and percent.Text or "", nameLabel.TextSize, bar and string.format("bar %.2f", bar.Fill.Size.X.Scale) or "", nextLabel and nextLabel.ContentText or "", nextLabel and nextLabel.TextSize or 0)
+	end
+	return plateText .. "\nwindow: " .. TitlesWindow.info()
+end
+
+-- status: the HUD's Glaze pieces this pass made bigger: the energy bar and its tab, HUSS's state, every
+-- menu bubble (shown, text, tone, size).
+function commands.status()
+	local elements = Hud.elements()
+	local bar = elements.energyBar
+	local parts = {}
+	if bar then
+		local caption = bar:FindFirstChild("Caption")
+		local body = bar:FindFirstChild("Body")
+		table.insert(parts, string.format("energy %dx%d | label %q %d | tab %s %d | glass %.2f", bar.Size.X.Offset, bar.Size.Y.Offset, bar.Label.ContentText, bar.Label.TextSize, caption and caption.Label.Text or "-", caption and caption.Label.TextSize or 0, body and body.GroupTransparency or -1))
+	end
+	local huss = elements.hussButton
+	if huss then
+		local scale = huss:FindFirstChild("KitScale")
+		local tab = huss:FindFirstChild("Status")
+		table.insert(parts, string.format("huss scale %.2f base %s | tab %s", scale and scale.Scale or 1, tostring(scale and scale:GetAttribute("Base")), tab and tab.Visible and tab.Label.Text or "-"))
+	end
+	local show = elements.showButton
+	if show then
+		local tab = show:FindFirstChild("Status")
+		table.insert(parts, string.format("show tab %s (%d)", tab and tab.Visible and tab.Label.Text or "-", tab and tab.Label.TextSize or 0))
+	end
+	local dots = {}
+	for _, item in elements.gui:GetDescendants() do
+		if item.Name == "Dot" and item:IsA("Frame") and item.Parent and string.sub(item.Parent.Name, 1, 5) == "Menu_" then
+			table.insert(dots, string.format("%s:%s%s %s %d", string.sub(item.Parent.Name, 6), item.Visible and "on" or "off", item.Visible and ("[" .. item.Label.Text .. "]") or "", tostring(item:GetAttribute("Tone")), item.Size.X.Offset))
+		end
+	end
+	table.sort(dots)
+	table.insert(parts, "dots " .. table.concat(dots, ", "))
+	local rewards = require(script.Parent.UI.Rewards).claims()
+	table.insert(parts, string.format("claims gifts %d drills %d daily %d", rewards.gifts, rewards.drills, rewards.daily))
+	return table.concat(parts, "\n")
 end
 
 -- glaze info|tab <daily|drills|gifts>|shop test on|off|amount <1|10|max>: drive the Glaze everyday

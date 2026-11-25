@@ -15,6 +15,7 @@ local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TextService = game:GetService("TextService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -48,6 +49,7 @@ local localPlayer = Players.LocalPlayer
 Hud.onShowOffPressed = nil -- set by ShowOffController
 Hud.onGuideToStage = nil -- set by VenueUI: guide the player to the best stage they may use
 Hud.onCheerPressed = nil
+Hud.onTitles = nil -- set by TitlesWindow: the power and title module was pressed
 Hud.onMenu = nil -- function(name) set by Panels
 Hud.venue = nil -- the venue whose stage you are standing on (open to you or not)
 Hud.inShowZone = false -- ... and you are allowed to perform there
@@ -87,6 +89,13 @@ local trainShownUntil = 0
 local trainKey = nil
 local trainHot = false
 local powerHolder, powerLabel, rankLabel, rankMeter
+-- The Glaze status: one button for the counter and the title plate under it (buildStatusGlaze).
+local statusButton, titlePlate, titleName, titlePercent, titleNext, titleFill, titleKnob, titleTrophy
+local shownTitle = nil -- the title index the plate shows (it waits for a payout to land, like the counter)
+local titleFillTween = nil -- the bar's last move (a newer value cancels it, so it never lands an old one)
+local energyTab -- the HUSS ENERGY tab standing on the bar (Glaze)
+local energyGlass = nil -- "glass" while charging, "solid" when full (Glaze)
+local energyFullSweep = 0
 local huss, show
 local hintLabel
 local letterTop, letterBottom, titleSlam, titleStroke, inspireLabel, cheerButton
@@ -136,30 +145,174 @@ local function buildStatus()
 	groups.status = Layout.group("Status", Enum.FillDirection.Vertical, S.m, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Top)
 end
 
--- Glaze: the counter in a navy capsule with a thin gold ring inside its face, the bolt breaking out
--- of its left end, the caption on a gold tab across its bottom edge; the rank on a navy pill.
+-- Glaze (Andrew, 2026-11-25: power and title are the game's main progression, not two tiny strips): one
+-- button, the power and title module. On top the counter in a navy capsule with a thin gold ring inside its
+-- face, the bolt breaking out of its left end, HUSS POWER on a gold tab across its bottom edge; under it the
+-- title plate: the trophy breaking out of its left end, the title you hold in its colour and how far you are
+-- to the next, the bar with the next title's name in it, and a gold knob with an arrow on its right end that
+-- says it opens (TitlesWindow). The whole module lifts and grows under the pointer, squashes when pressed
+-- and springs back; with REDUCE EFFECTS it only brightens.
+local function textWidth(text: string, size: number, font: Enum.Font): number
+	return TextService:GetTextSize(text, size, font, Vector2.new(4000, 400)).X
+end
+
 local function buildStatusGlaze(status: Frame)
 	local spec = GLAZE.power
+	local ts = GLAZE.title
 	local lip = G.lip.capsule
-	powerHolder = Kit.capsule({ Name = "Power", Size = UDim2.fromOffset(170, spec.height), Color = "navy", Lip = lip, Radius = spec.radius, Gloss = false, RimLine = false, Ring = { Color = spec.ring, Inset = spec.ringInset }, LayoutOrder = 1, Parent = status })
-	local body = Kit.frame({ Name = "Body", Size = UDim2.new(0, 0, 1, -lip), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 4, Parent = powerHolder })
+	local width = ts.width
+	local plateTop = spec.height + ts.gap
+	-- The knob stands out of the plate's right end: the holder keeps that much room on both sides, so the
+	-- module is centred where the group centres it.
+	local holder = Kit.frame({ Name = "Status", Size = UDim2.fromOffset(width + ts.knob, plateTop + ts.height + 4), LayoutOrder = 1, Parent = status })
+	-- The button the size of both plates; it scales about its middle (the holder keeps the list still).
+	local button = Kit.make("TextButton", {
+		Name = "StatusButton",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		AutoButtonColor = false,
+		Text = "",
+		Selectable = true,
+		ZIndex = 2,
+		Parent = holder,
+	})
+	button.SelectionImageObject = selectionRect
+	statusButton = button
+
+	-- The counter.
+	powerHolder = Kit.capsule({ Name = "Power", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(spec.minWidth, spec.height), Color = "navy", Lip = lip, Radius = spec.radius, Gloss = false, RimLine = false, Ring = { Color = spec.ring, Inset = spec.ringInset }, ZIndex = 3, Parent = button })
+	local body = Kit.frame({ Name = "Body", Size = UDim2.new(0, 0, 1, -lip), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 6, Parent = powerHolder })
 	Kit.padding(body, spec.padLeft, 0, spec.padRight, 0)
-	powerLabel = Kit.label({ Name = "Value", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextSize = spec.text, Text = "0", ZIndex = 5, Parent = body })
-	Kit.fitWidth(powerHolder, body, 170)
-	Kit.icon("power", { Name = "Glyph", Size = spec.icon, Look = "glaze", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(spec.iconCentre.X, spec.iconCentre.Y), Rotation = spec.iconTilt, ZIndex = 6, Parent = powerHolder })
-	local tab = Kit.tag({ Name = "Caption", Text = "HUSS POWER", Color = "gold", TextSize = GLAZE.caption.text, Height = GLAZE.caption.height, ZIndex = 7, Parent = powerHolder })
+	powerLabel = Kit.label({ Name = "Value", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextSize = spec.text, Text = "0", ZIndex = 7, Parent = body })
+	Kit.fitWidth(powerHolder, body, spec.minWidth)
+	Kit.icon("power", { Name = "Glyph", Size = spec.icon, Look = "glaze", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(spec.iconCentre.X, spec.iconCentre.Y), Rotation = spec.iconTilt, ZIndex = 8, Parent = powerHolder })
+	local tab = Kit.tag({ Name = "Caption", Text = "HUSS POWER", Color = "gold", Font = Theme.fontDisplay, TextSize = GLAZE.caption.text, Height = GLAZE.caption.height, PadX = 12, ZIndex = 9, Parent = powerHolder })
 	tab.AnchorPoint = Vector2.new(0.5, 0.5)
 	tab.Position = UDim2.new(0.5, spec.padLeft / 2 - spec.padRight / 2, 1, -lip + 2)
 
-	local r = GLAZE.rank
-	local rank = Kit.capsule({ Name = "Rank", Size = UDim2.fromOffset(120, r.height), Color = "navy", Lip = r.lip, Radius = "full", StrokeThickness = G.outlineSmall, Gloss = false, RimLine = false, LayoutOrder = 2, Parent = status })
-	local row = Kit.frame({ Name = "Row", Size = UDim2.new(0, 0, 1, -r.lip), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 4, Parent = rank })
-	Kit.list(row, Enum.FillDirection.Horizontal, S.s, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
-	Kit.padding(row, r.padLeft, 0, r.padRight, 0)
-	rankLabel = Kit.label({ Name = "Label", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Font = Theme.fontDisplay, TextSize = r.text, Text = "BENCHWARMER", LayoutOrder = 1, ZIndex = 5, Parent = row })
-	rankMeter = Kit.meter({ Name = "ToNext", Size = UDim2.fromOffset(84, 12), Color = "gold", LayoutOrder = 2, ZIndex = 5, Parent = row })
-	Kit.fitWidth(rank, row, 60)
-	Kit.icon("trophy", { Name = "Glyph", Size = r.icon, Look = "glaze", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(r.iconCentre.X, r.iconCentre.Y), ZIndex = 6, Parent = rank })
+	-- The title plate.
+	local plate, face = Kit.capsule({ Name = "Title", Position = UDim2.fromOffset(ts.knob / 2, plateTop), Size = UDim2.fromOffset(width, ts.height), Color = "navy", Lip = ts.lip, Radius = ts.radius, Gloss = 0.5, ZIndex = 3, Parent = button })
+	titlePlate = plate
+	local bright = Kit.frame({ Name = "Bright", Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, BackgroundTransparency = 1, ZIndex = 5, Parent = face })
+	Kit.make("UICorner", { CornerRadius = UDim.new(0, ts.radius), Parent = bright })
+	local faceHeight = ts.height - ts.lip
+	local barTop = faceHeight - 6 - ts.bar
+	titleName = Kit.label({ Name = "Name", Position = UDim2.fromOffset(ts.padLeft, ts.padTop), Size = UDim2.fromOffset(width - ts.padLeft - ts.padRight, barTop - ts.padTop - 2), Font = Theme.fontDisplay, Text = "", TextSize = ts.name, TextXAlignment = Enum.TextXAlignment.Left, Stroke = 3, ZIndex = 7, Parent = plate })
+	titlePercent = Kit.label({ Name = "Percent", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -ts.padRight, 0, ts.padTop + 1), Size = UDim2.fromOffset(90, barTop - ts.padTop - 2), Font = Theme.fontDisplay, Text = "", TextSize = ts.percent, TextColor3 = Theme.glazePalette.gold[2], TextXAlignment = Enum.TextXAlignment.Right, Stroke = 3, ZIndex = 7, Parent = plate })
+	-- The bar to the next title: a dark trough, the fill in gold with the stripes and the gloss, the next
+	-- title's name written in it.
+	local barWidth = width - ts.padLeft - ts.padRight
+	local trough = Kit.frame({ Name = "Bar", Position = UDim2.fromOffset(ts.padLeft, barTop), Size = UDim2.fromOffset(barWidth, ts.bar), BackgroundColor3 = Theme.surface.trough, ClipsDescendants = true, ZIndex = 6, Parent = plate })
+	Kit.make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = trough })
+	Kit.stroke(trough, INK, G.outlineSmall)
+	titleFill = Kit.frame({ Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = WHITE, ZIndex = 6, Parent = trough })
+	Kit.make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = titleFill })
+	Kit.glazeShade(titleFill, Theme.glazePalette.gold)
+	local stripes = Kit.make("ImageLabel", { Name = "Stripes", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = Icons.STRIPES, ImageTransparency = 0.75, ScaleType = Enum.ScaleType.Tile, TileSize = UDim2.fromOffset(28, 28), ZIndex = 6, Parent = titleFill })
+	Kit.make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = stripes })
+	local shine = Kit.frame({ Name = "Shine", Position = UDim2.new(0, 6, 0, 2), Size = UDim2.new(1, -12, 0.36, 0), BackgroundColor3 = WHITE, BackgroundTransparency = 0.5, ZIndex = 6, Parent = titleFill })
+	Kit.make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = shine })
+	titleNext = Kit.label({ Name = "Next", Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -24, 1, 0), Font = Theme.fontDisplay, Text = "", TextSize = ts.barText, RichText = true, TextXAlignment = Enum.TextXAlignment.Right, Stroke = 2.5, ZIndex = 7, Parent = trough })
+	titleTrophy = Kit.icon("trophy", { Name = "Trophy", Size = ts.trophy, Look = "glaze", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(ts.trophyCentre.X, ts.trophyCentre.Y), Rotation = ts.trophyTilt, ZIndex = 9, Parent = plate })
+	-- The knob: a gold candy circle on the plate's right end, an arrow on it.
+	titleKnob = Kit.frame({ Name = "Knob", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(width - 4, faceHeight / 2), Size = UDim2.fromOffset(ts.knob, ts.knob), BackgroundColor3 = WHITE, ZIndex = 9, Parent = plate })
+	titleKnob:SetAttribute("Rest", titleKnob.Position)
+	Kit.make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = titleKnob })
+	Kit.stroke(titleKnob, INK, G.outline)
+	Kit.glazeShade(titleKnob, Theme.glazePalette.gold)
+	local knobShine = Kit.frame({ Name = "Shine", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 3), Size = UDim2.new(0.7, 0, 0.36, 0), BackgroundColor3 = WHITE, BackgroundTransparency = 0.45, ZIndex = 9, Parent = titleKnob })
+	Kit.make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = knobShine })
+	Kit.icon("arrow", { Name = "Arrow", Size = ts.knobIcon, Look = "glaze", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 2, 0.5, 0), ZIndex = 10, Parent = titleKnob })
+
+	-- The button's feel: lift, grow and brighten under the pointer, squash when pressed, spring back.
+	local scale = Kit.scaleOf(button)
+	local hovered, pressed = false, false
+	local function pose(spec, time: number?)
+		local reduced = Motion.reduced()
+		local rest = (hovered and not reduced) and 1.04 or 1
+		local target = (pressed and not reduced) and 0.94 or rest
+		scale:SetAttribute("Rest", rest)
+		Motion.tween(scale, spec, { Scale = target }, time)
+		Motion.tween(button, spec, { Rotation = (hovered and not pressed and not reduced) and -1 or 0 }, time)
+		Motion.tween(bright, spec, { BackgroundTransparency = (hovered or pressed) and 0.88 or 1 }, time)
+		local knobRest = titleKnob:GetAttribute("Rest")
+		Motion.tween(titleKnob, spec, { Position = knobRest + UDim2.fromOffset((hovered and not reduced) and 5 or 0, 0) }, time)
+	end
+	button.MouseEnter:Connect(function()
+		local last = UserInputService:GetLastInputType()
+		if last ~= Enum.UserInputType.Touch and not string.find(last.Name, "Gamepad") then
+			hovered = true
+			pose(Motion.hover)
+		end
+	end)
+	button.MouseLeave:Connect(function()
+		hovered, pressed = false, false
+		pose(Motion.hover, Motion.hover.out)
+	end)
+	button.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			pressed = true
+			pose(Motion.press)
+		end
+	end)
+	button.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			pressed = false
+			pose(Motion.release)
+		end
+	end)
+	local function open()
+		if Kit.clickSound then
+			Kit.clickSound()
+		end
+		if Hud.onTitles then
+			Hud.onTitles()
+		end
+	end
+	button.Activated:Connect(open)
+	Kit.registry.StatusButton = open
+	shownTitle = nil
+end
+
+-- The title plate's words, fitted: the title you hold as large as it will go (never under nameMin) beside
+-- how far you are; the next title's name in the bar, after a gold NEXT.
+local function setTitlePlate(index: number, progress: number)
+	local ts = GLAZE.title
+	local rank = Config.Ranks[index]
+	local nextRank = Config.Ranks[index + 1]
+	local name = string.upper(rank.name)
+	titleName.Text = name
+	titleName.TextColor3 = rank.color
+	titlePercent.Text = nextRank and string.format("%d%%", math.floor(progress * 100)) or "MAX!"
+	local room = titleName.Size.X.Offset - math.max(56, textWidth(titlePercent.Text, ts.percent, Theme.fontDisplay)) - 10
+	local size = ts.name
+	while size > ts.nameMin and textWidth(name, size, Theme.fontDisplay) > room do
+		size -= 1
+	end
+	titleName.TextSize = size
+	local barRoom = titleNext.Size.X.Offset + titleNext.Parent.Size.X.Offset
+	local nextText, nextName
+	if nextRank then
+		nextName = string.upper(nextRank.name)
+		nextText = "NEXT  "
+	else
+		nextName = "EVERY TITLE EARNED"
+		nextText = ""
+	end
+	local nextSize = ts.barText
+	local small = math.floor(ts.barText * 0.78 + 0.5)
+	while nextSize > ts.nextMin and textWidth(nextName, nextSize, Theme.fontDisplay) + textWidth(nextText, small, Theme.fontDisplay) > barRoom - 4 do
+		nextSize -= 1
+		small = math.floor(nextSize * 0.78 + 0.5)
+	end
+	titleNext.TextSize = nextSize
+	-- NEXT in white like the name, a size down (a gold NEXT disappeared into the gold fill reaching it).
+	titleNext.Text = nextRank and string.format('<font size="%d">%s</font>%s', small, nextText, nextName) or nextName
+	titleNext.TextXAlignment = nextRank and Enum.TextXAlignment.Right or Enum.TextXAlignment.Center
+	Kit.applyIcon(titleTrophy, index == #Config.Ranks and "crown" or "trophy")
 end
 
 local function buildStatusContents()
@@ -169,6 +322,8 @@ local function buildStatusContents()
 			child:Destroy()
 		end
 	end
+	statusButton, titlePlate, titleName, titlePercent, titleNext, titleFill, titleKnob, titleTrophy = nil, nil, nil, nil, nil, nil, nil, nil
+	Kit.registry.StatusButton = nil
 	if Theme.look == "glaze" then
 		buildStatusGlaze(status)
 		return
@@ -283,15 +438,21 @@ local function buildEnergyBar()
 		energyMeter.frame:Destroy()
 	end
 	if Theme.look == "glaze" then
-		energyMeter = Kit.tube({ Name = "EnergyBar", Size = UDim2.fromOffset(440, 44), Color = "cyan", Icon = "energy", IconSize = 80, TextSize = T.body, Font = Theme.fontUI, LayoutOrder = 2, ZIndex = 2, Parent = energy })
+		energyMeter = Kit.tube({ Name = "EnergyBar", Size = UDim2.fromOffset(440, 58), Color = "cyan", Icon = "energy", IconSize = 96, TextSize = T.body, Font = Theme.fontUI, LayoutOrder = 2, ZIndex = 2, Parent = energy })
 		energyBar, energyFill = energyMeter.frame, energyMeter.fill
 		energyMeter.label.RichText = true
 		energyLabelPadding = Kit.padding(energyMeter.label, 30, 0, 0, 0)
-		energyCaption = Kit.tag({ Name = "Caption", Text = "HUSS ENERGY", Color = "cyan", TextSize = GLAZE.caption.text, Height = GLAZE.caption.height, ZIndex = 9, Parent = energyBar })
-		energyCaption.AnchorPoint = Vector2.new(0, 0.5)
-		energyCaption.Position = UDim2.new(0, 60, 0, -1)
+		-- HUSS ENERGY on a cyan tab standing on the bar's top edge, beside the cloud (Andrew, 2026-11-25: the
+		-- word must read at a glance; it was an 11 caption inside the edge). Sized in arrangeEnergy.
+		local label = GLAZE.energy.label
+		energyCaption = Kit.tag({ Name = "Caption", Text = "HUSS ENERGY", Color = "cyan", Font = Theme.fontDisplay, TextSize = label.text, Height = label.height, PadX = label.padX, StrokeThickness = 3, ZIndex = 4, Parent = energyBar })
+		energyCaption.AnchorPoint = Vector2.new(0, 1)
+		energyCaption.Position = UDim2.new(0, 60, 0, label.overlap)
+		energyTab = energyCaption
+		energyGlass = nil
 		return
 	end
+	energyTab = nil
 	energyMeter = Kit.meter({ Name = "EnergyBar", Size = UDim2.fromOffset(440, 34), Color = "cyan", Icon = "energy", IconSize = 70, TextSize = T.body, LayoutOrder = 2, ZIndex = 2, Parent = energy })
 	energyBar, energyFill = energyMeter.frame, energyMeter.fill
 	energyMeter.icon.Position = UDim2.new(0, 4, 0.5, -4)
@@ -316,7 +477,8 @@ local MENU = {
 	lockin = { icon = "lockin", label = "LOCK IN" },
 	more = { icon = "rewards", label = "REWARDS" },
 	-- The hybrid layouts give the REWARDS panel's store, settings and codes tabs their own buttons.
-	rewards = { icon = "rewards", label = "REWARDS", panel = "more", tab = "daily", dot = "more", note = "more" },
+	-- REWARDS opens on what can be claimed first (RewardsWindow: "auto"), else GIFTS.
+	rewards = { icon = "rewards", label = "REWARDS", panel = "more", tab = "auto", dot = "more", note = "more" },
 	-- The Glaze look's SHOP wears a shopping bag (the classic atlas stands in with the money bag).
 	shop = { icon = "gem", glazeIcon = "shopbag", label = "SHOP", panel = "more", tab = "store" },
 	settings = { icon = "gear", label = "SETTINGS", panel = "more", tab = "settings" },
@@ -344,7 +506,8 @@ local function attachDot(name: string, button: GuiObject, size: number, inset: n
 	local state = dotState[MENU[name].dot or name]
 	if state and state.visible then
 		dot.Visible = true
-		dot.Label.Text = state.text or "!"
+		Kit.setDotText(dot, state.text)
+		dot:SetAttribute("Tone", state.tone)
 	end
 end
 
@@ -485,8 +648,9 @@ end
 -- device class. (A TV had it top-left for a while; it covered the tile's icon. The TV's tiles are
 -- shorter instead: Layout.GLAZE_SIZES.)
 local function glazeDotSpec(size: Vector2): (number, UDim2)
-	local dot = math.clamp(math.floor(G.dot.size * size.Y / 88 + 0.5), 20, G.dot.size)
-	return dot, UDim2.new(1, -4, 0, -2)
+	local dot = math.clamp(math.floor(G.dot.size * size.Y / 88 + 0.5), G.dot.min, G.dot.size + 4)
+	-- Its middle a little in from the corner: it stands half out of the button, clear of the label.
+	return dot, UDim2.new(1, -3, 0, -2)
 end
 
 -- How far the bubble on the top progression tile reaches above it. The right edge's fit always counts
@@ -652,7 +816,7 @@ local function buildActionButtons()
 			huss.pressing = false
 			HussController.holdEnd()
 		end
-		huss.button:Destroy()
+		huss.holder:Destroy()
 		show.button:Destroy()
 	end
 	-- HUSS: the button a phone player presses thousands of times. Mouse players can click
@@ -699,6 +863,10 @@ local function buildActionButtons()
 	show.set("away", 0, nil)
 	huss.button.SelectionImageObject = selectionRound
 	show.button.SelectionImageObject = selectionRect
+	-- HUSS full and rattling: SHOW OFF answers, so the eye goes on to what spends the energy.
+	huss.onRattle = function()
+		show.nudge()
+	end
 end
 
 local function buildActions()
@@ -1255,19 +1423,41 @@ end
 
 -- A notification on a menu button: something to buy, to claim, or ready. text: a count, or "!".
 -- name is the notification's key (a button shows the one named by its `dot`, or its own name).
-function Hud.setMenuDot(name: string, visible: boolean, text: string?)
+-- tone: "claim" for something waiting to be taken (a reward, LOCK IN, a new venue): its bubble pings now
+-- and then (Kit.dotPing); anything else ("buy": what HUSS Power could buy) keeps still. Every bubble pops
+-- in when it appears.
+local dotPings = {} -- [button name] = when its bubble last pinged
+function Hud.setMenuDot(name: string, visible: boolean, text: string?, tone: string?)
 	local was = dotState[name] ~= nil and dotState[name].visible
-	dotState[name] = { visible = visible, text = text }
+	dotState[name] = { visible = visible, text = text, tone = tone }
 	for buttonName, dot in menuDots do
 		local entry = MENU[buttonName]
 		if entry and (entry.dot or buttonName) == name then
-			dot.Label.Text = text or "!"
+			Kit.setDotText(dot, text)
+			dot:SetAttribute("Tone", tone)
 			if dot.Visible ~= visible then
 				dot.Visible = visible
 				if visible and not was then
 					Kit.pop(menuButtons[buttonName], 0.15, 0.3)
-					Kit.pop(dot, 0.5, 0.4)
+					Kit.pop(dot, 0.6, 0.45)
+					dotPings[buttonName] = os.clock()
 				end
+			end
+		end
+	end
+end
+
+-- Every claim bubble on show pings in turn, one every so often (the slow loop calls this).
+local function pingDots(now: number)
+	local spec = G.dot
+	local order = 0
+	for buttonName, dot in menuDots do
+		if dot.Visible and dot.Parent and dot:GetAttribute("Tone") == "claim" then
+			order += 1
+			local last = dotPings[buttonName] or 0
+			if now - last >= spec.pulseEvery + order * 0.37 then
+				dotPings[buttonName] = now
+				Kit.dotPing(dot)
 			end
 		end
 	end
@@ -1391,8 +1581,45 @@ end
 -- A rank-up told where the rank is shown (Notifications: the early ranks): the rank pill under the
 -- counter (already showing the new rank's name) punches and glows in its colour, and a tag beside
 -- it says what came with it. Nothing over the game, nothing to wait for.
-function Hud.rankUp(name: string, color: Color3?, detail: string?)
+function Hud.rankUp(name: string, color: Color3?, detail: string?, quiet: boolean?)
 	color = color or C.power
+	if titlePlate and titlePlate.Parent then
+		-- Glaze: the title plate (already showing the new title) glows in its colour and punches, the light
+		-- crosses it, and NEW TITLE! with what came with it hangs from its bottom edge for a moment (not
+		-- when `quiet`: a major title's banner says it at the centre of the screen).
+		local plate = titlePlate
+		if not Kit.still() then
+			local glow = Kit.icon("fx_glow", { Name = "TitleGlow", Size = 80, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Color = color, ZIndex = 2, Parent = plate })
+			glow.ImageTransparency = 0.05
+			Kit.tween(glow, 0.9, { Size = UDim2.fromOffset(640, 260), ImageTransparency = 1 })
+			task.delay(0.95, function()
+				glow:Destroy()
+			end)
+			Kit.pop(statusButton, 0.14, 0.5)
+			Actions.sheen(plate)(0.6)
+		end
+		if quiet then
+			return
+		end
+		local tag = Kit.tag({ Name = "TitleUp", Text = detail and ("NEW TITLE!   " .. string.upper(detail)) or "NEW TITLE!", Color = "gold", Font = Theme.fontDisplay, TextSize = 18, Height = 30, PadX = 14, ZIndex = 12, Parent = plate })
+		tag.AnchorPoint = Vector2.new(0.5, 0.5)
+		tag.Position = UDim2.new(0.5, 0, 1, 0)
+		local tagScale = Kit.scaleOf(tag)
+		if not Kit.still() then
+			tagScale.Scale = 0.3
+			Kit.tween(tagScale, 0.32, { Scale = 1 }, Enum.EasingStyle.Back)
+		end
+		task.delay(3.4, function()
+			if Kit.still() then
+				tag:Destroy()
+				return
+			end
+			Kit.tween(tagScale, 0.2, { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+			task.wait(0.22)
+			tag:Destroy()
+		end)
+		return
+	end
 	local rank = rankLabel.Parent.Parent
 	local glow = Kit.icon("fx_glow", { Name = "RankGlow", Size = 60, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Color = color, ZIndex = 0, Parent = rank })
 	glow.ImageTransparency = 0.15
@@ -1536,11 +1763,15 @@ end
 -- where to go, or what a show-off would pay). That is the whole cue: no message over the game.
 -- (The tutorial says what to do the first time: Onboarding.)
 local wasFull = nil
-local function fullCue()
-	Audio.play("shimmer", { volume = 0.35 })
-	Audio.play("chime", { pitch = 1.25, volume = 0.3 })
-	Kit.pop(energyBar, 0.08, 0.35)
-	Kit.pop(show.button, 0.14, 0.4)
+local energyPulsing = false
+-- sweepOnly: only the light along the bar (Glaze, now and then while the tank stays full).
+local function fullCue(sweepOnly: boolean?)
+	if not sweepOnly then
+		Audio.play("shimmer", { volume = 0.35 })
+		Audio.play("chime", { pitch = 1.25, volume = 0.3 })
+		Kit.pop(energyBar, 0.08, 0.35)
+		Kit.pop(show.button, 0.14, 0.4)
+	end
 	if Kit.still() then
 		return -- reduced motion (Glaze): the bar turning gold and the sounds are the cue
 	end
@@ -1555,6 +1786,24 @@ local function fullCue()
 	end)
 end
 
+-- Glaze: charging, the bar's body is a little see-through and its fill a touch lighter; full, both are
+-- solid (Andrew, 2026-11-25: building up to something solid). The cloud, the words, the numbers and the
+-- outline never change. Only on the change, and smoothly.
+local function setEnergyGlass(full: boolean, instant: boolean?)
+	local want = full and "solid" or "glass"
+	if energyGlass == want or not energyMeter.setGlass then
+		return
+	end
+	energyGlass = want
+	local spec = GLAZE.energy
+	local time = (instant or Kit.still()) and 0 or spec.solidTime
+	if full then
+		energyMeter.setGlass(0, 0, time)
+	else
+		energyMeter.setGlass(spec.glass, spec.fillGlass, time)
+	end
+end
+
 local function refreshEnergy()
 	local derived = State.derived()
 	if not derived then
@@ -1563,15 +1812,24 @@ local function refreshEnergy()
 	local energy = State.get("energy")
 	local ratio = math.clamp(energy / derived.capacity, 0, 1)
 	local full = ratio >= 0.999
-	if full and wasFull == false and not Hud.cinematic then
+	local becameFull = full and wasFull == false
+	if becameFull and not Hud.cinematic then
 		fullCue()
 	end
 	wasFull = full
 	local glaze = energyBar:GetAttribute("Look") == "glaze"
 	if glaze then
-		-- Glaze: the word in display type, the numbers in the UI face.
+		-- Glaze: FULL! in display type, larger than the numbers; the numbers in the UI face.
 		energyMeter.label.Font = full and Theme.fontDisplay or Theme.fontUI
+		energyMeter.label.TextSize = full and math.floor(tokens.energyText * 1.2 + 0.5) or tokens.energyText
 		Kit.glazeShade(energyFill, Theme.paletteIn(full and "gold" or "cyan", "glaze"))
+		setEnergyGlass(full, energyGlass == nil)
+		if becameFull and not Kit.still() then
+			-- The word lands: in big and settling, as the bar turns solid.
+			local wordScale = Kit.scaleOf(energyMeter.label)
+			wordScale.Scale = 1.45
+			Kit.tween(wordScale, 0.42, { Scale = 1 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+		end
 	end
 	if full then
 		if not glaze then
@@ -1583,15 +1841,42 @@ local function refreshEnergy()
 			Kit.shade(energyFill, P.cyan)
 		end
 		-- What you have first and full size; the capacity after it, smaller and paler.
-		local small = math.floor(tokens.energyText * 0.78 + 0.5)
+		local small = math.floor(tokens.energyText * 0.72 + 0.5)
 		energyMeter.set(ratio, string.format('%s<font size="%d" color="#D2F4FF"> / %s</font>', Format.number(energy), small, Format.number(derived.capacity)))
 	end
-	huss.full(full)
+	-- HUSS changes with the tank: its ready state while full, the celebration the moment it fills.
+	huss.full(full, becameFull and not Hud.cinematic)
 end
 
 local function refreshRank()
 	local derived = State.derived()
 	if not derived then
+		return
+	end
+	if titleName and titleName.Parent then
+		-- Glaze: the title plate. Titles come from all-time HUSS Power (Formulas.rankIndex); while a payout
+		-- is held back (Hud.holdPower) the plate waits with the counter, so a show-off's title lands with it.
+		if powerHold then
+			return
+		end
+		local total = State.get("totalPower") or 0
+		local index = Formulas.rankIndex(total)
+		local rank = Config.Ranks[index]
+		local nextRank = Config.Ranks[index + 1]
+		local progress = nextRank and math.clamp((total - rank.need) / (nextRank.need - rank.need), 0, 1) or 1
+		setTitlePlate(index, progress)
+		local goal = UDim2.fromScale(math.max(progress, progress > 0 and 0.05 or 0), 1)
+		if titleFillTween then
+			titleFillTween:Cancel()
+			titleFillTween = nil
+		end
+		if shownTitle == index and not Kit.still() then
+			titleFillTween = Kit.tween(titleFill, 0.35, { Size = goal })
+		else
+			titleFill.Size = goal
+		end
+		titleFill.Visible = progress > 0
+		shownTitle = index
 		return
 	end
 	local index = derived.rankIndex
@@ -1852,6 +2137,7 @@ end
 
 local function arrangeActions(form: string?, screenSize: Vector2, insets)
 	local actions = groups.actions
+	huss.touch = Hud.touchLayout -- its full size is a little smaller beside a touch screen's SHOW OFF
 	huss.resize(tokens.huss)
 	show.resize(tokens.show)
 	local list = actions.List
@@ -1869,8 +2155,8 @@ local function arrangeActions(form: string?, screenSize: Vector2, insets)
 		actionRows.pair.List.Padding = UDim.new(0, tokens.pair)
 		show.button.LayoutOrder = 1
 		show.button.Parent = actionRows.pair
-		huss.button.LayoutOrder = 2
-		huss.button.Parent = actionRows.pair
+		huss.holder.LayoutOrder = 2
+		huss.holder.Parent = actionRows.pair
 		actionRows.bottom.Parent = actions
 		return
 	end
@@ -1882,14 +2168,14 @@ local function arrangeActions(form: string?, screenSize: Vector2, insets)
 		actionRows.inset.Parent = actions
 		show.button.LayoutOrder = 2
 		show.button.Parent = actionRows.inset
-		huss.button.LayoutOrder = 2
-		huss.button.Parent = actions
+		huss.holder.LayoutOrder = 2
+		huss.holder.Parent = actions
 		return
 	end
 	show.button.Parent = actions
-	huss.button.Parent = actions
+	huss.holder.Parent = actions
 	show.button.LayoutOrder = 1
-	huss.button.LayoutOrder = 2
+	huss.holder.LayoutOrder = 2
 	if form == "stack" then
 		list.FillDirection = Enum.FillDirection.Vertical
 		list.HorizontalAlignment = Enum.HorizontalAlignment.Center
@@ -1940,15 +2226,19 @@ local function arrangeEnergy(form: string?)
 	-- its left end, the numbers clear of the icon, the caption tab on its top edge.
 	energyMeter.resize(size)
 	local h = size.Y
-	if energyBar:GetAttribute("Look") == "glaze" then
-		-- Glaze (the reference's 44 bar): the bolt-cloud bigger and further out of the left end,
-		-- centred on the tube (the bar less its lip); the caption a gold-edged tab on the top edge.
+	local glazeBar = energyBar:GetAttribute("Look") == "glaze"
+	if glazeBar then
+		-- Glaze: the cloud bigger than the bar and out of its left end, centred on the tube (the bar less
+		-- its lip); HUSS ENERGY on its tab standing on the top edge just right of the cloud.
+		local spec = GLAZE.energy
 		local k = h / 44
-		local iconSize = Kit.iconSize(math.floor(h * GLAZE.energy.icon + 0.5), "glaze")
+		local drawn = math.min(spec.iconMax, math.floor(h * spec.icon + 0.5))
+		local iconSize = Kit.iconSize(drawn, "glaze")
+		local iconX = -math.floor(6 * k + 0.5)
 		energyMeter.icon.Size = UDim2.fromOffset(iconSize, iconSize)
-		energyMeter.icon.Position = UDim2.fromOffset(-math.floor(6 * k + 0.5), math.floor((h - energyMeter.lip) / 2 + 0.5))
-		Kit.resizeTag(energyCaption, math.max(GLAZE.caption.height, math.floor(h * GLAZE.caption.heightShare + 0.5)), math.max(GLAZE.caption.text, math.floor(h * GLAZE.caption.textShare + 0.5)))
-		energyCaption.Position = UDim2.new(0, math.floor(h * 1.375 + 0.5), 0, -1)
+		energyMeter.icon.Position = UDim2.fromOffset(iconX, math.floor((h - energyMeter.lip) / 2 + 0.5))
+		Kit.resizeTag(energyCaption, spec.label.height, spec.label.text)
+		energyCaption.Position = UDim2.new(0, iconX + math.floor(drawn * 0.42 + 0.5), 0, spec.label.overlap)
 	else
 		local icon = math.floor(h * 2.15 + 0.5)
 		energyMeter.icon.Size = UDim2.fromOffset(icon, icon)
@@ -1957,9 +2247,10 @@ local function arrangeEnergy(form: string?)
 		energyCaption.Position = UDim2.new(0, math.floor(h * 1.375 + 0.5), 0, -1)
 	end
 	energyMeter.label.TextSize = tokens.energyText
-	energyLabelPadding.PaddingLeft = UDim.new(0, math.floor(h * 0.95 + 0.5))
-	-- The group's gap: the tray stands clear of the caption tab.
-	groups.energy.List.Padding = UDim.new(0, math.max(S.l, math.floor(h * 0.45 + 0.5)))
+	energyLabelPadding.PaddingLeft = UDim.new(0, math.floor(h * (glazeBar and 0.8 or 0.95) + 0.5))
+	-- The group's gap: the tray stands clear of the caption tab (in Glaze, of the tab standing on the bar).
+	local standing = glazeBar and (GLAZE.energy.label.height - GLAZE.energy.label.overlap + S.m) or 0
+	groups.energy.List.Padding = UDim.new(0, math.max(S.l, math.floor(h * 0.45 + 0.5), standing))
 	-- The training tray: one line (zone, meter, multiplier), or on a narrow screen two (the zone and
 	-- the multiplier over the meter), in the tray's sizes.
 	local row = trainRow.Parent
@@ -2043,7 +2334,7 @@ local function fitBoosts()
 			or top.AbsolutePosition.Y / k + top.UIPadding.PaddingTop.Offset
 		-- What the boosts must clear: the whole bottom right under a row (the progression stack is
 		-- under it), or HUSS under a column at the edge (Inset: the stack is beside the column).
-		local below = boostShape == "badgecolumn" and huss.button or bottom
+		local below = boostShape == "badgecolumn" and huss.holder or bottom
 		local floor = below.AbsoluteSize.Y > 1 and below.AbsolutePosition.Y / k or math.huge
 		-- Glaze: a progression tile's bubble stands out of the stack's top, and each badge's timer
 		-- hangs under it; the room counts both.
@@ -2358,8 +2649,13 @@ function Hud.init()
 				return hudWidth / 2 + math.max(tray, tokens.energy.X) / 2 + S.l - actionsLeft
 			end
 			if overhang() > 0 then
+				local thickness = tokens.energy.Y
 				for key, value in Layout.NARROW do
 					tokens[key] = value
+				end
+				if Theme.look == "glaze" then
+					-- Glaze keeps its thicker bar: only the length gives way.
+					tokens.energy = Vector2.new(tokens.energy.X, thickness)
 				end
 			end
 			bottomShift = math.max(0, overhang())
@@ -2499,6 +2795,7 @@ function Hud.init()
 				if k >= 1 then
 					powerHold = nil
 					displayedPower = power
+					refreshRank() -- the title plate catches up with the payout
 				end
 			elseif os.clock() > powerHold.expires then
 				Hud.releasePower(0.6)
@@ -2520,9 +2817,29 @@ function Hud.init()
 			local full = State.get("energy") >= derived.capacity
 			-- Pulse the tank when full (in the Glaze look, not with REDUCE EFFECTS).
 			if full then
-				Kit.scaleOf(energyBar).Scale = (Theme.look == "glaze" and Motion.reduced()) and 1 or 1 + math.sin(os.clock() * 7) * 0.02
+				local barScale = Kit.scaleOf(energyBar)
+				if Theme.look == "glaze" then
+					-- Glaze: it swells and settles about once a second, never under its size, and the
+					-- light runs along it now and then (the thicker bar's breath; 2026-11-25).
+					if Motion.reduced() then
+						barScale.Scale = 1
+					else
+						local phase = (os.clock() % 1.05) / 1.05
+						barScale.Scale = 1 + 0.026 * ((0.5 - 0.5 * math.cos(phase * 2 * math.pi)) ^ 1.6)
+						if os.clock() - energyFullSweep > 1.9 then
+							energyFullSweep = os.clock()
+							fullCue(true)
+						end
+					end
+				else
+					barScale.Scale = 1 + math.sin(os.clock() * 7) * 0.02
+				end
+				energyPulsing = true
+			elseif energyPulsing then
+				energyPulsing = false
+				Kit.tween(Kit.scaleOf(energyBar), 0.2, { Scale = 1 })
 			end
-			huss.update(dt, not full and not Hud.cinematic)
+			huss.update(dt, not full and not Hud.cinematic, full and not Hud.cinematic)
 		end
 		show.update(dt)
 
@@ -2541,6 +2858,9 @@ function Hud.init()
 			-- Something to buy: now and then the light crosses that button (one at a time).
 			local now = os.clock()
 			local still = Theme.look == "glaze" and Motion.reduced() -- Glaze: REDUCE EFFECTS stops the sweeps
+			if Theme.look == "glaze" and not Hud.cinematic then
+				pingDots(now)
+			end
 			for _, entry in progButtons do
 				local dot = menuDots[entry.name]
 				if dot and dot.Visible and not still and now >= entry.next then

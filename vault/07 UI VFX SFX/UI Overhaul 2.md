@@ -32,13 +32,17 @@ sources:
   - StarterPlayerScripts/Client/UI/SettingsWindow.luau
   - StarterPlayerScripts/Client/UI/RewardsWindow.luau
   - StarterPlayerScripts/Client/UI/VenuesWindow.luau
+  - StarterPlayerScripts/Client/UI/TitlesWindow.luau
+  - StarterPlayerScripts/Client/UI/LockInConfirm.luau
+  - StarterPlayerScripts/Client/UI/Actions.luau
+  - StarterPlayerScripts/Client/UI/Rewards.luau
 ---
 # UI Overhaul 2
 
 The second redesign of the interface, approved by Andrew on 2026-11-25 and worked on the `ui-overhaul-2` branch. It changes how the game looks and how its menus present things; it does not change what they do. The interface as it was before this branch is the **classic look**, described in [[UI System]], [[UI Design System]], [[UI Layout]] and [[HUD and Panels]]; it stays in the game as the fallback.
 
 > [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25: Stages 1, 2, 3A and 3B
-> The look switch and the Glaze HUD (Stage 1, below), approved by the lead with five corrections, all built. The Foil Basketballs collection (Stage 2, below), with the fixes from the review of Stage 1's code. Both checked in Studio at every UI lab device preset ([[Playtest Log]], 2026-11-25); Stage 2 not reviewed by the lead or Andrew yet; nothing on a real device. Stage 3A (Moves and LOCK IN in Foil) is built and checked in Studio, then corrected after the lead's review. Stage 3B (the Glaze everyday windows) is built, accepted by the lead and committed. The finishing round (below) is built and checked in Studio: the overhaul is complete in code. The seven images are uploaded, and the final round (below) settled LOCK IN's wording and confirmation. What waits is outside the code: Andrew's play-through and review, real devices, and the merge (below, under What is open).
+> The look switch and the Glaze HUD (Stage 1, below), approved by the lead with five corrections, all built. The Foil Basketballs collection (Stage 2, below), with the fixes from the review of Stage 1's code. Both checked in Studio at every UI lab device preset ([[Playtest Log]], 2026-11-25); Stage 2 not reviewed by the lead or Andrew yet; nothing on a real device. Stage 3A (Moves and LOCK IN in Foil) is built and checked in Studio, then corrected after the lead's review. Stage 3B (the Glaze everyday windows) is built, accepted by the lead and committed. The finishing round (below) is built and checked in Studio: the overhaul is complete in code. The seven images are uploaded, and the final round (below) settled LOCK IN's wording and confirmation. After Andrew played it, the polish pass (below) made the power and the title, the energy bar, HUSS's full state, the labels and the badges larger and louder, added TITLES, put GIFTS first in REWARDS and made LOCK IN safe in both looks. What waits is outside the code: Andrew's play-through and review, real devices, and the merge (below, under What is open).
 
 ## The idea: two modes, one game
 
@@ -294,12 +298,28 @@ The engine has no radial masks, clip paths or ellipses: the banners' rays and th
 > - On a 19.5:9 phone the LOCK IN window is drawn about 5% smaller than before (fit 0.856 at the phone preset, from 0.901); the desktop, the Studio window and the tablet preset keep fit 1.
 > - **No real touch or gamepad input.** This PC has neither, and Studio's `VirtualInputManager` refuses touch and gamepad events from the MCP's scripts. The windows were driven by mouse, keyboard, the lab and the MCP's ButtonA and DPad key events, which reach a window's bindings but are not a gamepad to Roblox ([[Verification Status]]).
 
+## The polish pass: progression, exaggeration, energy and rewards
+
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25
+> Andrew, after playing the Glaze HUD: *"Players should not have to squint to understand our game."* Too many important things were small and quiet, and exaggeration is part of the design language. Built, in the Glaze look:
+> - **Power and title, one button** (`Hud.luau`; `Theme.glaze.hud.power` and `.title`): the counter larger; under it the title plate, with the title you hold in its colour, how far you are in per cent, a bar with the next title's name in it, the trophy breaking out of its left end and a gold knob with an arrow on its right. It lifts and grows under the pointer, squashes when pressed, springs back and opens TITLES. A new title lights it in its colour: the early ones hang NEW TITLE! with the bonus under it, the major ones keep the centre banner, which says NEW TITLE! in this look. While a show-off's payout is held back, the plate waits with the counter.
+> - **TITLES** (`TitlesWindow.luau`, in Foil): YOUR TITLE; the progress to the next (per cent, and all-time HUSS Power out of what it needs); NEXT TITLE fully revealed with what it needs and gives; every title on a path of cards with a track under them: the earned ones in their colours with a check, yours raised with YOU, the next with its gold ring and NEXT, the rest mystery cards with no name and no requirement. The path slides to your card and the cards rise in; its arrows, the wheel, a drag and a gamepad's bumpers move it. The rules are read, not changed: titles are `Config.Ranks`, earned with all-time HUSS Power (spending never lowers it and LOCK IN never resets it), each adding `RANK_POWER_BONUS`; the auras named on the cards are CharacterFX's.
+> - **The energy bar** (`Layout.GLAZE_SIZES`, `Theme.glaze.hud.energy`): thicker on every device class, HUSS ENERGY on a cyan tab standing on its top edge, larger numbers, FULL! larger and landing with a pop; the swell while full is kept, never under the bar's size, and the light runs along it now and then. Charging, its body (trough, lip and shadow, drawn as one group) is a little see-through and its fill a touch lighter; full, both are solid. The cloud, the words, the numbers and the outline never change.
+> - **HUSS** (`Actions.luau`): while charging, every HUSS sends a ring from just outside its edge that stays strong most of its way out (they used to start under the face and had faded by the time they showed, which is why they seemed not to play); the third, a gold ring and a white one after it. Full: bigger (in a slot of its own, so SHOW OFF does not move), a saturated gold with a white line inside the edge, a breathing glow and turning rays behind it, a burst when it fills, a FULL! tab, a light sweep, and a rattle every few seconds that SHOW OFF answers with a pop, so the eye goes on to what spends the energy. With REDUCE EFFECTS: the colours, the size, a still glow and the tab.
+> - **Labels and badges:** the tabs on HUSS and SHOW OFF (FULL!, GO TO A STAGE, the payout) are sized from the button; the key caps, the boost badges' tabs, the REWARDS note, the goal card's lines and the DAILY tab's small lines are a size up. Notification bubbles (`Theme.glaze.dot`) are larger, with a highlight, a drop, a count (9+ past nine) and a pop when they appear; a claim (REWARDS, LOCK IN ready, a new venue to try) pings now and then, a count of things to buy keeps still.
+> - **REWARDS:** GIFTS, DRILLS, DAILY, in both looks; the HUD button opens the first tab with something to claim, else GIFTS (the nudge on joining still opens DAILY); each tab wears a bubble with its count (DAILY: !) and the HUD button the total, from the game's own claim rules (`Rewards.claims`), updated on every change and once a second for a gift's time and a new day. Gifts that are ready and wait their turn say READY (they showed 0:00).
+> - **LOCK IN:** RESETS HUSS POWER, HUSS ENERGY, BALLS & MOVES, LOCK-IN FOCUS, OTHER UPGRADES, TRAINING METER; KEEPS TITLE, VENUES, ZONES UNLOCKED, STATS, GAME PASSES, BOOSTS ([[LOCK IN]]). On a phone the chips are 21 (were 15), two to a row, and the line under the headline and the captions under the pedestals are left out for the room. Both looks confirm through one shared two-step (`LockInConfirm.luau`): the classic panel now ignores a fast double click as well, and sends once.
+
+> [!warning] Unverified
+> Seen only in Studio: no real phone, tablet, console, finger or gamepad. The status button's gamepad selection was not driven. The hover, the press and the motion were judged from 60 fps recordings and stills, not at full speed by a person. That GIFTS first brings players back more is a hypothesis, not measured.
+
 ## What is open
 
 > [!question] Open questions, for Andrew
 > - **The art itself.** His review of the ball, move and form illustrations, including whether the moves meet *"eight distinct visual identities based on their actual animations"*.
 > - **3D previews.** Whether any screen uses one. LOCK IN's now and next panels are designed to hold the player's own character.
 > - **Real devices.** Like the current UI, nothing of this has been seen on a phone, tablet or console, and no real touch or gamepad input could be made in Studio on this PC ([[Verification Status]]).
+> - **How much of a phone's top edge the power and title module may take.** On the small phone preset it is about half the width and a quarter of the height of the screen: right for the game's main progression, or too much? (The polish pass.)
 
 > [!question] Open questions, for the design
 > - **References still to draw:** tablet and console boards for the collection (Stage 2 uses the wide layout on a tablet and the compact one on a TV, by the `windows` rule), and the states the boards leave out (HANDOFF.md lists them).

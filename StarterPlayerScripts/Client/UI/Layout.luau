@@ -151,18 +151,21 @@ local HYBRID_SIZES = {
 -- better-spaced secondary buttons and progression tiles on a desktop; wider gaps on the other classes,
 -- whose button sizes stay (on touch they are at the 44 point minimum). HUSS and SHOW OFF do not change
 -- anywhere. rewardsIcon and rewardsText are the wide REWARDS button's (two cells: icon, label, a note).
+-- The energy bar is thicker in Glaze on every class, its numbers larger (Andrew, 2026-11-25: one of the game's
+-- main resources must read at a glance; before: 44 / 24 on a desktop, 36 / 20 on touch, 38 / 21 on a TV).
 Layout.GLAZE_SIZES = {
 	desktop = {
 		navCell = Vector2.new(96, 88), navIcon = 58, navText = 15, navGap = 16,
 		tile = Vector2.new(220, 78), tileIcon = 72, tileText = 24, progGap = 14,
 		rewardsIcon = 70, rewardsText = 21,
+		energy = Vector2.new(580, 58), energyText = 30,
 	},
 	-- A TV has the least height to spare in the right-hand column: shorter progression tiles let four
 	-- boosts with their timers fit under the goal card (the lead, 2026-11-25, after four boosts' timers
 	-- ran under UPGRADES with the 66 tile). On a TV a 60 tile is about as large as the desktop's 78.
-	console = { navGap = 12, tile = Vector2.new(176, 60), tileIcon = 44, tileText = 21, progGap = 8 },
-	phone = { navGap = 10, progGap = 10 },
-	tablet = { navGap = 10, progGap = 10 },
+	console = { navGap = 12, tile = Vector2.new(176, 60), tileIcon = 44, tileText = 21, progGap = 8, energy = Vector2.new(400, 52), energyText = 27 },
+	phone = { navGap = 10, progGap = 10, energy = Vector2.new(360, 50), energyText = 26 },
+	tablet = { navGap = 10, progGap = 10, energy = Vector2.new(380, 50), energyText = 26 },
 }
 
 -- The Glaze menu: five secondary buttons, REWARDS two cells wide, no CODES (codes are a section of

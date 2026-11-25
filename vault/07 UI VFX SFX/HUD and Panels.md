@@ -27,14 +27,22 @@ An inventory of everything on screen. How it is built is in [[UI System]]; the l
 > [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25: the Glaze HUD (Stage 1)
 > In the Glaze look (the branch's default; the [[UI Lab]]'s `look classic` brings back the table below) the same elements stand in the same places, in the Glaze material ([[UI Design System]]), with these differences:
 > - **Other menus:** five buttons, VENUES, LOCK IN, REWARDS (two cells wide), SETTINGS, SHOP; no CODES button. Desktop: rows of two (REWARDS alone in the middle row); touch: VENUES, LOCK IN, SETTINGS over REWARDS and SHOP. SHOP asks for a shopping-bag icon (the money bag stands in until the Glaze atlas is uploaded).
-> - **REWARDS** carries a gold note under its name: GIFT READY!, DAILY READY! or DRILL DONE! when something can be claimed, else the countdown to the next playtime gift, else the streak day; nothing during the tutorial.
-> - **REWARDS, SHOP and SETTINGS each open their own window:** REWARDS with DAILY, DRILLS and GIFTS; SHOP with the store alone; SETTINGS with the settings and a GOT A CODE? card (field, REDEEM, and the answer in place: CODE REDEEMED with what it gave, ALREADY USED, NOT A CODE). Their contents are the classic ones; there is no CODES tab in this look.
+> - **REWARDS** carries a gold note under its name: what can be claimed (GIFT READY!, 2 GIFTS READY!, DAILY READY!, DRILL DONE!, or 4 TO CLAIM! for more than one kind), else the countdown to the next playtime gift, else the streak day; nothing during the tutorial.
+> - **REWARDS, SHOP and SETTINGS each open their own window:** REWARDS with GIFTS, DRILLS and DAILY; SHOP with the store alone; SETTINGS with the settings and a GOT A CODE? card (field, REDEEM, and the answer in place: CODE REDEEMED with what it gave, ALREADY USED, NOT A CODE). Their contents are the classic ones; there is no CODES tab in this look.
 - **SETTINGS** gives its four cards taller cells so each line fits, and scrolls on a short screen.
 > - **UPGRADES, BALLS, MOVES:** smaller wide tiles on a desktop, name set against the right; shorter tiles on a TV, so four boosts fit under the goal.
-> - **HUSS Power** in a navy capsule with a thin gold ring inside, its caption on a gold tab; **rank** on a navy pill; **next goal** a navy plate with the venue's icon breaking out of it; **boosts** badges with the value on a tab above and the time on a tab hanging under; **energy tank** a tube on its own lip with a striped fill. On touch screens the tank gives up length until it clears SHOW OFF.
+> - **HUSS Power** in a navy capsule with a thin gold ring inside, its caption on a gold tab; **rank** on a navy pill (since the polish pass the title plate, below); **next goal** a navy plate with the venue's icon breaking out of it; **boosts** badges with the value on a tab above and the time on a tab hanging under; **energy tank** a tube on its own lip with a striped fill. On touch screens the tank gives up length until it clears SHOW OFF.
 > - **Windows** open from 90% with a spring and close to 94%; their buttons are Glaze buttons. Their layouts are unchanged (stage 3).
 > - **MOVES** and **LOCK IN** open Foil windows too (stage 3A, 2026-11-25): MOVES a stage for one move and a programme of all eight, LOCK IN the ladder of forms, NOW and NEXT, and the two-step button. See [[UI Overhaul 2]].
 > - **BALLS** opens the Foil collection (stage 2, 2026-11-25): a showcase of one ball on a big card between its neighbours, with the one button that says what you can do with it (BUY with the price, the price still to earn, OWNED, IN YOUR HANDS, or which ball to buy first), and a grid of all twelve behind the key at the top right; a meter of twelve slots over both. Buying is the same action as before. See [[UI Overhaul 2]].
+
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25: the polish pass
+> After Andrew played the Glaze HUD, the important things were made larger and louder ([[UI Overhaul 2]], the polish pass):
+> - **HUSS Power and the title** are one button at the top centre: the counter larger, and under it the title plate (the title you hold in its colour, how far you are, a bar with the next title's name in it, a gold knob with an arrow). It opens **TITLES**: every title on a path, only the next one revealed. Titles are the ranks.
+> - **The energy bar** is thicker, HUSS ENERGY stands on its own tab on the bar's top edge, the numbers and FULL! are larger; charging, the bar's body is a little see-through, and full it is solid.
+> - **HUSS** sends a visible ring with every HUSS while charging; full, it grows, turns a hotter gold with a glow and rays behind it, wears FULL!, and rattles every few seconds while SHOW OFF answers.
+> - **Tabs and bubbles:** FULL!, GO TO A STAGE and the payout are sized from their button; the bubbles are larger, with a count, and those for something to claim ping now and then.
+> - **REWARDS** opens on what can be claimed, else GIFTS; its tabs run GIFTS, DRILLS, DAILY, each with its own bubble.
 
 ![[37-ui-hybrid-before-after.jpg]]
 
@@ -80,7 +88,7 @@ One window whose content is swapped: a striped blue body, a title tab in the pan
 | SHOW-OFF MOVES | Numbered cards: owned, equipped, the next to buy |
 | VENUES | A card per venue and per training zone: what it gives, what it takes, a guide button. See [[Venue Unlocks]] |
 | LOCK IN | What it gives, resets and keeps; progress; a two-step confirm |
-| REWARDS | Tabs for the daily streak, daily drills, playtime gifts, the store and codes, and settings; the HUD's SHOP, SETTINGS and CODES buttons open their tab directly, REWARDS opens the daily streak |
+| REWARDS | Tabs for the playtime gifts, daily drills and daily streak (in that order since 2026-11-25), the store and codes, and settings; the HUD's SHOP, SETTINGS and CODES buttons open their tab directly, REWARDS opens the first tab |
 
 **Settings** (on the `vfx-sfx` branch since 2026-11-24): MUSIC, EFFECTS and CROWD, each a meter in tenths with a minus and a plus (EFFECTS and CROWD play a sample at the new level), and REDUCE EFFECTS on or off. They replace the two ON/OFF cards; the old switches still count ([[Sound System]]). Seen in Studio; the server saves each change.
 

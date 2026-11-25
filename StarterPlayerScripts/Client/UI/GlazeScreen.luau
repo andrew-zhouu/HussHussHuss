@@ -8,7 +8,7 @@
 -- A view: { layouts = { wide = { window = Vector2 }, compact = ... }, title, icon, color,
 --           build(ctx) -> { refresh(), info() -> string, bumper(dir)?, nudge(dir) -> handled? } }
 -- ctx: { face, frame, inside (Vector2), compact, z, size(n) (type size for the layout), loop(tween),
---        win, place, rebuild() }
+--        every(seconds, fn), connect(signal, fn) (both stopped on close and rebuild), win, place, rebuild() }
 
 local GuiService = game:GetService("GuiService")
 
@@ -45,6 +45,8 @@ local function stopLoops(state)
 	for _, item in state.loops do
 		if type(item) == "thread" then
 			pcall(task.cancel, item)
+		elseif typeof(item) == "RBXScriptConnection" or (type(item) == "table" and item.Disconnect) then
+			item:Disconnect()
 		else
 			item:Cancel()
 		end
@@ -54,9 +56,12 @@ end
 
 local function build(state)
 	local view = state.view
-	local place = Windows.place(view.layouts, Glaze, true)
+	-- A view may ask for the Foil window (view.part = Foil: TITLES); it is then fitted whole, as the Foil
+	-- windows are, rather than cut down to scroll.
+	local part = view.part or Glaze
+	local place = Windows.place(view.layouts, part, part == Glaze)
 	local win, fitFrame, inside = Windows.shell(state.parent, place, {
-		Part = Glaze,
+		Part = part,
 		Name = view.name,
 		Title = view.title,
 		Icon = view.icon,
@@ -90,6 +95,13 @@ local function build(state)
 					fn()
 				end
 			end))
+		end,
+		-- fn on each of a signal's (or an event's) fires while this build of the window is open: dropped on
+		-- close and on a rebuild like the looping tweens.
+		connect = function(signal, fn)
+			local connection = signal:Connect(fn)
+			table.insert(state.loops, connection)
+			return connection
 		end,
 		-- Shows another view in the same window (a tab with its own size): built again, no open motion.
 		swap = function(view)

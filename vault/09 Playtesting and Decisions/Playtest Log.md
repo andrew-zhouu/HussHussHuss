@@ -11,6 +11,22 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-11-25: UI 2.0's polish pass (titles, energy, HUSS, badges, REWARDS, LOCK IN), in Studio
+
+**Build:** `ui-overhaul-2` at 0961f6e plus the changes (committed after), four `dev.ps1 cycle` runs, Studio playtests driven by the dev link, the MCP's mouse, and recordings. **Evidence:** Studio captures; 60 fps recordings read as contact sheets; state read through the lab (`client status`, `client titles`, `client lockin double`). Files in `review/ui3/` (local): `before/`, `after/`, `deliver/`.
+
+- **Before** (Andrew's own test session, still running): the counter and a 30-tall title pill at the top, HUSS ENERGY an 11-point caption, FULL and GO TO A STAGE 13-point tabs, bubbles 26 across, REWARDS opening on DAILY. Seen while capturing: with over an hour played, the gifts after the next showed a 0:00 timer instead of being ready.
+- **Power and title:** DIALED 13% NEXT CERTIFIED BUCKET at the Studio window; title 1 (0%, NEXT ROOKIE), 11 (MAX!, EVERY TITLE EARNED, a crown), 7, 8 and 9 checked. A first build left the bar's fill at an older value when a refresh landed during its move (fixed: the move is cancelled) and wrote NEXT in gold that vanished over the gold fill (now white). Hover grew and tilted it and slid the knob; a press squashed it; the click opened TITLES (`status-press-open.mp4`). A new early title hung NEW TITLE! +20% HUSS POWER under the plate; a major one showed the NEW TITLE! banner with the plate lit under it (`title-up.mp4`).
+- **TITLES:** the cards, the track and the mystery cards right at every title checked; it rebuilt itself when the title changed while it was open. Fixed during the checks: YOUR TITLE's tab under the window's own title tab, a hairline under the path (the scroll bar, drawn at thickness 0), BENCHWARMER broken in the middle of the word (names now fit whole words), a white ASCENDED card under a white name (now silver), the next card's line running out of its plate, and on a phone a fit of 0.82 (a shorter phone layout fits at 0.88).
+- **Energy bar:** over the red carpet at the club's door the empty part shows the yellow post through it, and full it is solid gold with FULL! (`deliver/3-energy-before-after.png`); empty, half, nearly full and full captured; after a show-off it went back to the see-through body.
+- **HUSS:** with nine taps the rings showed on each, gold on the third; at full the burst, then the rattle every 2.2 s with SHOW OFF popping after it; after the show-off it went back (`huss-cycle.mp4`). The first full colour was pale and washed out the white HUSS! (now a saturated gold). With reduced motion: the full look held still, no pings.
+- **Badges and REWARDS:** with two gifts, a drill and the daily ready, REWARDS opened on GIFTS, the tabs showed 2, 1 and !, the HUD 4 and 4 TO CLAIM!; each claim lowered the counts at once and the last left no bubble; two ready gifts showed OPEN and READY.
+- **LOCK IN:** the new lists at the Studio window and the phone preset (chips 21, about 11.6 points at its fit of 0.845); TAP AGAIN! with RESETS lit on the phone. A 60 ms double press did nothing in the Foil window and in the classic panel (both stayed at their level and timed out); a deliberate second press sent exactly one LOCK IN in each (level 1 to 2).
+- **Devices:** the HUD at the Studio window and the phone, small phone, tablet, 1080p desktop and console presets: nothing overlapping; on the small phone the full HUSS comes within a few pixels of GO TO A STAGE ([[Known Issues]]). The classic look (F6) unchanged but for the REWARDS count.
+- **Console:** only the known `rbxassetid://203785492` warning.
+
+**Result:** the pass works as built in Studio. Not checked: a real phone, tablet or console, a real finger, a real gamepad (the status button's selection), full-speed judgement by a person.
+
 ## 2026-11-25: LOCK IN's consequences and confirmation, the final visual check, and input on this PC, in Studio
 
 **Build:** `ui-overhaul-2` at 48bf86f plus the changes (committed after), four `dev.ps1 cycle` runs, Studio playtests driven by the dev link, the MCP's mouse and key events, and recordings. **Evidence:** the rebirth code read; Studio captures and 15 fps recordings read frame by frame; state read through the lab. Files in `review/ui2/final/` (local).
