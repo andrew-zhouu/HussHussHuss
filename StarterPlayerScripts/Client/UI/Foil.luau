@@ -224,6 +224,12 @@ function Foil.sweep(face: GuiObject, z: number, strength: number?)
 	end
 	-- A sweep every `every` seconds until stopped (only what you can buy: Motion.idle).
 	local loop
+	band.Destroying:Connect(function()
+		if loop then
+			loop:Cancel()
+			loop = nil
+		end
+	end)
 	local function repeatEvery(every: number?, delay: number?)
 		if loop then
 			loop:Cancel()
@@ -470,6 +476,9 @@ function Foil.key(props, onClick)
 		pose(Motion.hover.out)
 	end)
 	key.Activated:Connect(function()
+		if Kit.blockActivation and Kit.blockActivation() then
+			return
+		end
 		if Kit.clickSound then
 			Kit.clickSound()
 		end
@@ -911,6 +920,9 @@ function Foil.card(props)
 	local button = Kit.make("TextButton", { Name = "Hit", Position = UDim2.fromOffset(m, m), Size = UDim2.fromOffset(size.X, size.Y + lip), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = z + 12, Parent = group })
 	if props.OnClick then
 		button.Activated:Connect(function()
+			if Kit.blockActivation and Kit.blockActivation() then
+				return
+			end
 			props.OnClick()
 		end)
 	end
@@ -1048,8 +1060,18 @@ function Foil.applyCrop(image: ImageLabel, kind: string, index: number, top: num
 	if not Art.apply(image, kind, index) then
 		return false
 	end
+	-- In units of the image actually shown: the atlas's cell, or a dev preview of any size.
 	local picture = (Art.pictures :: any)[kind][index]
-	local k = picture.rect[3] / Foil.ART_FRAME
+	local side = picture.rect[3]
+	if image.ImageRectSize.X <= 0 then
+		local ok, object = pcall(function()
+			return image.ImageContent.Object
+		end)
+		if ok and object and object:IsA("EditableImage") then
+			side = object.Size.X
+		end
+	end
+	local k = side / Foil.ART_FRAME
 	local base = image.ImageRectSize.X > 0 and image.ImageRectOffset or Vector2.zero
 	image.ImageRectOffset = base + Vector2.new((250 - size / 2) * k, top * k)
 	image.ImageRectSize = Vector2.new(size * k, size * k)
@@ -1360,6 +1382,12 @@ function Foil.medallion(props)
 			stroke.Enabled = not next
 		end
 		badge.Position = UDim2.new(0.5, spec.badgeX, 0, (next and spec.coinNext - (spec.coinNext - spec.coin) / 2 or spec.coin) - 6)
+		-- The name: under the coin, clear of the NEXT coin's larger size and its white ring; on the
+		-- compact layout only the NEXT form's (spec.names = "next": the others would run together).
+		local bottom = next and (spec.coinNext - (spec.coinNext - spec.coin) / 2 + spec.nextRing) or spec.coin
+		name.Position = UDim2.fromOffset(next and -spec.nextNameWiden or 0, bottom + spec.nameGap)
+		name.Size = UDim2.new(1, next and 2 * spec.nextNameWiden or 0, 0, spec.nameText * 2.3)
+		name.Visible = spec.names ~= "next" or next
 		tag.Visible = tagText ~= nil
 		tag.Label.Text = tagText or ""
 	end

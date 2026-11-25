@@ -42,7 +42,7 @@ Resets spendable power, power earned this run, energy, upgrade levels, the ball 
 
 ## The window
 
-In the classic look the LOCK IN panel is a card with the headline, the line, the multiplier, the run's bar and the button ([[HUD and Panels]]). In the Glaze look (`ui-overhaul-2`) LOCK IN opens a Foil window instead: the ladder of forms, NOW and NEXT on two pedestals at one shared zoom, the multiplier as the hero, what resets and what stays as chips, the run's bar and the button ([[UI Overhaul 2]], Stage 3A). Both looks ask twice: the first press turns the button into TAP AGAIN!, which goes back after the confirmation window (`Panels.LOCKIN_CONFIRM`); only the second press sends the action.
+In the classic look the LOCK IN panel is a card with the headline, the line, the multiplier, the run's bar and the button ([[HUD and Panels]]). In the Glaze look (`ui-overhaul-2`) LOCK IN opens a Foil window instead: the ladder of forms, NOW and NEXT on two pedestals at one shared zoom, the multiplier as the hero, what resets and what stays as chips, the run's bar and the button ([[UI Overhaul 2]], Stage 3A). Both looks ask twice: the first press turns the button into TAP AGAIN!, which goes back after the confirmation window (`Panels.LOCKIN_CONFIRM`); only the second press sends the action. In the Glaze look a short arming moment follows the first press (`Motion.lockInArming`): the button reads TAP AGAIN! but ignores presses until it ends, and the confirmation's bar starts after it, so an accidental double tap does not LOCK IN (the lead's decision, 2026-11-25, [[Decision Log]]). The classic panel has no arming moment ([[Known Issues]]).
 
 ## Pacing
 

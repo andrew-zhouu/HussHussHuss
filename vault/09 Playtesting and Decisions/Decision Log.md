@@ -11,6 +11,27 @@ Decisions that shaped the game, newest first, with who made them and why. Entrie
 
 ---
 
+## 2026-11-25: how UI Overhaul 2.0's Stage 3B (the Glaze everyday windows) was built where the design left a gap
+
+**By:** Claude (the implementation session), within the lead's brief. **Status:** built on `ui-overhaul-2`, not committed; open to review.
+
+- **Banners draw above an open window** in the Glaze look (one of the two answers the brief allowed); the windows also answer in place (the claimed tile, DONE, OPENED, the codes card). Major moments stay loud whatever is open.
+- **Upgrades buy in parallel** (`Windows.request` with `parallel`): the action names its upgrade, so fast pressing, x10 and MAX are as quick as the classic panel's; every other window's action keeps the one-at-a-time lock.
+- **States the boards do not draw:** today already claimed is today's tile in the claimed form, still raised, the headline CLAIMED TODAY, BACK TOMORROW; a ready gift's card turns the ready colour with an OPEN button where its timer was, and the plate under the gifts reads READY TO OPEN; all gifts opened reads ALL OPENED TODAY, BACK TOMORROW.
+- **The venue multiplier is a flat candy read-out** with a shadow: the board draws it with a lip, which would make it look pressable.
+- **The ribbon's ends are square** (the engine cannot cut the notches); **the venue banner's floor** is a rounded band, not an ellipse; **the rays** are the kit's ray image, faint.
+- **GUIDE ME calls no server action**, so it does not go through the request helper; it guides and closes as today.
+- **A shop item on sale** shows `R$` and its price as text (there is no Robux icon in the kit); the real-id branch was checked with stand-in ids that log the press instead of opening a prompt (`glaze shop test on`).
+- **The compact daily tiles** are a little wider so the boost chip fits at the compact type size.
+- **A window with nothing to press** (the shop while nothing is on sale) gives the gamepad's selection to its scrolling body.
+- **The hover and the pop** now share one resting size (`Kit.pop` settles back to the hover's size), so neither undoes the other; classic is unchanged.
+
+## 2026-11-25: LOCK IN's arming moment (Glaze)
+
+**By:** the lead (creative director), 2026-11-25. **Status:** built on `ui-overhaul-2`.
+
+After the first press the Glaze LOCK IN button arms for a moment (`Motion.lockInArming`) before the second press counts, with mouse, touch and gamepad alike, and the confirmation's bar starts after it. **Why:** an accidental double tap must not reset a whole run. Reversible by setting the time to zero. The classic panel keeps its behaviour ([[Known Issues]]).
+
 ## 2026-11-25: how Stage 3A (Foil Moves and LOCK IN) and the collection's polish were built where the design left a gap
 
 **By:** Claude (the implementation session), within the lead's briefs. **Status:** built on `ui-overhaul-2`, not committed; open to review.

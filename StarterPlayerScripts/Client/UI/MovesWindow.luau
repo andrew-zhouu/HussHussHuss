@@ -6,7 +6,7 @@
 --
 -- The rules are the game's (ShopService): only the next move can be bought, and buying it equips it;
 -- any learned move can be equipped. Buying and equipping are the existing actions and sounds, sent
--- through FoilScreen.request (one request at a time). Names, numbers and lines come from Config.Moves
+-- through Windows.request (one request at a time). Names, numbers and lines come from Config.Moves
 -- through the game's formatters. The layout is the boards' (foilmenus.css): design pixels from the
 -- window's inside. Nothing runs while the window is closed.
 
@@ -20,7 +20,7 @@ local Moves = require(script.Parent.Parent.Moves)
 local State = require(script.Parent.Parent.State)
 local Art = require(script.Parent.Art)
 local Foil = require(script.Parent.Foil)
-local FoilScreen = require(script.Parent.FoilScreen)
+local Windows = require(script.Parent.Windows)
 local Kit = require(script.Parent.Kit)
 local Motion = require(script.Parent.Motion)
 local Panels = require(script.Parent.Panels)
@@ -147,6 +147,9 @@ local function frameOf(index: number)
 end
 
 local function stopIdle()
+	if ui then
+		ui.action.sweepEvery(nil) -- the BUY sweep loops: it stops with the rest
+	end
 	for _, tween in idleTweens do
 		tween:Cancel()
 	end
@@ -179,10 +182,10 @@ local function select(index: number, animate: boolean?)
 end
 
 local function build(parent: GuiObject)
-	local place = FoilScreen.place(LAYOUTS)
+	local place = Windows.place(LAYOUTS)
 	local layout = place.layout
 	local z = 31
-	local win, fitFrame, inside = FoilScreen.shell(parent, place, {
+	local win, fitFrame, inside = Windows.shell(parent, place, {
 		Name = "MovesWindow",
 		Title = "SHOW-OFF MOVES",
 		Icon = "moves",
@@ -227,7 +230,7 @@ local function build(parent: GuiObject)
 
 	-- The action button.
 	local ct = layout.cta
-	built.action = FoilScreen.action(face, ct, Vector2.new(ct.x, ct.y), z + 14, "MovesAction", function()
+	built.action = Windows.action(face, ct, Vector2.new(ct.x, ct.y), z + 14, "MovesAction", function()
 		press()
 	end, layout.glyph)
 
@@ -275,7 +278,7 @@ function render()
 	end
 	local wallet = power()
 	local move = Config.Moves[selected]
-	local signature = table.concat({ tostring(ui), selected, learned(), equipped(), focus, tostring(FoilScreen.gamepad()), tostring(Motion.reduced()), tostring(canBuy(learned() + 1)), tostring(refusal and os.clock() < refusal.untilClock), Format.number(math.max(0, move.cost - wallet)) }, "|")
+	local signature = table.concat({ tostring(ui), selected, learned(), equipped(), focus, tostring(Windows.gamepad()), tostring(Motion.reduced()), tostring(canBuy(learned() + 1)), tostring(refusal and os.clock() < refusal.untilClock), Format.number(math.max(0, move.cost - wallet)) }, "|")
 	ui.walletValue.Text = Format.number(wallet)
 	if signature == lastRender then
 		return
@@ -298,7 +301,7 @@ function render()
 		local cardState = stateOf(index)
 		card.setState(cardState, { can = canBuy(index), price = Format.number(Config.Moves[index].cost) })
 		card.setPicked(index == selected)
-		card.setFocus(FoilScreen.gamepad() and index == focus)
+		card.setFocus(Windows.gamepad() and index == focus)
 	end
 	if state == "next" and canBuy(selected) then
 		ui.action.set("buy", { price = Format.number(move.cost) })
@@ -311,7 +314,7 @@ function render()
 	else
 		ui.action.set("plate", { tint = "dark", icon = "locked", font = "ui", text = "BUY " .. string.upper(Config.Moves[selected - 1].name) .. " FIRST" })
 	end
-	local pad = FoilScreen.gamepad()
+	local pad = Windows.gamepad()
 	ui.action.glyph.Visible = pad and ui.action.isButton == true
 	ui.closeGlyph.Visible = pad
 	-- What moves by itself: only the move you can buy, while it is on the stage (Motion.idle).
@@ -356,19 +359,19 @@ local function refused(message: string?)
 			render()
 		end
 	end)
-	FoilScreen.refuse(ui.action)
+	Windows.refuse(ui.action)
 end
 
 -- The big button: buy the staged move if it is the next one, equip it if it is learned.
 function press()
-	if not ui or busy or FoilScreen.busy() then
+	if not ui or busy or Windows.busy() then
 		return false
 	end
 	local index = selected
 	local state = stateOf(index)
 	local window = ui
 	if state == "owned" then
-		local ok, message = FoilScreen.request("equipMove", { index }, function()
+		local ok, message = Windows.request("equipMove", { index }, function()
 			return equipped() == index
 		end)
 		if ok then
@@ -377,7 +380,7 @@ function press()
 				lastRender = nil
 				render()
 				if ui.cards[index] then
-					FoilScreen.popCard(ui.cards[index])
+					Windows.popCard(ui.cards[index])
 				end
 			end
 		elseif ui == window then
@@ -389,13 +392,14 @@ function press()
 	end
 	local before = learned()
 	busy = true
-	local ok, message = FoilScreen.request("buyMove", {}, function()
+	local ok, message = Windows.request("buyMove", {}, function()
 		return learned() > before
 	end)
 	if ui ~= window then
-		if ui == nil then
-			busy = false
-		end
+		-- Closed, reopened or built again meanwhile: draw what is true, leave no lock behind.
+		busy = false
+		lastRender = nil
+		render()
 		return ok
 	end
 	if not ok then
@@ -412,9 +416,9 @@ function press()
 	end
 	busy = true
 	local move = Config.Moves[index]
-	FoilScreen.popCard(ui.cards[index])
+	Windows.popCard(ui.cards[index])
 	ui.meter.tick()
-	FoilScreen.flyUp(ui.overlay, ui.action.holder, Foil.mult(move.power) .. "!")
+	Windows.flyUp(ui.overlay, ui.action.holder, Foil.mult(move.power) .. "!")
 	if learned() >= COUNT then
 		ui.win.setHairline(true, Motion.complete.hairline)
 		busy = false
@@ -438,14 +442,14 @@ MovesWindow.press = press
 -- ---- input ---------------------------------------------------------------------------------------------
 
 local function bindInput()
-	unbind = FoilScreen.bind({
+	unbind = Windows.bind({
 		browse = function(dx, dy)
 			-- The programme is two columns of four: left and right browse in order, up and down too.
 			select(selected + dx + dy)
 		end,
 		primary = function()
 			if ui and ui.action.button.Visible then
-				FoilScreen.pressButton(ui.action.button, press)
+				Windows.pressButton(ui.action.button, press)
 			end
 		end,
 		area = function()
@@ -455,7 +459,7 @@ local function bindInput()
 			select(selected + direction)
 		end,
 		swipeScale = function()
-			return FoilScreen.swipeScale(ui and ui.fitting.fit or 1)
+			return Windows.swipeScale(ui and ui.fitting.fit or 1)
 		end,
 		changed = function()
 			lastRender = nil
@@ -495,13 +499,14 @@ end
 function MovesWindow.open(parent: GuiObject)
 	parentFrame = parent
 	MovesWindow.isOpen = true
+	game:GetService("GuiService").SelectedObject = nil -- the HUD button that opened it must not keep A
 	selected = MovesWindow.opensOn()
 	focus = selected
 	refusal = nil
 	ui = build(parent)
 	lastRender = nil
 	render()
-	FoilScreen.openMotion(ui.win)
+	Windows.openMotion(ui.win)
 	if not Motion.reduced() then
 		-- The programme deals in, card by card (Motion.dealIn).
 		local deal = Motion.dealIn
@@ -538,7 +543,7 @@ function MovesWindow.close(): number
 	local closing = ui
 	ui = nil
 	busy = false
-	return FoilScreen.closeMotion(closing.win, closing.fit, function()
+	return Windows.closeMotion(closing.win, closing.fit, function()
 		closing.meter.stop()
 	end)
 end

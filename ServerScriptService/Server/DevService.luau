@@ -197,13 +197,16 @@ function commands.rebirths(session, level)
 	end
 end
 
+local LOCKIN_MAX_LEVEL = 30 -- the lab's highest LOCK IN level (well past the last form)
+
 -- lockin <level> [run]: a test session's LOCK IN level and HUSS Power earned this run (`run` as a share
 -- of that level's requirement, 0.55 = 55%, or "ready" = exactly enough), for the UI lab's LOCK IN states.
 function commands.lockin(session, level, run)
 	local profile = session.profile
-	commands.rebirths(session, level)
+	-- A sane level only: a huge one makes the requirement infinite (and the profile keeps it).
+	commands.rebirths(session, math.clamp(math.floor(tonumber(level) or 0), 0, LOCKIN_MAX_LEVEL))
 	local requirement = Formulas.rebirthRequirement(profile.rebirths)
-	local share = run == "ready" and 1 or (tonumber(run) or 0.55)
+	local share = run == "ready" and 1 or math.clamp(tonumber(run) or 0.55, 0, 1)
 	profile.runPower = math.floor(requirement * share)
 	profile.totalPower = math.max(profile.totalPower, profile.runPower)
 	Profiles.dirty(session, "runPower", "totalPower")

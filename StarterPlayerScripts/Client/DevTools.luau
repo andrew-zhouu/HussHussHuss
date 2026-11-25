@@ -640,11 +640,11 @@ end
 -- foil delay <seconds>: every Foil window's request to the server (buy, equip, LOCK IN) waits that long
 -- before it goes, to try what a slow server does (a press, a close and reopen, a second press).
 function commands.foil(action, value)
-	local FoilScreen = require(script.Parent.UI.FoilScreen)
+	local Windows = require(script.Parent.UI.Windows)
 	if action == "delay" then
-		FoilScreen.testDelay = math.max(0, tonumber(value) or 0)
+		Windows.testDelay = math.max(0, tonumber(value) or 0)
 	end
-	return string.format("foil: request delay %.1f s | a request out: %s", FoilScreen.testDelay, tostring(FoilScreen.busy()))
+	return string.format("foil: request delay %.1f s | a request out: %s", Windows.testDelay, tostring(Windows.busy()))
 end
 
 -- art preview [on|off|status]: the collection art from the dev build's picture data (tools/ui/
@@ -705,6 +705,36 @@ function commands.lockin(action)
 		task.wait(0.2)
 	end
 	return LockInWindow.info()
+end
+
+-- glaze info|tab <daily|drills|gifts>|shop test on|off|amount <1|10|max>: drive the Glaze everyday
+-- windows (Upgrades, Shop, Settings, Rewards, Venues; `open upgrades|venues`, `open more <tab>`).
+-- `shop test on` shows every shop product as on sale with a stand-in id and records a press instead of
+-- opening the Robux prompt (nothing is bought, no prompt opens); `off` puts the real ids back.
+local GlazeScreen = require(script.Parent.UI.GlazeScreen)
+function commands.glaze(action, value, extra)
+	if action == "tab" then
+		require(script.Parent.UI.RewardsWindow).select(tostring(value))
+		task.wait(0.1)
+	elseif action == "shop" and value == "test" then
+		local ShopWindow = require(script.Parent.UI.ShopWindow)
+		table.clear(ShopWindow.testIds)
+		ShopWindow.testPrompt = nil
+		if extra == "on" then
+			local Config = require(ReplicatedStorage.Shared.Config)
+			for index, entry in Config.Passes do
+				ShopWindow.testIds[entry.key] = 1000 + index
+			end
+			for index, entry in Config.Products do
+				ShopWindow.testIds[entry.key] = 2000 + index
+			end
+			ShopWindow.testPrompt = function(key, id, isPass)
+				print(string.format("[Lab] shop: %s %s (stand-in id %d) pressed: the Robux prompt would open here", isPass and "pass" or "product", key, id))
+			end
+		end
+		GlazeScreen.rebuild()
+	end
+	return GlazeScreen.info()
 end
 
 function commands.layout(name)

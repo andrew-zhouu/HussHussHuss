@@ -52,6 +52,10 @@ local function currentZoneId(): string?
 	return position and WorldSpec.trainingZoneAt(position) or nil
 end
 
+-- Where the player is standing (the Glaze VENUES window's YOU ARE HERE).
+VenueUI.currentVenueId = currentVenueId
+VenueUI.currentZoneId = currentZoneId
+
 -- Guide the player to a venue or a training zone (nil stops guiding).
 function VenueUI.track(venue)
 	if VenueUI.tracked == venue then

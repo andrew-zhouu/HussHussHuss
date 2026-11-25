@@ -52,6 +52,9 @@ Motion.idle = { ringBreath = 1.8, sweepEvery = 4.2, sweepDelay = 1.2, bobPeriod 
 Motion.buy = { cardPop = 0.6, popLift = 14, popScale = 1.08, sealStamp = 0.5, sealFrom = 2.6, sealSpin = -40, meterTick = 0.45, tickScale = 1.35, tickTilt = -6, flyUp = 0.9, flyRise = 80, advanceAfter = 0.95 }
 -- A refused buy: the server's words stay on the comparison line this long; the button shakes its head.
 Motion.refusal = { hold = 2.5, shakes = 6, distance = 6, step = 0.035 }
+-- LOCK IN (Glaze): after the first press the button is arming this long; presses in it are ignored, so
+-- a double tap cannot reset a run (the lead, 2026-11-25). The confirmation window starts after it. 0 turns it off.
+Motion.lockInArming = 0.45
 -- Showcase and grid cross-fade.
 Motion.viewSwitch = { time = 0.22 }
 -- Finishing the set: one short burst of gold confetti inside the window.

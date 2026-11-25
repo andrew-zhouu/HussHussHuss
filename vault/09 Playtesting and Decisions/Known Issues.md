@@ -99,9 +99,17 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 
 **The game's defining sound is a stock effect.** See [[SFX and Music]].
 
+**The classic LOCK IN panel has no arming moment.** A fast double tap on its button LOCKS IN, as it always has; the Glaze window ignores presses for a moment after the first ([[LOCK IN]]). Left as it was: the classic look is not changed by the overhaul. *Code reading, 2026-11-25.*
+
+**The Glaze VENUES window lays out three cards in a row:** two venues and MORE ON THE WAY. A third venue would take the last slot and a fourth would not be shown; the window needs a scrolling row or a new layout before more venues ship ([[UI Overhaul 2]]). *Code reading, 2026-11-25.*
+
+**On a short screen the Glaze SHOP shows nothing a gamepad can select** while every product is coming soon: the scrolling body itself takes the selection so the stick can scroll it, but there is no focus ring on it. *Studio, console preset, 2026-11-25.*
+
 ## In the tooling
 
 **A Studio recording stops at thirty seconds.** Plan takes to fit. See [[Animation Lab]].
+
+**Dev commands in a Studio session with API access write the real profile.** The data service uses its in-memory stand-in only when DataStores are unavailable; in a place with Studio API access turned on, `scenario`, `lockin`, `power` and the rest change the developer's real saved progress. The lab has always been run without API access. *Code reading, 2026-11-25.*
 
 **UI lab stills lose the right edge.** A recording (1408 by 560 for a 1421 by 574 viewport) cut by `tools/uilab/stills.py` lost about 10 pixels on the right with a device rectangle and `--viewport 1421:574`, and full frames of the widest presets lose the edge too: use `screen_capture` for the `wide` and `off` presets. Not traced further. *2026-11-25.* See [[UI Lab]].
 

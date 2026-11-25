@@ -22,16 +22,23 @@ sources:
   - StarterPlayerScripts/Client/UI/BallCollection.luau
   - StarterPlayerScripts/Client/DevArtPreview.luau
   - tools/ui/art_preview.py
-  - StarterPlayerScripts/Client/UI/FoilScreen.luau
+  - StarterPlayerScripts/Client/UI/Windows.luau
   - StarterPlayerScripts/Client/UI/MovesWindow.luau
   - StarterPlayerScripts/Client/UI/LockInWindow.luau
+  - StarterPlayerScripts/Client/UI/Glaze.luau
+  - StarterPlayerScripts/Client/UI/GlazeScreen.luau
+  - StarterPlayerScripts/Client/UI/UpgradesWindow.luau
+  - StarterPlayerScripts/Client/UI/ShopWindow.luau
+  - StarterPlayerScripts/Client/UI/SettingsWindow.luau
+  - StarterPlayerScripts/Client/UI/RewardsWindow.luau
+  - StarterPlayerScripts/Client/UI/VenuesWindow.luau
 ---
 # UI Overhaul 2
 
 The second redesign of the interface, approved by Andrew on 2026-11-25 and worked on the `ui-overhaul-2` branch. It changes how the game looks and how its menus present things; it does not change what they do. The interface as it was before this branch is the **classic look**, described in [[UI System]], [[UI Design System]], [[UI Layout]] and [[HUD and Panels]]; it stays in the game as the fallback.
 
-> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25: Stages 1, 2 and 3A
-> The look switch and the Glaze HUD (Stage 1, below), approved by the lead with five corrections, all built. The Foil Basketballs collection (Stage 2, below), with the fixes from the review of Stage 1's code. Both checked in Studio at every UI lab device preset ([[Playtest Log]], 2026-11-25); Stage 2 not reviewed by the lead or Andrew yet; nothing on a real device. Stage 3A (Moves and LOCK IN in Foil) is built and checked in Studio, not reviewed yet. The rest of Stage 3 (the Glaze windows) is not started.
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25: Stages 1, 2, 3A and 3B
+> The look switch and the Glaze HUD (Stage 1, below), approved by the lead with five corrections, all built. The Foil Basketballs collection (Stage 2, below), with the fixes from the review of Stage 1's code. Both checked in Studio at every UI lab device preset ([[Playtest Log]], 2026-11-25); Stage 2 not reviewed by the lead or Andrew yet; nothing on a real device. Stage 3A (Moves and LOCK IN in Foil) is built and checked in Studio, then corrected after the lead's review. Stage 3B (the Glaze everyday windows) is built and checked in Studio, not reviewed yet. Every window of the game now has its Glaze or Foil form; what remains is below, under What is open.
 
 ## The idea: two modes, one game
 
@@ -223,7 +230,7 @@ The light and the glows are built from what the atlas has ([[Decision Log]], 202
 ## Stage 3A: SHOW-OFF MOVES and LOCK IN in Foil
 
 > [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25
-> Under the `glaze` look MOVES and LOCK IN open Foil windows; under `classic` the panels are unchanged. What the three Foil windows share moved into [UI/FoilScreen.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/FoilScreen.luau) (fit and layouts, shell, the action button's forms, arrows, input, the one-request rule, the moments); the new parts are in `Foil.luau`; the colours in `Theme.foil` (each move's card frame, LOCK IN's red and gold); each move's stage light is the game's own move colour (`Moves.COLORS`).
+> Under the `glaze` look MOVES and LOCK IN open Foil windows; under `classic` the panels are unchanged. What the three Foil windows share moved into `UI/FoilScreen.luau` (now [UI/Windows.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Windows.luau)) (fit and layouts, shell, the action button's forms, arrows, input, the one-request rule, the moments); the new parts are in `Foil.luau`; the colours in `Theme.foil` (each move's card frame, LOCK IN's red and gold); each move's stage light is the game's own move colour (`Moves.COLORS`).
 >
 > | # | Item | Where | State |
 > | --- | --- | --- | --- |
@@ -240,6 +247,29 @@ The light and the glows are built from what the atlas has ([[Decision Log]], 202
 ### Where it differs from the boards
 
 As for the collection, the lights and glows are the atlas's soft glow, not radial gradients or blurs: the stage's beam is an ellipse, not a trapezoid; the cones in the pedestals are glows. The big multiplier is a gold gradient on outlined text, without the board's outer glow beyond a soft halo behind it. The chevrons between the multipliers are the arrow icon three times. The medallion names are in the UI face, not Montserrat. The programme cards keep the board's sizes; long names shrink to fit.
+
+## Stage 3B: the everyday windows in Glaze
+
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25
+> Under the `glaze` look UPGRADES, SHOP, SETTINGS, REWARDS and VENUES open Glaze windows; under `classic` the panels are unchanged. What the Foil and Glaze windows share is in `Windows.luau` (renamed from FoilScreen: fit and layouts, the shell, one request at a time with a parallel form for an action that names its item, input and the swipe guard); a Glaze window's life is `GlazeScreen.luau`; its parts are `Glaze.luau`, its colours `Theme.glazeWindow`.
+>
+> | # | Item | Where | State |
+> | --- | --- | --- | --- |
+> | 1 | **Upgrades:** six cards 3 x 2, each with its tile, level and bar, its line, the change with the NEW value loud, BUY with the price (grey with what is still needed; a dashed MAXED plate at the cap); the wallet; x1 / x10 / MAX. Buying is the existing action and sounds, with the card's pop, the bar's bounce and a rising +1; a refusal shows on the card's line | `UpgradesWindow.luau` | Built; bought for real, fast presses too |
+> | 2 | **Shop:** the awning and scallops, NOT OPEN YET while anything is coming, passes and boosts with COMING SOON; a product with an id shows its price on a green button that opens the existing Robux prompt; an owned pass says OWNED | `ShopWindow.luau` | Built; the on-sale branch seen with stand-in ids, no real prompt |
+> | 3 | **Settings:** three volume sliders (drag, tap, D-pad; the existing ten steps and setter, turning an old off switch back on), REDUCE EFFECTS as a switch, GOT A CODE? with the answer in place, the credit | `SettingsWindow.luau`, `Rewards.luau` (`Rewards.redeem`) | Built; codes redeemed with all three answers |
+> | 4 | **Rewards:** DAILY, DRILLS and GIFTS as tabs with the white selected plate, each its own window height; the claims are the existing actions | `RewardsWindow.luau` | Built; each claimed for real |
+> | 5 | **Venues:** banners from the venue's colour and icon, the multiplier, the chips, each state with GUIDE ME and the requirement's bar; training zones; MORE ON THE WAY | `VenuesWindow.luau`, `VenueUI.luau` | Built |
+> | 6 | **Fitting, input, motion:** the windows rule; a short screen scrolls the body; white focus ring; bumpers switch tabs, the D-pad steps a selected slider; a drag that ends on a button is not a press; looping animations and timers belong to the window | `Windows.luau`, `GlazeScreen.luau` | Built; touch not driven |
+> | 7 | **The lab:** `glaze info\|tab\|shop test`; the old `open` and `click` names work in both looks ([[UI Lab]]) | `DevTools.luau` | Built |
+> | 8 | **Leftovers:** the training tray, its zone pill, the hint and the toasts wear the Glaze material in Glaze; banners draw above an open window; a pop settles back to the hover's size | `Hud.luau`, `Kit.luau` | Built |
+
+> [!warning] Unverified
+> - Not seen by the lead or Andrew; nothing on a real device; a real finger, a real gamepad and a real Robux prompt were not driven.
+
+### Where it differs from the boards
+
+The engine has no radial masks, clip paths or ellipses: the banners' rays and the today tile's rays are the kit's ray image, the floor is a rounded band, the ribbon's ends are square, the venue multiplier is flat (the board gives it a lip). A ready gift and a claimed day are not drawn on the boards; they follow the nearest drawn state ([[Decision Log]]). The compact daily tiles are a little wider. Sizes otherwise follow `menus.css`.
 
 ## What is open
 

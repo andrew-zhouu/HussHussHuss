@@ -22,6 +22,7 @@ local Kit = {}
 
 Kit.registry = {} -- named button callbacks (lets the Studio dev tools "click" buttons)
 Kit.clickSound = nil -- set by Audio
+Kit.blockActivation = nil -- set by an open window (Windows.swiped): true ignores a button's activation
 
 local INK = Theme.ink
 local WHITE = Color3.new(1, 1, 1)
@@ -236,8 +237,11 @@ function Kit.pop(instance, amount: number?, duration: number?)
 		return
 	end
 	local scale = Kit.scaleOf(instance)
-	scale.Scale = 1 + (amount or 0.18)
-	Kit.tween(scale, duration or 0.28, { Scale = 1 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+	-- From its resting size (a Glaze button under the pointer rests at the hover's size) and back to it:
+	-- a pop never undoes the hover, nor the hover a pop.
+	local rest = scale:GetAttribute("Rest") or 1
+	scale.Scale = rest * (1 + (amount or 0.18))
+	Kit.tween(scale, duration or 0.28, { Scale = rest }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 end
 
 function Kit.darker(color: Color3, amount: number): Color3
@@ -284,6 +288,26 @@ function Kit.glazeShade(parent, palette, rotation: number?)
 	g.Rotation = rotation or 90
 	g.Parent = parent
 	return g
+end
+
+-- A plate the HUD builds once (the hint, the training tray, a toast) worn in the look: in Glaze its
+-- palette as the Glaze gradient, the small outline and no classic gloss; in classic exactly as built
+-- (Kit.shade, the classic outline, its gloss if it had one).
+function Kit.lookSurface(frame: GuiObject, color: string)
+	local glaze = Theme.look == "glaze"
+	if glaze then
+		Kit.glazeShade(frame, Theme.paletteIn(color, "glaze"))
+	else
+		Kit.shade(frame, Theme.paletteOf(color))
+	end
+	local stroke = frame:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		stroke.Thickness = glaze and G.outlineSmall or Theme.strokeSmall
+	end
+	local shine = frame:FindFirstChild("Shine")
+	if shine then
+		shine.Visible = not glaze
+	end
 end
 
 local function cornerRadius(radius): UDim
@@ -724,7 +748,10 @@ local function glazeChunky(props, onClick)
 		local reduced = Motion.reduced()
 		local spec = Motion.hover
 		local time = on and spec.time or spec.out
-		Motion.tween(scale, spec, { Scale = (hovered and not reduced) and spec.grow or 1 }, time)
+		-- The size a pop settles back to (Kit.pop): the hover's, not 1, while the pointer is on it.
+		local rest = (hovered and not reduced) and spec.grow or 1
+		scale:SetAttribute("Rest", rest)
+		Motion.tween(scale, spec, { Scale = rest }, time)
 		Motion.tween(button, spec, { Rotation = (hovered and not reduced) and spec.tilt or 0 }, time)
 		Motion.tween(bright, spec, { BackgroundTransparency = hovered and (1 - spec.brighten) or 1 }, time)
 		pose(spec)
@@ -759,6 +786,10 @@ local function glazeChunky(props, onClick)
 		end
 	end)
 	local function fire()
+		-- An activation that ends a touch drag inside a window is not a press (Windows.swiped).
+		if Kit.blockActivation and Kit.blockActivation() then
+			return
+		end
 		if props.Silent ~= true and Kit.clickSound then
 			Kit.clickSound()
 		end
@@ -916,6 +947,10 @@ function Kit.chunky(props, onClick)
 		end
 	end)
 	local function fire()
+		-- An activation that ends a touch drag inside a window is not a press (Windows.swiped).
+		if Kit.blockActivation and Kit.blockActivation() then
+			return
+		end
 		if props.Silent ~= true and Kit.clickSound then
 			Kit.clickSound()
 		end

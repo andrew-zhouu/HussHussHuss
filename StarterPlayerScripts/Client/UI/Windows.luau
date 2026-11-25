@@ -1,8 +1,11 @@
--- FoilScreen: the machinery every Foil window shares (UI Overhaul 2.0), so that Basketballs, Moves and
--- LOCK IN are built the same way: how a window fits the screen (tokens.json `windows`), the window's
--- shell and its open and close, the big action button in all its forms, the round arrows, the gamepad
--- and touch bindings (bound only while a window is open), and the moments (a number flying up, a card's
--- pop, the head-shake of a refusal). The parts themselves are Foil.luau's.
+-- Windows: the machinery every large window shares (UI Overhaul 2.0), the Foil ones (Basketballs, Moves,
+-- LOCK IN) and the Glaze ones (Upgrades, Shop, Settings, Rewards, Venues), so that every window fits a
+-- screen and takes input the same way: how a window fits the screen and which layout it gets
+-- (tokens.json `windows`), its shell and its open and close, the big action button in all its forms, the
+-- round arrows, one server request at a time (Windows.request), the gamepad, keyboard and touch bindings
+-- (bound only while a window is open, with Roblox's reduced-motion setting), and the moments (a number
+-- flying up, a card's pop, the head-shake of a refusal). A window's parts are its mode's: Foil.luau or
+-- Glaze.luau (each has `window` and `WINDOW`).
 
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
@@ -16,7 +19,7 @@ local Kit = require(script.Parent.Kit)
 local Motion = require(script.Parent.Motion)
 local Theme = require(script.Parent.Theme)
 
-local FoilScreen = {}
+local Windows = {}
 
 local F = Theme.foil
 local G = Theme.glaze
@@ -25,11 +28,19 @@ local WHITE = Color3.new(1, 1, 1)
 
 -- How a window fits the screen (tokens.json `windows`): the wide layout from a canvas of 1180 x 640,
 -- a margin all round (more on a TV), never scaled up; touch controls keep their size.
-FoilScreen.FIT = { wideFrom = Vector2.new(1180, 640), margin = 12, marginTV = 36, touch = 66, touchKey = Vector2.new(66, 54), touchMax = 1.15 }
-local FIT = FoilScreen.FIT
-FoilScreen.SWIPE = 36 -- design pixels a finger must travel to browse
+Windows.FIT = { wideFrom = Vector2.new(1180, 640), margin = 12, marginTV = 36, touch = 66, touchKey = Vector2.new(66, 54), touchMax = 1.15 }
+local FIT = Windows.FIT
+Windows.SWIPE = 36 -- design pixels a finger must travel to browse
+Windows.DRAG = 14 -- design pixels a touch must move to be a drag, not a press
 
-function FoilScreen.gamepad(): boolean
+-- What to add to a GUI object's AbsolutePosition to compare it with a touch's or the mouse's Position
+-- (Windows.measureInset in the lab measures it; the HUD's ScreenGui ignores the top-bar inset).
+Windows.insetCorrection = Vector2.zero
+function Windows.touchOffset(): Vector2
+	return Windows.insetCorrection
+end
+
+function Windows.gamepad(): boolean
 	local last = UserInputService:GetLastInputType()
 	return Hud.class == "console" or string.find(last.Name, "Gamepad") ~= nil
 end
@@ -46,11 +57,13 @@ end
 -- scaled down, where the window's middle goes, and how big the touch controls are. The window's
 -- measured box includes what stands out of it (the title tab and its icon above, the close button on
 -- the corner, the lip below), so that nothing leaves the canvas.
-function FoilScreen.place(layouts)
+-- part: the mode's module (Foil by default). scroll: the window may be cut down in height to fit and
+-- scroll its body (a Glaze window on a short screen): it is then fitted by its width alone.
+function Windows.place(layouts, part, scroll: boolean?)
 	local origin, size = canvas()
 	local kind = (size.X >= FIT.wideFrom.X and size.Y >= FIT.wideFrom.Y) and "wide" or "compact"
 	local layout = layouts[kind]
-	local spec = Foil.WINDOW
+	local spec = (part or Foil).WINDOW
 	local windowSpec = spec[kind]
 	local b, lip = spec.border, spec.lip
 	local w, h = layout.window.X, layout.window.Y
@@ -62,6 +75,17 @@ function FoilScreen.place(layouts)
 	local right = math.max(w, w - b - c.right - c.size / 2 + closeSize / 2)
 	local bottom = h + lip
 	local fit = math.min(1, (size.X - 2 * margin) / right, (size.Y - 2 * margin) / (bottom - top))
+	local visibleHeight = h
+	if scroll then
+		-- Fitted by width; a window taller than the screen allows is cut down and its body scrolls.
+		fit = math.min(1, (size.X - 2 * margin) / right)
+		local room = (size.Y - 2 * margin) / fit + top - lip
+		if room < h then
+			visibleHeight = math.floor(room)
+			h = visibleHeight
+			bottom = h + lip
+		end
+	end
 	local touchK = touch and math.min(FIT.touchMax, 1 / fit) or 1
 	local centre = origin + size / 2 + Vector2.new(0, (layout.drop or 0) * fit)
 	local boxTop = centre.Y - h / 2 * fit
@@ -81,16 +105,18 @@ function FoilScreen.place(layouts)
 		touchK = touchK,
 		closeSize = touch and math.floor(FIT.touch * touchK + 0.5) or nil,
 		boxCentre = Vector2.new(boxLeft + w / 2 * fit, boxTop + h / 2 * fit),
+		height = visibleHeight, -- the window's height as drawn (less than the layout's when it scrolls)
 	}
 end
 
 -- The window in its fit (one UIScale about its middle), in `parent` (Panels' backdrop).
 -- props: Name, Title, Icon, TitleColor, OnClose. Returns win (Foil.window's), the fit frame and the
 -- window's inside size.
-function FoilScreen.shell(parent: GuiObject, place, props)
+function Windows.shell(parent: GuiObject, place, props)
 	local z = 31
-	local size: Vector2 = place.layout.window
-	local win = Foil.window({
+	local size: Vector2 = Vector2.new(place.layout.window.X, place.height or place.layout.window.Y)
+	local win = (props.Part or Foil).window({
+		ContentHeight = place.layout.window.Y,
 		Name = props.Name,
 		Size = size,
 		Layout = place.kind,
@@ -102,16 +128,17 @@ function FoilScreen.shell(parent: GuiObject, place, props)
 		ZIndex = z,
 	})
 	local fitFrame = Kit.frame({ Name = (props.Name or "Foil") .. "Fit", AnchorPoint = Vector2.new(0.5, 0.5), Size = win.holder.Size, ZIndex = z, Parent = parent })
-	fitFrame.Position = UDim2.fromOffset(place.boxCentre.X, place.boxCentre.Y + Foil.WINDOW.lip / 2 * place.fit)
+	fitFrame.Position = UDim2.fromOffset(place.boxCentre.X, place.boxCentre.Y + (props.Part or Foil).WINDOW.lip / 2 * place.fit)
 	Kit.make("UIScale", { Name = "Fit", Scale = place.fit, Parent = fitFrame })
 	win.holder.Position = UDim2.fromScale(0.5, 0.5)
 	win.holder.Parent = fitFrame
-	local inside = Vector2.new(size.X - 2 * Foil.WINDOW.border, size.Y - 2 * Foil.WINDOW.border)
+	local border = (props.Part or Foil).WINDOW.border
+	local inside = Vector2.new(size.X - 2 * border, place.layout.window.Y - 2 * border)
 	return win, fitFrame, inside
 end
 
 -- The window opening from 90% with a spring (Motion.windowOpen); reduced, it is simply there.
-function FoilScreen.openMotion(win)
+function Windows.openMotion(win)
 	local scale = Kit.scaleOf(win.holder)
 	if Motion.reduced() then
 		scale.Scale = 1
@@ -123,7 +150,7 @@ end
 
 -- Closing: to 94% and gone, or at once when reduced; `fitFrame` is destroyed when it is gone. Returns
 -- how long it takes.
-function FoilScreen.closeMotion(win, fitFrame, after: (() -> ())?): number
+function Windows.closeMotion(win, fitFrame, after: (() -> ())?): number
 	local time = Motion.reduced() and Motion.reducedChange.time or Motion.windowClose.time
 	if not Motion.reduced() then
 		Motion.tween(Kit.scaleOf(win.holder), Motion.windowClose, { Scale = Motion.windowClose.to })
@@ -148,8 +175,8 @@ end
 --             info.text, info.font ("display" | "ui"), info.sub (a second line)
 -- spec (a layout's `cta`): size, lip, radius, price, waitPrice, small, more, icon, info, lockInfo,
 -- infoIcon, label (a "button" form's text size), plateSub.
-FoilScreen.PLATE = { border = 3, ring = 1.5, ringTransparency = 0.7, timer = { side = 22, bottom = 7, height = 6, transparency = 0.15 } }
-function FoilScreen.action(parent: GuiObject, spec, origin: Vector2, z: number, name: string, onPress, glyphSize: number?)
+Windows.PLATE = { border = 3, ring = 1.5, ringTransparency = 0.7, timer = { side = 22, bottom = 7, height = 6, transparency = 0.15 } }
+function Windows.action(parent: GuiObject, spec, origin: Vector2, z: number, name: string, onPress, glyphSize: number?)
 	local size: Vector2 = spec.size
 	local lip = spec.lip
 	local holder = Kit.frame({ Name = "Action", Position = UDim2.fromOffset(origin.X, origin.Y), Size = UDim2.fromOffset(size.X, size.Y + lip), ZIndex = z, Parent = parent })
@@ -165,6 +192,7 @@ function FoilScreen.action(parent: GuiObject, spec, origin: Vector2, z: number, 
 		Parent = holder,
 	}, onPress)
 	button.Label.Visible = false
+	button.Selectable = false -- a gamepad's A is the window's binding, never the selection
 	local row = Kit.frame({ Name = "Row", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0, 0, 0, spec.icon), AutomaticSize = Enum.AutomaticSize.X, ZIndex = z + 6, Parent = button })
 	Kit.list(row, Enum.FillDirection.Horizontal, 9, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
 	local icon = Kit.icon("power", { Name = "Glyph", Size = spec.icon, Look = "glaze", LayoutOrder = 1, ZIndex = z + 6, Parent = row })
@@ -179,18 +207,18 @@ function FoilScreen.action(parent: GuiObject, spec, origin: Vector2, z: number, 
 	Kit.setRest(button, more, UDim2.new(0.5, 0, 0, faceHeight - 4))
 	local sweep, sweepEvery = Foil.sweep(button.Face, z + 4, 0.7)
 	-- The timer (TAP AGAIN!): a white bar along the face's bottom, running down.
-	local t = FoilScreen.PLATE.timer
+	local t = Windows.PLATE.timer
 	local timer = Kit.frame({ Name = "Timer", Position = UDim2.new(0, t.side, 0, faceHeight - t.bottom - t.height), Size = UDim2.new(1, -2 * t.side, 0, t.height), BackgroundColor3 = WHITE, BackgroundTransparency = t.transparency, Visible = false, ZIndex = z + 6, Parent = button })
 	Kit.make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = timer })
 	local timerTween
 	-- The plates (not buttons): a flat box the board's size, a faint gold ring, no lip.
-	local pb = FoilScreen.PLATE.border
+	local pb = Windows.PLATE.border
 	local plate = Kit.frame({ Name = "Plate", Position = UDim2.fromOffset(pb, pb), Size = UDim2.fromOffset(size.X - 2 * pb, size.Y - 2 * pb), BackgroundColor3 = WHITE, Visible = false, ZIndex = z + 1, Parent = holder })
 	Kit.make("UICorner", { CornerRadius = UDim.new(0, spec.radius - pb), Parent = plate })
 	Kit.stroke(plate, INK, pb)
 	local plateRing = Kit.frame({ Name = "Ring", Position = UDim2.fromOffset(-pb, -pb), Size = UDim2.new(1, 2 * pb, 1, 2 * pb), ZIndex = z + 1, Parent = plate })
 	Kit.make("UICorner", { CornerRadius = UDim.new(0, spec.radius), Parent = plateRing })
-	Kit.stroke(plateRing, F.hairline, FoilScreen.PLATE.ring, FoilScreen.PLATE.ringTransparency)
+	Kit.stroke(plateRing, F.hairline, Windows.PLATE.ring, Windows.PLATE.ringTransparency)
 	local plateTint = Instance.new("UIGradient")
 	plateTint.Rotation = 90
 	plateTint.Parent = plate
@@ -259,8 +287,10 @@ function FoilScreen.action(parent: GuiObject, spec, origin: Vector2, z: number, 
 			Kit.setRest(button, row, UDim2.new(0.5, 0, 0, faceHeight / 2 - (info.timer and 3 or 0)))
 			if info.timer and not timerTween then
 				timer.Visible = true
-				timer.Size = UDim2.new(1, -2 * t.side, 0, t.height)
-				timerTween = TweenService:Create(timer, TweenInfo.new(info.timer, Enum.EasingStyle.Linear), { Size = UDim2.new(0, 0, 0, t.height) })
+				-- info.timerLeft: the share still left (a window built again partway through).
+				local left = info.timerLeft or 1
+				timer.Size = UDim2.new(left, -2 * t.side * left, 0, t.height)
+				timerTween = TweenService:Create(timer, TweenInfo.new(info.timer * left, Enum.EasingStyle.Linear), { Size = UDim2.new(0, 0, 0, t.height) })
 				timerTween:Play()
 			end
 		else
@@ -292,7 +322,7 @@ function FoilScreen.action(parent: GuiObject, spec, origin: Vector2, z: number, 
 end
 
 -- A round blue arrow (browse), with its bumper glyph under it.
-function FoilScreen.arrow(parent: GuiObject, name: string, centre: Vector2, size: number, lip: number, iconSize: number, left: boolean, z: number, onClick, glyphSize: number?)
+function Windows.arrow(parent: GuiObject, name: string, centre: Vector2, size: number, lip: number, iconSize: number, left: boolean, z: number, onClick, glyphSize: number?)
 	local button = Kit.chunky({
 		Name = name,
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -317,7 +347,7 @@ end
 -- ---- moments -----------------------------------------------------------------------------------------
 
 -- A number flying up from `holder` (a buy), inside `overlay`.
-function FoilScreen.flyUp(overlay: GuiObject, holder: GuiObject, text: string)
+function Windows.flyUp(overlay: GuiObject, holder: GuiObject, text: string)
 	if Kit.still() then
 		return
 	end
@@ -341,7 +371,7 @@ function FoilScreen.flyUp(overlay: GuiObject, holder: GuiObject, text: string)
 end
 
 -- A card's pop (a buy): a flash, a lift and a grow, back to rest. card: { face, body, scale? }.
-function FoilScreen.popCard(card)
+function Windows.popCard(card)
 	if Kit.still() then
 		return
 	end
@@ -369,7 +399,7 @@ function FoilScreen.popCard(card)
 end
 
 -- The action button shaking its head (a refused request). Yields for the shake.
-function FoilScreen.refuse(action)
+function Windows.refuse(action)
 	if Kit.still() then
 		return
 	end
@@ -389,28 +419,46 @@ end
 --   name, args: the action (Panels.request)
 --   landed(): true once the client's state shows the result (the owned count has risen...)
 --   window: the window object at press time; `after` runs only if it is still the one open
--- Returns ok, the server's message. While it waits, FoilScreen.busy() is true.
+-- Returns ok, the server's message. While it waits, Windows.busy() is true.
 local inFlight = nil -- the token of the request being waited on
-FoilScreen.REQUEST = { landWait = 5 }
-FoilScreen.testDelay = 0 -- seconds a request waits before it goes (the UI lab's `foil delay`) -- seconds to wait for the state after a yes, then re-read it
-function FoilScreen.busy(): boolean
+Windows.REQUEST = { landWait = 5 }
+Windows.testDelay = 0 -- seconds a request waits before it goes (the UI lab's `foil delay`) -- seconds to wait for the state after a yes, then re-read it
+function Windows.busy(): boolean
 	return inFlight ~= nil
 end
-function FoilScreen.request(name: string, args: { any }, landed: () -> boolean): (boolean, string?, number?)
-	if inFlight then
+-- opts.parallel: for an action that names exactly what it acts on (buyUpgrade's id): it does not wait
+-- for, or hold, the one-at-a-time lock, so fast presses stay as quick as the classic panel's; it still
+-- takes the lab's delay and waits for its result to land.
+function Windows.request(name: string, args: { any }, landed: () -> boolean, opts: { parallel: boolean? }?): (boolean, string?, number?)
+	local parallel = opts ~= nil and opts.parallel == true
+	if inFlight and not parallel then
 		return false, nil, nil
+	end
+	if parallel then
+		local Panels = require(script.Parent.Panels)
+		if Windows.testDelay > 0 then
+			task.wait(Windows.testDelay)
+		end
+		local ok, message = Panels.request(name, table.unpack(args))
+		if ok then
+			local deadline = os.clock() + Windows.REQUEST.landWait
+			while not landed() and os.clock() < deadline do
+				task.wait()
+			end
+		end
+		return ok, message
 	end
 	local token = {}
 	inFlight = token
 	local Panels = require(script.Parent.Panels)
-	if FoilScreen.testDelay > 0 then
-		task.wait(FoilScreen.testDelay) -- the UI lab's slow server (`foil delay`): Studio only
+	if Windows.testDelay > 0 then
+		task.wait(Windows.testDelay) -- the UI lab's slow server (`foil delay`): Studio only
 	end
 	local ok, message = Panels.request(name, table.unpack(args))
 	if ok then
 		-- Hold the lock until the client's state shows it (or a generous wait has passed: then the state
 		-- is simply what it is, and the screen redraws from it).
-		local deadline = os.clock() + FoilScreen.REQUEST.landWait
+		local deadline = os.clock() + Windows.REQUEST.landWait
 		while not landed() and os.clock() < deadline do
 			task.wait()
 		end
@@ -428,15 +476,20 @@ end
 -- (the last input type changed). Returns unbind().
 local SINK = Enum.ContextActionResult.Sink
 local swipedAt = -math.huge
+local dragging = false -- the tracked touch has moved far enough to be a drag
 
 -- True just after a swipe ended: a card's activation that ends a swipe is not a pick.
-function FoilScreen.swiped(): boolean
-	return os.clock() - swipedAt < 0.15
+-- True while the tracked touch is a drag, and for a moment after it ends: a control's activation that
+-- ends a drag is not a press (whichever of TouchEnded and Activated the engine runs first). Every Kit
+-- button inside a window asks this (Kit.blockActivation) while a window is bound.
+function Windows.swiped(): boolean
+	return dragging or os.clock() - swipedAt < 0.15
 end
-function FoilScreen.bind(handlers)
+function Windows.bind(handlers)
 	local priority = Enum.ContextActionPriority.High.Value + 50
 	local connections = {}
 	local stickHeld = 0
+	if handlers.browse then
 	ContextActionService:BindActionAtPriority("FoilBrowse", function(_, inputState, input)
 		if inputState ~= Enum.UserInputState.Begin then
 			return SINK
@@ -462,6 +515,27 @@ function FoilScreen.bind(handlers)
 		stickHeld = direction
 		return SINK
 	end, false, priority, Enum.KeyCode.Thumbstick1)
+	end
+	-- A Glaze window: the gamepad's selection drives its buttons; the bumpers switch its tabs and the
+	-- D-pad's left and right step a selected slider (handlers.bumper, handlers.nudge -> handled?).
+	if handlers.bumper then
+		ContextActionService:BindActionAtPriority("FoilBumper", function(_, inputState, input)
+			if inputState == Enum.UserInputState.Begin then
+				handlers.bumper(input.KeyCode == Enum.KeyCode.ButtonL1 and -1 or 1)
+			end
+			return SINK
+		end, false, priority, Enum.KeyCode.ButtonL1, Enum.KeyCode.ButtonR1)
+	end
+	if handlers.nudge then
+		ContextActionService:BindActionAtPriority("FoilNudge", function(_, inputState, input)
+			if inputState ~= Enum.UserInputState.Begin then
+				return Enum.ContextActionResult.Pass
+			end
+			local handled = handlers.nudge((input.KeyCode == Enum.KeyCode.DPadLeft or input.KeyCode == Enum.KeyCode.Left) and -1 or 1)
+			return handled and SINK or Enum.ContextActionResult.Pass
+		end, false, priority, Enum.KeyCode.DPadLeft, Enum.KeyCode.DPadRight)
+	end
+	if handlers.primary then
 	ContextActionService:BindActionAtPriority("FoilPrimary", function(_, inputState)
 		-- One press is one action: a held or repeating A does nothing more.
 		if inputState == Enum.UserInputState.Begin then
@@ -469,6 +543,7 @@ function FoilScreen.bind(handlers)
 		end
 		return SINK
 	end, false, priority, Enum.KeyCode.ButtonA)
+	end
 	if handlers.view then
 		ContextActionService:BindActionAtPriority("FoilView", function(_, inputState)
 			if inputState == Enum.UserInputState.Begin then
@@ -478,9 +553,9 @@ function FoilScreen.bind(handlers)
 		end, false, priority, Enum.KeyCode.ButtonY)
 	end
 	Hud.gamepadCaptured = true
-	if handlers.swipe then
+	if handlers.area then
 		-- Only a touch that begins inside the swipe area (handlers.area(): the stage), and only that
-		-- same touch's end. A swipe that ends on a card also activates it: FoilScreen.swiped() lets the
+		-- same touch's end. A swipe that ends on a card also activates it: Windows.swiped() lets the
 		-- card ignore that.
 		local tracked, touchStart = nil, nil
 		table.insert(connections, UserInputService.TouchStarted:Connect(function(touch)
@@ -489,10 +564,16 @@ function FoilScreen.bind(handlers)
 				return
 			end
 			local point = Vector2.new(touch.Position.X, touch.Position.Y)
-			local topLeft = area.AbsolutePosition -- (both leave out the top-bar inset)
+			local topLeft = area.AbsolutePosition + Windows.touchOffset()
 			local inside = point.X >= topLeft.X and point.Y >= topLeft.Y and point.X <= topLeft.X + area.AbsoluteSize.X and point.Y <= topLeft.Y + area.AbsoluteSize.Y
 			if inside then
 				tracked, touchStart = touch, point
+			end
+		end))
+		table.insert(connections, UserInputService.TouchMoved:Connect(function(touch)
+			if touch == tracked and not dragging then
+				local d = (Vector2.new(touch.Position.X, touch.Position.Y) - touchStart).Magnitude / math.max(0.01, handlers.swipeScale())
+				dragging = d > Windows.DRAG
 			end
 		end))
 		table.insert(connections, UserInputService.TouchEnded:Connect(function(touch)
@@ -500,12 +581,19 @@ function FoilScreen.bind(handlers)
 				return
 			end
 			local dx = (touch.Position.X - touchStart.X) / math.max(0.01, handlers.swipeScale())
+			local wasDrag = dragging
 			tracked, touchStart = nil, nil
-			if math.abs(dx) > FoilScreen.SWIPE then
+			if wasDrag or math.abs(dx) > Windows.SWIPE then
 				swipedAt = os.clock()
+			end
+			task.defer(function()
+				dragging = false
+			end)
+			if math.abs(dx) > Windows.SWIPE and handlers.swipe then
 				handlers.swipe(dx < 0 and 1 or -1)
 			end
 		end))
+		Kit.blockActivation = Windows.swiped
 	end
 	-- Roblox's reduced-motion setting switched while the window is open: what moves is redone.
 	if handlers.changed then
@@ -520,7 +608,11 @@ function FoilScreen.bind(handlers)
 		table.insert(connections, UserInputService.LastInputTypeChanged:Connect(handlers.changed))
 	end
 	return function()
-		for _, name in { "FoilBrowse", "FoilStick", "FoilPrimary", "FoilView" } do
+		dragging = false
+		if Kit.blockActivation == Windows.swiped then
+			Kit.blockActivation = nil
+		end
+		for _, name in { "FoilBrowse", "FoilStick", "FoilPrimary", "FoilView", "FoilBumper", "FoilNudge" } do
 			ContextActionService:UnbindAction(name)
 		end
 		Hud.gamepadCaptured = false
@@ -531,7 +623,7 @@ function FoilScreen.bind(handlers)
 end
 
 -- Presses a candy button from code (a gamepad's A): the press and release, then the action.
-function FoilScreen.pressButton(button: GuiButton, action: () -> ())
+function Windows.pressButton(button: GuiButton, action: () -> ())
 	Kit.press(button, true)
 	task.delay(Motion.press.time, function()
 		Kit.press(button, false)
@@ -540,8 +632,8 @@ function FoilScreen.pressButton(button: GuiButton, action: () -> ())
 end
 
 -- The design pixels per screen pixel of a fitted window (for a swipe's distance).
-function FoilScreen.swipeScale(fit: number): number
+function Windows.swipeScale(fit: number): number
 	return Hud.elements().root.UIScale.Scale * fit
 end
 
-return FoilScreen
+return Windows

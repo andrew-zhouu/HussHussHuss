@@ -7,7 +7,7 @@
 -- The rules are the game's (Config's REBIRTH settings and Transformations, Formulas, ShopService): the
 -- requirement, the multiplier, the forms and body scales. The button asks twice, exactly as the classic
 -- panel does (Panels.LOCKIN_CONFIRM): the first press turns it into TAP AGAIN!, which goes back if not
--- pressed again in time; only the second sends the existing action (FoilScreen.request, one at a time),
+-- pressed again in time; only the second sends the existing action (Windows.request, one at a time),
 -- and on success the window closes as before. Opening the window always starts at the first step.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,7 +18,7 @@ local Format = require(ReplicatedStorage.Shared.Format)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local State = require(script.Parent.Parent.State)
 local Foil = require(script.Parent.Foil)
-local FoilScreen = require(script.Parent.FoilScreen)
+local Windows = require(script.Parent.Windows)
 local Kit = require(script.Parent.Kit)
 local Motion = require(script.Parent.Motion)
 local Panels = require(script.Parent.Panels)
@@ -45,7 +45,7 @@ local LAYOUTS = {
 	wide = {
 		window = Vector2.new(1148, 584),
 		drop = 14,
-		ladder = { x = 352, y = 18, count = 60, gap = 14, width = 84, height = 84, rung = 8, rungWidth = 16, rungY = 22, coin = 52, coinNext = 58, badge = 22, badgeText = 14, badgeX = 21, nameGap = 7, nameText = 12, tagText = 12, countText = 22, countSmall = 14, countCaption = 11 },
+		ladder = { x = 352, y = 18, count = 60, gap = 14, width = 84, height = 84, rung = 8, rungWidth = 16, rungY = 22, coin = 52, coinNext = 58, badge = 22, badgeText = 14, badgeX = 21, nameGap = 7, nameText = 12, nextRing = 6, nextNameWiden = 6, names = "all", tagText = 12, countText = 22, countSmall = 14, countCaption = 11 },
 		now = { x = 92, y = 128, size = Vector2.new(212, 220), picture = 188, pictureTop = 16, baseBottom = 12, baseHeight = 30, tabText = 17, nameText = 22, captionText = 13 },
 		next = { x = 844, y = 128, size = Vector2.new(212, 220), picture = 188, pictureTop = 16, baseBottom = 12, baseHeight = 30, tabText = 17, nameText = 22, captionText = 13 },
 		centre = { x = 312, y = 128, width = 520, headline = 30, sub = 15, subY = 38, now = 72, next = 138, multY = 155, chevron = 44, gap = 18, caption = 13, captionY = 236 },
@@ -57,10 +57,10 @@ local LAYOUTS = {
 	compact = {
 		window = Vector2.new(1109, 536),
 		drop = 2,
-		ladder = { x = 318, y = 10, count = 64, gap = 10, width = 88, height = 92, rung = 4, rungWidth = 12, rungY = 23, coin = 52, coinNext = 58, badge = 24, badgeText = 15, badgeX = 22, nameGap = 7, nameText = 15, tagText = 15, countText = 26, countSmall = 17, countCaption = 15 },
+		ladder = { x = 318, y = 10, count = 64, gap = 10, width = 88, height = 92, rung = 4, rungWidth = 12, rungY = 23, coin = 52, coinNext = 58, badge = 24, badgeText = 15, badgeX = 22, nameGap = 5, nameText = 15, nextRing = 6, nextNameWiden = 14, names = "next", tagText = 15, countText = 26, countSmall = 17, countCaption = 15 },
 		now = { x = 30, y = 122, size = Vector2.new(196, 190), picture = 162, pictureTop = 14, baseBottom = 10, baseHeight = 26, tabText = 19, nameText = 24, captionText = 15 },
 		next = { x = 878, y = 122, size = Vector2.new(196, 190), picture = 162, pictureTop = 14, baseBottom = 10, baseHeight = 26, tabText = 19, nameText = 24, captionText = 15 },
-		centre = { x = 236, y = 106, width = 620, headline = 32, sub = 17, subY = 40, now = 62, next = 108, multY = 150, chevron = 38, gap = 14, caption = 15, captionY = 222 },
+		centre = { x = 236, y = 116, width = 620, headline = 32, sub = 17, subY = 40, now = 62, next = 108, multY = 150, chevron = 38, gap = 14, caption = 15, captionY = 222 },
 		panels = { y = 384, height = 76, give = { x = 14, width = 556 }, keep = { x = 582, width = 508 }, spec = { title = 19, chip = 40, text = 15, icon = 26, gap = 5, pad = 8, chipGap = 4 } },
 		requirement = { x = 40, y = 472, size = Vector2.new(620, 50), text = 20 },
 		cta = { x = 684, y = 464, size = Vector2.new(400, 62), lip = 11, radius = 24, price = 38, waitPrice = 30, small = 15, icon = 56, more = 15, info = 30, lockInfo = 30, infoIcon = 34, label = 38, plateSub = 15 },
@@ -74,6 +74,7 @@ LockInWindow.LAYOUTS = LAYOUTS
 local ui = nil
 local confirm = false -- the first press has been made; the next one sends
 local confirmToken = 0
+local armedAt = 0 -- os.clock() from which a second press counts (Motion.lockInArming)
 local message = nil -- the server's refusal, shown under the headline for a moment
 local connections = {}
 local idleTweens = {}
@@ -98,6 +99,9 @@ local function formIndex(rebirths: number): number
 end
 
 local function stopIdle()
+	if ui then
+		ui.action.sweepEvery(nil)
+	end
 	for _, tween in idleTweens do
 		tween:Cancel()
 	end
@@ -110,10 +114,10 @@ local render
 local press
 
 local function build(parent: GuiObject)
-	local place = FoilScreen.place(LAYOUTS)
+	local place = Windows.place(LAYOUTS)
 	local layout = place.layout
 	local z = 31
-	local win, fitFrame, inside = FoilScreen.shell(parent, place, {
+	local win, fitFrame, inside = Windows.shell(parent, place, {
 		Name = "LockInWindow",
 		Title = "LOCK IN",
 		Icon = "lockin",
@@ -192,7 +196,7 @@ local function build(parent: GuiObject)
 	local rq = layout.requirement
 	built.requirement = Foil.requirement({ Position = UDim2.fromOffset(rq.x, rq.y), Size = rq.size, TextSize = rq.text, ZIndex = z + 6, Parent = face })
 	local ct = layout.cta
-	built.action = FoilScreen.action(face, ct, Vector2.new(ct.x, ct.y), z + 10, "LockInButton", function()
+	built.action = Windows.action(face, ct, Vector2.new(ct.x, ct.y), z + 10, "LockInButton", function()
 		press()
 	end, layout.glyph)
 	built.closeGlyph = Foil.glyph(win.close, "B", UDim2.new(0, 2, 0, 2), z + 30, layout.glyph)
@@ -209,7 +213,7 @@ function render()
 	local run = State.get("runPower") or 0
 	local requirement = Formulas.rebirthRequirement(r)
 	local ready = run >= requirement
-	local signature = table.concat({ tostring(ui), r, Format.number(run), tostring(ready), tostring(confirm), tostring(message), tostring(FoilScreen.gamepad()), tostring(Motion.reduced()) }, "|")
+	local signature = table.concat({ tostring(ui), r, Format.number(run), tostring(ready), tostring(confirm), tostring(confirm and os.clock() >= armedAt), tostring(message), tostring(Windows.gamepad()), tostring(Motion.reduced()) }, "|")
 	if signature == lastRender then
 		return
 	end
@@ -262,12 +266,18 @@ function render()
 	if not ready then
 		confirm = false
 		ui.action.set("plate", { tint = "grey", icon = "locked", text = "LOCK IN", textColor = Color3.fromRGB(199, 203, 230), sub = string.format("EARN %s MORE THIS RUN", Format.number(requirement - run)) })
+	elseif confirm and os.clock() < armedAt then
+		-- Arming: it already says TAP AGAIN!, but a press now is ignored (an accidental double tap);
+		-- the countdown starts when this moment ends.
+		ui.action.set("button", { color = "red", icon = "lockin", text = "TAP AGAIN!" })
 	elseif confirm then
-		ui.action.set("button", { color = "red", icon = "lockin", text = "TAP AGAIN!", timer = Panels.LOCKIN_CONFIRM })
+		-- The bar shows the time really left (a window built again partway through keeps it).
+		local left = math.clamp((armedAt + Panels.LOCKIN_CONFIRM - os.clock()) / Panels.LOCKIN_CONFIRM, 0, 1)
+		ui.action.set("button", { color = "red", icon = "lockin", text = "TAP AGAIN!", timer = Panels.LOCKIN_CONFIRM, timerLeft = left })
 	else
 		ui.action.set("button", { color = "red", icon = "lockin", text = "LOCK IN" })
 	end
-	local pad = FoilScreen.gamepad()
+	local pad = Windows.gamepad()
 	ui.action.glyph.Visible = pad and ui.action.isButton == true
 	ui.closeGlyph.Visible = pad
 	-- What moves by itself: the NEXT medallion's glow while you can LOCK IN.
@@ -287,21 +297,33 @@ end
 -- ---- the two presses -----------------------------------------------------------------------------------
 
 function press()
-	if not ui or FoilScreen.busy() then
+	if not ui or Windows.busy() then
 		return false
 	end
 	local r = level()
 	if (State.get("runPower") or 0) < Formulas.rebirthRequirement(r) then
 		return false
 	end
+	if confirm and os.clock() < armedAt then
+		return false -- still arming: a press this soon after the first is not a second press
+	end
 	if not confirm then
-		-- The first press only asks again (as the classic panel does); it goes back after the window.
+		-- The first press only asks again (as the classic panel does); it goes back after the window,
+		-- which starts once the arming moment is over (the lead, 2026-11-25: Motion.lockInArming).
 		confirm = true
 		confirmToken += 1
 		local token = confirmToken
+		local arming = Motion.lockInArming
+		armedAt = os.clock() + arming
 		lastRender = nil
 		render()
-		task.delay(Panels.LOCKIN_CONFIRM, function()
+		task.delay(arming, function()
+			if token == confirmToken and confirm then
+				lastRender = nil
+				render()
+			end
+		end)
+		task.delay(arming + Panels.LOCKIN_CONFIRM, function()
 			if token == confirmToken and confirm then
 				confirm = false
 				lastRender = nil
@@ -313,27 +335,29 @@ function press()
 	confirm = false
 	confirmToken += 1
 	local window = ui
-	local ok, refusal = FoilScreen.request("rebirth", {}, function()
+	local ok, refusal = Windows.request("rebirth", {}, function()
 		return level() > r
 	end)
 	if ok then
-		if ui == window then
+		-- Done: the window closes, whichever build of it is open now (as the classic panel does).
+		if LockInWindow.isOpen and Panels.current == "lockin" then
 			Panels.close()
 		end
 		return true
 	end
-	if ui == window then
+	if ui then
+		local shown = ui
 		message = refusal
 		lastRender = nil
 		render()
 		task.delay(Motion.refusal.hold, function()
-			if ui == window then
+			if ui == shown then
 				message = nil
 				lastRender = nil
 				render()
 			end
 		end)
-		FoilScreen.refuse(ui.action)
+		Windows.refuse(shown.action)
 	end
 	return false
 end
@@ -361,15 +385,16 @@ function LockInWindow.open(parent: GuiObject)
 	confirm = false
 	confirmToken += 1
 	message = nil
+	game:GetService("GuiService").SelectedObject = nil -- the HUD button that opened it must not keep A
 	ui = build(parent)
 	lastRender = nil
 	render()
-	FoilScreen.openMotion(ui.win)
-	unbind = FoilScreen.bind({
+	Windows.openMotion(ui.win)
+	unbind = Windows.bind({
 		browse = function() end,
 		primary = function()
 			if ui and ui.action.button.Visible then
-				FoilScreen.pressButton(ui.action.button, press)
+				Windows.pressButton(ui.action.button, press)
 			end
 		end,
 		changed = function()
@@ -405,7 +430,7 @@ function LockInWindow.close(): number
 	end
 	local closing = ui
 	ui = nil
-	return FoilScreen.closeMotion(closing.win, closing.fit)
+	return Windows.closeMotion(closing.win, closing.fit)
 end
 
 function LockInWindow.info(): string

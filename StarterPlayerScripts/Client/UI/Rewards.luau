@@ -419,6 +419,54 @@ local function buildCodeCard(face)
 	end)
 end
 
+-- Redeeming from the Glaze SETTINGS window: the existing action through the one request at a time
+-- (Windows.request), and the answer as the codes card gives it: show(kind, line), kind "ok" | "used" |
+-- "bad"; for "ok" the line is what the code gave (the server's CODE REDEEMED notice, which may arrive
+-- just after the answer: show is then called again with it). Returns false when a request was out.
+function Rewards.redeem(code: string, show: (string, string?) -> ())
+	if code == "" then
+		return false
+	end
+	local Windows = require(script.Parent.Windows)
+	if Windows.busy() then
+		return false
+	end
+	local asked = os.clock()
+	local ok, message = Windows.request("redeemCode", { code }, function()
+		return true
+	end)
+	if not ok then
+		if message then
+			Audio.play("ding", { pitch = 0.6, volume = 0.6 })
+			show(message == USED_MESSAGE and "used" or "bad", message)
+		end
+		return true
+	end
+	Audio.play("shimmer")
+	if lastCodeNotice.clock >= asked - 0.5 then
+		show("ok", lastCodeNotice.text)
+	else
+		show("ok", nil)
+		local waiting
+		waiting = function(text)
+			show("ok", text)
+		end
+		onCodeNotice = waiting
+		task.delay(5, function()
+			if onCodeNotice == waiting then
+				onCodeNotice = nil
+			end
+		end)
+	end
+	return true
+end
+Rewards.giftSeconds = function()
+	return giftSeconds()
+end
+Rewards.today = today
+Rewards.scaled = scaled
+Rewards.dailyClaimable = dailyClaimable
+
 -- STORE ----------------------------------------------------------------------------------------------
 local function buildStore(parent, refreshers)
 	local list = Kit.make("ScrollingFrame", {

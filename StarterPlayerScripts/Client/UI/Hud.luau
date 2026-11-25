@@ -71,6 +71,8 @@ function Hud.modalOpen(): boolean
 end
 
 local gui, root, hudLayer, hudPadding, popLayer, overlayLayer, uiScale, safeProbe, parking
+local aboveLayer -- the Glaze look's banners: over an open window (the backdrop is at 30)
+local trainPillColor = "orange" -- the training tray's zone pill's colour (palette name or Color3)
 local regions = {}
 local groups = {}
 local scale = 1
@@ -947,14 +949,24 @@ function Hud.setTraining(zone, unlocked: boolean)
 	trainHot = false
 	trainPill.Label.Text = string.upper(zone.name)
 	if unlocked then
-		trainPill.BackgroundColor3 = zone.color
+		trainPillColor = zone.color
+		if Theme.look == "glaze" then
+			Kit.lookSurface(trainPill, trainPillColor)
+		else
+			trainPill.BackgroundColor3 = zone.color
+		end
 		Icons.apply(trainPill.Glyph, ZONE_ICONS[zone.id] or "whistle")
 		trainLockedText = nil
 		Kit.shade(focusMeter.fill, P.cyan)
 		focusLabel.TextColor3 = C.energy
 	else
 		-- Not yours yet: what it takes, written in the empty meter; HUSSing here is worth x1.
-		trainPill.BackgroundColor3 = C.disabled
+		trainPillColor = C.disabled
+		if Theme.look == "glaze" then
+			Kit.lookSurface(trainPill, trainPillColor)
+		else
+			trainPill.BackgroundColor3 = C.disabled
+		end
 		Icons.apply(trainPill.Glyph, "locked")
 		local venue = zone.requirement and zone.requirement.venue and Venues.get(zone.requirement.venue)
 		trainLockedText = venue and string.format("GET ON %s'S LIST", string.upper(venue.name)) or string.upper(TrainingZones.requirementText(zone))
@@ -1012,6 +1024,18 @@ local function updateTraining(derived)
 	return focus
 end
 
+-- The plates the HUD builds once (the training tray, its zone pill, the hint), worn in the look
+-- (Kit.lookSurface): Glaze's material in the Glaze look, as built in the classic one.
+local function wearLook()
+	if trainStrip then
+		Kit.lookSurface(trainStrip, "navy")
+		Kit.lookSurface(trainPill, trainPillColor)
+	end
+	if hintLabel then
+		Kit.lookSurface(hintLabel, "navy")
+	end
+end
+
 -- Toasts and banners ---------------------------------------------------------------------------------
 -- A one-line note under the status, in its tone's colour, gone after a few seconds.
 function Hud.toast(text: string, tone: string?)
@@ -1033,6 +1057,9 @@ function Hud.toast(text: string, tone: string?)
 	local palette = tone == "warn" and "red" or (tone == "good" and "green" or "navy")
 	icon = icon or (tone == "warn" and "locked" or (tone == "good" and "check" or nil))
 	local toast = Kit.chip({ Name = "Toast", Icon = icon, Text = body, Color = palette, TextSize = T.label, Height = 34, Parent = groups.toasts })
+	if Theme.look == "glaze" then
+		Kit.lookSurface(toast, palette)
+	end
 	local toastScale = Kit.scaleOf(toast)
 	toastScale.Scale = 0.5
 	Kit.tween(toastScale, 0.28, { Scale = 1 }, Enum.EasingStyle.Back)
@@ -1057,7 +1084,7 @@ function Hud.banner(title: string, subtitle: string?, color: Color3?, duration: 
 		Hud.onBanner()
 	end
 	color = color or C.power
-	local holder = Kit.frame({ Name = "Banner", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.33), Size = UDim2.fromOffset(1000, 200), ZIndex = 20, Parent = overlayLayer })
+	local holder = Kit.frame({ Name = "Banner", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.33), Size = UDim2.fromOffset(1000, 200), ZIndex = 20, Parent = Theme.look == "glaze" and aboveLayer or overlayLayer })
 	local glow = Kit.icon("fx_glow", { Name = "Glow", Size = 560, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Color = color, ZIndex = 20, Parent = holder })
 	glow.ImageTransparency = 0.45
 	local rays = Kit.icon("fx_rays", { Name = "Rays", Size = 520, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Color = color, ZIndex = 20, Parent = holder })
@@ -2154,6 +2181,9 @@ function Hud.init()
 	parking = Kit.frame({ Name = "Unplaced", Visible = false, Parent = hudLayer })
 	popLayer = Kit.frame({ Name = "Pops", Size = UDim2.fromScale(1, 1), ZIndex = 8, Parent = root })
 	overlayLayer = Kit.frame({ Name = "Overlay", Size = UDim2.fromScale(1, 1), ZIndex = 10, Parent = root })
+	-- In the Glaze look a banner is drawn over an open window, not behind it (UI Overhaul 2.0: every
+	-- window is now Glaze or Foil; the lead's choice of the two the brief allowed is in the Decision Log).
+	aboveLayer = Kit.frame({ Name = "AboveWindows", Size = UDim2.fromScale(1, 1), ZIndex = 40, Parent = root })
 
 	-- With a gamepad the selected button wears a gold outline that follows its shape.
 	selectionRect = Kit.make("Frame", { Name = "Selection", BackgroundTransparency = 1, Size = UDim2.new(1, 10, 1, 10), Position = UDim2.fromOffset(-5, -5) })
@@ -2357,8 +2387,12 @@ function Hud.init()
 
 	-- The look changed (Theme.setLook; the UI lab's `look`): what the HUD draws in a look is built
 	-- again in the new one (the menu and the badges notice it themselves), laid out, and filled in.
+	if Theme.look ~= "classic" then
+		wearLook()
+	end
 	Theme.lookChanged:Connect(function()
 		local selected = selectedName()
+		wearLook()
 		buildStatusContents()
 		buildEnergyBar()
 		buildActionButtons()

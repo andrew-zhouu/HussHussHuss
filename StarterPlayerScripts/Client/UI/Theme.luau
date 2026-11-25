@@ -187,6 +187,8 @@ Theme.glaze.hud = {
 -- Palettes the Glaze look adds or replaces (tokens.json, `palettesAdded`): { light, base, dark, lip }.
 Theme.glazePalette = {
 	gold = { rgb(255, 247, 176), rgb(255, 210, 63), rgb(242, 165, 22), rgb(138, 79, 0) },
+	-- A selected tab (a white plate with ink text) and a switch's knob.
+	white = { rgb(255, 255, 255), rgb(246, 246, 252), rgb(222, 224, 238), rgb(138, 143, 176) },
 }
 
 -- Palettes whose plates are light enough for ink text (no outline); on the others text is white and
@@ -289,6 +291,56 @@ Theme.foil.lockin = {
 	give = { fill = hex("#3A0F2E"), rim = hex("#FF7882"), title = hex("#FFB3BA"), chip = hex("#2A1238"), chipText = hex("#FFD6DA") },
 	keep = { fill = hex("#103A2A"), rim = hex("#96FFAA"), title = hex("#B8FFB0"), chip = hex("#EAFFF0"), chipText = hex("#0F5A23") },
 	barRim = hex("#FF5A64"),
+}
+
+-- The Glaze windows (UI Overhaul 2.0, Stage 3B; tokens.json `glazeWindows`, the boards' menus.css): the
+-- blue candy window, the cream plates, the flat read-outs and the state plates.
+Theme.glazeWindow = {
+	face = { hex("#5AA8FF"), hex("#2F6EF0"), hex("#2150C9") },
+	rim = hex("#AFDCFF"),
+	lip = hex("#142E86"),
+	cream = { hex("#FFFDF7"), hex("#FFEED2") },
+	creamShade = hex("#D6AC78"),
+	soft = hex("#5D5180"),
+	rule = hex("#EAF2FF"),
+	trough = hex("#2B2456"),
+	tray = { hex("#1B2B92"), hex("#131D6A") },
+	cards = { -- a cream plate's tint for a state
+		done = { hex("#E9F7DF"), hex("#CDEBBD") },
+		ready = { hex("#FFFBE0"), hex("#FFE58A") },
+		locked = { hex("#EEF0FA"), hex("#D9DCEF") },
+		max = { hex("#FFFBE2"), hex("#FFE9A6") },
+	},
+	-- Flat chips (no lip: they never read as buttons): fill (two stops) and text.
+	chips = {
+		navy = { hex("#3E4CAE"), hex("#1F2766"), Color3.new(1, 1, 1) },
+		gold = { hex("#FFF7B0"), hex("#FFC81F"), hex("#1B1035") },
+		cyan = { hex("#D4FBFF"), hex("#5AD8F7"), hex("#1B1035") },
+		pink = { hex("#FFD0F0"), hex("#FF7CCB"), hex("#1B1035") },
+		red = { hex("#FFC9C9"), hex("#FF6E7D"), hex("#1B1035") },
+		white = { hex("#FFFFFF"), hex("#FFFFFF"), hex("#1B1035") },
+		green = { hex("#D9FFB8"), hex("#7EE55A"), hex("#1B1035") },
+	},
+	-- State plates (flat, no lip, no gloss): fill (two stops), text.
+	plates = {
+		here = { hex("#FFF7B0"), hex("#FFD23F"), hex("#1B1035") },
+		list = { hex("#E3FFD2"), hex("#E3FFD2"), hex("#14702A") },
+		navy = { hex("#3443A4"), hex("#1F2766"), Color3.new(1, 1, 1) },
+		gold = { hex("#FFF7B0"), hex("#FFC81F"), hex("#1B1035") },
+		maxed = { hex("#FFE8A0"), hex("#FFE08A"), hex("#7A4A00") },
+	},
+	answers = {
+		ok = { hex("#EAFFDC"), hex("#C9F7AE"), hex("#0F5A20") },
+		used = { hex("#FFF7D8"), hex("#FFE7A0"), hex("#6A4500") },
+		bad = { hex("#FFE6E8"), hex("#FFC4CA"), hex("#8A0F22") },
+	},
+	awning = { hex("#FF4FB5"), hex("#FFF4FA"), hex("#E5278F"), hex("#FFD9EE") },
+	soonPink = hex("#E5278F"),
+	gift = hex("#FF3FAE"),
+	giftNext = hex("#FF7CD2"),
+	good = hex("#138A27"),
+	waiting = hex("#8A7FB0"),
+	headline = hex("#FFD84A"),
 }
 
 -- The tint the classic look gives each ball's icon (BALLS panel), and the Foil cards' stand-in picture

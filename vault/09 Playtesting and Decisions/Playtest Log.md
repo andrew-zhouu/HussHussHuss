@@ -11,6 +11,20 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-11-25: UI Overhaul 2.0 Stage 3B (the Glaze everyday windows), LOCK IN's arming moment and the Stage 3A review's fixes, in Studio
+
+**Build:** `ui-overhaul-2` at d1f24b5 plus the changes (not committed), `dev.ps1 cycle`, Studio playtests driven by the dev link, Studio's simulated mouse, keyboard and gamepad buttons. **Evidence:** Studio captures and recordings judged by eye against the boards; state read through the lab; console output. Files in `review/ui2/stage3b/` and `review/ui2/stage3a/` (local).
+
+- **Every window at every preset:** UPGRADES, SHOP, SETTINGS, REWARDS (DAILY, DRILLS, GIFTS) and VENUES at desktop, laptop, the Studio window, console, tablet, phone and phoneSmall: nothing off the canvas; on the compact layout a window too tall for the screen scrolls its body. Fixed on the way: a dashed outline with too many points (a NumberSequence holds twenty) that stopped UPGRADES from opening; the window heights; the tab row's place; compact daily tiles too narrow for the boost chip; the codes card's footnote cut at the TV size; GUIDE ME's words.
+- **States:** upgrades affordable, not affordable (grey with what is still needed), MAXED, the x10 and MAX quotes; a daily reward to claim and claimed; a drill in progress, ready and DONE; gifts waiting and ready; all three code answers; venues early (the requirement and its bar) and mid; GUIDING.
+- **Actions for real in a test session:** an upgrade bought (and four fast presses: each landed, with the card's pop, the bar and the rising +1: `upgrade-buy.mp4`), the daily reward claimed (`claim.mp4`; the reward banner drew above the window), a drill claimed, a gift opened (`claim-gift.mp4`), a code redeemed (then refused as used, and a made-up one as not a code), GUIDE ME pressed and pressed again to stop. The shop's on-sale branch with stand-in ids: the press logged, no prompt opened.
+- **Input:** a volume slider dragged with the mouse (after making its knob pass presses through) and stepped with the D-pad; the bumpers switch REWARDS' tabs. REDUCE EFFECTS on: the windows appear without the spring and buying has no pop or rise (`reduced.mp4`).
+- **LOCK IN:** two clicks 80 ms apart did not LOCK IN; two presses 0.7 s apart did; one press timed out. With the button selected by a gamepad, one A only armed it. The compact ladder and the next form's name at phoneSmall (`stage3a/lockin-fix-phoneSmall.jpg`).
+- **Stage 3A review:** with `foil delay 2`, a ball bought while the device changed mid-request landed, showed in the rebuilt window, and the next BUY worked.
+- **Classic:** `look classic` shows UPGRADES, REWARDS (store, settings) and VENUES as before. No UI errors or warnings in the console (one known asset warning, [[Known Issues]]).
+
+**Result:** Stage 3B built and checked in Studio. Not done: a real device, a real finger's drag, a real gamepad, a real Robux prompt.
+
 ## 2026-11-25: UI Overhaul 2.0 Stage 3A (Foil Moves and LOCK IN), the collection's polish and its review fixes, in Studio
 
 **Build:** `ui-overhaul-2` at 09cd8a7 plus the changes (not committed), `dev.ps1 cycle` with the art preview for balls, moves (the repainted pictures of 8dac3f3) and forms, Studio playtests driven by the dev link and simulated input. **Evidence:** Studio captures and recordings judged by eye against the boards; state read through the lab; instance counts read in the client. Not a person at full speed, not a real device. Captures in `review/ui2/stage2/` and `review/ui2/stage3a/` (local).

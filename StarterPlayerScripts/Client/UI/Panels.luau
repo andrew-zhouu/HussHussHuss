@@ -246,8 +246,9 @@ local function upgradeDetail(id: string, level: number, derived): string
 end
 
 -- How many levels `amount` (1, 10 or "max") actually buys and what it costs.
-local function upgradeQuote(id: string, level: number, max: number, power: number)
-	local want = buyAmount == "max" and 200 or buyAmount
+local function upgradeQuote(id: string, level: number, max: number, power: number, amount: (number | string)?)
+	amount = amount or buyAmount
+	local want = amount == "max" and 200 or amount
 	local total, count = 0, 0
 	while count < want and level + count < max do
 		local cost = Formulas.upgradeCost(id, level + count)
@@ -279,6 +280,10 @@ local UPGRADE_LOOK = {
 	showmanship = { "mic", "orange" },
 	focus = { "focus", "red" },
 }
+
+-- For the Glaze UPGRADES window: the same quote (amount: 1, 10 or "max") and each upgrade's look.
+Panels.upgradeQuote = upgradeQuote
+Panels.UPGRADE_LOOK = UPGRADE_LOOK
 
 builders.upgrades = function()
 	local header = Kit.frame({ Name = "Header", Size = UDim2.new(1, 0, 0, 44), Parent = content })
@@ -936,7 +941,7 @@ function Panels.open(name: string, tab: string?)
 		backdrop.BackgroundColor3 = dim and dim.color or Theme.surface.dim
 		backdrop.BackgroundTransparency = 1
 		Motion.tween(backdrop, Motion.reducedChange, { BackgroundTransparency = dim and dim.transparency or DIM }, Motion.windowOpen.dim)
-		custom.open(backdrop)
+		custom.open(backdrop, currentRewardsTab)
 		table.insert(refreshers, custom.refresh)
 		Audio.play("open")
 		Panels.opened:Fire(name)

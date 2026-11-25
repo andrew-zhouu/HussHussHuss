@@ -28,7 +28,7 @@ local Audio = require(script.Parent.Parent.Audio)
 local State = require(script.Parent.Parent.State)
 local Art = require(script.Parent.Art)
 local Foil = require(script.Parent.Foil)
-local FoilScreen = require(script.Parent.FoilScreen)
+local Windows = require(script.Parent.Windows)
 local Hud = require(script.Parent.Hud)
 local Kit = require(script.Parent.Kit)
 local Icons = require(script.Parent.Icons)
@@ -86,7 +86,7 @@ local LAYOUTS = {
 }
 BallCollection.LAYOUTS = LAYOUTS
 
-local FIT = FoilScreen.FIT
+local FIT = Windows.FIT
 
 -- The lines the screen writes (its own copy; the numbers in them are the game's).
 local HINT = "Every ball multiplies every HUSS. Your best one is always in your hands."
@@ -97,7 +97,7 @@ local ui = nil -- what is built while the window is open
 local selected = 1 -- the ball shown in the showcase
 local view = "show" -- "show" | "grid"
 local gridFocus = 1 -- the gamepad's card in the grid
-local busy = false -- the buy sequence is playing in this window (FoilScreen.busy(): a request is out)
+local busy = false -- the buy sequence is playing in this window (Windows.busy(): a request is out)
 local refusalToken = 0 -- the latest refusal shown on the comparison line
 local refusal = nil -- { text, untilClock } while the server's answer is showing
 local connections = {}
@@ -154,7 +154,7 @@ local function loop(instance, info: TweenInfo, goal)
 end
 
 function BallCollection.place()
-	return FoilScreen.place(LAYOUTS)
+	return Windows.place(LAYOUTS)
 end
 
 -- ---- building ---------------------------------------------------------------------------------------
@@ -171,11 +171,11 @@ end
 
 -- The big button: BUY with the price, the price on grey with how much more is needed, and three plates
 -- that are not buttons: OWNED (white), IN YOUR HANDS (blue), BUY <the ball before it> FIRST (dark)
--- (tokens.json `collection.states`; FoilScreen.action).
+-- (tokens.json `collection.states`; Windows.action).
 local function buildAction(parent: GuiObject, layout, origin: Vector2, z: number, onPress)
-	return FoilScreen.action(parent, layout.cta, origin, z, "BallsAction", onPress, layout.glyph)
+	return Windows.action(parent, layout.cta, origin, z, "BallsAction", onPress, layout.glyph)
 end
-local arrowButton = FoilScreen.arrow
+local arrowButton = Windows.arrow
 
 -- ---- the views --------------------------------------------------------------------------------------
 
@@ -213,7 +213,7 @@ local function build(parent: GuiObject)
 	local compact = place.kind == "compact"
 	local z = 31
 	local windowSize: Vector2 = layout.window
-	local win, fitFrame, inside = FoilScreen.shell(parent, place, {
+	local win, fitFrame, inside = Windows.shell(parent, place, {
 		Name = "BallCollection",
 		Title = "BASKETBALLS",
 		Icon = "ball",
@@ -299,7 +299,7 @@ local function build(parent: GuiObject)
 			ZIndex = z + 4,
 			Parent = cardsFrame,
 			OnClick = function()
-				if index ~= selected and not FoilScreen.swiped() then
+				if index ~= selected and not Windows.swiped() then
 					select(index, "step")
 				end
 			end,
@@ -649,7 +649,7 @@ function render()
 	local best = owned()
 	local wallet = power()
 	-- Nothing visible changed (a power tick that crosses no price): only the wallet.
-	local signature = table.concat({ tostring(ui), best, selected, view, gridFocus, tostring(FoilScreen.gamepad()), tostring(Motion.reduced()), tostring(canBuy(best + 1)), tostring(refusal and os.clock() < refusal.untilClock), next(ui.cards) and "c" or "-", next(ui.grid) and "g" or "-", Format.number(math.max(0, (Config.Balls[selected] and Config.Balls[selected].cost or 0) - wallet)) }, "|")
+	local signature = table.concat({ tostring(ui), best, selected, view, gridFocus, tostring(Windows.gamepad()), tostring(Motion.reduced()), tostring(canBuy(best + 1)), tostring(refusal and os.clock() < refusal.untilClock), next(ui.cards) and "c" or "-", next(ui.grid) and "g" or "-", Format.number(math.max(0, (Config.Balls[selected] and Config.Balls[selected].cost or 0) - wallet)) }, "|")
 	if signature == lastRender then
 		ui.walletValue.Text = Format.number(wallet)
 		return
@@ -663,13 +663,13 @@ function render()
 		local state = stateOf(index)
 		card.setState(state, { can = canBuy(index), price = Format.number(Config.Balls[index].cost), featured = index == selected })
 		card.setPicked(index == selected)
-		card.setFocus(index == selected and view == "show" and FoilScreen.gamepad())
+		card.setFocus(index == selected and view == "show" and Windows.gamepad())
 	end
 	for index, card in ui.grid do
 		local state = stateOf(index)
 		card.setState(state, { can = canBuy(index), price = Format.number(Config.Balls[index].cost) })
 		card.setPicked(index == selected)
-		card.setFocus(index == gridFocus and view == "grid" and FoilScreen.gamepad())
+		card.setFocus(index == gridFocus and view == "grid" and Windows.gamepad())
 	end
 	ui.setKeyGlyph(view == "grid" and "cards" or "grid")
 	Kit.setChunky(ui.prev, { Enabled = selected > 1, Color = "blue" })
@@ -689,7 +689,7 @@ function render()
 		ui.action.set("plate", { tint = "dark", icon = "locked", font = "ui", text = "BUY " .. string.upper(Config.Balls[selected - 1].name) .. " FIRST" })
 	end
 	-- Gamepad glyphs.
-	local pad = FoilScreen.gamepad()
+	local pad = Windows.gamepad()
 	ui.action.glyph.Visible = pad and ui.action.isButton == true
 	ui.keyGlyph.Visible = pad
 	ui.closeGlyph.Visible = pad
@@ -730,7 +730,7 @@ end
 -- Presses the big button: buys the ball in the middle if it is the next one (and asks the server even
 -- when it looks unaffordable: the server's own message says why not). Plates do nothing.
 function BallCollection.press()
-	if not ui or busy or FoilScreen.busy() then
+	if not ui or busy or Windows.busy() then
 		return false
 	end
 	local index = selected
@@ -740,14 +740,15 @@ function BallCollection.press()
 	local window = ui -- the window this press belongs to
 	local before = owned()
 	busy = true
-	local ok, message = FoilScreen.request("buyBall", {}, function()
+	local ok, message = Windows.request("buyBall", {}, function()
 		return owned() > before
 	end)
 	if ui ~= window then
-		-- Closed (or reopened) meanwhile: the new window draws what is true; this one plays nothing.
-		if ui == nil then
-			busy = false
-		end
+		-- Closed, reopened or built again meanwhile: the window now open draws what is true and plays
+		-- nothing of this press; no lock is left behind for a window that is gone.
+		busy = false
+		lastRender = nil
+		render()
 		return ok
 	end
 	if not ok then
@@ -765,7 +766,7 @@ function BallCollection.press()
 					render()
 				end
 			end)
-			FoilScreen.refuse(ui.action)
+			Windows.refuse(ui.action)
 		end
 		return false
 	end
@@ -781,13 +782,13 @@ function BallCollection.press()
 	render()
 	busy = true
 	if ui.cards[index] then
-		FoilScreen.popCard(ui.cards[index])
+		Windows.popCard(ui.cards[index])
 	end
 	if ui.cards[index - 1] then
 		Foil.stampSeal(ui.cards[index - 1])
 	end
 	ui.meter.tick()
-	FoilScreen.flyUp(ui.overlay, ui.action.holder, Foil.mult(ball.mult) .. "!")
+	Windows.flyUp(ui.overlay, ui.action.holder, Foil.mult(ball.mult) .. "!")
 	if owned() >= COUNT then
 		-- The set is complete: the hairline brightens, one burst of gold, no popup.
 		ui.win.setHairline(true, Motion.complete.hairline)
@@ -823,14 +824,14 @@ local function step(dx: number, dy: number)
 end
 
 local function bindInput()
-	unbind = FoilScreen.bind({
+	unbind = Windows.bind({
 		browse = step,
 		primary = function()
 			if view == "grid" then
 				select(gridFocus, nil)
 				setView("show", true)
 			elseif ui and ui.action.button.Visible then
-				FoilScreen.pressButton(ui.action.button, BallCollection.press)
+				Windows.pressButton(ui.action.button, BallCollection.press)
 			end
 		end,
 		view = function()
@@ -848,7 +849,7 @@ local function bindInput()
 			end
 		end,
 		swipeScale = function()
-			return FoilScreen.swipeScale(ui and ui.fitting.fit or 1)
+			return Windows.swipeScale(ui and ui.fitting.fit or 1)
 		end,
 		changed = function()
 			lastRender = nil
@@ -899,7 +900,7 @@ function BallCollection.open(parent: GuiObject)
 	ui.place(nil)
 	ui.showView(false)
 	render()
-	FoilScreen.openMotion(ui.win)
+	Windows.openMotion(ui.win)
 	if not Motion.reduced() then
 		-- The cards deal in, left to right, rising.
 		local deal = Motion.dealIn
@@ -956,8 +957,8 @@ function BallCollection.close(): number
 	end
 	local closing = ui
 	ui = nil
-	busy = false -- the sequence belonged to that window (a request still out keeps FoilScreen.busy())
-	return FoilScreen.closeMotion(closing.win, closing.fit, function()
+	busy = false -- the sequence belonged to that window (a request still out keeps Windows.busy())
+	return Windows.closeMotion(closing.win, closing.fit, function()
 		closing.meter.stop()
 	end)
 end
