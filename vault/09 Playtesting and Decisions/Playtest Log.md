@@ -11,6 +11,14 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-11-25: the Lua heap with the clear chant, in a fresh session
+
+**Build:** `1923af0` on `vfx-sfx`. **Evidence:** `fx perf` in a fresh Studio playtest, with the whole party chanting (8 voices) and HUSS held at full momentum, sampled every 15 s for two minutes. This follows up the entry below, which read 12.8 MB after a long test session.
+
+- **The heap:** 11.5, 14.6, 13.9, 14.4, 12.5, 19.3, 20.7 and 14.2 MB. It falls back each time the collector runs; no steady climb in two minutes. The day before, a test session read 7.4 MB. The clear chant makes more short-lived garbage per beat (a fade for each background voice's trimmed hiss, the line-up, positions in the crowd).
+- **Script time** in the same session: HussFeel 1.14 ms, ShowFeel 0.73 ms, CrowdReact 1.04 ms per second.
+- **Not checked:** a longer run (minutes of lock-in); a phone.
+
 ## 2026-11-25: a chant you can recognize, more voices, extras by chance, in Studio
 
 **Build:** the working tree on `vfx-sfx` (the commit this entry is part of). **Evidence:**
