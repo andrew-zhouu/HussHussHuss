@@ -45,6 +45,7 @@ WORDS = 3  # Config.TRIPLE_EVERY: HUSS HUSS HUSS
 
 TONES = {
     "none": [],
+    "nasal": ["highpass=f=220", "equalizer=f=1300:t=q:w=1.2:g=5"],
     "chest": ["equalizer=f=190:t=q:w=0.9:g=3", "lowpass=f=7500"],
     "dark": ["lowpass=f=5200", "equalizer=f=320:t=q:w=1:g=2"],
     "bright": ["highpass=f=170", "equalizer=f=3000:t=q:w=1.2:g=3"],
@@ -74,14 +75,28 @@ def ffmpeg_filter(x: np.ndarray, chain: list) -> np.ndarray:
     return np.frombuffer(out, dtype="<f4").astype(np.float64)
 
 
-def write_wav(path: Path, x: np.ndarray) -> None:
-    pcm = np.clip(np.round(x * 32767), -32768, 32767).astype("<i2")
+def to_pcm(x: np.ndarray) -> np.ndarray:
+    return np.clip(np.round(x * 32767), -32768, 32767).astype("<i2")
+
+
+def write_pcm(path: Path, pcm: np.ndarray) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with wave.open(str(path), "wb") as w:
         w.setnchannels(1)
         w.setsampwidth(2)
         w.setframerate(SR)
-        w.writeframes(pcm.tobytes())
+        w.writeframes(pcm.astype("<i2").tobytes())
+
+
+def write_wav(path: Path, x: np.ndarray) -> None:
+    write_pcm(path, to_pcm(x))
+
+
+def read_pcm(path: Path) -> np.ndarray:
+    """A file this tool wrote (16-bit mono at SR), exactly as stored."""
+    with wave.open(str(path), "rb") as w:
+        assert w.getsampwidth() == 2 and w.getnchannels() == 1 and w.getframerate() == SR
+        return np.frombuffer(w.readframes(w.getnframes()), dtype="<i2").copy()
 
 
 def sha256(path: Path) -> str:
@@ -161,6 +176,23 @@ def measure(x: np.ndarray, label: str) -> list:
     return words
 
 
+def measure_one(y: np.ndarray, label: str) -> dict:
+    """One word (a shout): its start, beat and stop, as `measure` finds them for three."""
+    db = envelope(y)
+    t = np.arange(len(db)) * HOP
+    floor = float(np.percentile(db, 10))
+    peak = int(np.argmax(db))
+    if db[peak] < floor + 15:
+        raise SystemExit(f"{label}: no word found")
+    first = int(np.argmax(db > floor + 12))
+    start = max(0, first - int(0.008 / HOP))
+    beat = start + int(np.argmax(db[start:peak + 1] >= db[peak] - 6))
+    after = np.nonzero(db[peak:] < floor + 8)[0]
+    stop = min(len(db) - 1, peak + (int(after[0]) if len(after) else len(db) - peak - 1) + int(0.015 / HOP))
+    return {"start": t[start], "beat": t[beat], "stop": min(t[stop], len(y) / SR), "peak": float(db[peak]),
+            "hz": pitch_of(y, t[beat] + 0.005)}
+
+
 def active_rms(x: np.ndarray) -> float:
     db = envelope(x, 0.02)
     hop = int(SR * HOP)
@@ -173,13 +205,15 @@ def active_rms(x: np.ndarray) -> float:
 def render(x: np.ndarray, voice: dict) -> np.ndarray:
     """The take said by another person: pitch and formants moved separately, then its tone."""
     pitch, formant = 2 ** (voice.get("pitch", 0) / 12), 2 ** (voice.get("formant", 0) / 12)
+    # `tempo` > 1 says it faster, < 1 drawn out: a person's own pace (or a shout, held).
+    pace = voice.get("tempo", 1)
     pad = np.concatenate([np.zeros(int(SR * 0.1)), x, np.zeros(int(SR * 0.25))])
     chain = []
     if abs(formant - 1) > 1e-6:
         rate = int(round(SR * formant))
         formant = rate / SR
         chain += [f"asetrate={rate}", f"aresample={SR}:resampler=soxr:precision=28"]
-    tempo, shift = 1 / formant, pitch / formant
+    tempo, shift = pace / formant, pitch / formant
     if abs(tempo - 1) > 1e-6 or abs(shift - 1) > 1e-6:
         chain.append(
             f"rubberband=tempo={tempo:.6f}:pitch={shift:.6f}:formant=preserved:pitchq=quality"
@@ -189,9 +223,9 @@ def render(x: np.ndarray, voice: dict) -> np.ndarray:
         )
     chain += TONES[voice.get("tone", "none")]
     y = ffmpeg_filter(pad, chain)
-    # Back to where the take began (Rubber Band keeps time; the padding comes off), level matched.
-    y = y[int(SR * 0.1):]
-    y = y[: len(x) + int(SR * 0.06)]
+    # Back to where the take began (the padding comes off, itself scaled by the pace), level matched.
+    y = y[int(SR * 0.1 / pace):]
+    y = y[: int(len(x) / pace) + int(SR * 0.06)]
     fade = int(SR * 0.004)
     y[:fade] *= np.linspace(0, 1, fade)
     y[-fade:] *= np.linspace(1, 0, fade)
@@ -217,6 +251,40 @@ def build_crowd(x: np.ndarray, plan: dict) -> tuple:
         atlas *= 0.97 / peak
         rendered = [y * 0.97 / peak for y in rendered]
     return atlas, offsets, rendered
+
+
+def build_more(x: np.ndarray, plan: dict, player: list, base: np.ndarray) -> tuple:
+    """The second crowd file: the first (`base`, its 16-bit samples exactly as uploaded, so its
+    voices stay where they are), then more people, then shouts (the big word, drawn out). Returns
+    the file's samples, and for the new voices and the shouts their offsets and renders."""
+    more = plan["crowd2"]
+    gap = int(SR * plan["crowd"].get("gap", 0.3))
+    reference = active_rms(x)
+    added, cursor = [], len(base) + gap
+    voices, shouts = [], []
+    for voice in more["voices"]:
+        y = render(x, voice)
+        y *= reference / max(active_rms(y), 1e-9) * voice.get("gain", 1)
+        voices.append((cursor / SR, y))
+        added.append((cursor, y))
+        cursor += len(y) + gap
+    big = player[2]
+    word = x[int(big["start"] * SR):int(big["stop"] * SR)]
+    for shout in more.get("shouts", []):
+        spec = dict(shout, tempo=1 / shout.get("stretch", 1.6), transients=shout.get("transients", "crisp"))
+        y = render(word, spec)
+        y *= reference / max(active_rms(y), 1e-9) * shout.get("gain", 1)
+        shouts.append((cursor / SR, y))
+        added.append((cursor, y))
+        cursor += len(y) + gap
+    peak = max(np.abs(y).max() for _, y in added)
+    scale = min(1.0, 0.97 / peak)
+    tail = np.zeros(cursor - len(base))
+    for at, y in added:
+        tail[at - len(base):at - len(base) + len(y)] = y * scale
+    voices = [(o, y * scale) for o, y in voices]
+    shouts = [(o, y * scale) for o, y in shouts]
+    return np.concatenate([base, to_pcm(tail)]), voices, shouts
 
 
 # --- pictures --------------------------------------------------------------------------------------------
@@ -269,9 +337,15 @@ def lua_words(words: list, offset: float = 0.0) -> str:
     return "{ " + ", ".join(items) + " }"
 
 
-def write_module(plan: dict, player: list, crowd: list) -> None:
+def write_module(plan: dict, player: list, crowd: list, more: list | None = None, shouts: list | None = None) -> None:
     def asset(entry):
         return f'"rbxassetid://{entry["asset"]}"' if entry.get("asset") else "nil"
+
+    def voice_line(voice, offset, words):
+        return (
+            f"\t\t\t{{ name = \"{voice['name']}\", pitch = {voice.get('pitch', 0)}, formant = {voice.get('formant', 0)}, "
+            f"tempo = {voice.get('tempo', 1)}, words = {lua_words(words, offset)} }},"
+        )
 
     lines = [
         "-- GENERATED by tools/audio/huss_voice.py from assets/audio/voice.json and the recording it names.",
@@ -291,11 +365,26 @@ def write_module(plan: dict, player: list, crowd: list) -> None:
         "\t\tvoices = {",
     ]
     for voice, (offset, words) in zip(plan["crowd"]["voices"], crowd):
-        lines.append(
-            f"\t\t\t{{ name = \"{voice['name']}\", pitch = {voice.get('pitch', 0)}, formant = {voice.get('formant', 0)}, "
-            f"words = {lua_words(words, offset)} }},"
-        )
-    lines += ["\t\t},", "\t},", "}", ""]
+        lines.append(voice_line(voice, offset, words))
+    lines += ["\t\t},", "\t},"]
+    if more is not None and "crowd2" in plan:
+        lines += [
+            "\t-- The second crowd file begins with the first, sample for sample: the voices above are",
+            "\t-- at the same places in it. Then more people, then shouts (the big word, drawn out).",
+            "\tcrowd2 = {",
+            f"\t\tasset = {asset(plan['crowd2'])},",
+            "\t\tvoices = {",
+        ]
+        for voice, (offset, words) in zip(plan["crowd2"]["voices"], more):
+            lines.append(voice_line(voice, offset, words))
+        lines += ["\t\t},", "\t\tshouts = {"]
+        for shout, (offset, word) in zip(plan["crowd2"].get("shouts", []), shouts or []):
+            lines.append(
+                f"\t\t\t{{ name = \"{shout['name']}\", pitch = {shout.get('pitch', 0)}, stretch = {shout.get('stretch', 1.6)}, "
+                f"word = {lua_words([word], offset)[2:-2]} }},"
+            )
+        lines += ["\t\t},", "\t},"]
+    lines += ["}", ""]
     MODULE.write_bytes("\n".join(lines).encode("utf-8"))
 
 
@@ -310,41 +399,75 @@ def main() -> None:
     player = measure(x, "the take")
     crowd_file = LOCAL / plan["crowd"]["file"]
 
+    measured_path = REPORT / "measured.json"
+    measured = json.loads(measured_path.read_text(encoding="utf-8")) if measured_path.exists() else {}
+    uploaded = plan["crowd"].get("sha256")
+    frozen = bool(plan["crowd"].get("asset")) and uploaded == (sha256(crowd_file) if crowd_file.exists() else None)
+    more = shouts = None
+
+    def describe(voice, o, words):
+        hz = "/".join(f"{w['hz']:.0f}" for w in words)
+        beats = " ".join(f"{(w['beat'] - w['start']) * 1000:.0f}" for w in words)
+        print(f"  {voice['name']:<7} pitch {voice.get('pitch', 0):+5.1f} formant {voice.get('formant', 0):+5.1f} "
+              f"tempo {voice.get('tempo', 1):.2f} {voice.get('tone', 'none'):<6} at {o:.3f}s | {hz} Hz | beats +{beats} ms")
+
     if command == "build":
-        atlas, offsets, rendered = build_crowd(x, plan)
-        write_wav(crowd_file, atlas)
-        crowd = [(o, measure(y, v["name"])) for o, y, v in zip(offsets, rendered, plan["crowd"]["voices"])]
         REPORT.mkdir(parents=True, exist_ok=True)
         picture(REPORT / "take.png", x, marks_of(player))
-        marks = []
-        for o, words in crowd:
-            marks += marks_of(words, o)
-        picture(REPORT / "crowd.png", atlas, marks, width=2400)
-        subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(crowd_file), "-lavfi",
-                        "showspectrumpic=s=2400x520:mode=combined:color=intensity:scale=log:fscale=lin:stop=12000:legend=1",
-                        str(REPORT / "crowd_spectrum.png")], check=True)
         print(f"take: {source.name} {len(x) / SR:.3f}s, peak {20 * np.log10(np.abs(x).max()):.1f} dBFS, sha256 {sha256(source)[:12]}")
         for k, w in enumerate(player, 1):
             print(f"  word {k}: {w['start']:.3f}-{w['stop']:.3f}s, beat {w['beat']:.3f} (+{(w['beat'] - w['start']) * 1000:.0f} ms), "
                   f"peak {w['peak']:.1f} dB, {w['hz']:.0f} Hz")
-        print(f"crowd: {crowd_file.name} {len(atlas) / SR:.2f}s, sha256 {sha256(crowd_file)[:12]}")
-        for voice, (o, words) in zip(plan["crowd"]["voices"], crowd):
-            hz = "/".join(f"{w['hz']:.0f}" for w in words)
-            beats = " ".join(f"{(w['beat'] - w['start']) * 1000:.0f}" for w in words)
-            print(f"  {voice['name']:<7} pitch {voice.get('pitch', 0):+5.1f} formant {voice.get('formant', 0):+5.1f} {voice.get('tone', 'none'):<6} "
-                  f"at {o:.3f}s | {hz} Hz | beats +{beats} ms | peaks " + " ".join(f"{w['peak']:.1f}" for w in words))
-        uploaded = plan["crowd"].get("sha256")
-        if plan["crowd"].get("asset") and uploaded and uploaded != sha256(crowd_file):
-            print("WARNING: the crowd file differs from the one uploaded: upload it again and record the new id")
-        (REPORT / "measured.json").write_text(json.dumps({"player": player, "crowd": crowd}, indent=1), encoding="utf-8")
+        if frozen and "crowd" in measured:
+            # Uploaded: the crowd file is never rendered again (its slices are what the game plays).
+            crowd = [tuple(entry) for entry in measured["crowd"]]
+            print(f"crowd: {crowd_file.name} is uploaded; kept as it is")
+        else:
+            atlas, offsets, rendered = build_crowd(x, plan)
+            write_wav(crowd_file, atlas)
+            crowd = [(o, measure(y, v["name"])) for o, y, v in zip(offsets, rendered, plan["crowd"]["voices"])]
+            marks = []
+            for o, words in crowd:
+                marks += marks_of(words, o)
+            picture(REPORT / "crowd.png", atlas, marks, width=2400)
+            print(f"crowd: {crowd_file.name} {len(atlas) / SR:.2f}s, sha256 {sha256(crowd_file)[:12]}")
+            for voice, (o, words) in zip(plan["crowd"]["voices"], crowd):
+                describe(voice, o, words)
+            if plan["crowd"].get("asset"):
+                print("WARNING: the crowd file differs from the one uploaded: upload it again and record the new id")
+        if "crowd2" in plan:
+            more_file = LOCAL / plan["crowd2"]["file"]
+            pcm, voices, shout_renders = build_more(x, plan, player, read_pcm(crowd_file))
+            write_pcm(more_file, pcm)
+            more = [(o, measure(y, v["name"])) for (o, y), v in zip(voices, plan["crowd2"]["voices"])]
+            shouts = [(o, measure_one(y, s["name"])) for (o, y), s in zip(shout_renders, plan["crowd2"].get("shouts", []))]
+            print(f"crowd2: {more_file.name} {len(pcm) / SR:.2f}s (begins with {crowd_file.name}), sha256 {sha256(more_file)[:12]}")
+            for voice, (o, words) in zip(plan["crowd2"]["voices"], more):
+                describe(voice, o, words)
+            for shout, (o, w) in zip(plan["crowd2"].get("shouts", []), shouts):
+                print(f"  {shout['name']:<11} at {o:.3f}s | {w['stop'] - w['start']:.3f}s long, beat +{(w['beat'] - w['start']) * 1000:.0f} ms, {w['hz']:.0f} Hz")
+            subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-ss", f"{len(read_pcm(crowd_file)) / SR:.3f}",
+                            "-i", str(more_file), "-lavfi",
+                            "showspectrumpic=s=2400x520:mode=combined:color=intensity:scale=log:fscale=lin:stop=8000:legend=1",
+                            str(REPORT / "crowd2_spectrum.png")], check=True)
+            if plan["crowd2"].get("asset") and plan["crowd2"].get("sha256") != sha256(more_file):
+                print("WARNING: crowd2 differs from the one uploaded: upload it again and record the new id")
+        measured.update({"player": player, "crowd": crowd})
+        if more is not None:
+            measured.update({"crowd2": more, "shouts": shouts})
+        measured_path.write_text(json.dumps(measured, indent=1), encoding="utf-8")
     else:
-        # What the last build measured (the crowd file is not rendered again, so its slices hold).
-        measured = json.loads((REPORT / "measured.json").read_text(encoding="utf-8"))
+        # What the last build measured (nothing is rendered again, so the slices hold).
         player, crowd = measured["player"], [tuple(entry) for entry in measured["crowd"]]
-        uploaded = plan["crowd"].get("sha256")
-        if plan["crowd"].get("asset") and uploaded and uploaded != sha256(crowd_file):
+        if "crowd2" in measured:
+            more = [tuple(entry) for entry in measured["crowd2"]]
+            shouts = [tuple(entry) for entry in measured["shouts"]]
+        if plan["crowd"].get("asset") and not frozen:
             raise SystemExit("the crowd file differs from the one uploaded: upload it again and record the new id")
-    write_module(plan, player, crowd)
+        if "crowd2" in plan and plan["crowd2"].get("asset"):
+            if plan["crowd2"].get("sha256") != sha256(LOCAL / plan["crowd2"]["file"]):
+                raise SystemExit("crowd2 differs from the one uploaded: upload it again and record the new id")
+    write_module(plan, player, crowd, more, shouts)
     print(f"wrote {MODULE.relative_to(ROOT)}")
 
 

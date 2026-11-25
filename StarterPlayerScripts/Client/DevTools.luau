@@ -18,6 +18,7 @@ local Audio = require(script.Parent.Audio)
 local CharacterFX = require(script.Parent.CharacterFX)
 local Crowd = require(script.Parent.Crowd)
 local CrowdReact = require(script.Parent.CrowdReact)
+local Moments = require(script.Parent.Moments)
 local HussController = require(script.Parent.HussController)
 local HussFeel = require(script.Parent.HussFeel)
 local Moves = require(script.Parent.Moves)
@@ -1382,7 +1383,7 @@ end
 --   fx sustain [s] [rate]         hold HUSS for s seconds: how the momentum built, what played how often
 --   fx sync [n] [gap]             n HUSSes, measured: when the ball and the voice are heard, from the bounce
 --   fx cue <name> [volume]        one cue; fx say <voice> [count]: one voice (count: people, for the chant)
-function commands.fx(a, b, c)
+function commands.fx(a, b, c, d, e)
 	if a == nil then
 		return string.format(
 			"mode %s | voice %s, words %s, lands %+d ms | chant %s | drive %.2f%s | %s",
@@ -1487,6 +1488,146 @@ function commands.fx(a, b, c)
 			hold(1.6)
 		end)
 		return compact(events) .. " | " .. beatsVsBounces(events)
+	elseif a == "version" then
+		-- fx version clear|new|previous: the crowd's sound now, the last pass, or before it
+		if b == "clear" or b == "new" or b == "previous" then
+			ShowFeel.reactions = b
+		end
+		return "crowd version " .. ShowFeel.reactions
+	elseif a == "ensemble" then
+		-- fx ensemble 6|8|10|12: how many voices the clear chant has at most
+		if tonumber(b) then
+			ShowFeel.ensembleSize = math.clamp(math.floor(tonumber(b)), 1, #SoundBank.recorded.crowd.ensemble)
+		end
+		local names = {}
+		for _, person in ShowFeel.lineUp() do
+			table.insert(names, person.voice .. (person.core and "*" or ""))
+		end
+		return string.format("ensemble %d asked, %d available (* core): %s", ShowFeel.ensembleSize, #names, table.concat(names, " "))
+	elseif a == "chance" then
+		-- fx chance 0|1|2|always: how likely the expressive extras are (Moments.scale)
+		if b == "always" then
+			Moments.scale = math.huge
+		elseif tonumber(b) then
+			Moments.scale = tonumber(b)
+		end
+		Moments.reset()
+		return "chance x" .. (Moments.scale == math.huge and "always" or tostring(Moments.scale))
+	elseif a == "moment" then
+		-- fx moment <name>: roll one of SoundBank.moments now, at the venue you are at
+		return tostring(CrowdReact.moment(tostring(b), (Hud.venue and Hud.venue.id) or "party")) .. " | " .. table.concat(Moments.log, " ; ")
+	elseif a == "dice" then
+		-- fx dice <moment> [count] [seconds apart] [hype]: a dry run of the dice, no sound
+		local tally = Moments.simulate(tostring(b), tonumber(c) or 200, tonumber(d) or 4, { hype = tonumber(e) or 0.5, fraction = 0.5 })
+		local parts = {}
+		for key, n in tally do
+			table.insert(parts, string.format("%s %d", key, n))
+		end
+		table.sort(parts)
+		return table.concat(parts, ", ")
+	elseif a == "duck" then
+		-- fx duck on|off: the celebration and the music stepping back under chant words
+		if b == "on" or b == "off" then
+			Audio.wordDuck.enabled = b == "on"
+		end
+		return "duck under words " .. tostring(Audio.wordDuck.enabled)
+	elseif a == "mask" then
+		-- fx mask [seconds] [venue]: is the chant heard over the rest when its words land? For each
+		-- word: the chant's level against the celebration's (cheers, call-outs, the bed) and the
+		-- music's, as they reach the camera (PlaybackLoudness x Volume x group volume x an inverse
+		-- fall-off by distance), in the word's 170 ms; and the same between words.
+		local seconds, venueId = tonumber(b) or 8, c or (Hud.venue and Hud.venue.id) or "party"
+		local beats = {}
+		local hooked = ShowFeel.onChantBeat
+		ShowFeel.onChantBeat = function(v, word, at, ...)
+			table.insert(beats, os.clock() + at)
+			if hooked then
+				hooked(v, word, at, ...)
+			end
+		end
+		local cheerGroup, crowdGroup = Audio.soundGroup("Cheer"), Audio.soundGroup("Crowd")
+		local musicPart = workspace:FindFirstChild(venueId .. "MusicEmitter", true)
+		local music = musicPart and musicPart:FindFirstChildOfClass("Sound")
+		local camera = workspace.CurrentCamera
+		local function heard(sound: Sound): number
+			local at = sound.Parent and sound.Parent:IsA("Attachment") and sound.Parent.WorldPosition
+				or (sound.Parent and sound.Parent:IsA("BasePart") and sound.Parent.Position) or nil
+			local g = 1
+			if at then
+				local d = (camera.CFrame.Position - at).Magnitude
+				g = d <= sound.RollOffMinDistance and 1 or (d >= sound.RollOffMaxDistance and 0 or sound.RollOffMinDistance / d)
+			end
+			return sound.PlaybackLoudness * sound.Volume * g * (sound.SoundGroup and sound.SoundGroup.Volume or 1)
+		end
+		local chantSounds, cheerSounds = {}, {}
+		local function gather()
+			table.clear(chantSounds)
+			table.clear(cheerSounds)
+			for _, root in { game:GetService("SoundService"), workspace:FindFirstChild("ClientFX") } do
+				for _, d in (root and root:GetDescendants() or {}) do
+					if d:IsA("Sound") then
+						if d.SoundGroup == cheerGroup then
+							table.insert(cheerSounds, d)
+						elseif d.SoundGroup == crowdGroup and d.Parent and string.find(d.Parent.Name, "^seat") then
+							table.insert(chantSounds, d)
+						end
+					end
+				end
+			end
+		end
+		gather()
+		local samples = {}
+		local start = os.clock()
+		while os.clock() - start < seconds do
+			local chantP, cheerP = 0, 0
+			for _, s in chantSounds do
+				if s.IsPlaying then
+					chantP += heard(s) ^ 2
+				end
+			end
+			for _, s in cheerSounds do
+				if s.IsPlaying then
+					cheerP += heard(s) ^ 2
+				end
+			end
+			table.insert(samples, { os.clock(), math.sqrt(chantP), math.sqrt(cheerP), music and heard(music) or 0 })
+			if #samples % 30 == 0 then
+				gather()
+			end
+			RunService.RenderStepped:Wait()
+		end
+		ShowFeel.onChantBeat = hooked
+		local function db(x, y)
+			return 20 * math.log10(math.max(x, 1e-3) / math.max(y, 1e-3))
+		end
+		local overCheer, overMusic, gapCheer = {}, {}, {}
+		for _, beat in beats do
+			local chant, cheer, mus, gap = 0, 0, 0, 0
+			for _, s in samples do
+				if s[1] >= beat - 0.02 and s[1] <= beat + 0.15 then
+					chant, cheer, mus = math.max(chant, s[2]), math.max(cheer, s[3]), math.max(mus, s[4])
+				elseif s[1] > beat + 0.2 and s[1] < beat + 0.38 then
+					gap = math.max(gap, s[3])
+				end
+			end
+			if chant > 0 then
+				table.insert(overCheer, db(chant, cheer))
+				table.insert(overMusic, db(chant, mus))
+				table.insert(gapCheer, gap)
+			end
+		end
+		local function median(list)
+			if #list == 0 then
+				return 0
+			end
+			table.sort(list)
+			return list[math.ceil(#list / 2)]
+		end
+		return string.format(
+			"%d words | chant over celebration: median %+.1f dB (worst %+.1f) | chant over music: median %+.1f dB | celebration between words: median %.0f | duck %s, version %s",
+			#overCheer, median(overCheer), #overCheer > 0 and overCheer[1] or 0, median(overMusic), median(gapCheer),
+			tostring(Audio.wordDuck.enabled), ShowFeel.reactions
+		)
 	elseif a == "react" then
 		-- fx react new|previous: the audience pass or the chant as it was; fx react cheers|confetti|joins
 		-- on|off: one of its layers
@@ -1515,7 +1656,7 @@ function commands.fx(a, b, c)
 		-- voices, the venue's music and the player's own voice (PlaybackLoudness x Volume, then x
 		-- an inverse roll-off by distance from the camera: the shape Roblox uses near its sounds).
 		local seconds, venueId = tonumber(b) or 12, c or "party"
-		local seats = SoundBank.recorded.crowd.seats
+		local seatCount = math.max(#SoundBank.recorded.crowd.seats, #SoundBank.recorded.crowd.ensemble)
 		local function gain(sound: Sound, position: Vector3?): number
 			if not position then
 				return 1
@@ -1559,8 +1700,8 @@ function commands.fx(a, b, c)
 			crowdPeak = math.max(crowdPeak, math.sqrt(crowdPower))
 			-- Levels peak-held between rows (frames are sampled, words are short).
 			local chantPower = 0
-			for seat = 1, #seats do
-				local spot = anchor and anchor:FindFirstChild(seats[seat].voice)
+			for seat = 1, seatCount do
+				local spot = anchor and anchor:FindFirstChild("seat" .. seat)
 				for _, sound in (spot and spot:GetChildren() or {}) do
 					if sound:IsA("Sound") and sound.IsPlaying then
 						chantPower += (sound.PlaybackLoudness * sound.Volume * gain(sound, spot.WorldPosition)) ^ 2
@@ -1591,7 +1732,7 @@ function commands.fx(a, b, c)
 		-- fx listen [seconds]: what the nearest chant did: each beat's make-up, how loud each crowd
 		-- voice got (PlaybackLoudness), and how far its seat stood from the camera
 		local seconds = tonumber(b) or 4
-		local seats = SoundBank.recorded.crowd.seats
+		local seatCount = math.max(#SoundBank.recorded.crowd.seats, #SoundBank.recorded.crowd.ensemble)
 		local beats, loudest = {}, {}
 		local lastLine = nil
 		local start = os.clock()
@@ -1600,7 +1741,7 @@ function commands.fx(a, b, c)
 				lastLine = ShowFeel.lastChant
 				table.insert(beats, (string.gsub(lastLine, "^%S+ ", "")))
 			end
-			for seat = 1, #seats do
+			for seat = 1, seatCount do
 				local _, _, level = Audio.speaking("seat" .. seat)
 				loudest[seat] = math.max(loudest[seat] or 0, level)
 			end
@@ -1609,10 +1750,12 @@ function commands.fx(a, b, c)
 		local levels = {}
 		local camera = workspace.CurrentCamera.CFrame.Position
 		local anchor = workspace:FindFirstChild("ChantVoices", true)
-		for seat = 1, #seats do
-			local spot = anchor and anchor:FindFirstChild(seats[seat].voice)
+		for seat = 1, seatCount do
+			local spot = anchor and anchor:FindFirstChild("seat" .. seat)
 			local away = spot and (spot.WorldPosition - camera).Magnitude or 0
-			table.insert(levels, string.format("%s %.0f@%.0f", seats[seat].voice, loudest[seat] or 0, away))
+			if (loudest[seat] or 0) > 0 then
+				table.insert(levels, string.format("%d %.0f@%.0f", seat, loudest[seat], away))
+			end
 		end
 		while #beats > 6 do
 			table.remove(beats, 1)
@@ -2084,20 +2227,89 @@ function DevTools.soundLab(): boolean
 			CrowdReact.setHype((Hud.venue and Hud.venue.id) or "party", value)
 		end
 	end
-	row("CROWD REACTIONS (the audience)", {
-		{ "New", function() ShowFeel.reactions = "new" end, function() return ShowFeel.reactions == "new" end },
-		{ "Previous", function() ShowFeel.reactions = "previous" end, function() return ShowFeel.reactions == "previous" end },
+	local function version(name)
+		return function()
+			ShowFeel.reactions = name
+		end, function()
+			return ShowFeel.reactions == name
+		end
+	end
+	local clearOn, clearIs = version("clear")
+	local lastOn, lastIs = version("new")
+	local beforeOn, beforeIs = version("previous")
+	local function ensemble(n)
+		return function()
+			ShowFeel.ensembleSize = n
+		end, function()
+			return ShowFeel.ensembleSize == n
+		end
+	end
+	local function chance(scale)
+		return function()
+			Moments.scale = scale
+			Moments.reset()
+		end, function()
+			return Moments.scale == scale
+		end
+	end
+	local function popTimes(kind, times)
+		return function()
+			for _ = 1, times do
+				CrowdReact.pop(kind, (Hud.venue and Hud.venue.id) or "party")
+				task.wait(4)
+			end
+		end
+	end
+	local function showTimes(times)
+		return function()
+			for _ = 1, times do
+				labShow(State.get("move") or 1)
+				task.wait(13)
+			end
+		end
+	end
+	row("CROWD VERSION (A/B)", {
+		{ "This pass", clearOn, clearIs },
+		{ "Last pass", lastOn, lastIs },
+		{ "Before", beforeOn, beforeIs },
+		{ "Duck words", function() Audio.wordDuck.enabled = not Audio.wordDuck.enabled end, function() return Audio.wordDuck.enabled end },
+	})
+	local six, sixIs = ensemble(6)
+	local eight, eightIs = ensemble(8)
+	local ten, tenIs = ensemble(10)
+	local twelve, twelveIs = ensemble(12)
+	row("ENSEMBLE: VOICES AT MOST (10, 12 need the new crowd file)", {
+		{ "6", six, sixIs },
+		{ "8", eight, eightIs },
+		{ "10", ten, tenIs },
+		{ "12", twelve, twelveIs },
+	})
+	row("CELEBRATION LAYERS", {
 		{ "Cheers", cheersOn, cheersIs },
 		{ "Confetti", confettiOn, confettiIs },
 		{ "Joins", joinsOn, joinsIs },
 	})
-	row("", {
+	local off, offIs = chance(0)
+	local normal, normalIs = chance(1)
+	local double, doubleIs = chance(2)
+	local always, alwaysIs = chance(math.huge)
+	row("CHANCE OF EXTRAS (this pass)", {
+		{ "Off", off, offIs },
+		{ "Normal", normal, normalIs },
+		{ "Double", double, doubleIs },
+		{ "Always", always, alwaysIs },
+	})
+	row("TRY (reactions without their cause)", {
 		{ "Small", pop("small") },
 		{ "Half", pop("half") },
 		{ "Most", pop("most") },
 		{ "Whole", pop("whole") },
+		{ "Energy 50", pop("energy50") },
+		{ "Energy 75", pop("energy75") },
 		{ "Tank fill", pop("fill") },
 		{ "Ovation", pop("ovation") },
+		{ "Half x5", popTimes("half", 5) },
+		{ "Show x5", showTimes(5) },
 		{ "Calm", setHype(0) },
 		{ "Wild", setHype(1) },
 	})
@@ -2124,7 +2336,7 @@ function DevTools.soundLab(): boolean
 		{ "First show", function() commands.reward("play", "first") end },
 	})
 	local status = text("", 12, Color3.fromRGB(210, 220, 255))
-	status.Size = UDim2.new(1, 0, 0, 96)
+	status.Size = UDim2.new(1, 0, 0, 112)
 	status.TextYAlignment = Enum.TextYAlignment.Top
 
 	local oldTrace = Audio.trace
@@ -2145,13 +2357,16 @@ function DevTools.soundLab(): boolean
 				end
 				local recorded = Audio.recorded
 				local venueId = (Hud.venue and Hud.venue.id) or "party"
+				local log = Moments.log
 				status.Text = string.format(
-					"%s · momentum %.2f · take %s · crowd %s\nheard: %s\nchant: %s\nreactions %s · %s hype %.2f · %s%s",
+					"%s · momentum %.2f · take %s · crowd %s%s\nheard: %s\nchant: %s\n%s · %d voices · %s hype %.2f · %s\ndice: %s%s",
 					Audio.classic and "BEFORE" or "NEW", HussFeel.drive,
 					recorded.ready and "ready" or (recorded.failed and "NOT LOADED" or "loading"),
 					recorded.crowdReady and "ready" or (recorded.failed and "NOT LOADED" or "loading"),
+					recorded.crowd2Ready and " (+new file)" or "",
 					table.concat(labTrace, ", "), ShowFeel.lastChant,
-					ShowFeel.reactions, venueId, CrowdReact.hype(venueId), CrowdReact.last,
+					ShowFeel.reactions, #ShowFeel.lineUp(), venueId, CrowdReact.hype(venueId), CrowdReact.last,
+					table.concat({ log[#log - 1] or "", log[#log] or "" }, " ; "),
 					recorded.failed and ("\n" .. recorded.failed) or ""
 				)
 			end

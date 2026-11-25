@@ -48,6 +48,9 @@ HussFeel.mode = "new" -- "new" | "classic": mirrors Audio.classic (setMode)
 HussFeel.voice = "recorded" -- "recorded" | "off" (the breath) | "tts" (the old text-to-speech, lab only)
 HussFeel.voiceMode = "build" -- "build" | "every" | "big": which HUSSes say their word
 HussFeel.syncOffset = 0 -- seconds the word lands after the ball (the sound lab's SYNC, to judge by ear)
+-- The HUSS that fills the tank says the big word; CrowdReact may say it bigger instead (a drawn-out
+-- shout, by chance): function(atSeconds) -> true when it did.
+HussFeel.onFill = nil
 HussFeel.driveOverride = nil :: number? -- the UI lab can pin momentum to try a stage
 HussFeel.drive = 0
 HussFeel.spent = 0 -- seconds of CPU this module has used, all told (the UI lab's `fx perf`)
@@ -273,6 +276,9 @@ local function onTapped(gain: number, triple: boolean, beat: number)
 		local derived = State.derived()
 		local filled = gain > 0 and derived ~= nil and (State.get("energy") or 0) >= derived.capacity
 		local word = wordFor(beat, interval, drive, filled)
+		if filled and HussFeel.onFill and HussFeel.onFill(contact + HussFeel.syncOffset) then
+			return
+		end
 		if word then
 			-- The word lands with the ball: its vowel on the floor (Audio starts it that much early).
 			Audio.say("player", Audio.recorded.player.words[word], {

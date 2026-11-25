@@ -13,14 +13,34 @@ return {
 	crowd = {
 		asset = "rbxassetid://114101356956394",
 		voices = {
-			{ name = "lead", pitch = 0, formant = 0, words = { { start = 0.307, beat = 0.355, stop = 0.549 }, { start = 0.549, beat = 0.569, stop = 0.724 }, { start = 0.724, beat = 0.757, stop = 0.933 } } },
-			{ name = "bass", pitch = -6, formant = -2.5, words = { { start = 1.345, beat = 1.397, stop = 1.591 }, { start = 1.591, beat = 1.609, stop = 1.767 }, { start = 1.767, beat = 1.799, stop = 1.977 } } },
-			{ name = "alto", pitch = 5, formant = 2.5, words = { { start = 2.381, beat = 2.433, stop = 2.628 }, { start = 2.628, beat = 2.649, stop = 2.803 }, { start = 2.803, beat = 2.836, stop = 3.013 } } },
-			{ name = "tenor", pitch = 3, formant = 1.5, words = { { start = 3.424, beat = 3.471, stop = 3.669 }, { start = 3.669, beat = 3.686, stop = 3.845 }, { start = 3.845, beat = 3.877, stop = 4.053 } } },
-			{ name = "bari", pitch = -3, formant = -1.2, words = { { start = 4.465, beat = 4.518, stop = 4.713 }, { start = 4.713, beat = 4.733, stop = 4.887 }, { start = 4.887, beat = 4.917, stop = 5.100 } } },
-			{ name = "rough", pitch = -1, formant = 0.8, words = { { start = 5.506, beat = 5.558, stop = 5.749 }, { start = 5.749, beat = 5.772, stop = 5.924 }, { start = 5.924, beat = 5.958, stop = 6.135 } } },
-			{ name = "low", pitch = -4.5, formant = -0.5, words = { { start = 6.547, beat = 6.598, stop = 6.790 }, { start = 6.790, beat = 6.810, stop = 6.968 }, { start = 6.968, beat = 6.997, stop = 7.178 } } },
-			{ name = "big", pitch = 2, formant = -1, words = { { start = 7.581, beat = 7.627, stop = 7.829 }, { start = 7.829, beat = 7.849, stop = 8.004 }, { start = 8.004, beat = 8.030, stop = 8.214 } } },
+			{ name = "lead", pitch = 0, formant = 0, tempo = 1, words = { { start = 0.307, beat = 0.355, stop = 0.549 }, { start = 0.549, beat = 0.569, stop = 0.724 }, { start = 0.724, beat = 0.757, stop = 0.933 } } },
+			{ name = "bass", pitch = -6, formant = -2.5, tempo = 1, words = { { start = 1.345, beat = 1.397, stop = 1.591 }, { start = 1.591, beat = 1.609, stop = 1.767 }, { start = 1.767, beat = 1.799, stop = 1.977 } } },
+			{ name = "alto", pitch = 5, formant = 2.5, tempo = 1, words = { { start = 2.381, beat = 2.433, stop = 2.628 }, { start = 2.628, beat = 2.649, stop = 2.803 }, { start = 2.803, beat = 2.836, stop = 3.013 } } },
+			{ name = "tenor", pitch = 3, formant = 1.5, tempo = 1, words = { { start = 3.424, beat = 3.471, stop = 3.669 }, { start = 3.669, beat = 3.686, stop = 3.845 }, { start = 3.845, beat = 3.877, stop = 4.053 } } },
+			{ name = "bari", pitch = -3, formant = -1.2, tempo = 1, words = { { start = 4.465, beat = 4.518, stop = 4.713 }, { start = 4.713, beat = 4.733, stop = 4.887 }, { start = 4.887, beat = 4.917, stop = 5.100 } } },
+			{ name = "rough", pitch = -1, formant = 0.8, tempo = 1, words = { { start = 5.506, beat = 5.558, stop = 5.749 }, { start = 5.749, beat = 5.772, stop = 5.924 }, { start = 5.924, beat = 5.958, stop = 6.135 } } },
+			{ name = "low", pitch = -4.5, formant = -0.5, tempo = 1, words = { { start = 6.547, beat = 6.598, stop = 6.790 }, { start = 6.790, beat = 6.810, stop = 6.968 }, { start = 6.968, beat = 6.997, stop = 7.178 } } },
+			{ name = "big", pitch = 2, formant = -1, tempo = 1, words = { { start = 7.581, beat = 7.627, stop = 7.829 }, { start = 7.829, beat = 7.849, stop = 8.004 }, { start = 8.004, beat = 8.030, stop = 8.214 } } },
+		},
+	},
+	-- The second crowd file begins with the first, sample for sample: the voices above are
+	-- at the same places in it. Then more people, then shouts (the big word, drawn out).
+	crowd2 = {
+		asset = nil,
+		voices = {
+			{ name = "deep", pitch = -7, formant = -3, tempo = 0.94, words = { { start = 8.927, beat = 8.986, stop = 9.189 }, { start = 9.189, beat = 9.207, stop = 9.377 }, { start = 9.377, beat = 9.406, stop = 9.596 } } },
+			{ name = "high", pitch = 6, formant = 3, tempo = 1.06, words = { { start = 10.003, beat = 10.052, stop = 10.235 }, { start = 10.235, beat = 10.255, stop = 10.403 }, { start = 10.403, beat = 10.432, stop = 10.604 } } },
+			{ name = "husky", pitch = -2, formant = -0.8, tempo = 0.96, words = { { start = 11.014, beat = 11.068, stop = 11.266 }, { start = 11.266, beat = 11.284, stop = 11.449 }, { start = 11.449, beat = 11.482, stop = 11.664 } } },
+			{ name = "nasal", pitch = 1, formant = 0.5, tempo = 1.04, words = { { start = 12.077, beat = 12.124, stop = 12.311 }, { start = 12.311, beat = 12.331, stop = 12.484 }, { start = 12.484, beat = 12.514, stop = 12.683 } } },
+			{ name = "warm", pitch = -4, formant = -2, tempo = 1.02, words = { { start = 13.092, beat = 13.142, stop = 13.334 }, { start = 13.334, beat = 13.352, stop = 13.506 }, { start = 13.506, beat = 13.538, stop = 13.713 } } },
+			{ name = "bright", pitch = 4, formant = 1, tempo = 0.97, words = { { start = 14.118, beat = 14.170, stop = 14.367 }, { start = 14.367, beat = 14.392, stop = 14.551 }, { start = 14.551, beat = 14.584, stop = 14.767 } } },
+			{ name = "quick", pitch = -1.5, formant = 1.2, tempo = 1.08, words = { { start = 15.177, beat = 15.223, stop = 15.404 }, { start = 15.404, beat = 15.425, stop = 15.570 }, { start = 15.570, beat = 15.595, stop = 15.767 } } },
+			{ name = "heavy", pitch = 1.5, formant = -1.5, tempo = 0.93, words = { { start = 16.171, beat = 16.221, stop = 16.430 }, { start = 16.430, beat = 16.451, stop = 16.619 }, { start = 16.619, beat = 16.654, stop = 16.842 } } },
+		},
+		shouts = {
+			{ name = "shoutLead", pitch = 0, stretch = 1.7, word = { start = 17.256, beat = 17.310, stop = 17.635 } },
+			{ name = "shoutLow", pitch = -3, stretch = 1.6, word = { start = 17.961, beat = 18.009, stop = 18.320 } },
+			{ name = "shoutHigh", pitch = 4, stretch = 1.8, word = { start = 18.645, beat = 18.695, stop = 19.041 } },
 		},
 	},
 }

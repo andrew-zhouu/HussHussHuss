@@ -11,6 +11,35 @@ Decisions that shaped the game, newest first, with who made them and why. Entrie
 
 ---
 
+## 2026-11-25: the chant leads, and the extras are left to chance
+
+**By:** Andrew. He keeps the celebrations, confetti, ovations and the player's HUSS. But *"I still can't hear the crowd collectively chanting 'HUSS HUSS HUSS' as clearly as I'd like."* He asked for:
+
+- the chant as the crowd's signature, audible even in big celebrations, without turning everything else down;
+- more distinct crowd voices (pitch, formant, tone, timing, spatial), comparing ensembles of 6, 8, 10 and 12, and choosing by how natural it sounds;
+- probability-based expressive layers, with chances, cooldowns and weighted variants, *"Don't randomize essential feedback"*;
+- coherent randomness: a cap on layers at once, cooldowns for rare reactions, no repeated samples, no back-to-back maximal celebrations, the three-beat rhythm kept;
+- lab comparisons;
+- the previous treatment kept as an A/B fallback.
+
+**By:** Claude:
+
+- the measurement (`fx mask`) and the clear mix: the celebration ducking under each chant word, a core of three voices leading;
+- eight more rendered voices with paces of their own, and three drawn-out shouts;
+- `Moments`, with chances as he suggested as starting points, priorities, a budget of three, and a 25 s gap between big ones;
+- the new variants: relay, side surge, off-beat fill, echo (call and response), shouts;
+- the A/B rows.
+
+**Status:** built on `vfx-sfx`. The second crowd file (10 and 12 voices, shouts) waits to be uploaded. Nothing has been heard by Andrew.
+
+**Why a duck and not more volume:** at the moment the words landed, the celebration was only 6 dB under them, and at worst over them. A short dip around each vowel lets the words through and leaves the celebration at full between them. Measured, the chant went from +5.9 dB over the celebration to +15.9.
+
+**Why chance only for extras:** his rule, and because a dependable core is what makes the variety read as liveliness rather than inconsistency.
+
+**Why priorities:** the first test showed a chanting crowd's call-outs using up the budget, so the show-off's own extras were dropped.
+
+**Default ensemble 10:** it needs the second file, and falls back to 8 without it. He should choose by ear.
+
 ## 2026-11-24: the crowd answers in proportion, and the chant is made to be heard
 
 **By:** Andrew. He kept the recorded HUSS ("it sounds pretty good"). The crowd felt underwhelming: *"I don't really hear the crowd hussing when a big moment happens, and there isn't enough visual or auditory payoff."* He asked for:

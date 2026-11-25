@@ -17,6 +17,7 @@ has been imported.
 | `audio/voice.json` | Genko Studios (written by Claude for Andrew, 2026-11-24): the plan for the recorded voice | Original | none | `tools/audio/huss_voice.py` reads it |
 | `audio/_local/huss_second_take.wav` (**not in Git**) | Chosen by Andrew on 2026-11-24 from the vocals-only track of a video (three HUSSes, 0.68 s, sha256 `a176e8b7...`) | **Not established.** A temporary reference for development and testing only: not to be published or distributed, to be replaced before release | see `audio/voice.json` (uploaded privately, for Studio testing) | The HUSS's voice (`VoiceTakes.luau`) |
 | `audio/_local/huss_crowd.wav` (**not in Git**) | Rendered from the take above by `tools/audio/huss_voice.py` (pitch, formant and tone changes) | Same as the take: not established, development only | see `audio/voice.json` | The crowd's chant voices |
+| `audio/_local/huss_crowd2.wav` (**not in Git**) | The file above, sample for sample, then eight more voices and three drawn-out shouts rendered from the take by `tools/audio/huss_voice.py`, 2026-11-25 | Same as the take: not established, development only | not uploaded yet (`audio/voice.json`) | More crowd voices and shouts |
 
 What the game uses today is not in this repository as files:
 

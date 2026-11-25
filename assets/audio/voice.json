@@ -26,5 +26,26 @@
       { "name": "low", "pitch": -4.5, "formant": -0.5, "tone": "none" },
       { "name": "big", "pitch": 2, "formant": -1, "tone": "chest" }
     ]
+  },
+  "crowd2": {
+    "about": "More people for the chant (comparing ensembles of 6 to 12), each with a pace of their own so no two move in lockstep, and shouts: the big word, drawn out. The file begins with the crowd file above, sample for sample.",
+    "file": "huss_crowd2.wav",
+    "asset": 0,
+    "sha256": null,
+    "voices": [
+      { "name": "deep", "pitch": -7, "formant": -3, "tone": "dark", "tempo": 0.94 },
+      { "name": "high", "pitch": 6, "formant": 3, "tone": "thin", "tempo": 1.06 },
+      { "name": "husky", "pitch": -2, "formant": -0.8, "tone": "rough", "tempo": 0.96 },
+      { "name": "nasal", "pitch": 1, "formant": 0.5, "tone": "nasal", "tempo": 1.04 },
+      { "name": "warm", "pitch": -4, "formant": -2, "tone": "chest", "tempo": 1.02 },
+      { "name": "bright", "pitch": 4, "formant": 1, "tone": "bright", "tempo": 0.97 },
+      { "name": "quick", "pitch": -1.5, "formant": 1.2, "tone": "none", "tempo": 1.08 },
+      { "name": "heavy", "pitch": 1.5, "formant": -1.5, "tone": "rough", "tempo": 0.93 }
+    ],
+    "shouts": [
+      { "name": "shoutLead", "pitch": 0, "formant": 0, "tone": "none", "stretch": 1.7 },
+      { "name": "shoutLow", "pitch": -3, "formant": -1.5, "tone": "chest", "stretch": 1.6 },
+      { "name": "shoutHigh", "pitch": 4, "formant": 2, "tone": "bright", "stretch": 1.8 }
+    ]
   }
 }

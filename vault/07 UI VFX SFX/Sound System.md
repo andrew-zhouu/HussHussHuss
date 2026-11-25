@@ -9,6 +9,7 @@ sources:
   - StarterPlayerScripts/Client/HussFeel.luau
   - StarterPlayerScripts/Client/ShowFeel.luau
   - StarterPlayerScripts/Client/CrowdReact.luau
+  - StarterPlayerScripts/Client/Moments.luau
   - StarterPlayerScripts/Client/DevTools.luau
   - tools/audio/huss_voice.py
   - assets/audio/voice.json
@@ -32,7 +33,8 @@ How the game's sound is put together since the VFX and SFX overhaul of 2026-11-2
 | The mixer | [Audio.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/Audio.luau) | Plays cues, recorded words (`Audio.say`) and text-to-speech, the three buses, the music's dips and tape stop, the settings. The older named sounds (`Audio.play`) are still here and still used. |
 | The HUSS | [HussFeel.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/HussFeel.luau) | What one HUSS sounds and looks like, and how that builds with momentum. |
 | Show-offs and crowds | [ShowFeel.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/ShowFeel.luau) | The music stepping back for a move, the conversion wave, the whole-crowd moment, the chant and its mix. |
-| The audience | [CrowdReact.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/CrowdReact.luau) | The crowd's answers: call-outs as guests turn, cheers by the size of the moment, confetti, hype, the ovation and the tank-fill payoff. |
+| The audience | [CrowdReact.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/CrowdReact.luau) | The crowd's answers: call-outs as guests turn, cheers by the size of the moment, confetti, hype, the ovation and the tank-fill payoff; performs the moments' variants. |
+| The dice | [Moments.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/Moments.luau) | Chance, cooldowns, priorities, a budget of optional layers and weighted no-repeat choice for the expressive extras (`SoundBank.moments`). |
 | Each move's own sounds | [Moves.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/Moves.luau) | A move's signature: see [[SFX and Music]]. |
 | The sound lab | [DevTools.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/DevTools.luau) | Studio only: every sound and treatment on buttons, and the `fx` commands. |
 
@@ -192,6 +194,63 @@ Measured on the same two show-offs:
 
 `"previous"` gives back the old mix exactly, with no reactions: the lab's CROWD REACTIONS row.
 
+### The clear mix: a chant you can recognize
+
+> [!success] Implemented on the `vfx-sfx` branch, 2026-11-25
+> The default (`ShowFeel.reactions = "clear"`). Measured in Studio; not yet heard by Andrew. The lab's CROWD VERSION row compares it with the last pass ("new") and the one before ("previous").
+
+Andrew, after the audience pass: the celebrations are good, but *"I still can't hear the crowd collectively chanting 'HUSS HUSS HUSS' as clearly as I'd like."*
+
+`fx mask` measures the chant against everything else at the moment each word lands. Over a whole crowd chanting under two big reactions, the celebration that pass added (cheers, call-outs, the bed) was only about 6 dB under the words, and at worst over them. The music was 2 dB under. A reasoned cause too: eight copies of one contour, moving in lockstep a few semitones apart, blur into a chord, and their hisses into one.
+
+The clear mix changes how the words are delivered, not the overall level:
+
+- **The celebration steps back around each word** (`Audio.duckWord`). The cheers, call-outs and bed are on a group of their own (bus "Cheer"). For each chant word it dips 6 dB from just before the vowel, through it (90 ms), and back over 120 ms. The music dips 2.5 dB with it. A longer duck held the celebration down for three quarters of each beat, so it was shortened.
+- **A core leads.** The take itself and two voices close to it ("big", "rough") say the beat's own word, tight together and louder. The rest of the ensemble chant around them: looser, softer, and a quarter of them with another of the take's words, so no two contours move in lockstep. Their hiss is cut short so it does not wash.
+- **The ensemble size** is 6, 8, 10 or 12 voices at most (`SoundBank.recorded.crowd.ensemble`, `ensembleSize`). It scales with how much of the crowd has turned: about a third for a few, three fifths for half, most for most, all for everyone. 10 and 12 use voices from the second crowd file; without it they fall back to 8.
+
+Measured on that whole-crowd test, chant over the celebration at its words (median, worst):
+
+| Version | Chant over celebration | Chant over music |
+| --- | --- | --- |
+| The last pass | +5.9 dB, −1.0 | +2.2 dB |
+| The core alone, no duck | +7.1 dB, −2.6 | +3.4 dB |
+| The clear mix | +15.9 dB, −0.2 | +5.4 dB |
+
+So the duck does most of it. Whether it sounds right, or too much like pumping, is for the ear.
+
+### More people in the crowd
+
+The second crowd file (`VoiceTakes.crowd2`, from `assets/audio/voice.json`) begins with the first, sample for sample, then adds eight people. Each has their own pitch (7 semitones down to 6 up), formants, tone, and **pace** (tempo 0.93 to 1.08), so no two move in lockstep: deep, high, husky, nasal, warm, bright, quick, heavy. Then three **shouts**: the big word drawn out to 1.6 to 1.8 times its length, in the take's voice and two others. It must be uploaded before the game can use it; until then the game keeps the first file. Its spectrogram showed no smearing or metallic streaks.
+
+### Moments: chance for the extras
+
+[Moments.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/Moments.luau) decides the optional, expressive layers so that repeated events do not sound the same. It never touches what must be dependable: the HUSS's contact, a show-off's impact, the chant itself and the achievement cues always play. Each moment is data (`SoundBank.moments`):
+
+- **chance:** a number, or a function of the context (the crowd's hype, how much has turned);
+- **cooldown:** how soon it may come again;
+- **big:** the biggest reactions are never within 25 s of each other;
+- **priority** and **layers:** at most three optional layers at once, and a moment counts only those of its own priority or higher, so a chant's chatter never crowds out a show-off's extra;
+- **weighted variants:** never the same one twice running, nor the one before when there are four or more; `when` keeps a variant to the contexts it suits.
+
+| Moment | Chance (as set) | What it can be |
+| --- | --- | --- |
+| The tank at 50 %, a crowd in view | 15 % | One guest's quick, excited HUSS!, or a whoop |
+| At 75 % | 25 % | Call-outs, a relay (three guests, a word each, HUSS-HUSS-HUSS at the take's own pace), applause |
+| The tank fills | 40 % | The player's big word drawn out into a shout (the second crowd file) |
+| ...and a turned crowd in view | 30 % plus up to 50 % by hype | Applause, call-outs, a relay |
+| A few turned | 35 % | An extra cheer, a relay, a chorus of whoops |
+| About half | 60 % | An eruption, one side of the crowd going off (a side surge), a whistle chorus |
+| Most | 50 % | A side surge, a guest's drawn-out HUUUSS!, a whistle chorus |
+| The whole crowd (big) | 50 %, 40 s cooldown | Three drawn-out shouts (low, middle, high); call and response (one side echoes the next three words half a beat late); a whistle storm |
+| After each big chant word | 12 % plus up to 60 % by hype | A whoop, a quick HUSS!, a whistle or a shout once the crowd is wild |
+| A chant fill, an excited crowd | 14 % | A few guests' HUSS on the off-beat, or an echo |
+| An ovation | 50 % | A whistle chorus, shouts, a relay |
+
+`fx dice` simulates the dice without sound. At realistic spacings each moment fired at close to its set rate (for example 32 % for 35 %, 57.5 % for 60 %). The whole crowd's extra fired 55 % of the time with show-offs a minute apart, and 31 % at 30 s apart: the cooldown keeps big reactions from coming back to back.
+
+Single guests' voices now take any of the loaded crowd voices (8, or 16 with the second file), never the one used in either of the last two calls.
+
 ## The audience (CrowdReact)
 
 > [!success] Implemented on the `vfx-sfx` branch, 2026-11-24 (later)
@@ -245,19 +304,23 @@ Crowd voices that call out are 3D sounds where their guest stands (`Audio.cueAt`
 - **COMPARE:** the new sound or the one before; effects off; Reduce Effects.
 - **THE CROWD:** go to the party; a few, half or all of its guests chanting; calm; a real venue lock-in.
 - **CROWD VOICES:** the ensemble; one voice (the take alone); speed only (the same voices made the plain way, by playback speed, chipmunk and slow-motion included); the old text-to-speech chant; drums only (the instrumental fallback).
-- **CROWD REACTIONS:**
-  - New or Previous, which switches the whole audience pass, the chant's new mix included.
-  - Cheers, Confetti and Joins (guests calling out as they turn), each on or off.
-  - A reaction without its cause: Small, Half, Most, Whole, Tank fill, Ovation.
+- **CROWD VERSION:** This pass (the clear mix), Last pass (the audience pass), Before; Duck words on or off.
+- **ENSEMBLE:** 6, 8, 10 or 12 voices at most.
+- **CELEBRATION LAYERS:** Cheers, Confetti and Joins (guests calling out as they turn), each on or off.
+- **CHANCE OF EXTRAS:** Off, Normal, Double, Always (Always also skips the cooldowns).
+- **TRY:**
+  - Reactions without their cause: Small, Half, Most, Whole, Energy 50, Energy 75, Tank fill, Ovation.
+  - Half x5: the same half-crowd reaction five times.
+  - Show x5: five real show-offs in a row.
   - The hype set to Calm or Wild.
 
-  The panel scrolls; it is taller than a laptop's Studio window.
+  The panel scrolls; it is taller than a laptop's Studio window. Its last line shows the dice's last two decisions.
 - **SHOW OFF:** any of the eight moves as a real show-off on the stage you are on; **WHO PERFORMS** sets a new, mid or maxed player (it resets the profile), which decides how much of the crowd turns.
 - **PAYOUT:** an ordinary payout, a record, a first show-off.
 
 Its bottom lines show the mode, the momentum, whether the take and the crowd's file loaded (and why not), the last few sounds played and what the chant's last beat was made of.
 
-The same from the dev link: `client fx` with `mode`, `voice` (recorded, off, tts), `when` (build, every, big), `nudge <ms>`, `take`, `word <n>`, `actor`, `drive`, `huss`, `sustain`, `build`, `mash`, `interrupt`, `fill`, `levels`, `sync`, `cue`, `say`, `crowd`, `chant` (ensemble, single, speed, tts, off), `listen`, `watch [seconds] [venue]` (what reaches the camera, four times a second: the crowd's states, the chant, everything on the crowd bus, the music, the player's voice), `react` (new, previous; cheers, confetti, joins on or off), `pop <kind>`, `hype [value]`, `reduce`, `quiet`, `panel` and `perf`. The timelines (`huss`, `sustain`, `build`, `mash`, `interrupt`) list every tap, bounce, cue and word, with when each word's beat is due; `mash` and `interrupt` print them short (beat numbers, H1 to H3 for words) with how far each word's beat sat from its bounce. `fx sync` measures when the ball and the voice are actually heard against the bounce, from their loudness.
+The same from the dev link: `client fx` with `mode`, `voice` (recorded, off, tts), `when` (build, every, big), `nudge <ms>`, `take`, `word <n>`, `actor`, `drive`, `huss`, `sustain`, `build`, `mash`, `interrupt`, `fill`, `levels`, `sync`, `cue`, `say`, `crowd`, `chant` (ensemble, single, speed, tts, off), `listen`, `watch [seconds] [venue]` (what reaches the camera, four times a second: the crowd's states, the chant, everything on the crowd bus, the music, the player's voice), `react` (new, previous; cheers, confetti, joins on or off), `pop <kind>` (small, half, most, whole, fill, ovation, energy50, energy75), `hype [value]`, `version` (clear, new, previous), `ensemble <n>`, `chance <0|1|2|always>`, `moment <name>`, `dice <moment> [count] [seconds apart] [hype]` (the dice without sound), `duck on|off`, `mask [seconds] [venue]` (the chant against the celebration and the music at each word), `reduce`, `quiet`, `panel` and `perf`. The timelines (`huss`, `sustain`, `build`, `mash`, `interrupt`) list every tap, bounce, cue and word, with when each word's beat is due; `mash` and `interrupt` print them short (beat numbers, H1 to H3 for words) with how far each word's beat sat from its bounce. `fx sync` measures when the ball and the voice are actually heard against the bounce, from their loudness.
 
 ## Where the sounds come from
 

@@ -11,6 +11,36 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-11-25: a chant you can recognize, more voices, extras by chance, in Studio
+
+**Build:** the working tree on `vfx-sfx` (the commit this entry is part of). **Evidence:**
+
+- `fx mask`: the chant against the celebration and the music, as they reach the camera, at the moment each word lands.
+- `fx dice`: the moments' dice simulated, no sound.
+- `fx pop`, `fx moment`, `fx listen`, `fx perf`.
+- Offline: the second crowd file's measurements and spectrogram.
+
+Studio was in the background at 15 fps. **Nothing was heard:** the assistant cannot listen.
+
+- **Andrew's playtest (by ear, his report):** the celebrations, confetti and ovations are good. The collective HUSS HUSS HUSS is still not clear enough.
+- **The chant over the celebration**, with the whole party chanting, hype at full (so the bed of whooping plays) and two big reactions over it. Medians, with the worst word:
+
+  | Version | Words | Chant over celebration | Chant over music |
+  | --- | --- | --- | --- |
+  | The last pass | 28 | +5.9 dB (worst −1.0) | +2.2 dB |
+  | Clear mix, no duck | 27 | +7.1 dB (worst −2.6) | +3.4 dB |
+  | Clear mix, first duck (−8 dB, 130 ms hold, 150 ms release) | 28 | +16.6 dB (worst +8.7) | +5.2 dB |
+  | Clear mix, kept duck (−6 dB, 90 ms hold, 120 ms release) | 27 | +15.9 dB (worst −0.2) | +5.4 dB |
+
+  The first duck was shortened because at 140 bpm it kept the celebration down most of each beat.
+- **The second crowd file:** 19.4 s. It begins with the uploaded crowd file exactly (checked sample for sample). Eight new voices measured at their set pitches (294 to 663 Hz). Three shouts of 0.36 to 0.40 s (the big word is 0.20 s). Not uploaded: the assistant's upload was refused (the folder is not approved, and the permission system declined a retry), so it waits for Andrew. Until then, ensembles of 10 and 12 fall back to 8 and shouts fall back to a quick HUSS!, as designed and seen.
+- **Ensembles of 6 and 8:** both chant with every voice on every beat. The three core voices were heard louder (118 to 168) than the rest (67 to 107).
+- **The dice** (`fx dice`, 200 to 400 rolls at realistic spacings): impacts small 32 % (set 35 %), half 57.5 % (60 %), most 50 % (50 %); energy at 50 % 15.5 % (15 %), 75 % 24.5 % (25 %), the shout 39 % (40 %). The whole crowd's extra fired 55 % with show-offs a minute apart and 31 % at 30 s apart (its cooldown). The chant's call-outs ran 22 % with a calm crowd and 67 % with a wild one; whistles and shouts appeared only when it was wild.
+- **Repeated in play:** eight half-crowd reactions with the crowd chanting. First 2 of 8 got an extra: the chant's call-outs filled the budget. After priorities, 5 of 8, each different from the one before.
+- **Every variant forced once** (chance Always) performed without errors. Relay, side surge, off-beat, echo, shout trio and the energy moments were all seen in the log; the budget still stopped some.
+- **Cost:** HussFeel 1.14 ms, ShowFeel 0.69 ms and CrowdReact 0.94 ms of script time per second, holding HUSS at full momentum beside a chanting crowd. 82 Sounds. The Lua heap read 12.8 MB after a long test session (7.4 MB the day before), including uncollected garbage from thousands of simulated rolls; not measured fresh.
+- **Not checked:** anything by ear; the second crowd file in the game; phones.
+
 ## 2026-11-24: why the crowd was not heard, and the audience pass, in Studio
 
 **Build:** the working tree on `vfx-sfx` (the commit this entry is part of). **Evidence:**

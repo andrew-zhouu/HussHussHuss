@@ -113,7 +113,7 @@ Bank.cues = {
 	-- A crowd surging, cheers and whistles ("Wrestling Crowd" 4, 5, 6, 8 and 9, the takes without
 	-- boos, Pro Sound Effects).
 	cheer = {
-		bus = "Crowd", volume = 0.55, length = 3.4, pitch = { 0.97, 1.03 }, gap = 0.6,
+		bus = "Cheer", volume = 0.55, length = 3.4, pitch = { 0.97, 1.03 }, gap = 0.6,
 		variants = {
 			{ 9120974515, 0.40, 1.05 },
 			{ 9120974700, 0.50, 1.0 },
@@ -124,13 +124,13 @@ Bank.cues = {
 	},
 	-- A party going off: rowdy bursts of applause, yells and whoops ("Bar Crowd Yelling 2").
 	rowdy = {
-		bus = "Crowd", volume = 0.42, length = 2.9, pitch = { 0.97, 1.04 }, gap = 0.8,
+		bus = "Cheer", volume = 0.42, length = 2.9, pitch = { 0.97, 1.04 }, gap = 0.8,
 		variants = { { 9113273642, 0.25, 1 }, { 9113273642, 3.1, 1 } },
 	},
 	-- One guest calling out: a playful whistle and whoop ("Whistle Two People Short Playful Blows
 	-- Whoop", four takes). Played where that guest stands (Audio.cueAt).
 	whoop = {
-		bus = "Crowd", volume = 0.5, length = 0.85, pitch = { 0.94, 1.08 }, gap = 0.05,
+		bus = "Cheer", volume = 0.5, length = 0.85, pitch = { 0.94, 1.08 }, gap = 0.05,
 		variants = {
 			{ 9126216037, 0.08, 1.7 },
 			{ 9126215756, 0.12, 0.65 },
@@ -140,12 +140,12 @@ Bank.cues = {
 	},
 	-- Whistles from the crowd: a piercing stadium whistle, a wolf whistle.
 	whistleCall = {
-		bus = "Crowd", volume = 0.42, length = 1.25, pitch = { 0.97, 1.03 }, gap = 0.3,
+		bus = "Cheer", volume = 0.42, length = 1.25, pitch = { 0.97, 1.03 }, gap = 0.3,
 		variants = { { 9125997043, 0.06, 3.2 }, { 9120689345, 0.0, 1.2 } },
 	},
 	-- A burst of applause ("Applause", APM Music).
 	applause = {
-		bus = "Crowd", volume = 0.4, length = 1.4, pitch = { 0.97, 1.03 }, gap = 0.5,
+		bus = "Cheer", volume = 0.4, length = 1.4, pitch = { 0.97, 1.03 }, gap = 0.5,
 		variants = { { 1839316147, 0.35, 1 } },
 	},
 	-- Reactions, whole: the crowd noticing, and the crowd erupting ("Crowd Reaction N", "Wrestling
@@ -190,12 +190,118 @@ Bank.recorded = {
 		-- How many seats chant: { while the turned fraction is under this, this many }. A locked-in
 		-- venue has them all. Loudness grows with the crowd but not in proportion (ShowFeel).
 		sizes = { { 0.25, 3 }, { 0.6, 5 }, { 0.999, 7 } },
+
+		-- The clear mix (ShowFeel "clear", 2026-11-25): who chants, in the order they join as the
+		-- crowd grows. The first three are the core: the take itself and two voices close to it,
+		-- tight together and a little louder, so the word stays a word. The rest are the crowd
+		-- around them: looser, softer, a quarter of a beat's worth of variety in which of the take's
+		-- words they use, and their hiss cut a little short so the chant does not wash. `more`: in
+		-- the second crowd file (VoiceTakes.crowd2), so only once it is uploaded.
+		ensemble = {
+			{ voice = "lead", core = true, late = 0.000, stress = 1.0, gain = 1.0 },
+			{ voice = "big", core = true, late = -0.003, stress = 1.1, gain = 0.95 },
+			{ voice = "rough", core = true, late = 0.004, stress = 1.15, gain = 0.9 },
+			{ voice = "bass", late = 0.014, stress = 1.15, gain = 1.0 },
+			{ voice = "alto", late = -0.010, stress = 1.1, gain = 0.85 },
+			{ voice = "bari", late = 0.018, stress = 1.2, gain = 0.95 },
+			{ voice = "tenor", late = -0.006, stress = 1.05, gain = 0.9 },
+			{ voice = "low", late = 0.024, stress = 1.1, gain = 0.9 },
+			{ voice = "husky", late = 0.010, stress = 1.2, gain = 0.9, more = true },
+			{ voice = "bright", late = -0.014, stress = 1.1, gain = 0.85, more = true },
+			{ voice = "warm", late = 0.020, stress = 1.15, gain = 0.9, more = true },
+			{ voice = "nasal", late = -0.002, stress = 1.0, gain = 0.8, more = true },
+		},
+		-- How many chant at most (the sound lab compares 6, 8, 10 and 12), and the share of them
+		-- by how much of the crowd has turned: a few, about half, most (everyone: all of them).
+		ensembleSize = 10,
+		ensembleShare = { { 0.25, 0.35 }, { 0.6, 0.6 }, { 0.999, 0.85 } },
+		core = { weight = 1.3, tight = 0.35 }, -- louder, and this much of their habit's looseness
+		extras = { weight = 0.85, loose = 1.2, trim = 0.12, otherWord = 0.25 },
 	},
-	-- Guests shouting as they turn (CrowdReact): this many speakers, each a 3D sound moved to them.
-	joins = 6,
+	-- Guests calling out on their own (CrowdReact: as they turn, and the expressive moments): this
+	-- many speakers, each a 3D sound moved to them.
+	joins = 8,
 	-- The bed of whooping under a big chant ("Crowd Yell 2": constant, distant whooping and
 	-- hollering, Pro Sound Effects), looped between these seconds.
 	bed = { id = 9114015739, from = 0.25, to = 6.8, volume = 2.2 },
+}
+
+-- Expressive moments (Moments.luau): the optional layers on top of the dependable ones, and the
+-- dice for them, so a repeated event never sounds quite the same. Only ever extras: the HUSS's
+-- contact, a show-off's impact, the chant itself and the achievement cues always play.
+--   chance     how likely, 0..1, or a function of the context (ctx.hype: the crowd's excitement,
+--              ctx.fraction: how much of it has turned)
+--   cooldown   seconds before this moment can come again
+--   big        one of the biggest: never within Moments.BIG_GAP of another big one
+--   layers     how many of the few optional layers it takes (Moments.MAX_LAYERS at once), for
+--   length     seconds
+--   priority   3 a show-off's or an achievement's extras, 2 the tank's, 1 a chant's chatter: a
+--              moment only counts layers of its own priority or higher, so chatter never crowds
+--              out an extra that matters
+--   variants   what it can be, weighted; never the one it was last time (nor the time before,
+--              with four or more); `when` keeps a variant for some contexts. CrowdReact performs them.
+local function hype(ctx)
+	return ctx.hype or 0
+end
+Bank.moments = {
+	-- The tank on its way up, if a crowd can see the player (nothing at the empty court).
+	energy50 = { priority = 2, chance = 0.15, cooldown = 30, length = 1.2, variants = {
+		{ name = "quickHuss", weight = 3 }, -- one guest: a short, excited HUSS!
+		{ name = "whoop", weight = 2 },
+	} },
+	energy75 = { priority = 2, chance = 0.25, cooldown = 30, length = 2, variants = {
+		{ name = "callOuts", weight = 2 }, -- a few guests calling out
+		{ name = "hussRelay", weight = 2 }, -- three guests, a word each: HUSS-HUSS-HUSS
+		{ name = "applause", weight = 1 },
+	} },
+	-- The tank fills: the big word always (HussFeel); sometimes drawn out into a shout.
+	energy100 = { priority = 3, chance = 0.4, cooldown = 12, length = 1, variants = { { name = "longShout", weight = 1 } } },
+	-- ...and a crowd that can see it may answer.
+	energy100Crowd = { priority = 2, chance = function(ctx) return 0.3 + 0.5 * hype(ctx) end, cooldown = 12, length = 2, variants = {
+		{ name = "applause", weight = 2 },
+		{ name = "callOuts", weight = 2 },
+		{ name = "hussRelay", weight = 1 },
+	} },
+	-- A show-off lands: on top of the dependable reaction for its size.
+	impactSmall = { priority = 3, chance = 0.35, cooldown = 6, length = 2.5, variants = {
+		{ name = "extraCheer", weight = 2 },
+		{ name = "hussRelay", weight = 2 },
+		{ name = "whoopChorus", weight = 1 },
+	} },
+	impactHalf = { priority = 3, chance = 0.6, cooldown = 6, length = 3, layers = 2, variants = {
+		{ name = "eruption", weight = 3 }, -- a bigger surge of cheering on top
+		{ name = "sideSurge", weight = 2 }, -- one side of the crowd going off: HUSS!es and whoops
+		{ name = "whistleChorus", weight = 2 },
+	} },
+	impactMost = { priority = 3, chance = 0.5, cooldown = 6, length = 3, layers = 2, variants = {
+		{ name = "sideSurge", weight = 2 },
+		{ name = "longShout", weight = 2 }, -- a guest's drawn-out HUUUSS!
+		{ name = "whistleChorus", weight = 2 },
+	} },
+	-- The whole crowd turns: the second eruption always; half the time something dramatic on top.
+	wholeCrowd = { priority = 3, chance = 0.5, cooldown = 40, big = true, length = 4, layers = 2, variants = {
+		{ name = "shoutTrio", weight = 2 }, -- three guests' drawn-out HUUUSS!, low, middle, high
+		{ name = "echo", weight = 2 }, -- call and response: one side answers the chant for a cycle
+		{ name = "whistleStorm", weight = 1 },
+	} },
+	-- The chant: after its big third word, someone calls out, likelier the more excited the crowd.
+	chantGap = { priority = 1, chance = function(ctx) return 0.12 + 0.6 * hype(ctx) end, cooldown = 0.9, length = 0.9, variants = {
+		{ name = "whoop", weight = 5 },
+		{ name = "quickHuss", weight = 3 },
+		{ name = "whistle", weight = 2, when = function(ctx) return hype(ctx) > 0.6 end },
+		{ name = "longShout", weight = 1, when = function(ctx) return hype(ctx) > 0.7 end },
+	} },
+	-- Now and then a few guests get ahead of the chant: a HUSS on the off-beat, or an echo.
+	chantFill = { priority = 1, chance = function(ctx) return hype(ctx) > 0.5 and 0.14 or 0 end, cooldown = 5, length = 1.3, variants = {
+		{ name = "offbeat", weight = 2 },
+		{ name = "echo", weight = 1 },
+	} },
+	-- An ovation: its cheer always; sometimes more.
+	ovation = { priority = 3, chance = 0.5, cooldown = 15, length = 2.5, variants = {
+		{ name = "whistleChorus", weight = 1 },
+		{ name = "shoutTrio", weight = 1 },
+		{ name = "hussRelay", weight = 1 },
+	} },
 }
 
 -- Text-to-speech voices: the HUSS's voice before the recording, kept for the sound lab's comparisons

@@ -37,9 +37,18 @@ local VFX = require(script.Parent.VFX)
 local ShowFeel = {}
 
 ShowFeel.chantVoice = "ensemble" -- "ensemble" | "single" | "speed" | "tts" | "off" (the instrumental)
--- "new": the audience pass (2026-11-24, later): the chant made to be heard (see `MIX`) and the
--- crowd's reactions (CrowdReact). "previous": the chant exactly as it was before it, no reactions.
-ShowFeel.reactions = "new"
+-- Which version of the crowd's sound (the sound lab compares them):
+--   "clear"     (2026-11-25) the chant made recognizable: a core of three voices close to the take,
+--               tight and leading, the rest of the ensemble around them; the celebration and the
+--               music stepping back around each word (Audio.duckWord); the reactions' extras by
+--               chance (Moments)
+--   "new"       (2026-11-24, later) the audience pass: the chant made to be heard (`MIX`) and the
+--               crowd's reactions (CrowdReact), every voice alike
+--   "previous"  the chant exactly as it was before that, no reactions
+ShowFeel.reactions = "clear"
+-- The clear mix's ensemble: how many voices at most (6, 8, 10 or 12; above 8 needs the second
+-- crowd file, VoiceTakes.crowd2, and falls back to 8 without it).
+ShowFeel.ensembleSize = SoundBank.recorded.crowd.ensembleSize
 -- How excited a venue's crowd is, 0..1 (CrowdReact sets this; the chant lifts with it).
 ShowFeel.hypeOf = function(_venueId: string): number
 	return 0
@@ -52,12 +61,20 @@ ShowFeel.onChantBeat = nil
 -- by under 2 dB for a small crowd; a small crowd's voices were scaled down twice (by its size and
 -- by the distance to the camera, full volume only within 28 studs); and the words land on the
 -- music's own kick. A five-guest chant sat about 13 dB under the music. The new mix answers each.
+--
+-- Why it was still not recognizable (Andrew, 2026-11-25; measured with `fx mask`, the chant against
+-- everything else at the moment each word lands, a whole crowd chanting under two big reactions):
+-- the celebration that pass added (cheers, call-outs, the bed) was only about 6 dB under the
+-- words, and at worst over them; the music only 2 dB under. By reasoning, too: eight copies of one
+-- contour moving in lockstep a few semitones apart blur into a chord, their hisses into one. The
+-- clear mix (`ShowFeel.reactions` "clear") answers both; the duck under each word did most of it.
 local MIX = {
+	clear = { base = 0.75, grow = 0.25, rollMin = 55, turning = true, dip = 0.55, lockedDip = 0.25, carve = 9, lockedCarve = 6, clear = true },
 	new = { base = 0.75, grow = 0.25, rollMin = 55, turning = true, dip = 0.55, lockedDip = 0.25, carve = 9, lockedCarve = 6 },
 	previous = { base = 0.5, grow = 0.5, rollMin = nil, turning = false, dip = 0.4, lockedDip = 0.15, carve = 0, lockedCarve = 0 },
 }
 local function mix()
-	return MIX[ShowFeel.reactions] or MIX.new
+	return MIX[ShowFeel.reactions] or MIX.clear
 end
 ShowFeel.CHANT_RANGE = 240 -- studs: how far a chanting crowd carries
 ShowFeel.lastChant = "" -- what the last chant beat played (the UI lab reads it)
@@ -182,12 +199,102 @@ local function seatsFor(fraction: number, locked: boolean): number
 	return #spec.seats
 end
 
+-- The clear mix's line-up as it stands: the ensemble in order, those whose file has loaded, up to
+-- the chosen size.
+local function lineUp(): { any }
+	local list = {}
+	for _, person in SoundBank.recorded.crowd.ensemble do
+		if #list >= ShowFeel.ensembleSize then
+			break
+		end
+		if Audio.crowdVoice(person.voice) then
+			table.insert(list, person)
+		end
+	end
+	return list
+end
+ShowFeel.lineUp = lineUp
+
+-- The clear mix's voices for one beat. The core (the take and two voices close to it) say the
+-- beat's own word, tight together and leading; the rest of the ensemble say it around them, looser
+-- and softer, some of them with another of the take's words (the same word said a little
+-- differently, so no two contours move in lockstep), their hiss cut short so it does not wash. The
+-- word's moment goes to Audio.duckWord: the celebration and the music step back around it.
+local function clearVoices(venueId: string, word: number, at: number, fraction: number, locked: boolean): number
+	local spec = SoundBank.recorded.crowd
+	local mode = ShowFeel.chantVoice
+	local m = mix()
+	local people = lineUp()
+	local count = #people
+	if mode == "single" then
+		count = 1
+	elseif not locked then
+		for _, step in spec.ensembleShare do
+			if fraction < step[1] then
+				count = math.max(math.min(3, #people), math.min(#people, math.floor(#people * step[2] + 0.5)))
+				break
+			end
+		end
+	end
+	local spots = Crowd.chantSpots(venueId, count, true)
+	if #spots == 0 or count == 0 then
+		return 0
+	end
+	local loud = spec.volume * (m.base + m.grow * fraction) * (locked and 1.15 or 1) * (1 + 0.3 * ShowFeel.hypeOf(venueId))
+	-- Shares of the loudness: the core weighs more, and the total stays `loud` however many chant.
+	local weights, power = {}, 0
+	for k = 1, count do
+		local person = people[k]
+		weights[k] = person.gain * (person.core and spec.core.weight or spec.extras.weight)
+		power += weights[k] * weights[k]
+	end
+	local norm = 1 / math.sqrt(math.max(power, 1e-6))
+	local lead = Audio.crowdVoice("lead")
+	local said = 0
+	for k = 1, count do
+		local person = people[k]
+		local voice = Audio.crowdVoice(person.voice)
+		local pitch = 1
+		if mode == "speed" or mode == "single" then
+			-- The take itself, made higher or lower by playback speed alone (the plain way).
+			pitch = mode == "speed" and 2 ^ ((voice and voice.pitch or 0) / 12) or 1
+			voice = lead
+		end
+		if voice then
+			Audio.seatAt(k, spots[(k - 1) % #spots + 1])
+			local looseness = person.core and spec.core.tight or spec.extras.loose
+			local habit = (person.late + (math.random() * 2 - 1) * spec.jitter) * looseness * (locked and 0.6 or 1)
+			local saying = word
+			if not person.core and math.random() < spec.extras.otherWord then
+				saying = word == 3 and 1 or (word == 1 and 2 or 1)
+			end
+			if Audio.say("seat" .. k, voice.words[saying], {
+				at = math.max(0, at + habit),
+				volume = loud * weights[k] * norm * (word == 3 and person.stress or 1),
+				pitch = pitch * (1 + (math.random() - 0.5) * 0.012),
+				rollMin = m.rollMin,
+				trim = not person.core and spec.extras.trim or nil,
+				trace = false,
+			}) then
+				said += 1
+			end
+		end
+	end
+	if said > 0 then
+		Audio.duckWord(os.clock() + at)
+	end
+	return said
+end
+
 -- The crowd's voices for one beat: word `word` of the take (1, 2, 3), its beat landing `at`
 -- seconds from now. Returns how many said it.
 local function chantVoices(venueId: string, word: number, at: number, fraction: number, locked: boolean): number
 	local spec = SoundBank.recorded.crowd
 	local mode = ShowFeel.chantVoice
 	local m = mix()
+	if m.clear then
+		return clearVoices(venueId, word, at, fraction, locked)
+	end
 	local count = mode == "single" and 1 or seatsFor(fraction, locked)
 	local spots = Crowd.chantSpots(venueId, count, m.turning)
 	if #spots == 0 then

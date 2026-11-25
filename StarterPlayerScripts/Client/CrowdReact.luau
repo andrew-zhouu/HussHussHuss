@@ -37,6 +37,7 @@ local CharacterFX = require(script.Parent.CharacterFX)
 local Crowd = require(script.Parent.Crowd)
 local HussController = require(script.Parent.HussController)
 local HussFeel = require(script.Parent.HussFeel)
+local Moments = require(script.Parent.Moments)
 local ShowFeel = require(script.Parent.ShowFeel)
 local ShowOffController = require(script.Parent.ShowOffController)
 local SoundBank = require(script.Parent.SoundBank)
@@ -85,7 +86,12 @@ local cannons = {} -- [venue id] = { emitters left, emitters right }
 local joinCursor = 0
 
 local function active(): boolean
-	return ShowFeel.reactions == "new" and not Audio.classic
+	return (ShowFeel.reactions == "new" or ShowFeel.reactions == "clear") and not Audio.classic
+end
+
+-- The clear version (2026-11-25): the extras by chance (Moments), the calls in many voices.
+local function clear(): boolean
+	return ShowFeel.reactions == "clear" and not Audio.classic
 end
 
 function CrowdReact.hype(venueId: string): number
@@ -251,6 +257,237 @@ local function callOuts(venueId: string, count: number, seconds: number, volume:
 	end
 end
 
+-- Single guests' voices (the clear version) -----------------------------------------------------------
+-- Every crowd voice whose file has loaded (eight, or sixteen with the second crowd file); a call
+-- never takes the voice either of the last two calls took.
+local recentCallers = {}
+local function caller()
+	local names = {}
+	for _, list in { Audio.recorded.crowd.voices, Audio.recorded.crowd2 and Audio.recorded.crowd2.voices or {} } do
+		for _, voice in list do
+			if Audio.crowdVoice(voice.name) and not table.find(recentCallers, voice.name) then
+				table.insert(names, voice.name)
+			end
+		end
+	end
+	if #names == 0 then
+		return Audio.crowdVoice("lead")
+	end
+	local name = names[math.random(1, #names)]
+	table.insert(recentCallers, name)
+	if #recentCallers > 2 then
+		table.remove(recentCallers, 1)
+	end
+	return Audio.crowdVoice(name)
+end
+
+-- One guest says one word of the take (1, 2, 3) where they stand, `delay` seconds from now.
+local function sayAt(position: Vector3, wordIndex: number, delay: number, volume: number, pitch: number?)
+	if not Audio.recorded.crowdReady or ShowFeel.chantVoice == "off" then
+		return
+	end
+	local voice = caller()
+	if not voice then
+		return
+	end
+	joinCursor = joinCursor % (SoundBank.recorded.joins or 1) + 1
+	local key = "join" .. joinCursor
+	task.delay(delay, function()
+		Audio.place(key, position)
+		Audio.say(key, voice.words[wordIndex], { volume = volume, pitch = pitch or 1, rollMin = 55, trace = false })
+	end)
+end
+
+-- One guest's drawn-out HUUUSS! (a shout from the second crowd file); a short excited HUSS! without it.
+local SHOUTS = { "shoutLead", "shoutLow", "shoutHigh" }
+local lastShout = nil
+local function shoutAt(position: Vector3, delay: number, volume: number, name: string?)
+	if not name then
+		repeat
+			name = SHOUTS[math.random(1, #SHOUTS)]
+		until name ~= lastShout
+	end
+	lastShout = name
+	local shout = Audio.crowdShout(name)
+	if not shout then
+		sayAt(position, 3, delay, volume, 1.07)
+		return
+	end
+	joinCursor = joinCursor % (SoundBank.recorded.joins or 1) + 1
+	local key = "join" .. joinCursor
+	task.delay(delay, function()
+		Audio.place(key, position)
+		Audio.say(key, shout.word, { volume = volume, rollMin = 55, trace = false })
+	end)
+end
+
+-- Guests on one side of the crowd (as the stage sees it: -1 or 1), or anywhere, shuffled.
+local function sideSpots(venueId: string, count: number, side: number?): { Vector3 }
+	local spots = spotsOf(venueId, math.max(count * 3, 9))
+	local venue = Venues.get(venueId)
+	if side and venue then
+		local toward = Vector3.new(venue.floorCenter.X - venue.stage.X, 0, venue.floorCenter.Z - venue.stage.Z)
+		local across = (toward.Magnitude > 0.1 and toward.Unit or Vector3.new(0, 0, -1)):Cross(Vector3.yAxis)
+		local kept = {}
+		for _, spot in spots do
+			if (spot - venue.floorCenter):Dot(across) * side >= 0 then
+				table.insert(kept, spot)
+			end
+		end
+		if #kept > 0 then
+			spots = kept
+		end
+	end
+	for index = #spots, 2, -1 do
+		local other = math.random(1, index)
+		spots[index], spots[other] = spots[other], spots[index]
+	end
+	return spots
+end
+
+-- When the venue's next chant beat lands (seconds from now), its length, and which word it is.
+local function nextBeat(venueId: string): (number, number, number)
+	local period = 60 / Crowd.bpm(venueId)
+	local now = workspace:GetServerTimeNow()
+	local index = math.floor(now / period) + 1
+	local contact = index * period + period * 0.3
+	return contact - now, period, index % 3 + 1
+end
+
+-- The expressive moments' variants (SoundBank.moments), performed at a venue. ctx: the moment's
+-- context; `at` and `period` when it belongs to a chant beat (seconds to its beat, the beat's length).
+local PERFORM = {}
+PERFORM.whoop = function(venueId)
+	local spot = sideSpots(venueId, 1)[1]
+	if spot then
+		Audio.cueAt("whoop", spot, { volume = 0.85 })
+	end
+end
+PERFORM.whistle = function(venueId)
+	local spot = sideSpots(venueId, 1)[1]
+	if spot then
+		Audio.cueAt("whistleCall", spot, { volume = 0.8 })
+	end
+end
+PERFORM.quickHuss = function(venueId)
+	local spot = sideSpots(venueId, 1)[1]
+	if spot then
+		sayAt(spot, 3, 0, 0.7, 1.05 + math.random() * 0.05)
+	end
+end
+PERFORM.longShout = function(venueId)
+	local spot = sideSpots(venueId, 1)[1]
+	if spot then
+		shoutAt(spot, 0, 0.75)
+	end
+end
+-- Three guests, a word each, at the take's own pace: HUSS-HUSS-HUSS passed along the crowd.
+PERFORM.hussRelay = function(venueId)
+	local spots = sideSpots(venueId, 3)
+	for k = 1, math.min(3, #spots) do
+		sayAt(spots[k], k, (k - 1) * 0.2, 0.62, 1.02 + math.random() * 0.04)
+	end
+end
+PERFORM.shoutTrio = function(venueId)
+	local spots = sideSpots(venueId, 3)
+	for k, name in { "shoutLow", "shoutLead", "shoutHigh" } do
+		if spots[k] then
+			shoutAt(spots[k], (k - 1) * 0.24, 0.7, name)
+		end
+	end
+end
+PERFORM.callOuts = function(venueId)
+	callOuts(venueId, 3, 1, 0.85, true)
+end
+PERFORM.whoopChorus = function(venueId)
+	callOuts(venueId, 4, 0.8, 0.8, false)
+end
+PERFORM.whistleChorus = function(venueId)
+	local spots = sideSpots(venueId, 4)
+	for k = 1, math.min(4, #spots) do
+		task.delay((k - 1) * 0.25 + math.random() * 0.1, function()
+			Audio.cueAt(k == 3 and "whoop" or "whistleCall", spots[k], { volume = 0.8 })
+		end)
+	end
+end
+PERFORM.whistleStorm = function(venueId)
+	callOuts(venueId, 7, 1.6, 0.9, true)
+end
+PERFORM.applause = function()
+	Audio.cue("applause", { volume = 0.8 })
+end
+PERFORM.extraCheer = function()
+	Audio.cue("cheer", { volume = 0.6, pitch = 0.95 + math.random() * 0.13 })
+end
+PERFORM.eruption = function()
+	Audio.cue("cheer", { volume = 0.85, pitch = 0.97 + math.random() * 0.08 })
+	Audio.cue("rowdy", { volume = 0.7, delay = 0.25 })
+end
+-- One side of the crowd goes off: HUSS!es running through it and a couple of whoops.
+PERFORM.sideSurge = function(venueId)
+	local spots = sideSpots(venueId, 5, math.random() < 0.5 and -1 or 1)
+	for k = 1, math.min(3, #spots) do
+		sayAt(spots[k], 3, (k - 1) * 0.11, 0.6, 1.03 + math.random() * 0.05)
+	end
+	for k = 4, math.min(5, #spots) do
+		task.delay(0.3 + (k - 4) * 0.2, function()
+			Audio.cueAt("whoop", spots[k], { volume = 0.8 })
+		end)
+	end
+end
+-- A few guests get ahead of the chant: an extra HUSS on the off-beat after the next first word.
+PERFORM.offbeat = function(venueId, ctx)
+	local at, period = ctx.at, ctx.period
+	if not at then
+		at, period = nextBeat(venueId)
+	end
+	local spots = sideSpots(venueId, 3, math.random() < 0.5 and -1 or 1)
+	for k = 1, math.min(3, #spots) do
+		sayAt(spots[k], 2, math.max(0, at + period * 1.5 - 0.02 + (k - 1) * 0.012), 0.45)
+	end
+end
+-- Call and response: one side echoes the next three words of the chant half a beat behind.
+PERFORM.echo = function(venueId, ctx)
+	local at, period = ctx.at, ctx.period
+	local first = 1
+	if not at then
+		at, period, first = nextBeat(venueId)
+		at -= period -- (the next beat is the first one echoed)
+	end
+	local spots = sideSpots(venueId, 2, math.random() < 0.5 and -1 or 1)
+	for k = 1, 3 do
+		for s = 1, math.min(2, #spots) do
+			local word = (first + k - 2) % 3 + 1
+			sayAt(spots[s], word, math.max(0, at + period * (k + 0.5) - 0.03 + (s - 1) * 0.015), 0.42)
+		end
+	end
+end
+
+-- Rolls a moment and performs what comes up. Returns the variant, or nil.
+local function moment(name: string, venueId: string, ctx)
+	if not CrowdReact.cheers then
+		return nil
+	end
+	ctx = ctx or {}
+	ctx.hype = ctx.hype or CrowdReact.hype(venueId)
+	local variant = Moments.roll(name, ctx)
+	local perform = variant and PERFORM[variant]
+	if perform then
+		-- ctx.delay: when it belongs (after a chant word, say); the chant fills time themselves.
+		if ctx.delay and ctx.delay > 0 then
+			task.delay(ctx.delay, perform, venueId, ctx)
+		else
+			perform(venueId, ctx)
+		end
+	end
+	return variant
+end
+
+-- The sound lab: roll a moment and perform it (`fx moment`).
+function CrowdReact.moment(name: string, venueId: string)
+	return moment(name, venueId, {})
+end
+
 -- A guest turning calls out from where they stand: mostly a HUSS! of their own (one of the crowd's
 -- voices, the big word), sometimes a whoop.
 local function join(npc, record)
@@ -264,6 +501,15 @@ local function join(npc, record)
 	end
 	local position = (npc.torso and npc.torso.Position or npc.position) + Vector3.new(0, 1.5, 0)
 	local seats = SoundBank.recorded.crowd.seats
+	if clear() then
+		-- Each in a voice of their own, a little excited.
+		if math.random() < 0.7 then
+			sayAt(position, 3, 0, 0.6, 1 + math.random() * 0.05)
+		elseif CrowdReact.cheers then
+			Audio.cueAt("whoop", position, { volume = 0.9 })
+		end
+		return
+	end
 	if math.random() < 0.7 and Audio.recorded.crowdReady and ShowFeel.chantVoice ~= "off" then
 		joinCursor = joinCursor % (SoundBank.recorded.joins or 1) + 1
 		local key = "join" .. joinCursor
@@ -297,7 +543,7 @@ local function ensureBed(): Sound
 	bed.PlaybackRegion = NumberRange.new(spec.from, spec.to)
 	bed.LoopRegion = NumberRange.new(spec.from, spec.to)
 	bed.Volume = 0
-	bed.SoundGroup = Audio.soundGroup("Crowd")
+	bed.SoundGroup = Audio.soundGroup("Cheer") -- with the celebration: it steps back under chant words
 	bed.Parent = SoundService
 	return bed
 end
@@ -344,6 +590,15 @@ local function impact(record)
 	end
 	CrowdReact.addHype(venue.id, TIER_HYPE[tier])
 	CrowdReact.last = string.format("%s: impact, tier %d", venue.id, tier)
+	-- On top of the dependable reaction, by chance: something extra for its size.
+	if clear() and loud > 0.3 then
+		local extra = moment(({ "impactSmall", "impactHalf", "impactMost", "impactMost" })[tier], venue.id, {
+			fraction = Crowd.inspiredFraction(venue.id),
+		})
+		if extra then
+			CrowdReact.last ..= " + " .. extra
+		end
+	end
 end
 
 -- The whole crowd has turned (the music has just stopped, ShowFeel): the second, bigger eruption.
@@ -365,6 +620,13 @@ local function wholeCrowd(record)
 	end
 	CrowdReact.setHype(venue.id, 1)
 	CrowdReact.last = venue.id .. ": the whole crowd"
+	-- Half the time, something dramatic on top (never twice within Moments.BIG_GAP).
+	if clear() and loud > 0.3 then
+		local extra = moment("wholeCrowd", venue.id, { fraction = 1 })
+		if extra then
+			CrowdReact.last ..= " + " .. extra
+		end
+	end
 end
 
 -- Reaching locked in, HUSSing in front of a crowd that has turned.
@@ -379,6 +641,22 @@ local function ovation(venueId: string)
 		fire(venue, 40)
 	end
 	CrowdReact.last = venueId .. ": ovation"
+	if clear() then
+		local extra = moment("ovation", venueId, { fraction = Crowd.inspiredFraction(venueId) })
+		if extra then
+			CrowdReact.last ..= " + " .. extra
+		end
+	end
+end
+
+-- The venue whose crowd (anyone, turned or not) is close enough to see the camera, if any.
+local function crowdInView(): string?
+	for _, venue in Venues.list do
+		if Crowd.distance(venue.id) < 120 then
+			return venue.id
+		end
+	end
+	return nil
 end
 
 -- The venue whose turned crowd (three or more) is close enough to see the player, if any.
@@ -417,14 +695,20 @@ local function fillPayoff()
 		Audio.play("boom", { volume = 0.22, pitch = 1.3 })
 		Audio.cue("kick", { volume = 0.9 })
 		local venueId = crowdNearPlayer()
+		CrowdReact.last = "the tank filled"
 		if venueId then
-			if CrowdReact.cheers then
+			if clear() then
+				-- A crowd that has turned may answer (likelier the more excited it is).
+				local extra = moment("energy100Crowd", venueId)
+				if extra then
+					CrowdReact.last ..= " + " .. extra
+				end
+			elseif CrowdReact.cheers then
 				Audio.cue("applause", { volume = 0.75, delay = 0.1 })
 				callOuts(venueId, 2, 0.6, 0.8)
 			end
 			CrowdReact.addHype(venueId, 0.15)
 		end
-		CrowdReact.last = "the tank filled"
 	end)
 end
 
@@ -486,7 +770,13 @@ local function onChantBeat(venueId: string, word: number, at: number, period: nu
 	if word ~= 3 then
 		return
 	end
-	if CrowdReact.cheers and math.random() < 0.15 + 0.75 * h then
+	if clear() then
+		-- After the big word, in the gap before the next cycle: someone may call out (Moments:
+		-- chantGap). And now and then a few guests get ahead of the next cycle (chantFill: an
+		-- off-beat HUSS, an echo), timed from the beat.
+		moment("chantGap", venueId, { hype = h, delay = at + period * 0.45 })
+		moment("chantFill", venueId, { hype = h, at = at, period = period })
+	elseif CrowdReact.cheers and math.random() < 0.15 + 0.75 * h then
 		local spots = spotsOf(venueId, 6)
 		if #spots > 0 then
 			local position = spots[math.random(1, #spots)]
@@ -537,15 +827,37 @@ local function onTapped(gain: number, triple: boolean)
 	end
 end
 
+-- The tank on its way up: at half and three quarters, a crowd that can see the player may react
+-- (Moments energy50, energy75; nothing at the empty court). Full: the payoff.
+local lastFraction = nil
+local function energyMoment(name: string)
+	local venueId = crowdInView()
+	if venueId then
+		local extra = moment(name, venueId)
+		if extra then
+			CrowdReact.last = string.format("%s: %s", name, extra)
+		end
+	end
+end
+
 local function onEnergy()
 	local derived = State.derived()
 	if not derived then
 		return
 	end
-	local full = (State.get("energy") or 0) >= derived.capacity
+	local fraction = (State.get("energy") or 0) / math.max(derived.capacity, 1)
+	local full = fraction >= 1
 	if full and wasFull == false and active() then
 		fillPayoff()
 	end
+	if clear() and lastFraction then
+		if lastFraction < 0.5 and fraction >= 0.5 and fraction < 0.75 then
+			energyMoment("energy50")
+		elseif lastFraction < 0.75 and fraction >= 0.75 and not full then
+			energyMoment("energy75")
+		end
+	end
+	lastFraction = fraction
 	wasFull = full
 end
 
@@ -570,6 +882,20 @@ local function step(dt: number)
 	end
 end
 
+-- The HUSS that fills the tank (HussFeel.onFill): the big word always; sometimes (Moments
+-- energy100) drawn out into a shout, the take's own voice. Needs the second crowd file.
+local function fillShout(at: number): boolean
+	if not clear() then
+		return false
+	end
+	local shout = Audio.crowdShout("shoutLead")
+	if not shout or Moments.roll("energy100", {}) ~= "longShout" then
+		return false
+	end
+	Audio.say("playerShout", shout.word, { at = at, volume = SoundBank.recorded.player.volume * 1.05, trace = "shout" })
+	return true
+end
+
 -- The sound lab: set off a reaction without its cause. kind: "small" | "half" | "most" | "whole"
 -- (an impact of that tier at the venue you are at), "fill" (the tank filling), "ovation".
 function CrowdReact.pop(kind: string, venueId: string?): string
@@ -582,13 +908,21 @@ function CrowdReact.pop(kind: string, venueId: string?): string
 			task.delay(1.2, wholeCrowd, record)
 		end
 	elseif kind == "fill" then
+		-- The HUSS that fills it: the big word, or by chance the shout; then the payoff.
+		if not fillShout(0.06) and Audio.recorded.ready then
+			Audio.say("player", Audio.recorded.player.words[3], { at = 0.06, volume = SoundBank.recorded.player.volume, trace = "huss3" })
+		end
 		fillPayoff()
 	elseif kind == "ovation" then
 		ovation(venue.id)
+	elseif kind == "energy50" or kind == "energy75" then
+		-- As if the tank had just passed that mark in front of this venue's crowd (with the dice).
+		local extra = moment(kind, venue.id)
+		CrowdReact.last = string.format("%s: %s", kind, extra or "the dice said no")
 	else
-		return "pop: small, half, most, whole, fill, ovation"
+		return "pop: small, half, most, whole, fill, ovation, energy50, energy75"
 	end
-	return "popped " .. kind
+	return "popped " .. kind .. " | " .. CrowdReact.last
 end
 
 local function timed(handler)
@@ -608,6 +942,7 @@ function CrowdReact.init()
 	folder = VFX.folder()
 	ShowFeel.hypeOf = CrowdReact.hype
 	ShowFeel.onChantBeat = timed(onChantBeat)
+	HussFeel.onFill = fillShout
 	ShowOffController.started:Connect(timed(onStarted))
 	Crowd.npcInspired:Connect(timed(onNpcInspired))
 	HussController.tapped:Connect(timed(onTapped))

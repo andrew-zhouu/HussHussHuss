@@ -46,10 +46,16 @@ Audio.sayLog = nil -- for the UI lab: function(name, beatClock) for every record
 Audio.recorded = {
 	ready = false, -- the player's take
 	crowdReady = false, -- the crowd's voices
+	crowd2Ready = false, -- the second crowd file (more people, shouts), once uploaded
 	failed = nil :: string?,
 	player = VoiceTakes.player,
 	crowd = VoiceTakes.crowd,
+	crowd2 = VoiceTakes.crowd2,
 }
+-- The clear mix (ShowFeel): around each word of the chant the crowd's celebration steps back to
+-- `cheer` of itself and the music to `music`, so the words cut through without the rest being
+-- turned down for good. The sound lab switches it off to compare.
+Audio.wordDuck = { enabled = true, cheer = 0.5, music = 0.75 }
 
 local function asset(id: number): string
 	return "rbxassetid://" .. tostring(id)
@@ -101,12 +107,17 @@ Audio.SOUNDS = SOUNDS
 Audio.MUSIC = MUSIC
 
 local pools = {}
-local sfxGroup, musicGroup, crowdGroup
+local sfxGroup, musicGroup, crowdGroup, cheerGroup
 local courtSound
 local venueTracks = {} -- [venue id] = { sound, eq, volume, track, locked, duckUntil, dips, stopped, stopToken }
 local musicOn, sfxOn = true, true
 local busVolume = { Music = 1, Effects = 1, Crowd = 1 }
+-- "Cheer" is the crowd's celebration (cheers, call-outs, whistles, the bed): the Crowd volume in
+-- SETTINGS, on a group of its own so it can step back under each word of the chant (Audio.duckWord).
 local function groupOf(bus: string?)
+	if bus == "Cheer" then
+		return cheerGroup
+	end
 	return bus == "Crowd" and crowdGroup or (bus == "Music" and musicGroup or sfxGroup)
 end
 
@@ -488,6 +499,7 @@ end
 -- like the cues, on the same buses.
 local speakers = {} -- [key] = { sounds, cursor, last, choke }
 local fades = {} -- [Sound] = the Tween fading it
+local plays = {} -- [Sound] = how many words it has started (a late fade checks it is still its word)
 local seatSpots = {} -- [seat] = Attachment: where that person in the crowd stands (Audio.seatAt)
 local speakerSpots = {} -- [speaker key] = Attachment, for every 3D speaker (Audio.place)
 local crowdVoices = {} -- [voice name] = its entry in VoiceTakes.crowd.voices
@@ -534,8 +546,9 @@ end
 -- Says one word on a speaker ("player", a crowd seat "seat1"..., a guest turning "join1"...).
 -- word = { start, beat, stop }, seconds into its recording. options: at (seconds from now when its
 -- beat should land; without it, it starts now), volume, pitch (playback speed, so its pace too),
--- rollMin (a 3D speaker's full-volume distance), trace (the name the UI lab sees; false for none).
--- Returns whether it will play.
+-- rollMin (a 3D speaker's full-volume distance), trim (fade the word out this long after its beat:
+-- its hiss cut short), trace (the name the UI lab sees; false for none). Returns whether it will
+-- play.
 function Audio.say(key: string, word, options): boolean
 	local speaker = speakers[key]
 	if not speaker or not word then
@@ -572,6 +585,15 @@ function Audio.say(key: string, word, options): boolean
 		sound.TimePosition = from
 		sound:Play()
 		speaker.last = sound
+		plays[sound] = (plays[sound] or 0) + 1
+		if options.trim then
+			local token = plays[sound]
+			task.delay(math.max(0, (word.beat - from) / pitch + options.trim), function()
+				if plays[sound] == token and sound.IsPlaying then
+					hush(sound, 0.03)
+				end
+			end)
+		end
 		if Audio.trace and options.trace ~= false then
 			Audio.trace("voice", options.trace or key)
 		end
@@ -631,10 +653,59 @@ function Audio.soundGroup(bus: string): SoundGroup
 	return groupOf(bus)
 end
 
--- One of the crowd's voices by name (VoiceTakes.crowd.voices): its words and how it was made.
+-- One of the crowd's voices by name (VoiceTakes.crowd.voices, and crowd2's once it has loaded):
+-- its words and how it was made. Nil for a voice whose file is not loaded.
 function Audio.crowdVoice(name: string)
 	return crowdVoices[name]
 end
+
+-- A shout (the big word drawn out: VoiceTakes.crowd2.shouts) by name, once crowd2 has loaded.
+function Audio.crowdShout(name: string)
+	if not Audio.recorded.crowd2Ready or not VoiceTakes.crowd2 then
+		return nil
+	end
+	for _, shout in VoiceTakes.crowd2.shouts do
+		if shout.name == name then
+			return shout
+		end
+	end
+	return nil
+end
+
+-- The clear mix's duck (Audio.wordDuck): the moments chant words land (os.clock), and how far
+-- each frame is into one: a 33 ms attack before the vowel, held through it (90 ms), a 120 ms
+-- release. (First tried holding 130 ms and releasing over 150: at 140 bpm that kept the
+-- celebration down three quarters of the time, `fx mask`.)
+local duckBeats = {}
+function Audio.duckWord(beatClock: number)
+	table.insert(duckBeats, beatClock)
+end
+
+local function duckAmount(clock: number): number
+	local amount = 0
+	for index = #duckBeats, 1, -1 do
+		local beat = duckBeats[index]
+		if clock > beat + 0.25 then
+			table.remove(duckBeats, index)
+		else
+			local a
+			if clock < beat - 0.045 then
+				a = 0
+			elseif clock < beat - 0.012 then
+				a = (clock - (beat - 0.045)) / 0.033
+			elseif clock <= beat + 0.09 then
+				a = 1
+			else
+				a = 1 - (clock - (beat + 0.09)) / 0.12
+			end
+			amount = math.max(amount, math.clamp(a, 0, 1))
+		end
+	end
+	return amount
+end
+
+-- For the sound lab: how far the duck is in right now (0..1).
+Audio.duckNow = 0
 
 -- Loads the two recordings and says what went wrong if they cannot play (moderation, permissions,
 -- not uploaded yet), in the output and for the sound lab.
@@ -663,7 +734,34 @@ local function checkRecorded()
 		return false
 	end
 	Audio.recorded.ready = load("player", VoiceTakes.player.asset, "the HUSS take")
-	Audio.recorded.crowdReady = load("seat1", VoiceTakes.crowd.asset, "the crowd's file")
+	-- The second crowd file is the first plus more: if it is uploaded and loads, every crowd speaker
+	-- plays from it; if not, they all go back to the first (eight voices, no shouts).
+	local crowd2 = VoiceTakes.crowd2 and VoiceTakes.crowd2.asset
+	if crowd2 then
+		local before = #problems
+		Audio.recorded.crowd2Ready = load("seat1", crowd2, "the second crowd file")
+		if not Audio.recorded.crowd2Ready then
+			warn("[Audio] " .. tostring(problems[#problems]) .. ". The chant keeps the first crowd file's eight voices.")
+			while #problems > before do
+				table.remove(problems)
+			end
+			for key, speaker in speakers do
+				if key ~= "player" then
+					for _, sound in speaker.sounds do
+						sound.SoundId = VoiceTakes.crowd.asset
+					end
+				end
+			end
+		end
+	end
+	if Audio.recorded.crowd2Ready then
+		Audio.recorded.crowdReady = true
+		for _, voice in VoiceTakes.crowd2.voices do
+			crowdVoices[voice.name] = voice
+		end
+	else
+		Audio.recorded.crowdReady = load("seat1", VoiceTakes.crowd.asset, "the crowd's file")
+	end
 	if #problems > 0 then
 		Audio.recorded.failed = table.concat(problems, "; ")
 		warn("[Audio] recorded voice: " .. Audio.recorded.failed .. ". The HUSS stays unvoiced and the chant instrumental (no text-to-speech).")
@@ -678,7 +776,13 @@ local function buildRecorded()
 	if VoiceTakes.player.asset then
 		newSpeaker("player", SoundService, VoiceTakes.player.asset, sfxGroup, 3, spec.player.choke)
 	end
-	if VoiceTakes.crowd.asset then
+	-- Crowd speakers play from the second crowd file when it is uploaded (it begins with the first,
+	-- so the first's voices are where they were); checkRecorded falls back if it does not load.
+	local crowdAsset = (VoiceTakes.crowd2 and VoiceTakes.crowd2.asset) or VoiceTakes.crowd.asset
+	if crowdAsset then
+		-- The player's drawn-out shout when the tank fills (a moment): the take's own voice, from
+		-- the second crowd file, in the middle like the player's words.
+		newSpeaker("playerShout", SoundService, crowdAsset, sfxGroup, 1, spec.player.choke)
 		-- Each seat is a person in the crowd: a 3D sound at a guest, so the chant is as wide as the
 		-- crowd and fades with distance like the music.
 		local anchor = Instance.new("Part")
@@ -695,7 +799,7 @@ local function buildRecorded()
 			spot.Name = name
 			spot.Parent = anchor
 			speakerSpots[key] = spot
-			local speaker = newSpeaker(key, spot, VoiceTakes.crowd.asset, crowdGroup, count, choke)
+			local speaker = newSpeaker(key, spot, crowdAsset, crowdGroup, count, choke)
 			for _, sound in speaker.sounds do
 				sound.RollOffMode = Enum.RollOffMode.InverseTapered
 				sound.RollOffMinDistance = spec.crowd.rollMin
@@ -703,8 +807,10 @@ local function buildRecorded()
 			end
 			return spot
 		end
-		for index, seat in spec.crowd.seats do
-			seatSpots[index] = spatialSpeaker("seat" .. index, seat.voice, 2, spec.crowd.choke)
+		-- As many seats as the bigger of the two line-ups (the eight of `seats`, the clear mix's
+		-- `ensemble`); a seat is a place in the crowd, its voice is chosen each beat.
+		for index = 1, math.max(#spec.crowd.seats, #(spec.crowd.ensemble or {})) do
+			seatSpots[index] = spatialSpeaker("seat" .. index, "seat" .. index, 2, spec.crowd.choke)
 		end
 		-- Guests shouting as they turn (CrowdReact), one word each, wherever they stand.
 		for index = 1, spec.joins or 0 do
@@ -830,6 +936,7 @@ local function applySettings()
 		musicGroup.Volume = busVolume.Music
 		sfxGroup.Volume = busVolume.Effects
 		crowdGroup.Volume = busVolume.Crowd
+		cheerGroup.Volume = busVolume.Crowd
 	end
 	for bus, fader in voiceBus do
 		fader.Volume = busVolume[bus] or 1
@@ -900,6 +1007,11 @@ function Audio.init()
 	crowdGroup = Instance.new("SoundGroup")
 	crowdGroup.Name = "Crowd"
 	crowdGroup.Parent = SoundService
+	-- A sibling, not a child: its volume is set to the Crowd volume times the duck, so it does not
+	-- depend on how groups nest.
+	cheerGroup = Instance.new("SoundGroup")
+	cheerGroup.Name = "CrowdCheer"
+	cheerGroup.Parent = SoundService
 
 	-- The voice graph: takes -> a fader per bus (-> a room for the crowd) -> the speakers.
 	voiceFolder = Instance.new("Folder")
@@ -980,6 +1092,18 @@ function Audio.init()
 
 	State.observe("settings", applySettings)
 	applySettings()
+
+	-- The clear mix's duck under each word of the chant (Audio.duckWord), every frame: the crowd's
+	-- celebration and the music step back around the vowel and come straight back.
+	RunService.Heartbeat:Connect(function()
+		local amount = duckAmount(os.clock())
+		if not Audio.wordDuck.enabled then
+			amount = 0
+		end
+		Audio.duckNow = amount
+		cheerGroup.Volume = busVolume.Crowd * (1 - (1 - Audio.wordDuck.cheer) * amount)
+		musicGroup.Volume = busVolume.Music * (1 - (1 - Audio.wordDuck.music) * amount)
+	end)
 
 	-- UI clicks for every Kit.button.
 	local Kit = require(script.Parent.UI.Kit)
