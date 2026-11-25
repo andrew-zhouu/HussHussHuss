@@ -85,6 +85,29 @@ The stage ring also tells the player something: bright when they could show off 
 
 The full list of tags and what sets them is in [[World Building System]].
 
+## Confetti for the big moments
+
+> [!success] Implemented on the `vfx-sfx` branch, 2026-11-24
+> In [CrowdReact.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/CrowdReact.luau); seen in Studio recordings ([[Playtest Log]]). Not yet judged by Andrew.
+
+The party's confetti above the dance floor only drifts down slowly, so a show-off's impact read as a gentle fall from the ceiling. The audience pass ([[Sound System]]) adds bursts that fly. Each is the engine's square particle in five colours. Each piece flutters (its squash flips back and forth over its life) and has a size of its own.
+
+- **Cannons** at the front corners of a venue's stage throw confetti up and out over the crowd. Their size follows the moment:
+
+  | Moment | Pieces per cannon |
+  | --- | --- |
+  | A few guests turned | 14 |
+  | About half | 45 |
+  | Most | 80 |
+  | Everyone | 80 at the impact, then two volleys (120 and 70) as the last guest turns |
+  | An ovation | 40 |
+  | Every fourth chant cycle while locked in | 22 |
+
+- **Puffs** at a guest: one for every seventh guest who turns, five at most.
+- **A fountain** at the player's feet when the tank fills, mostly gold, landing with the big HUSS. Seen at first barely clearing the player's head, so it was thrown higher: about the height of the stage's arch.
+
+Ordinary HUSSing throws none. Reduce Effects thins every burst (`VFX.count`), and nothing is thrown while the lab has effects off.
+
 ## On characters
 
 > [!success] Implemented

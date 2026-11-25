@@ -92,6 +92,6 @@ While the player's own cinematic is running (`Crowd.clearCamera`), any figure st
 ## Related
 
 - [[Crowd Choreography]]
-- [[Sound System]] for the chant and the conversion wave's sound and sparks
+- [[Sound System]] for the chant, its mix, the conversion wave's sound and sparks, and the audience's reactions (CrowdReact: guests calling out as they turn, cheers by the size of the moment, confetti, hype). Since 2026-11-24 the chant can take its voices from guests still in their moment of shock (`Crowd.chantSpots` with `turning`), and the sound lab counts the crowd's states (`Crowd.stateCounts`).
 - [[The Party]] and [[OVERTIME]] for who stands where
 - [[Animation Bible]]

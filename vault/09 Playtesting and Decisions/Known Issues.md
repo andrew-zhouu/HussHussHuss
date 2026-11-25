@@ -19,7 +19,7 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 
 **The sound has not been heard.** Studio recordings on this PC are silent and nothing can record the sound without installing a recording driver, which Andrew has not asked for. Sound can only be judged live in Studio, with the sound lab ([[Sound System]]). *2026-11-24.*
 
-**The sound lab covers the right side of the HUD** while it is open. Studio only; F7 hides it. *2026-11-24.*
+**The sound lab covers the right side of the HUD** while it is open. Studio only; F7 hides it. Since the audience pass it scrolls, because it had grown taller than a laptop's Studio window. *2026-11-24.*
 
 **The Windmill Dunk is hard to read on a dark avatar** for the few frames between its backlight going out and the impact, against a dark venue. *Seen in Studio recordings, 2026-11-23.*
 

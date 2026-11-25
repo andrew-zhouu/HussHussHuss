@@ -37,6 +37,28 @@ local VFX = require(script.Parent.VFX)
 local ShowFeel = {}
 
 ShowFeel.chantVoice = "ensemble" -- "ensemble" | "single" | "speed" | "tts" | "off" (the instrumental)
+-- "new": the audience pass (2026-11-24, later): the chant made to be heard (see `MIX`) and the
+-- crowd's reactions (CrowdReact). "previous": the chant exactly as it was before it, no reactions.
+ShowFeel.reactions = "new"
+-- How excited a venue's crowd is, 0..1 (CrowdReact sets this; the chant lifts with it).
+ShowFeel.hypeOf = function(_venueId: string): number
+	return 0
+end
+-- Told of every chant beat (CrowdReact): function(venueId, word, at, period, level, fraction, locked).
+ShowFeel.onChantBeat = nil
+
+-- Why the chant was not heard (measured in Studio, 2026-11-24): its voices waited for each guest's
+-- second of shock to end; by then the venue's music was back at full level, and the chant dipped it
+-- by under 2 dB for a small crowd; a small crowd's voices were scaled down twice (by its size and
+-- by the distance to the camera, full volume only within 28 studs); and the words land on the
+-- music's own kick. A five-guest chant sat about 13 dB under the music. The new mix answers each.
+local MIX = {
+	new = { base = 0.75, grow = 0.25, rollMin = 55, turning = true, dip = 0.55, lockedDip = 0.25, carve = 9, lockedCarve = 6 },
+	previous = { base = 0.5, grow = 0.5, rollMin = nil, turning = false, dip = 0.4, lockedDip = 0.15, carve = 0, lockedCarve = 0 },
+}
+local function mix()
+	return MIX[ShowFeel.reactions] or MIX.new
+end
 ShowFeel.CHANT_RANGE = 240 -- studs: how far a chanting crowd carries
 ShowFeel.lastChant = "" -- what the last chant beat played (the UI lab reads it)
 ShowFeel.spent = 0 -- seconds of CPU this module has used, all told (the UI lab's `fx perf`)
@@ -121,6 +143,14 @@ local function onStarted(show)
 	if show.isLocal then
 		current = { venueId = venue.id, untilTime = info.t0 + info.duration + 1, count = 0, total = show.total, lastTick = 0 }
 	end
+	-- The crowd's moment: after an impact that turns a few or more, the music stays back while
+	-- they cheer and the chant starts (it was coming straight back up, over them).
+	if ShowFeel.reactions == "new" and info.inspired >= 3 and show.loudness > 0.05 then
+		task.delay(math.max(0, show.impactAt - now), function()
+			Audio.musicDip(venue.id, 0.45, 3.5, "reaction")
+			Audio.carve(venue.id, 8, 4)
+		end)
+	end
 	-- The whole crowd: the music gives out as the last of them turns.
 	local schedule = show.schedule
 	if show.total > 0 and info.inspired >= show.total and #schedule > 0 and show.loudness > 0.05 then
@@ -157,13 +187,16 @@ end
 local function chantVoices(venueId: string, word: number, at: number, fraction: number, locked: boolean): number
 	local spec = SoundBank.recorded.crowd
 	local mode = ShowFeel.chantVoice
+	local m = mix()
 	local count = mode == "single" and 1 or seatsFor(fraction, locked)
-	local spots = Crowd.chantSpots(venueId, count)
+	local spots = Crowd.chantSpots(venueId, count, m.turning)
 	if #spots == 0 then
 		return 0
 	end
-	-- Louder as the crowd grows, but as the square root of its voices: never a wall.
-	local loud = spec.volume * (0.5 + 0.5 * fraction) * (locked and 1.15 or 1) / math.sqrt(count)
+	-- Louder as the crowd grows, but as the square root of its voices: never a wall. An excited
+	-- crowd (hype) lifts it a little more.
+	local lift = m.turning and (1 + 0.3 * ShowFeel.hypeOf(venueId)) or 1
+	local loud = spec.volume * (m.base + m.grow * fraction) * (locked and 1.15 or 1) * lift / math.sqrt(count)
 	local lead = Audio.crowdVoice("lead")
 	local said = 0
 	for seat = 1, count do
@@ -182,6 +215,7 @@ local function chantVoices(venueId: string, word: number, at: number, fraction: 
 				at = math.max(0, at + habit),
 				volume = loud * person.gain * (word == 3 and person.stress or 1),
 				pitch = pitch * (1 + (math.random() - 0.5) * 0.012),
+				rollMin = m.rollMin or spec.rollMin,
 				trace = false,
 			}) then
 				said += 1
@@ -233,8 +267,18 @@ local function chantBeat(venueId: string, beatIndex: number, period: number, bea
 		cue("clap", 0.6 + 0.4 * fraction)
 	end
 	ShowFeel.lastChant = string.format("%s beat %d%s: %s", venueId, word, locked and " locked" or "", table.concat(played, " + "))
-	-- The venue's music makes room for its crowd (less for the lock-in track, which is theirs).
-	Audio.musicDip(venueId, 1 - (locked and 0.15 or 0.4) * math.min(1, level * (0.3 + fraction)), period * 1.5, "chant")
+	-- The venue's music makes room for its crowd (less for the lock-in track, which is theirs): a
+	-- dip, and (new mix) a cut in the voices' range, so they come through without being louder.
+	local m = mix()
+	local presence = math.min(1, level * ((m.turning and 0.5 or 0.3) + fraction))
+	Audio.musicDip(venueId, 1 - (locked and m.lockedDip or m.dip) * presence, period * 1.5, "chant")
+	local carve = (locked and m.lockedCarve or m.carve) * presence
+	if carve > 0 and (recorded or tts) then
+		Audio.carve(venueId, carve, period * 1.5)
+	end
+	if ShowFeel.onChantBeat then
+		ShowFeel.onChantBeat(venueId, word, at, period, level, fraction, locked)
+	end
 end
 
 local function updateChant()

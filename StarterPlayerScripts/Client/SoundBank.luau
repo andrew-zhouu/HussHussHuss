@@ -109,6 +109,45 @@ Bank.cues = {
 			{ 9043367738, 0.534, 0.8 },
 		},
 	},
+	-- The audience (CrowdReact), cut from the waveforms (start of the sound, gain to even the takes).
+	-- A crowd surging, cheers and whistles ("Wrestling Crowd" 4, 5, 6, 8 and 9, the takes without
+	-- boos, Pro Sound Effects).
+	cheer = {
+		bus = "Crowd", volume = 0.55, length = 3.4, pitch = { 0.97, 1.03 }, gap = 0.6,
+		variants = {
+			{ 9120974515, 0.40, 1.05 },
+			{ 9120974700, 0.50, 1.0 },
+			{ 9120974708, 0.60, 1.45 },
+			{ 9120974402, 0.60, 1.6 },
+			{ 9120974507, 0.50, 1.05 },
+		},
+	},
+	-- A party going off: rowdy bursts of applause, yells and whoops ("Bar Crowd Yelling 2").
+	rowdy = {
+		bus = "Crowd", volume = 0.42, length = 2.9, pitch = { 0.97, 1.04 }, gap = 0.8,
+		variants = { { 9113273642, 0.25, 1 }, { 9113273642, 3.1, 1 } },
+	},
+	-- One guest calling out: a playful whistle and whoop ("Whistle Two People Short Playful Blows
+	-- Whoop", four takes). Played where that guest stands (Audio.cueAt).
+	whoop = {
+		bus = "Crowd", volume = 0.5, length = 0.85, pitch = { 0.94, 1.08 }, gap = 0.05,
+		variants = {
+			{ 9126216037, 0.08, 1.7 },
+			{ 9126215756, 0.12, 0.65 },
+			{ 9126216801, 0.10, 2.0 },
+			{ 9126216488, 0.15, 1.5 },
+		},
+	},
+	-- Whistles from the crowd: a piercing stadium whistle, a wolf whistle.
+	whistleCall = {
+		bus = "Crowd", volume = 0.42, length = 1.25, pitch = { 0.97, 1.03 }, gap = 0.3,
+		variants = { { 9125997043, 0.06, 3.2 }, { 9120689345, 0.0, 1.2 } },
+	},
+	-- A burst of applause ("Applause", APM Music).
+	applause = {
+		bus = "Crowd", volume = 0.4, length = 1.4, pitch = { 0.97, 1.03 }, gap = 0.5,
+		variants = { { 1839316147, 0.35, 1 } },
+	},
 	-- Reactions, whole: the crowd noticing, and the crowd erupting ("Crowd Reaction N", "Wrestling
 	-- Crowd N", Pro Sound Effects).
 	notice = { bus = "Crowd", volume = 0.5, length = 2.5, pitch = { 0.98, 1.02 }, gap = 1, variants = { { 9114013034, 0, 1 }, { 9114013354, 0, 1 } } },
@@ -152,6 +191,11 @@ Bank.recorded = {
 		-- venue has them all. Loudness grows with the crowd but not in proportion (ShowFeel).
 		sizes = { { 0.25, 3 }, { 0.6, 5 }, { 0.999, 7 } },
 	},
+	-- Guests shouting as they turn (CrowdReact): this many speakers, each a 3D sound moved to them.
+	joins = 6,
+	-- The bed of whooping under a big chant ("Crowd Yell 2": constant, distant whooping and
+	-- hollering, Pro Sound Effects), looped between these seconds.
+	bed = { id = 9114015739, from = 0.25, to = 6.8, volume = 2.2 },
 }
 
 -- Text-to-speech voices: the HUSS's voice before the recording, kept for the sound lab's comparisons

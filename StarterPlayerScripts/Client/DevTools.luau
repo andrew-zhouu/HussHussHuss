@@ -17,6 +17,7 @@ local WorldSpec = require(ReplicatedStorage.Shared.WorldSpec)
 local Audio = require(script.Parent.Audio)
 local CharacterFX = require(script.Parent.CharacterFX)
 local Crowd = require(script.Parent.Crowd)
+local CrowdReact = require(script.Parent.CrowdReact)
 local HussController = require(script.Parent.HussController)
 local HussFeel = require(script.Parent.HussFeel)
 local Moves = require(script.Parent.Moves)
@@ -1486,6 +1487,106 @@ function commands.fx(a, b, c)
 			hold(1.6)
 		end)
 		return compact(events) .. " | " .. beatsVsBounces(events)
+	elseif a == "react" then
+		-- fx react new|previous: the audience pass or the chant as it was; fx react cheers|confetti|joins
+		-- on|off: one of its layers
+		if b == "new" or b == "previous" then
+			ShowFeel.reactions = b
+		elseif b == "cheers" or b == "confetti" or b == "joins" then
+			CrowdReact[b] = c ~= "off"
+		end
+		return string.format(
+			"reactions %s | cheers %s, confetti %s, joins %s | last: %s",
+			ShowFeel.reactions, tostring(CrowdReact.cheers), tostring(CrowdReact.confetti), tostring(CrowdReact.joins), CrowdReact.last
+		)
+	elseif a == "pop" then
+		-- fx pop small|half|most|whole|fill|ovation [venue]: a reaction without its cause
+		return CrowdReact.pop(tostring(b), c or (Hud.venue and Hud.venue.id) or "party")
+	elseif a == "hype" then
+		-- fx hype [0..1] [venue]: how excited a crowd is (sets it when given)
+		local venueId = c or (Hud.venue and Hud.venue.id) or "party"
+		if tonumber(b) then
+			CrowdReact.setHype(venueId, tonumber(b))
+		end
+		return string.format("%s hype %.2f", venueId, CrowdReact.hype(venueId))
+	elseif a == "watch" then
+		-- fx watch [seconds] [venue]: what reaches the camera, four times a second, while a show-off
+		-- or a chant plays: the crowd's states, the chant, and the level heard from the chant's
+		-- voices, the venue's music and the player's own voice (PlaybackLoudness x Volume, then x
+		-- an inverse roll-off by distance from the camera: the shape Roblox uses near its sounds).
+		local seconds, venueId = tonumber(b) or 12, c or "party"
+		local seats = SoundBank.recorded.crowd.seats
+		local function gain(sound: Sound, position: Vector3?): number
+			if not position then
+				return 1
+			end
+			local d = (workspace.CurrentCamera.CFrame.Position - position).Magnitude
+			if d <= sound.RollOffMinDistance then
+				return 1
+			end
+			return d >= sound.RollOffMaxDistance and 0 or sound.RollOffMinDistance / d
+		end
+		local anchor = workspace:FindFirstChild("ChantVoices", true)
+		local musicPart = workspace:FindFirstChild(venueId .. "MusicEmitter", true)
+		local music = musicPart and musicPart:FindFirstChildOfClass("Sound")
+		local crowdGroup = Audio.soundGroup("Crowd")
+		local crowdSounds = {}
+		local function gather()
+			table.clear(crowdSounds)
+			for _, root in { game:GetService("SoundService"), workspace:FindFirstChild("ClientFX") } do
+				for _, d in (root and root:GetDescendants() or {}) do
+					if d:IsA("Sound") and d.SoundGroup == crowdGroup then
+						table.insert(crowdSounds, d)
+					end
+				end
+			end
+		end
+		gather()
+		local rows = {}
+		local start = os.clock()
+		local nextRow = 0
+		local chantPeak, musicPeak, voicePeak, crowdPeak = 0, 0, 0, 0
+		while os.clock() - start < seconds do
+			-- Everything on the crowd bus: the chant, cheers, call-outs, the bed.
+			local crowdPower = 0
+			for _, sound in crowdSounds do
+				if sound.IsPlaying then
+					local spot = sound.Parent
+					local at = spot and spot:IsA("Attachment") and spot.WorldPosition or nil
+					crowdPower += (sound.PlaybackLoudness * sound.Volume * gain(sound, at)) ^ 2
+				end
+			end
+			crowdPeak = math.max(crowdPeak, math.sqrt(crowdPower))
+			-- Levels peak-held between rows (frames are sampled, words are short).
+			local chantPower = 0
+			for seat = 1, #seats do
+				local spot = anchor and anchor:FindFirstChild(seats[seat].voice)
+				for _, sound in (spot and spot:GetChildren() or {}) do
+					if sound:IsA("Sound") and sound.IsPlaying then
+						chantPower += (sound.PlaybackLoudness * sound.Volume * gain(sound, spot.WorldPosition)) ^ 2
+					end
+				end
+			end
+			chantPeak = math.max(chantPeak, math.sqrt(chantPower))
+			if music then
+				musicPeak = math.max(musicPeak, music.PlaybackLoudness * music.Volume * gain(music, musicPart.Position))
+			end
+			voicePeak = math.max(voicePeak, select(3, Audio.speaking("player")))
+			local t = os.clock() - start
+			if t >= nextRow then
+				nextRow += 0.25
+				local s = Crowd.stateCounts(venueId)
+				table.insert(rows, string.format(
+					"%4.1f w%d s%d h%d chant %3.0f crowd %3.0f music %3.0f you %3.0f cam %3.0f%s",
+					t, s.watching, s.shock, s.huss, chantPeak, crowdPeak, musicPeak, voicePeak, Crowd.distance(venueId),
+					Hud.cinematic and " CIN" or ""
+				))
+				chantPeak, musicPeak, voicePeak, crowdPeak = 0, 0, 0, 0
+				gather()
+			end
+			RunService.RenderStepped:Wait()
+		end
+		return table.concat(rows, "\n")
 	elseif a == "listen" then
 		-- fx listen [seconds]: what the nearest chant did: each beat's make-up, how loud each crowd
 		-- voice got (PlaybackLoudness), and how far its seat stood from the camera
@@ -1687,7 +1788,7 @@ function commands.fx(a, b, c)
 		-- momentum while the nearest crowd chants. What the two modules cost per second of play, and
 		-- what they keep in memory.
 		local seconds = tonumber(b) or 6
-		local hussBefore, showBefore = HussFeel.spent, ShowFeel.spent
+		local hussBefore, showBefore, reactBefore = HussFeel.spent, ShowFeel.spent, CrowdReact.spent
 		local frames, worst, crowdWorst = 0, 0, 0
 		local meter = RunService.RenderStepped:Connect(function(dt)
 			frames += 1
@@ -1712,13 +1813,14 @@ function commands.fx(a, b, c)
 			end
 		end
 		return string.format(
-			"%.0fs held at full momentum, %s | HussFeel %.3f ms/s, ShowFeel %.3f ms/s | crowd update worst %.2f ms | %.1f fps (capped), worst frame %.0f ms | %d Sounds, %d voice takes | lua heap %.1f MB",
+			"%.0fs held at full momentum, %s | HussFeel %.3f ms/s, ShowFeel %.3f ms/s, CrowdReact %.3f ms/s | crowd update worst %.2f ms | %.1f fps (capped), worst frame %.0f ms | %d Sounds, %d voice takes | lua heap %.1f MB",
 			elapsed, ShowFeel.lastChant ~= "" and ("chant: " .. ShowFeel.lastChant) or "no chant",
 			(HussFeel.spent - hussBefore) * 1000 / elapsed, (ShowFeel.spent - showBefore) * 1000 / elapsed,
+			(CrowdReact.spent - reactBefore) * 1000 / elapsed,
 			crowdWorst, frames / elapsed, worst * 1000, sounds, voices, gcinfo() / 1024
 		)
 	end
-	return "fx: mode, voice, when, nudge, take, word, actor, drive, huss, sustain, build, mash, interrupt, fill, sync, cue, say, crowd, chant, reduce, quiet, panel, perf"
+	return "fx: mode, voice, when, nudge, take, word, actor, drive, huss, sustain, build, mash, interrupt, fill, levels, sync, cue, say, crowd, chant, listen, watch, react, pop, hype, reduce, quiet, panel, perf"
 end
 
 -- The sound lab: a panel on the screen in Studio to hear and see every part of the HUSS's sound and
@@ -1766,12 +1868,17 @@ function DevTools.soundLab(): boolean
 	gui.Name = "SoundLab"
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 60
-	local panel = Instance.new("Frame")
+	-- It scrolls: it is taller than a laptop's Studio window.
+	local panel = Instance.new("ScrollingFrame")
 	panel.Name = "Panel"
 	panel.AnchorPoint = Vector2.new(1, 0.5)
 	panel.Position = UDim2.new(1, -10, 0.5, 0)
-	panel.Size = UDim2.fromOffset(344, 0)
-	panel.AutomaticSize = Enum.AutomaticSize.Y
+	panel.Size = UDim2.new(0, 352, 0.94, 0)
+	panel.CanvasSize = UDim2.new()
+	panel.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	panel.ScrollingDirection = Enum.ScrollingDirection.Y
+	panel.ScrollBarThickness = 6
+	panel.BorderSizePixel = 0
 	panel.BackgroundColor3 = Color3.fromRGB(16, 18, 38)
 	panel.BackgroundTransparency = 0.08
 	panel.Parent = gui
@@ -1957,6 +2064,43 @@ function DevTools.soundLab(): boolean
 		{ "Old chant", setChant("tts"), chantIs("tts") },
 		{ "Drums only", setChant("off"), chantIs("off") },
 	})
+	local function layer(name)
+		return function()
+			CrowdReact[name] = not CrowdReact[name]
+		end, function()
+			return CrowdReact[name] == true
+		end
+	end
+	local cheersOn, cheersIs = layer("cheers")
+	local confettiOn, confettiIs = layer("confetti")
+	local joinsOn, joinsIs = layer("joins")
+	local function pop(kind)
+		return function()
+			CrowdReact.pop(kind, (Hud.venue and Hud.venue.id) or "party")
+		end
+	end
+	local function setHype(value)
+		return function()
+			CrowdReact.setHype((Hud.venue and Hud.venue.id) or "party", value)
+		end
+	end
+	row("CROWD REACTIONS (the audience)", {
+		{ "New", function() ShowFeel.reactions = "new" end, function() return ShowFeel.reactions == "new" end },
+		{ "Previous", function() ShowFeel.reactions = "previous" end, function() return ShowFeel.reactions == "previous" end },
+		{ "Cheers", cheersOn, cheersIs },
+		{ "Confetti", confettiOn, confettiIs },
+		{ "Joins", joinsOn, joinsIs },
+	})
+	row("", {
+		{ "Small", pop("small") },
+		{ "Half", pop("half") },
+		{ "Most", pop("most") },
+		{ "Whole", pop("whole") },
+		{ "Tank fill", pop("fill") },
+		{ "Ovation", pop("ovation") },
+		{ "Calm", setHype(0) },
+		{ "Wild", setHype(1) },
+	})
 	row("SHOW OFF (a real one, on the stage you are on)", {
 		{ "1 Cross", function() labShow(1) end },
 		{ "2 Spin", function() labShow(2) end },
@@ -1980,7 +2124,7 @@ function DevTools.soundLab(): boolean
 		{ "First show", function() commands.reward("play", "first") end },
 	})
 	local status = text("", 12, Color3.fromRGB(210, 220, 255))
-	status.Size = UDim2.new(1, 0, 0, 80)
+	status.Size = UDim2.new(1, 0, 0, 96)
 	status.TextYAlignment = Enum.TextYAlignment.Top
 
 	local oldTrace = Audio.trace
@@ -2000,12 +2144,14 @@ function DevTools.soundLab(): boolean
 					item.button.BackgroundColor3 = item.isOn() and Color3.fromRGB(230, 120, 30) or Color3.fromRGB(44, 52, 110)
 				end
 				local recorded = Audio.recorded
+				local venueId = (Hud.venue and Hud.venue.id) or "party"
 				status.Text = string.format(
-					"%s · momentum %.2f · take %s · crowd %s\nheard: %s\nchant: %s%s",
+					"%s · momentum %.2f · take %s · crowd %s\nheard: %s\nchant: %s\nreactions %s · %s hype %.2f · %s%s",
 					Audio.classic and "BEFORE" or "NEW", HussFeel.drive,
 					recorded.ready and "ready" or (recorded.failed and "NOT LOADED" or "loading"),
 					recorded.crowdReady and "ready" or (recorded.failed and "NOT LOADED" or "loading"),
 					table.concat(labTrace, ", "), ShowFeel.lastChant,
+					ShowFeel.reactions, venueId, CrowdReact.hype(venueId), CrowdReact.last,
 					recorded.failed and ("\n" .. recorded.failed) or ""
 				)
 			end

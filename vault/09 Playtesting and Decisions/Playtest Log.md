@@ -11,6 +11,37 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-11-24: why the crowd was not heard, and the audience pass, in Studio
+
+**Build:** the working tree on `vfx-sfx` (the commit this entry is part of). **Evidence:**
+
+- `fx watch` during real show-offs. Four times a second it records the crowd's states and the level reaching the camera from the chant, the whole crowd bus, the music and the player's voice: PlaybackLoudness times Volume times an inverse fall-off by distance, which approximates Roblox's.
+- `fx listen` and `fx perf`.
+- Studio recordings at 15 fps, laid out as frames.
+
+**Nothing was heard:** the assistant cannot listen.
+
+- **Andrew's playtest (by ear, his report):** the recorded HUSS sounds good. The crowd is underwhelming and hardly heard at big moments.
+- **Before, a new player's Basic Crossover (5 of 42 turned):**
+  - The crowd was silent at the impact.
+  - Chant voices began 1.3 s after the first guests turned, as the music came back up.
+  - From then on the chant peaked about 55 against music about 250.
+- **Before, a maxed player's Ascension (42 of 42):**
+  - Voices began 1.5 s after the wave started.
+  - The chant was 70 to 155, heard alone only while the music was stopped; under the lock-in track it was 60 to 160 against 60 to 250.
+- **After the new mix and the audience pass, the same two show-offs:**
+  - Small: the crowd answered on the impact (applause and call-outs, about 125 to 190), the voices started with the wave, and the chant peaked 110 to 175 against music 160 to 290.
+  - Whole crowd: the crowd bus was 140 to 400 from the wave on, through the stopped music. With the lock-in track it was 50 to 340 against 20 to 150.
+  - These figures are before the music's mid cut, which does not show in them.
+- **Escalation:** half the crowd turned and hype at 0. A 12 s build from grounded to locked in set off the ovation once, and hype reached 0.60.
+- **Previous mode:** every reaction off, as expected. The chant per voice was 69 to 97, against 68 to 132 in the new mix.
+- **Confetti, seen in recordings:**
+  - Two fans of confetti from the stage's front corners over the crowd for the whole crowd.
+  - A sprinkle for a five-guest show-off.
+  - The tank-fill fountain: first barely above the player's head, then thrown higher, to about the top of the stage's arch.
+- **Cost:** HussFeel 1.06 ms, ShowFeel 0.57 ms and CrowdReact 0.82 ms of script time per second, holding HUSS at full momentum beside a chanting crowd. 80 Sounds; Lua heap 7.4 MB. No script errors; only the older asset warning.
+- **Not checked:** anything by ear; another player's show-off heard from the crowd; phones.
+
 ## 2026-11-24: the recorded HUSS and the crowd's voices, in Studio
 
 **Build:** the working tree on `vfx-sfx` (the commit this entry is part of). **Evidence:** offline measurements of the take and the crowd file (`tools/audio/huss_voice.py`, pictures in the ignored `assets/audio/_local/report/`), then Studio playtests driven through the dev link: the `fx` timelines with each word's planned beat, `fx levels`, `fx listen`, `fx perf`. Studio was in the background at 15 fps, so anything per frame is coarse. **Nothing was heard:** the assistant cannot listen.

@@ -1003,10 +1003,23 @@ function Crowd.isTownSync(venueId: string?): boolean
 	return crowd ~= nil and crowd.townSync == true
 end
 
+-- For the sound lab: how many of a venue's guests are partying, watching, in shock and HUSSing.
+function Crowd.stateCounts(venueId: string?)
+	local counts = { party = 0, watching = 0, shock = 0, huss = 0 }
+	local crowd = crowdOf(venueId)
+	if crowd then
+		for _, npc in crowd.npcs do
+			local key = npc.state == "party" and (npc.watching and "watching" or "party") or npc.state
+			counts[key] = (counts[key] or 0) + 1
+		end
+	end
+	return counts
+end
+
 -- Where a chant comes from: up to `count` of a venue's HUSSing guests, taken evenly through the
 -- crowd, at about head height. The chant's voices stand there (ShowFeel), so a crowd sounds as wide
--- as it is.
-function Crowd.chantSpots(venueId: string, count: number): { Vector3 }
+-- as it is. With `turning`, guests still in their moment of shock count too: they are joining in.
+function Crowd.chantSpots(venueId: string, count: number, turning: boolean?): { Vector3 }
 	local crowd = crowdOf(venueId)
 	local spots = {}
 	if not crowd or count <= 0 then
@@ -1014,7 +1027,7 @@ function Crowd.chantSpots(venueId: string, count: number): { Vector3 }
 	end
 	local hussing = {}
 	for _, npc in crowd.npcs do
-		if npc.state == "huss" then
+		if npc.state == "huss" or (turning and npc.state == "shock") then
 			table.insert(hussing, npc)
 		end
 	end

@@ -213,6 +213,85 @@ function Audio.cue(name: string, options): boolean
 	return true
 end
 
+-- A cue from a point in the world (a guest calling out): a 3D sound there, so a crowd's voices come
+-- from across it. Each cue keeps a few spots it moves about. options: as Audio.cue.
+local spatial = {} -- [name] = { slots = { { spot, sounds = { [variant] = Sound } } }, cursor }
+local spatialAnchor = nil
+
+function Audio.cueAt(name: string, position: Vector3, options): boolean
+	local state = cueOf(name)
+	if not state then
+		return false
+	end
+	local spec = state.spec
+	local clock = os.clock()
+	if clock - state.lastAt < (spec.gap or 0) then
+		return false
+	end
+	state.lastAt = clock
+	local pool = spatial[name]
+	if not pool then
+		if not spatialAnchor then
+			spatialAnchor = Instance.new("Part")
+			spatialAnchor.Name = "CrowdCalls"
+			spatialAnchor.Anchored = true
+			spatialAnchor.CanCollide = false
+			spatialAnchor.CanQuery = false
+			spatialAnchor.CanTouch = false
+			spatialAnchor.Transparency = 1
+			spatialAnchor.Size = Vector3.new(0.2, 0.2, 0.2)
+			spatialAnchor.Parent = workspace:FindFirstChild("ClientFX") or workspace
+		end
+		pool = { slots = {}, cursor = 0 }
+		for s = 1, 4 do
+			local spot = Instance.new("Attachment")
+			spot.Name = name .. s
+			spot.Parent = spatialAnchor
+			local sounds = {}
+			for index, variant in spec.variants do
+				local sound = makeSound(spot, variant[1], spec.volume * (variant[3] or 1), groupOf(spec.bus))
+				sound.PlaybackRegionsEnabled = true
+				sound.PlaybackRegion = NumberRange.new(variant[2], variant[2] + (spec.length or 1))
+				sound.RollOffMode = Enum.RollOffMode.InverseTapered
+				sound.RollOffMinDistance = 45
+				sound.RollOffMaxDistance = 280
+				sounds[index] = sound
+			end
+			pool.slots[s] = { spot = spot, sounds = sounds }
+		end
+		spatial[name] = pool
+	end
+	pool.cursor = pool.cursor % #pool.slots + 1
+	local slot = pool.slots[pool.cursor]
+	slot.spot.WorldPosition = position
+	local count = #spec.variants
+	local index = math.random(1, count)
+	if count > 1 and index == state.last then
+		index = index % count + 1
+	end
+	state.last = index
+	local variant = spec.variants[index]
+	local sound = slot.sounds[index]
+	local pitch = spec.pitch and (spec.pitch[1] + math.random() * (spec.pitch[2] - spec.pitch[1])) or 1
+	local level = spec.level and (spec.level[1] + math.random() * (spec.level[2] - spec.level[1])) or 1
+	sound.PlaybackSpeed = pitch * (options and options.pitch or 1)
+	sound.Volume = spec.volume * (variant[3] or 1) * level * (options and options.volume or 1)
+	local function start()
+		sound.TimePosition = variant[2]
+		sound:Play()
+		if Audio.trace then
+			Audio.trace("cue", name)
+		end
+	end
+	local delay = options and options.delay
+	if delay and delay > 0 then
+		task.delay(delay, start)
+	else
+		start()
+	end
+	return true
+end
+
 -- Voices ----------------------------------------------------------------------------------------------
 -- Takes play through Roblox's audio graph: take -> bus fader (-> a room for the crowd) -> output.
 -- Each take is measured once it has loaded: where the word starts, so it plays from there and lands
@@ -410,6 +489,7 @@ end
 local speakers = {} -- [key] = { sounds, cursor, last, choke }
 local fades = {} -- [Sound] = the Tween fading it
 local seatSpots = {} -- [seat] = Attachment: where that person in the crowd stands (Audio.seatAt)
+local speakerSpots = {} -- [speaker key] = Attachment, for every 3D speaker (Audio.place)
 local crowdVoices = {} -- [voice name] = its entry in VoiceTakes.crowd.voices
 
 local function newSpeaker(key: string, parent: Instance, assetId: string, group, count: number, choke: number)
@@ -451,10 +531,11 @@ local function hush(sound: Sound, seconds: number)
 	tween:Play()
 end
 
--- Says one word on a speaker ("player", or a crowd seat "seat1"...). word = { start, beat, stop },
--- seconds into its recording. options: at (seconds from now when its beat should land; without it,
--- it starts now), volume, pitch (playback speed, so its pace too), trace (the name the UI lab sees;
--- false for none). Returns whether it will play.
+-- Says one word on a speaker ("player", a crowd seat "seat1"..., a guest turning "join1"...).
+-- word = { start, beat, stop }, seconds into its recording. options: at (seconds from now when its
+-- beat should land; without it, it starts now), volume, pitch (playback speed, so its pace too),
+-- rollMin (a 3D speaker's full-volume distance), trace (the name the UI lab sees; false for none).
+-- Returns whether it will play.
 function Audio.say(key: string, word, options): boolean
 	local speaker = speakers[key]
 	if not speaker or not word then
@@ -485,6 +566,9 @@ function Audio.say(key: string, word, options): boolean
 		sound.PlaybackRegion = NumberRange.new(word.start, word.stop)
 		sound.PlaybackSpeed = pitch
 		sound.Volume = volume
+		if options.rollMin then
+			sound.RollOffMinDistance = options.rollMin
+		end
 		sound.TimePosition = from
 		sound:Play()
 		speaker.last = sound
@@ -532,6 +616,19 @@ function Audio.seatAt(seat: number, position: Vector3)
 	if spot then
 		spot.WorldPosition = position
 	end
+end
+
+-- Any 3D speaker ("seat3", "join2") moves to a point.
+function Audio.place(key: string, position: Vector3)
+	local spot = speakerSpots[key]
+	if spot then
+		spot.WorldPosition = position
+	end
+end
+
+-- The SoundGroup of a bus ("Music", "Effects", "Crowd"), for sounds made elsewhere (CrowdReact's bed).
+function Audio.soundGroup(bus: string): SoundGroup
+	return groupOf(bus)
 end
 
 -- One of the crowd's voices by name (VoiceTakes.crowd.voices): its words and how it was made.
@@ -593,17 +690,25 @@ local function buildRecorded()
 		anchor.Transparency = 1
 		anchor.Size = Vector3.new(0.2, 0.2, 0.2)
 		anchor.Parent = workspace:FindFirstChild("ClientFX") or workspace
-		for index, seat in spec.crowd.seats do
+		local function spatialSpeaker(key: string, name: string, count: number, choke: number)
 			local spot = Instance.new("Attachment")
-			spot.Name = seat.voice
+			spot.Name = name
 			spot.Parent = anchor
-			seatSpots[index] = spot
-			local speaker = newSpeaker("seat" .. index, spot, VoiceTakes.crowd.asset, crowdGroup, 2, spec.crowd.choke)
+			speakerSpots[key] = spot
+			local speaker = newSpeaker(key, spot, VoiceTakes.crowd.asset, crowdGroup, count, choke)
 			for _, sound in speaker.sounds do
 				sound.RollOffMode = Enum.RollOffMode.InverseTapered
 				sound.RollOffMinDistance = spec.crowd.rollMin
 				sound.RollOffMaxDistance = spec.crowd.rollMax
 			end
+			return spot
+		end
+		for index, seat in spec.crowd.seats do
+			seatSpots[index] = spatialSpeaker("seat" .. index, seat.voice, 2, spec.crowd.choke)
+		end
+		-- Guests shouting as they turn (CrowdReact), one word each, wherever they stand.
+		for index = 1, spec.joins or 0 do
+			spatialSpeaker("join" .. index, "join" .. index, 1, 0.02)
 		end
 	end
 	task.spawn(checkRecorded)
@@ -674,6 +779,21 @@ function Audio.musicResume(venueId: string?)
 end
 
 -- Record-scratch moment: a venue's music drops out for a beat, then comes back.
+-- The venue's music makes room in the voices' range (its mids) while its crowd chants or cheers: a
+-- carve, not only a dip, so the voices come through and the beat stays. `dB` of cut for `seconds`
+-- (the deepest asked for meanwhile wins); it eases in and out.
+function Audio.carve(venueId: string?, dB: number, seconds: number)
+	local entry = venueTracks[venueId or "party"]
+	if not entry then
+		return
+	end
+	local clock = os.clock()
+	if not entry.carveUntil or clock >= entry.carveUntil or dB >= (entry.carveTo or 0) then
+		entry.carveTo = dB
+	end
+	entry.carveUntil = math.max(entry.carveUntil or 0, clock + seconds)
+end
+
 function Audio.duck(venueId: string?, seconds: number)
 	local entry = venueTracks[venueId or "party"]
 	if entry then
@@ -886,8 +1006,10 @@ function Audio.init()
 		local anyLocked = false
 		for id, entry in venueTracks do
 			local muffle = WorldSpec.musicMuffle(id, position)
+			local carve = (entry.carveUntil and clock < entry.carveUntil) and (entry.carveTo or 0) or 0
+			entry.carveNow = (entry.carveNow or 0) + (carve - (entry.carveNow or 0)) * 0.35
 			entry.eq.HighGain = -36 * muffle
-			entry.eq.MidGain = -16 * muffle
+			entry.eq.MidGain = -16 * muffle - entry.carveNow
 			alone = math.min(alone, muffle)
 			anyLocked = anyLocked or entry.locked
 			if not entry.stopped then

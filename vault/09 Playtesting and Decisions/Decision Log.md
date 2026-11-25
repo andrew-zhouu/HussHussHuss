@@ -11,6 +11,28 @@ Decisions that shaped the game, newest first, with who made them and why. Entrie
 
 ---
 
+## 2026-11-24: the crowd answers in proportion, and the chant is made to be heard
+
+**By:** Andrew. He kept the recorded HUSS ("it sounds pretty good"). The crowd felt underwhelming: *"I don't really hear the crowd hussing when a big moment happens, and there isn't enough visual or auditory payoff."* He asked for:
+
+- an audience, with layered chants as guests join in, cheering, shouting and clapping mixed with the HUSS, and small confetti bursts;
+- reactions that grow as momentum builds;
+- a satisfying payoff when the tank fills and after a successful SHOW OFF, but *"Avoid making every ordinary bounce trigger a huge celebration"*;
+- *"Investigate why the current crowd HUSS isn't clearly audible during gameplay rather than simply increasing its volume"*;
+- the current version kept as a fallback.
+
+**By:** Claude:
+
+- the measurement and the new mix ([[Sound System]], "Why the chant was not heard");
+- `CrowdReact`, with four tiers by how much of the crowd a show-off turns, guests calling out as they turn, hype for each venue, an ovation at locked in in front of a turned crowd, a confetti fountain when the tank fills, and confetti cannons;
+- the lab's CROWD REACTIONS rows.
+
+**Status:** built on `vfx-sfx`, awaiting his review by ear.
+
+**Why tiers and hype, not more volume:** the problem was the mix and the timing, not the level. The voices waited for the shock to end, the music came back over them, and a small crowd was turned down twice. Contrast is the point: a crowd that has not turned answers nothing, a few guests get applause and a sprinkle, and the whole crowd gets two eruptions and a confetti storm.
+
+**Cost:** more sounds at the big moments: up to ten call-outs in a wave, a cheer or two, the bed. The script time is under 1 ms per second ([[Playtest Log]]). The tank-fill payoff happens every refill; if it tires, the lab can switch its confetti off to compare.
+
 ## 2026-11-24: the HUSS's voice is a recorded take, temporarily
 
 **By:** Andrew. **Status:** in force for development; the take must be replaced before release. **Supersedes** the text-to-speech placeholder below.
