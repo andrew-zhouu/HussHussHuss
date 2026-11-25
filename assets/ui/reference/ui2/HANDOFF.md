@@ -36,7 +36,7 @@ At the desktop preset the built screen and its board in `boards/` agree on: what
 
 ## Stage 2: the Foil collection (Basketballs)
 
-The showcase, the grid behind its switch, the meter, the states, buying, and the phone layout, from `boards/basketballs-*.jpg` and `tokens.json`, `collection`. Art through `UI/Art.luau` (`Art.apply`); while an atlas has no id the card falls back to today's tinted icon so nothing breaks. The collection parts go in the kit so Moves can reuse them.
+The showcase, the grid behind its key, the meter, the states, buying, finishing the set, and the compact layout, from `boards/basketballs-*.jpg` and `tokens.json` (`collection`, and `windows` for how any large window fits a screen and which layout a device gets). Art through `UI/Art.luau` (`Art.apply`); while an atlas has no id the card falls back to today's tinted icon so nothing breaks, and in Studio a dev-only preview feeds the real pictures through `Art.override` so the screen can be judged before anything is uploaded. The Foil parts (window, card, meter, key, strips, the big button's forms) go in the kit so Moves and LOCK IN can reuse them.
 
 ## Stage 3: the other windows
 
@@ -44,6 +44,6 @@ Moves and LOCK IN in Foil; Upgrades, Shop (honest coming-soon), Settings with Co
 
 ## Open, and who it waits on
 
-- Art and icon atlases are not uploaded. Andrew uploads them, or approves an upload through Studio; ids go in `assets/ui/build/uploads.json`, then `python tools/ui/art_module.py` and `python tools/ui/icons_module.py`.
+- Art and icon atlases are not uploaded (the art atlases listed in `tokens.json`, `assets.atlases`, and `atlas_glaze.png`). Andrew uploads them, or approves an upload through Studio; ids go in `assets/ui/build/uploads.json`, then `python tools/ui/art_module.py` and `python tools/ui/icons_module.py`.
 - A selected tab in a Glaze window is a white plate with ink text (the Rewards board shows gold; build white).
 - Anything the boards leave undrawn (x10 and MAX quotes, "GUIDING", an already-claimed day, a gift ready to open, phone layouts of the Glaze windows) follows the nearest drawn state and is shown to the lead before it is called done.

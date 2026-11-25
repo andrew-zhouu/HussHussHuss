@@ -1,7 +1,7 @@
 ---
 area: ui-vfx-sfx
 status: implemented
-updated: 2026-11-24
+updated: 2026-11-25
 sources:
   - StarterPlayerScripts/Client/UI/Layout.luau
   - StarterPlayerScripts/Client/UI/Actions.luau
@@ -16,6 +16,14 @@ How the HUD is arranged, and the rules for adding to it. The look is [[UI Design
 > Four passes, all on 2026-11-24 and all waiting for Andrew's review. The layout pass is on `ui-layout` (from `ui-overhaul`); the hybrid pass, which players now get, is on `ui-hybrid` (from `ui-layout`); the polish pass that follows his review of it (the corner, the boosts, a bigger menu) is on `ui-polish` (from `ui-hybrid`); the proportions pass (sizes and padding of the menu, the progression tiles and the energy bar) is on `ui-proportions` (from `ui-polish`). All were seen in Studio on emulated screens. Nothing has been seen on a real phone, tablet or console. See [[Verification Status]].
 
 ![[48-ui-proportions-before-after.jpg]]
+
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25: the Glaze look's layout (UI Overhaul 2 Stage 1)
+> H1 Split and its positions stay. In the Glaze look ([[UI Overhaul 2]]):
+> - **Sizes:** `Layout.GLAZE_SIZES` goes over the arrangement's sizes per device class (`Layout.tokens` takes the look); a lab `sizes` override still wins. HUSS and SHOW OFF are not in it.
+> - **The menu:** `Layout.GLAZE_MENU` (five buttons, REWARDS spanning two cells, the rows each grid form shows). A UIGridLayout has equal cells, so `Layout.cellGrid` places each button by hand; buttons added at run time join the last row and wrap.
+> - **The right edge's fit** (`fitBoosts`) also counts the red bubble standing out of the top of the progression stack and the timer tab hanging under each badge, always, shown or not (so nothing moves when one appears). The TV's progression tiles are shorter in this look (`GLAZE_SIZES.console`, the lead's call of 2026-11-25), so four boosts fit under the goal card there.
+> - **The energy bar** gives up length on touch screens until its outline clears SHOW OFF's by `Layout.CLEARANCE` (the classic rule measured rectangles, and outlines stand outside them); on a desktop or TV the clearance counts both outlines too.
+> - Checked with `overlaps` at every preset in both looks, with no boosts, two and four: no overlaps ([[Playtest Log]], 2026-11-25). (`overlaps` does not see the timers hanging under the badges or a button's bubble: at the TV preset with four boosts they were measured separately, 2 design pixels apart.)
 
 ## Hierarchy
 

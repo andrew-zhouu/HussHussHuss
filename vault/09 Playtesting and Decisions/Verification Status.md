@@ -64,6 +64,8 @@ The running answer to "do we actually know that works?". Update it whenever some
 | The places' ambience and the alley's walls on the ball come on where they should; squeaks on a cut and a stop on the court | Instances read in the running client; a scripted run and stop | 2026-11-25 |
 | The venue audio's script cost: about 1.4 ms (music) and 1 ms (places) per second of play at 15 fps | `fx perf` in Studio | 2026-11-25 |
 | A prototype of the revised Glaze HUD's proportions (UI Overhaul 2.0) fits at six screen sizes in Studio: nothing overlaps and no label is clipped, with two near-misses noted in [[Known Issues]]. This is the prototype, not the redesign | Screenshots of a throwaway runtime prototype in a Studio playtest, judged by eye ([[Playtest Log]]) | 2026-11-25 |
+| UI Overhaul 2.0 Stage 1's corrections: four boosts at the TV preset sit under the goal with every timer visible; the codes card shows all three answers in place; REWARDS, SHOP and SETTINGS open their own windows; the settings' lines fit; F6 flips the look; classic unchanged | Studio captures, `overlaps` at eight presets x three boost states x two looks, positions read in the client ([[Playtest Log]]) | 2026-11-25 |
+| UI Overhaul 2.0 Stage 1 on `ui-overhaul-2` ([[UI Overhaul 2]]): the look switches live both ways; the Glaze HUD lays out with no overlaps at all eight lab presets; `look classic` matches the interface before the branch at the Studio window; HUSS still answers on the input's frame; the Glaze press, hover and window motion match `Motion.luau` and REDUCE EFFECTS reduces them; a code redeems from SETTINGS with all three answers; no UI errors | Studio captures and recordings by eye, `overlaps`, per-frame values read in the client, the server's answers ([[Playtest Log]]) | 2026-11-25 |
 
 ## Not verified
 
@@ -72,9 +74,10 @@ The running answer to "do we actually know that works?". Update it whenever some
 
 **UI Overhaul 2.0** (approved 2026-11-25, on `ui-overhaul-2`; [[UI Overhaul 2]])
 
-- **The redesign itself: nothing of it is built**, so nothing of it is verified. The Glaze HUD, the Foil Basketballs collection and the other menus exist only as design references and `tokens.json`.
+- **Stage 1 (the Glaze HUD) has not been seen by Andrew or the lead**, nor on a real phone, tablet or console; gamepad selection on Glaze buttons is untried; the motion was judged from 15 to 30 fps Studio recordings and per-frame values, not at full speed by a person. A session that *starts* in `classic` was not run (classic was checked after a live switch).
+- **Stages 2 and 3** (the Foil Basketballs collection, the other windows) are not built, so not verified.
 - The prototype check was judged by eye from screenshots: no overlap check was run and nothing was measured. It did not include the collection or any menu.
-- The collection art and the Glaze icon atlas: built, not uploaded, not used by any screen, never seen in the game.
+- The collection art and the Glaze icon atlas: built, not uploaded, never seen in the game. The Glaze HUD asks for the atlas and shows the classic icons until it has an id; how it looks with the atlas, and the label size rule for it (`Kit.iconSize`), are untested.
 
 **Needs Andrew's ear** (the venue audio pass of 2026-11-25, on `venue-audio`)
 

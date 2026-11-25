@@ -18,9 +18,12 @@ local State = require(script.Parent.Parent.State)
 local Hud = require(script.Parent.Hud)
 local Icons = require(script.Parent.Icons)
 local Kit = require(script.Parent.Kit)
+local Motion = require(script.Parent.Motion)
 local Theme = require(script.Parent.Theme)
 
 local Panels = {}
+
+local DIM = 0.4 -- the backdrop behind an open window
 
 Panels.opened = Signal.new() -- (name)
 Panels.closed = Signal.new()
@@ -62,6 +65,23 @@ function Panels.register(name: string, title: string, build, color: string?)
 	builders[name] = function()
 		build(content, refreshers)
 	end
+end
+
+-- Calls the server and returns what it said, showing nothing: (ok, the server's reason when not ok).
+-- For a screen that answers in place (the Glaze look's codes card). The reason is the server's own
+-- words, or the same "couldn't reach" line Panels.action gives.
+function Panels.request(name: string, ...): (boolean, string?)
+	local ok, success, message = pcall(function(...)
+		return actionRemote:InvokeServer(name, ...)
+	end, ...)
+	if not ok then
+		return false, "Couldn't reach the server. Try again."
+	end
+	if not success then
+		Audio.play("ding", { pitch = 0.6, volume = 0.6 })
+		return false, message
+	end
+	return true, nil
 end
 
 -- Calls the server; shows the reason on failure. Returns ok.
@@ -506,23 +526,73 @@ builders.lockin = function()
 end
 
 -- REWARDS (tabs registered by other modules: daily, drills, store, codes) + settings ------------------
-function Panels.registerRewardsTab(name: string, label: string, order: number, build)
-	table.insert(rewardsTabs, { name = name, label = label, order = order, build = build })
+-- looks: the looks the tab shows in ({ classic = true }), or nil for every look.
+function Panels.registerRewardsTab(name: string, label: string, order: number, build, looks: { [string]: boolean }?)
+	table.insert(rewardsTabs, { name = name, label = label, order = order, build = build, looks = looks })
 	table.sort(rewardsTabs, function(a, b)
 		return a.order < b.order
 	end)
 end
 
+-- A card in the SETTINGS tab, added by another module (Rewards: the code field, in the Glaze look,
+-- where CODES has no button of its own). spec: name, title, sub, icon, color, looks (as above), and
+-- build(face, refreshers), which fills the card's face beside its badge and title.
+local settingsSections = {}
+function Panels.registerSettingsSection(spec)
+	table.insert(settingsSections, spec)
+end
+
+local function inLook(looks): boolean
+	return looks == nil or looks[Theme.look] == true
+end
+
 local currentRewardsTab
 
+-- The Glaze SETTINGS body: the four cards two by two in taller cells (each card's line fits beside or
+-- over its control), then full-width cards other modules add (CODES, with room for its answer), then
+-- the credit line; it scrolls on a short screen. The cards themselves are the classic ones.
+-- (Sized so that the four cards, CODES and the credit fit the desktop window without scrolling.)
+local GLAZE_SETTINGS = { cell = 114, gap = 12 }
+
+-- A card's one line under its title: shrinks to fit rather than being cut (never under 11).
+local function fitLine(subtitle: TextLabel, size: UDim2)
+	subtitle.Size = size
+	subtitle.TextWrapped = false
+	subtitle.TextTruncate = Enum.TextTruncate.None
+	subtitle.TextScaled = true
+	Kit.make("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 11, Parent = subtitle })
+end
+
 local function buildSettings(parent)
-	local list = Kit.frame({ Size = UDim2.fromScale(1, 1), Parent = parent })
+	local glaze = Theme.look == "glaze"
+	local list, outer
+	if glaze then
+		outer = Kit.make("ScrollingFrame", {
+			Name = "Settings",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			ScrollBarThickness = 10,
+			ScrollBarImageColor3 = Color3.fromRGB(190, 220, 255),
+			CanvasSize = UDim2.new(),
+			AutomaticCanvasSize = Enum.AutomaticSize.Y,
+			ScrollingDirection = Enum.ScrollingDirection.Y,
+			Parent = parent,
+		})
+		Kit.list(outer, Enum.FillDirection.Vertical, GLAZE_SETTINGS.gap)
+		Kit.padding(outer, 6, 6, 18, 6)
+		list = Kit.frame({ Name = "Cards", Size = UDim2.new(1, 0, 0, 2 * GLAZE_SETTINGS.cell + GLAZE_SETTINGS.gap), LayoutOrder = 1, Parent = outer })
+	else
+		list = Kit.frame({ Size = UDim2.fromScale(1, 1), Parent = parent })
+	end
 	local grid = Instance.new("UIGridLayout")
-	grid.CellSize = UDim2.new(0.5, -10, 0, 110)
-	grid.CellPadding = UDim2.fromOffset(14, 14)
+	grid.CellSize = UDim2.new(0.5, -10, 0, glaze and GLAZE_SETTINGS.cell or 110)
+	grid.CellPadding = glaze and UDim2.fromOffset(14, GLAZE_SETTINGS.gap) or UDim2.fromOffset(14, 14)
 	grid.SortOrder = Enum.SortOrder.LayoutOrder
 	grid.Parent = list
-	Kit.padding(list, 6, 6, 6, 6)
+	if not glaze then
+		Kit.padding(list, 6, 6, 6, 6)
+	end
 	-- Volumes, in tenths, one per sound bus (Audio.luau). The older on/off switches for music and
 	-- effects still count: an "off" bus shows as OFF, and turning it up turns it back on.
 	local volumes = {
@@ -536,6 +606,9 @@ local function buildSettings(parent)
 		subtitle.Text = spec.sub
 		subtitle.Size = UDim2.new(1, -122, 0, 16) -- one line: the volume row is under it
 		subtitle.TextTruncate = Enum.TextTruncate.AtEnd
+		if glaze then
+			fitLine(subtitle, UDim2.new(1, -122, 0, 16))
+		end
 		local row = Kit.frame({ Name = "Volume_" .. spec.key, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -12, 1, -6), Size = UDim2.new(1, -122, 0, 46), ZIndex = 4, Parent = face })
 		local function level(): number
 			local settings = State.get("settings") or {}
@@ -578,31 +651,165 @@ local function buildSettings(parent)
 		title.Text = "REDUCE EFFECTS"
 		subtitle.Text = "Fewer particles, no flashes, no shake."
 		subtitle.Size = UDim2.new(1, -250, 0, 30)
+		if glaze then
+			-- The whole line, on two lines if it must, over the switch, which stands under it (classic:
+			-- beside it, and cut off).
+			subtitle.Position = UDim2.fromOffset(110, 34)
+			subtitle.Size = UDim2.new(1, -122, 0, 28)
+			subtitle.TextWrapped = true
+		end
 		local button
 		local function refresh()
 			local on = (State.get("settings") or {}).reduceEffects == true
 			Kit.setChunky(button, { Text = on and "ON" or "OFF", Icon = on and "check" or "close", Color = on and "green" or "grey", Enabled = true })
 		end
-		button = Kit.chunky({ Name = "Setting_reduceEffects", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -12, 1, -10), Size = UDim2.fromOffset(120, 46), Color = "grey", Icon = "close", IconSize = 28, Text = "OFF", TextSize = 20, Radius = 14, ZIndex = 4, Parent = face }, function()
+		button = Kit.chunky({ Name = "Setting_reduceEffects", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -12, 1, glaze and -6 or -10), Size = UDim2.fromOffset(120, glaze and 40 or 46), Color = "grey", Icon = "close", IconSize = 28, Text = "OFF", TextSize = 20, Radius = 14, ZIndex = 4, Parent = face }, function()
 			local on = (State.get("settings") or {}).reduceEffects == true
 			Panels.action("setSetting", "reduceEffects", not on)
 		end)
 		table.insert(refreshers, refresh)
 		refresh()
 	end
+	-- Cards other modules add (the Glaze look's code field): full width under the grid in the Glaze
+	-- look, as tall as the section asks; in the grid otherwise.
+	local order = 4
+	for _, spec in settingsSections do
+		if inLook(spec.looks) then
+			order += 1
+			local holderParent = list
+			local slot
+			if glaze then
+				slot = Kit.frame({ Name = "Section_" .. spec.name, Size = UDim2.new(1, 0, 0, spec.height or 120), LayoutOrder = order, Parent = outer })
+				holderParent = slot
+			end
+			local face, holder, _, title, subtitle = itemCard(holderParent, order, "wide", spec.color, spec.icon)
+			if slot then
+				holder.Size = UDim2.fromScale(1, 1)
+			end
+			title.Text = spec.title
+			subtitle.Text = spec.sub or ""
+			subtitle.Size = UDim2.new(1, -122, 0, 16)
+			subtitle.TextTruncate = Enum.TextTruncate.AtEnd
+			if glaze then
+				fitLine(subtitle, UDim2.new(1, -122, 0, 16))
+			end
+			spec.build(face, refreshers)
+		end
+	end
 	Kit.label({
-		Size = UDim2.new(1, 0, 0, 60),
+		Size = UDim2.new(1, 0, 0, glaze and 30 or 60),
 		LayoutOrder = 10,
 		Font = Theme.fontBody,
 		Text = Config.GAME_NAME .. "  ·  by " .. Config.STUDIO_NAME,
 		TextSize = 15,
 		TextColor3 = Color3.fromRGB(220, 232, 255),
-		Parent = list,
+		Parent = glaze and outer or list,
 	})
 end
 
+-- The Glaze look gives each HUD entry its own window (the lead, 2026-11-25): REWARDS with its three
+-- tabs, SHOP with only the store, SETTINGS with only the settings (and CODES). They are the REWARDS
+-- panel's contents, shown by entry; the classic look keeps the one window with every tab.
+local GLAZE_VIEWS = {
+	rewards = { title = "REWARDS", icon = "rewards", color = "gold", tabs = { "daily", "drills", "gifts" } },
+	shop = { title = "SHOP", icon = "shopbag", color = "orange", only = "store" },
+	settings = { title = "SETTINGS", icon = "gear", color = "orange", only = "settings" },
+}
+
+-- Which Glaze window shows a tab of the REWARDS panel.
+local function glazeView(tab: string?): string
+	if tab == "settings" or tab == "codes" then
+		return "settings"
+	elseif tab == "store" then
+		return "shop"
+	end
+	return "rewards"
+end
+
+local function buildGlazeMore()
+	local key = glazeView(currentRewardsTab)
+	local view = GLAZE_VIEWS[key]
+	if view.only then
+		-- One content, no tab bar.
+		currentRewardsTab = view.only
+		if view.only == "settings" then
+			buildSettings(content)
+			return
+		end
+		for _, tab in rewardsTabs do
+			if tab.name == view.only then
+				tab.build(content, refreshers)
+			end
+		end
+		return
+	end
+	local tabs = {}
+	for _, name in view.tabs do
+		for _, tab in rewardsTabs do
+			if tab.name == name and inLook(tab.looks) then
+				table.insert(tabs, tab)
+			end
+		end
+	end
+	local tabBar = Kit.frame({ Name = "Tabs", Size = UDim2.new(1, 0, 0, 52), Parent = content })
+	Kit.list(tabBar, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
+	local body = Kit.frame({ Name = "Body", Position = UDim2.fromOffset(0, 62), Size = UDim2.new(1, 0, 1, -62), Parent = content })
+	local buttons = {}
+	local function select(name: string)
+		currentRewardsTab = name
+		table.clear(refreshers)
+		for _, child in body:GetChildren() do
+			child:Destroy()
+		end
+		for tabName, button in buttons do
+			Kit.setChunky(button, { Color = tabName == name and "orange" or "navy" })
+		end
+		for _, tab in tabs do
+			if tab.name == name then
+				tab.build(body, refreshers)
+			end
+		end
+	end
+	for index, tab in tabs do
+		local text, icon = splitTitle(tab.label)
+		buttons[tab.name] = Kit.chunky({
+			Name = "Tab_" .. tab.name,
+			Size = UDim2.fromOffset(200, 48),
+			Color = "navy",
+			Icon = icon,
+			IconSize = 34,
+			Text = text,
+			TextSize = 15,
+			TextScaled = true,
+			Radius = 14,
+			Lip = 5,
+			StrokeThickness = 3,
+			LayoutOrder = index,
+			Parent = tabBar,
+		}, function()
+			select(tab.name)
+		end)
+	end
+	local initial = tabs[1].name
+	for _, tab in tabs do
+		if tab.name == currentRewardsTab then
+			initial = tab.name
+		end
+	end
+	select(initial)
+end
+
 builders.more = function()
-	local tabs = table.clone(rewardsTabs)
+	if Theme.look == "glaze" then
+		buildGlazeMore()
+		return
+	end
+	local tabs = {}
+	for _, tab in rewardsTabs do
+		if inLook(tab.looks) then
+			table.insert(tabs, tab)
+		end
+	end
 	table.insert(tabs, { name = "settings", label = "⚙️ SETTINGS", order = 99, build = buildSettings })
 	local tabBar = Kit.frame({ Name = "Tabs", Size = UDim2.new(1, 0, 0, 52), Parent = content })
 	Kit.list(tabBar, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
@@ -662,9 +869,20 @@ function Panels.close()
 	Panels.current = nil
 	closeToken += 1
 	local token = closeToken
-	Kit.tween(Kit.scaleOf(frame.holder), 0.11, { Scale = 0.9 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	local gone = 0.11
+	if Theme.look == "glaze" then
+		-- Glaze (Motion): to 94% and gone; with REDUCE EFFECTS only the dim fades.
+		local spec = Motion.windowClose
+		gone = Motion.reduced() and Motion.reducedChange.time or spec.time
+		if not Motion.reduced() then
+			Motion.tween(Kit.scaleOf(frame.holder), spec, { Scale = spec.to })
+		end
+		Motion.tween(backdrop, Motion.reducedChange, { BackgroundTransparency = 1 }, gone)
+	else
+		Kit.tween(Kit.scaleOf(frame.holder), 0.11, { Scale = 0.9 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	end
 	Panels.closed:Fire()
-	task.delay(0.11, function()
+	task.delay(gone, function()
 		if token == closeToken and not Panels.current then
 			backdrop.Visible = false
 			clearContent()
@@ -683,15 +901,38 @@ function Panels.open(name: string, tab: string?)
 	clearContent()
 	Panels.current = name
 	local title = TITLES[name] or { name }
+	local iconLook = nil
+	if name == "more" and Theme.look == "glaze" then
+		-- REWARDS, SHOP or SETTINGS: the window this entry has of its own.
+		local view = GLAZE_VIEWS[glazeView(currentRewardsTab)]
+		title = { view.title, view.icon, view.color }
+		iconLook = "glaze"
+	end
 	frame.title.Text = title[1]
-	Icons.apply(frame.icon, title[2] or "star")
+	Icons.apply(frame.icon, title[2] or "star", iconLook)
 	Kit.shade(frame.titleTab, Theme.paletteOf(title[3] or "orange"))
 	backdrop.Visible = true
 	builders[name]()
 	Audio.play("open")
 	local scale = Kit.scaleOf(frame.holder)
-	scale.Scale = 0.86
-	Kit.tween(scale, 0.22, { Scale = 1 }, Enum.EasingStyle.Back)
+	if Theme.look == "glaze" then
+		-- Glaze (Motion): from 90% with a spring, the dim fading in under it; with REDUCE EFFECTS the
+		-- window is simply there and only the dim fades. (A cross-fade of the whole window would need
+		-- a CanvasGroup, which would clip the title tab and the close button standing out of it.)
+		local spec = Motion.windowOpen
+		backdrop.BackgroundTransparency = 1
+		Motion.tween(backdrop, Motion.reducedChange, { BackgroundTransparency = DIM }, spec.dim)
+		if Motion.reduced() then
+			scale.Scale = 1
+		else
+			scale.Scale = spec.from
+			Motion.tween(scale, spec, { Scale = 1 })
+		end
+	else
+		backdrop.BackgroundTransparency = DIM
+		scale.Scale = 0.86
+		Kit.tween(scale, 0.22, { Scale = 1 }, Enum.EasingStyle.Back)
+	end
 	-- With a gamepad, the selection starts on the panel's first button (B closes it again).
 	local UserInputService = game:GetService("UserInputService")
 	if string.find(UserInputService:GetLastInputType().Name, "Gamepad") then
@@ -708,6 +949,15 @@ end
 -- A menu button: opens its panel (at a tab, for the buttons that open one of REWARDS' tabs), or
 -- closes it if that is what is showing.
 function Panels.toggle(name: string, tab: string?)
+	if name == "more" and Panels.current == "more" and Theme.look == "glaze" then
+		-- Glaze: the entry's own window closes it, whichever of its tabs is showing.
+		if glazeView(tab or currentRewardsTab) == glazeView(currentRewardsTab) then
+			Panels.close()
+		else
+			Panels.open(name, tab)
+		end
+		return
+	end
 	if Panels.current == name and (tab == nil or tab == currentRewardsTab) then
 		Panels.close()
 	else
@@ -742,19 +992,36 @@ function Panels.init()
 			game:GetService("GuiService").SelectedObject = nil
 		end
 	end)
-	frame = Kit.window({ Name = "Window", Size = UDim2.fromOffset(800, 540), Position = UDim2.new(0.5, 0, 0.5, 24), Title = "", Icon = "star", ZIndex = 31, Parent = backdrop, OnClose = Panels.close })
-	-- A button under the window so clicks inside it don't fall through to the backdrop.
-	Kit.make("TextButton", { Name = "Catch", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = 31, Parent = frame.holder })
-	content = frame.content
-	content.Position = UDim2.fromOffset(24, 52)
-	content.Size = UDim2.new(1, -48, 1, -70)
 	-- On a short screen (a phone) the window keeps a margin above and below.
 	local function fit()
 		local available = elements.root.AbsoluteSize.Y / math.max(0.01, elements.root.UIScale.Scale)
 		frame.holder.Size = UDim2.fromOffset(800, math.clamp(available - 96, 380, 530))
 	end
+	-- The window, in the look (built again when it changes: its close button is a Kit button).
+	local function buildWindow()
+		if frame then
+			frame.holder:Destroy()
+		end
+		frame = Kit.window({ Name = "Window", Size = UDim2.fromOffset(800, 540), Position = UDim2.new(0.5, 0, 0.5, 24), Title = "", Icon = "star", ZIndex = 31, Parent = backdrop, OnClose = Panels.close })
+		-- A button under the window so clicks inside it don't fall through to the backdrop.
+		Kit.make("TextButton", { Name = "Catch", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = 31, Parent = frame.holder })
+		content = frame.content
+		content.Position = UDim2.fromOffset(24, 52)
+		content.Size = UDim2.new(1, -48, 1, -70)
+		fit()
+	end
+	buildWindow()
 	elements.root:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
-	fit()
+	-- A new look: the window and whatever it shows are built again, on the same panel and tab.
+	Theme.lookChanged:Connect(function()
+		local open, tab = Panels.current, currentRewardsTab
+		table.clear(refreshers)
+		buildWindow()
+		if open then
+			Panels.current = nil
+			Panels.open(open, open == "more" and tab or nil)
+		end
+	end)
 
 	Hud.onMenu = Panels.toggle
 

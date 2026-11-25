@@ -57,9 +57,15 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 
 **Layouts B (Dock) and C (Band) overlap other pieces when five boosts show:** their boosts sit mid-right, where the actions or the dock are, and Band's top row reaches the status. Both are kept from the first layout pass as references and are not maintained; the hybrid layouts and Rail are clear. *The lab's overlap check, 2026-11-24.* See [[UI Layout]].
 
-**On a console, the notification dot on UPGRADES touches a boost's timer.** Existing tightness at the right edge that UI Overhaul 2.0 must fix; `tokens.json` (`hud.console`) proposes moving the dot and counting it in the boost fit, not built. *Seen in screenshots of the revised Glaze HUD's prototype (rebalanced sizes through the lab's `sizes`), 2026-11-25, [[Playtest Log]].* See [[UI Overhaul 2]].
+**In the classic look, on a console, the notification dot on UPGRADES can touch a boost's timer.** Fixed in the Glaze look on `ui-overhaul-2` (the dot moves top-left and the boost fit counts it; [[Playtest Log]] 2026-11-25); the classic look is kept as it was. *First seen in the Glaze prototype's screenshots, 2026-11-25.* See [[UI Overhaul 2]].
 
-**On a small phone (667 by 375), the energy bar ends about 10 points from SHOW OFF.** Existing tightness that UI Overhaul 2.0 must fix; `tokens.json` (`hud.smallPhone`) proposes the bar giving up length to keep a clearance, not built. *Same prototype screenshots, 2026-11-25.* See [[UI Overhaul 2]].
+**In the classic look, on a small phone (667 by 375), the energy bar ends close to SHOW OFF.** Fixed in the Glaze look on `ui-overhaul-2` (the bar gives up length until its outline clears SHOW OFF's); the classic look is kept as it was. *Same screenshots, 2026-11-25.* See [[UI Overhaul 2]].
+
+**A banner shown while a window is open is drawn under it** (in the Glaze look the codes card now says the result itself). `Hud.banner` draws in the HUD's overlay layer (ZIndex 10), under the window's backdrop (ZIndex 30) in the same root, so CODE REDEEMED (and any other banner) is hidden behind the dimmed window if one is open; the toasts are not. In both looks: it was so before UI Overhaul 2. *Logged while redeeming from SETTINGS in Studio, 2026-11-25.*
+
+**In the Glaze look, on a TV with four boosts, the boosts' timers end 2 design pixels above the bubble on UPGRADES,** under the right edge's clearance of 16 (nothing overlaps or is hidden; 16 above the tile itself). After the lead's shorter TV tiles; reported to him with the numbers rather than another rule. *Measured in Studio, 2026-11-25.* See [[UI Overhaul 2]].
+
+**A Glaze button's hover and a pop share one scale.** `Kit.pop` (a bubble arriving, an affordable buy) sets the button's scale and eases it back to 1, so a button under the pointer loses its hover growth until the pointer leaves and comes back. The classic button has the same race at 1.04. *From the code, 2026-11-25.*
 
 **The Glaze `ballwhite` icon would tint its own sticker edge.** The game tints `ballwhite` with `ImageColor3` (the balls panel's badges, `Panels.luau`); on a Glaze icon that colours the white edge too. Needs another way to colour it before that call site uses `"glaze"`. *From the code, 2026-11-25.* See [[UI Design System]].
 
@@ -84,6 +90,10 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 ## In the tooling
 
 **A Studio recording stops at thirty seconds.** Plan takes to fit. See [[Animation Lab]].
+
+**UI lab stills lose the right edge.** A recording (1408 by 560 for a 1421 by 574 viewport) cut by `tools/uilab/stills.py` lost about 10 pixels on the right with a device rectangle and `--viewport 1421:574`, and full frames of the widest presets lose the edge too: use `screen_capture` for the `wide` and `off` presets. Not traced further. *2026-11-25.* See [[UI Lab]].
+
+**Studio's `user_mouse_input` leaves out the top-bar inset.** Its coordinates are the viewport's without the 58-pixel inset that the lab adds to `AbsolutePosition`, so a pointer aimed at a lab position lands that much lower. *2026-11-25.* See [[UI Lab]].
 
 **`dev.ps1 cycle` closes every Studio window named for the place,** from any folder, without saving. Intended for the main checkout; dangerous if a second clone is open on the same machine. See [[Build and Tooling]].
 

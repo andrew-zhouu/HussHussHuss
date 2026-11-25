@@ -24,7 +24,14 @@ The look every screen is built in since the UI overhaul of 2026-11-24, and the r
 > Not yet reviewed by Andrew, not seen on a real phone, and the uploaded icon atlas has not been checked from a second account (moderation). See [[Verification Status]].
 
 > [!todo] Planned: UI Overhaul 2.0
-> On 2026-11-25 Andrew approved a redesign in two modes, Glaze for gameplay and Foil for collectibles, with shared tokens. Nothing of it is built; this note describes the look players get today. See [[UI Overhaul 2]].
+> On 2026-11-25 Andrew approved a redesign in two modes, Glaze for gameplay and Foil for collectibles, with shared tokens. See [[UI Overhaul 2]]. This note describes the **classic look** (the interface before that branch, kept as the fallback); the Glaze look's parts are under "The Glaze look" below.
+
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25: the Glaze look (Stage 1)
+> `Theme.look` chooses the look a component is built in (`"glaze"` on that branch; the [[UI Lab]]'s `look` switches it live). The Glaze material's numbers are `Theme.glaze` (and `Theme.glazePalette`: the design's gold); the motion's are `UI/Motion.luau`.
+> - **`chunky`** in the Glaze look (`glazeChunky` in `Kit.luau`) adds a dark shadow slab under the lip, a dark band along the bottom of the face, a gloss band that fades downwards, and a light rim line inside the top edge; its face gradient reaches the base colour at `Theme.glaze.faceMid`. Its press drops the face onto the lip and squashes the lip and the face; the hover lifts, grows, tilts and brightens it (mouse only); REDUCE EFFECTS or Roblox's Reduce Motion keep only the drop and the brightening. `ManualPress` and `Kit.press` let a caller play the press after its own input (HUSS). `Kit.setRest` moves a piece that rides the face; `Kit.setRadius` rounds every layer.
+> - **New parts:** `capsule` (a Glaze plate with no button: the power capsule, rank pill, goal card, boost badges), `tag` (a small Glaze tab: ink text on light plates, outlined white on the others; `setTag`, `resizeTag`), `tube` (the Glaze energy bar: a tube on its own lip, striped glossy fill; the same controller as `meter`), the Glaze `dot` (white ring, tilted), `fitWidth` (a plate as wide as its content: a plate cannot use AutomaticSize, its layers are sized as a share of it).
+> - **Icons** in Glaze parts ask for the Glaze atlas (`Kit.icon` with `Look = "glaze"`), with the classic icons standing in until it is uploaded.
+> - The classic drawing is unchanged: every Glaze branch is taken only when the look is `glaze`.
 
 ![[30-ui-design-system.jpg]]
 
@@ -83,10 +90,10 @@ In `Icons.luau`: `Icons.apply(image, name, "glaze")` asks for the Glaze icon; a 
 > [!warning] Unverified: built for UI Overhaul 2.0, not uploaded, not used by any screen
 > On the `ui-overhaul-2` branch since 2026-11-25. See [[UI Overhaul 2]].
 
-Beside the icons, a second pipeline makes the pictures of the 12 basketballs and the 8 SHOW OFF moves: original illustrations, one family, each ball drawn from the game's own look for it. Unlike the icons they have no sticker edge and no shadow: the interface puts each one on its own stage.
+Beside the icons, a second pipeline makes the pictures of the 12 basketballs, the 8 SHOW OFF moves and the 7 LOCK IN forms: original illustrations, one family, each drawn from what the game itself shows (a ball's look in `CharacterFX`, a move's choreography, a form's cosmetics in the server's `Cosmetics`). Unlike the icons they have no sticker edge and no shadow: the interface puts each one on its own stage.
 
 1. `assets/ui/art/make_art.py` draws them as SVG (and `sheet.html`, a contact sheet).
-2. `tools/ui/art_atlas.py` runs it, renders each SVG with Edge headless, and packs the atlases `assets/ui/build/art_balls_a.png`, `art_balls_b.png` and `art_moves.png`, with their layout in `art.json`. It needs Edge and ffmpeg.
+2. `tools/ui/art_atlas.py` runs it, renders each SVG with Edge headless, and packs the atlases in `assets/ui/build/` (`art_balls_a.png`, `art_balls_b.png`, `art_balls_c.png`, `art_moves_a.png`, `art_moves_b.png` and `art_forms.png`), with their layout in `art.json`. Balls and moves are packed four to an atlas so the featured picture stays sharp on a phone; the forms, shown smaller, nine to one. It needs Edge and ffmpeg.
 3. After an upload (Andrew's), the id goes in `assets/ui/build/uploads.json`, and `tools/ui/art_module.py` writes `UI/Art.luau`. Until then `Art.apply` returns false and a screen keeps its icon.
 
 The commands are in `assets/ui/reference/ui2/README.md`.

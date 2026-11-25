@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
+local Net = require(ReplicatedStorage.Shared.Net)
 local Audio = require(script.Parent.Parent.Audio)
 local State = require(script.Parent.Parent.State)
 local Hud = require(script.Parent.Hud)
@@ -256,6 +257,14 @@ local function buildGifts(parent, refreshers)
 end
 
 -- CODES ----------------------------------------------------------------------------------------------
+-- Redeeming: the server checks the code and answers (CODE REDEEMED, or why not, as a toast).
+local function redeem(box: TextBox)
+	if box.Text ~= "" and Panels.action("redeemCode", box.Text) then
+		box.Text = ""
+		Audio.play("shimmer")
+	end
+end
+
 local function buildCodes(parent)
 	local holder = Kit.frame({ Size = UDim2.fromScale(1, 1), Parent = parent })
 	Kit.icon("key", { Size = 96, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 4), Parent = holder })
@@ -293,12 +302,104 @@ local function buildCodes(parent)
 		Lip = 7,
 		Parent = holder,
 	}, function()
-		if box.Text ~= "" and Panels.action("redeemCode", box.Text) then
-			box.Text = ""
-			Audio.play("shimmer")
-		end
+		redeem(box)
 	end)
 	Kit.label({ Position = UDim2.fromOffset(0, 312), Size = UDim2.new(1, 0, 0, 40), Font = Theme.fontBody, TextSize = 14, TextColor3 = Color3.fromRGB(220, 232, 255), Text = "Codes are posted with game updates by " .. Config.STUDIO_NAME .. ".", TextWrapped = true, Parent = holder })
+end
+
+-- The same redemption on a SETTINGS card (the Glaze look: CODES is a section of Settings, not a
+-- button of its own): the field and REDEEM beside the card's badge, and under them the answer, in
+-- place. A banner would be drawn under the open window, so the card says it itself (the lead,
+-- 2026-11-25): what the code gave (the server's CODE REDEEMED notice, which the client already
+-- receives), "already used", or "not a code". The banner and the server are unchanged.
+local CODE_CARD = { height = 150, row = 60, answer = 110, answerHeight = 32 }
+local CODE_ANSWERS = {
+	ok = { title = "CODE REDEEMED", icon = "check", fill = Color3.fromRGB(226, 255, 214), ink = Color3.fromRGB(19, 110, 30) },
+	used = { title = "ALREADY USED", icon = "timer", fill = Color3.fromRGB(255, 242, 196), ink = Color3.fromRGB(122, 78, 0) },
+	bad = { title = "NOT A CODE", icon = "close", fill = Color3.fromRGB(255, 220, 226), ink = Color3.fromRGB(170, 18, 40) },
+}
+local USED_MESSAGE = "You already used that code."
+local lastCodeNotice = { text = nil, clock = -math.huge } -- the latest CODE REDEEMED notice's line
+local onCodeNotice = nil -- the open card's function(text), while it waits for that line
+
+local function buildCodeCard(face)
+	local answer = Kit.frame({ Name = "Answer", Position = UDim2.fromOffset(110, CODE_CARD.answer), Size = UDim2.new(1, -122, 0, CODE_CARD.answerHeight), BackgroundColor3 = CODE_ANSWERS.ok.fill, BackgroundTransparency = 1, ZIndex = 4, Parent = face })
+	Kit.corner(answer, 10)
+	local answerStroke = Kit.stroke(answer, INK, 2)
+	answerStroke.Enabled = false
+	local answerIcon = Kit.icon("check", { Name = "Glyph", Size = 26, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 6, 0.5, 0), ZIndex = 5, Parent = answer })
+	answerIcon.Visible = false
+	local answerText = Kit.text({ Name = "Text", Position = UDim2.fromOffset(38, 0), Size = UDim2.new(1, -44, 1, 0), Font = Theme.fontBody, Text = "Codes are posted with game updates by " .. Config.STUDIO_NAME .. ".", TextSize = 13, TextColor3 = Theme.textSoft, RichText = true, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 5, Parent = answer })
+	local function show(kind: string, line: string?)
+		local spec = CODE_ANSWERS[kind]
+		answer.BackgroundColor3 = spec.fill
+		answer.BackgroundTransparency = 0
+		answerStroke.Enabled = true
+		answerIcon.Visible = true
+		Icons.apply(answerIcon, spec.icon)
+		answerText.TextColor3 = spec.ink
+		answerText.Text = string.format('<font face="GothamBlack">%s</font>  %s', spec.title, line or "")
+	end
+
+	local row = Kit.frame({ Name = "Code", Position = UDim2.fromOffset(110, CODE_CARD.row), Size = UDim2.new(1, -122, 0, 46), ZIndex = 4, Parent = face })
+	local box = Kit.make("TextBox", {
+		Name = "CodeBox",
+		Size = UDim2.new(1, -122, 1, -6),
+		BackgroundColor3 = Color3.fromRGB(255, 250, 238),
+		BorderSizePixel = 0,
+		Font = Theme.fontUI,
+		PlaceholderText = "ENTER CODE",
+		PlaceholderColor3 = Color3.fromRGB(170, 160, 190),
+		Text = "",
+		TextColor3 = INK,
+		TextSize = 20,
+		TextScaled = false,
+		ClearTextOnFocus = false,
+		ZIndex = 5,
+		Parent = row,
+	})
+	Kit.corner(box, 12)
+	Kit.stroke(box, INK, Theme.strokeSmall)
+	Kit.chunky({
+		Name = "RedeemCode",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(1, 0),
+		Size = UDim2.new(0, 112, 1, 0),
+		Color = "green",
+		Font = Theme.fontDisplay,
+		Text = "REDEEM",
+		TextSize = 20,
+		Radius = 14,
+		ZIndex = 5,
+		Parent = row,
+	}, function()
+		if box.Text == "" then
+			return
+		end
+		local asked = os.clock()
+		local ok, message = Panels.request("redeemCode", box.Text)
+		if not ok then
+			-- The server's own words, under the title that says which answer it is.
+			show(message == USED_MESSAGE and "used" or "bad", message)
+			return
+		end
+		box.Text = ""
+		Audio.play("shimmer")
+		-- What it gave arrives as the server's CODE REDEEMED notice, just before or just after this.
+		if lastCodeNotice.clock >= asked - 0.5 then
+			show("ok", lastCodeNotice.text)
+		else
+			show("ok", nil)
+			onCodeNotice = function(text)
+				if answer.Parent then
+					show("ok", text)
+				end
+			end
+			task.delay(5, function()
+				onCodeNotice = nil
+			end)
+		end
+	end)
 end
 
 -- STORE ----------------------------------------------------------------------------------------------
@@ -386,25 +487,74 @@ function Rewards.init()
 	Panels.registerRewardsTab("drills", "🎯 DRILLS", 2, buildDrills)
 	Panels.registerRewardsTab("gifts", "🎁 GIFTS", 3, buildGifts)
 	Panels.registerRewardsTab("store", "💎 STORE", 4, buildStore)
-	Panels.registerRewardsTab("codes", "⌨️ CODES", 5, buildCodes)
+	-- CODES: a tab of its own in the classic look; in the Glaze look a card in SETTINGS.
+	Panels.registerRewardsTab("codes", "⌨️ CODES", 5, buildCodes, { classic = true })
+	Panels.registerSettingsSection({ name = "codes", title = "GOT A CODE?", sub = "Type it in exactly. Big or small letters both work.", height = CODE_CARD.height, icon = "key", color = "cyan", looks = { glaze = true }, build = buildCodeCard })
 
 	State.changed("gifts"):Connect(function()
 		giftsSyncClock = os.clock()
 	end)
 
+	-- The server's CODE REDEEMED notice (the banner is Notifications'): its line is what the codes
+	-- card says a code gave.
+	Net.event("Notify").OnClientEvent:Connect(function(kind, payload)
+		if kind == "reward" and type(payload) == "table" and payload.title == "CODE REDEEMED" then
+			lastCodeNotice.text = payload.text
+			lastCodeNotice.clock = os.clock()
+			if onCodeNotice then
+				onCodeNotice(payload.text)
+				onCodeNotice = nil
+			end
+		end
+	end)
+
+	-- The note on the Glaze REWARDS button, from what the client already knows: something to claim,
+	-- else the next playtime gift's countdown, else the streak, else nothing. Not during the tutorial
+	-- (the menu dot waits for it too).
+	local function note(): string?
+		if (State.get("tutorial") or 1) < Config.Tutorial.DONE then
+			return nil
+		end
+		if giftReady() then
+			return "GIFT READY!"
+		elseif dailyClaimable() then
+			return "DAILY READY!"
+		elseif questReady() then
+			return "DRILL DONE!"
+		end
+		local gifts = State.get("gifts") or {}
+		local gift = Config.PlaytimeGifts[(gifts.claimed or 0) + 1]
+		if gift then
+			return "GIFT IN " .. Format.duration(math.max(0, math.ceil(gift.minutes * 60 - giftSeconds())))
+		end
+		local streak = (State.get("daily") or {}).streak or 0
+		if streak > 0 then
+			return string.format("DAY %d STREAK", streak)
+		end
+		return nil
+	end
+
 	-- Menu dot when something is waiting, and one polite nudge after joining.
 	local function refreshDot()
 		local tutorialDone = (State.get("tutorial") or 1) >= Config.Tutorial.DONE
 		Hud.setMenuDot("more", tutorialDone and (dailyClaimable() or questReady() or giftReady()))
+		Hud.setMenuNote("more", note())
 	end
 	for _, key in { "daily", "quests", "gifts", "tutorial" } do
 		State.changed(key):Connect(refreshDot)
 	end
 	task.spawn(function()
+		local ticks = 0
 		while true do
-			task.wait(5)
+			-- Every second for the note's countdown; the dot as before, every five.
+			task.wait(1)
+			ticks += 1
 			if State.ready then
-				refreshDot()
+				if ticks % 5 == 0 then
+					refreshDot()
+				else
+					Hud.setMenuNote("more", note())
+				end
 			end
 		end
 	end)

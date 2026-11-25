@@ -35,14 +35,14 @@ vault, and keep any local copy in a folder named `_local`.
 The pictures of the 12 basketballs and the 8 SHOW OFF moves are drawn by code, not here:
 
 ```
-python assets/ui/art/make_art.py     # writes the SVGs (assets/ui/art/balls/, moves/) and sheet.html
+python assets/ui/art/make_art.py     # writes the SVGs (assets/ui/art/balls/, moves/, forms/) and sheet.html
 python tools/ui/art_atlas.py         # runs make_art.py, then renders and packs the atlases
 python tools/ui/art_module.py        # writes StarterPlayerScripts/Client/UI/Art.luau
 ```
 
 `art_atlas.py` needs Microsoft Edge (its usual Windows path) and `ffmpeg` on `PATH`. It writes
-`assets/ui/build/art_balls_a.png`, `art_balls_b.png`, `art_moves.png`, `art.json` (where each
-picture is) and `art_sheet.png` (a contact sheet), and adds an empty id for each atlas to
+the six art atlases in `assets/ui/build/` (`art_balls_a.png` to `_c.png`, `art_moves_a.png` and
+`_b.png`, `art_forms.png`), `art.json` (where each picture is) and `art_sheet.png` (a contact sheet), and adds an empty id for each atlas to
 `assets/ui/build/uploads.json`.
 
 ## The Glaze icon atlas

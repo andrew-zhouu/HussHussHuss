@@ -146,6 +146,38 @@ local HYBRID_SIZES = {
 	phone = { huss = 120, show = 92, pair = 14, nav = 66, navIcon = 42, navText = 13, tile = Vector2.new(168, 64), tileIcon = 42, square = 70, squareIcon = 44, badge = 50, meter = 180, energy = Vector2.new(360, 36), energyText = 20 },
 }
 
+-- The Glaze look's sizes (UI Overhaul 2.0), over the arrangement's, per device class: copied from the
+-- design's token file (assets/ui/reference/ui2/tokens.json, `hud`), which stays as the record. Smaller,
+-- better-spaced secondary buttons and progression tiles on a desktop; wider gaps on the other classes,
+-- whose button sizes stay (on touch they are at the 44 point minimum). HUSS and SHOW OFF do not change
+-- anywhere. rewardsIcon and rewardsText are the wide REWARDS button's (two cells: icon, label, a note).
+Layout.GLAZE_SIZES = {
+	desktop = {
+		navCell = Vector2.new(96, 88), navIcon = 58, navText = 15, navGap = 16,
+		tile = Vector2.new(220, 78), tileIcon = 72, tileText = 24, progGap = 14,
+		rewardsIcon = 70, rewardsText = 21,
+	},
+	-- A TV has the least height to spare in the right-hand column: shorter progression tiles let four
+	-- boosts with their timers fit under the goal card (the lead, 2026-11-25, after four boosts' timers
+	-- ran under UPGRADES with the 66 tile). On a TV a 60 tile is about as large as the desktop's 78.
+	console = { navGap = 12, tile = Vector2.new(176, 60), tileIcon = 44, tileText = 21, progGap = 8 },
+	phone = { navGap = 10, progGap = 10 },
+	tablet = { navGap = 10, progGap = 10 },
+}
+
+-- The Glaze menu: five secondary buttons, REWARDS two cells wide, no CODES (codes are a section of
+-- SETTINGS), SHOP where CODES was. The rows each grid form shows, in order (tokens.json `hud.menu`);
+-- `wide` says how many cells a button spans. Buttons added at run time join the last row.
+Layout.GLAZE_MENU = {
+	prog = { { "upgrades", "balls", "moves" } },
+	nav = { { "venues", "lockin", "rewards", "settings", "shop" } },
+	rows = {
+		grid2 = { { "venues", "lockin" }, { "rewards" }, { "settings", "shop" } },
+		grid3 = { { "venues", "lockin", "settings" }, { "rewards", "shop" } },
+	},
+	wide = { rewards = 2 },
+}
+
 -- On a touch screen every hybrid candidate is the same: the occasional menus in a grid top left
 -- (the thumbstick owns the bottom left), the goal and boosts top right, UPGRADES, BALLS and MOVES
 -- in a column at the right edge above the thumb's row (SHOW OFF, HUSS, Roblox's jump button).
@@ -361,9 +393,9 @@ function Layout.placement(arrangement: string, class: string, group: string): (s
 	return entry[1], entry[2] or 1, entry[3]
 end
 
--- The sizes an arrangement uses on a device class: the class's, the arrangement's overrides, then
--- any the UI lab sets (`overrides`).
-function Layout.tokens(arrangement: string, class: string, overrides: { [string]: any }?): { [string]: any }
+-- The sizes an arrangement uses on a device class: the class's, the arrangement's overrides, the
+-- Glaze look's (look "glaze"), then any the UI lab sets (`overrides`).
+function Layout.tokens(arrangement: string, class: string, overrides: { [string]: any }?, look: string?): { [string]: any }
 	local a = Layout.ARRANGEMENTS[arrangement] or Layout.ARRANGEMENTS[Layout.DEFAULT]
 	local tokens = table.clone(Layout.CLASSES[class] or Layout.CLASSES.desktop)
 	for key, value in Layout.DEFAULTS do
@@ -375,6 +407,11 @@ function Layout.tokens(arrangement: string, class: string, overrides: { [string]
 	for key, value in sizes or {} do
 		tokens[key] = value
 	end
+	if look == "glaze" then
+		for key, value in Layout.GLAZE_SIZES[class] or {} do
+			tokens[key] = value
+		end
+	end
 	for key, value in overrides or {} do
 		tokens[key] = value
 	end
@@ -384,9 +421,12 @@ function Layout.tokens(arrangement: string, class: string, overrides: { [string]
 	return tokens
 end
 
--- The menu an arrangement shows (Layout.MENUS).
-function Layout.menu(arrangement: string)
+-- The menu an arrangement shows (Layout.MENUS); in the Glaze look the hybrid menu is Glaze's five.
+function Layout.menu(arrangement: string, look: string?)
 	local a = Layout.ARRANGEMENTS[arrangement] or Layout.ARRANGEMENTS[Layout.DEFAULT]
+	if look == "glaze" and a.menu == "hybrid" then
+		return Layout.GLAZE_MENU
+	end
 	return Layout.MENUS[a.menu or "classic"]
 end
 
@@ -496,6 +536,42 @@ function Layout.grid(name: string, cell: Vector2 | number, columns: number, gap:
 	grid.FillDirectionMaxCells = columns
 	grid.SortOrder = Enum.SortOrder.LayoutOrder
 	grid.Parent = frame
+	return frame
+end
+
+-- A grid whose cells may span more than one column (the Glaze menu's wide REWARDS), so it cannot be
+-- a UIGridLayout of equal cells: each item is placed by hand, rows from the top, items from the left.
+-- rows: { { item, ... }, ... } where an item is { button, span }. Rows longer than `columns` cells
+-- wrap. The frame is sized to the grid. Returns it.
+function Layout.cellGrid(name: string, cell: Vector2, columns: number, gap: number, rows): Frame
+	local frame = Instance.new("Frame")
+	frame.Name = name
+	frame.BackgroundTransparency = 1
+	local row, column, order = 0, 0, 0
+	local widest = 0
+	for index, items in rows do
+		if index > 1 and column > 0 then
+			row += 1
+			column = 0
+		end
+		for _, item in items do
+			local span = math.min(item[2] or 1, columns)
+			if column + span > columns then
+				row += 1
+				column = 0
+			end
+			local button = item[1]
+			order += 1
+			button.LayoutOrder = order
+			button.Position = UDim2.fromOffset(column * (cell.X + gap), row * (cell.Y + gap))
+			button.Size = UDim2.fromOffset(span * cell.X + (span - 1) * gap, cell.Y)
+			button.Parent = frame
+			column += span
+			widest = math.max(widest, column)
+		end
+	end
+	local rowsUsed = order > 0 and row + 1 or 0
+	frame.Size = UDim2.fromOffset(math.max(columns, widest) * cell.X + (math.max(columns, widest) - 1) * gap, rowsUsed * cell.Y + math.max(0, rowsUsed - 1) * gap)
 	return frame
 end
 

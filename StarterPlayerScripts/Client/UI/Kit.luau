@@ -12,8 +12,10 @@
 -- written against them picks the new look up.
 
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Icons = require(script.Parent.Icons)
+local Motion = require(script.Parent.Motion)
 local Theme = require(script.Parent.Theme)
 
 local Kit = {}
@@ -23,6 +25,11 @@ Kit.clickSound = nil -- set by Audio
 
 local INK = Theme.ink
 local WHITE = Color3.new(1, 1, 1)
+local G = Theme.glaze
+
+-- Per Glaze button: where each piece rests (Kit.setRest moves one) and how to press it (Kit.press).
+local restOf = setmetatable({}, { __mode = "k" })
+local pressOf = setmetatable({}, { __mode = "k" })
 
 -- ---- primitives -------------------------------------------------------------------------------------
 
@@ -163,11 +170,25 @@ function Kit.label(props)
 	return label
 end
 
+-- The label size that shows an icon's drawing at `size`: a Glaze atlas cell keeps room round the
+-- drawing for its sticker edge and drop, so its label is Icons.GLAZE_SCALE bigger. Until the Glaze
+-- atlas is uploaded the classic icon stands in, at the classic size.
+function Kit.iconSize(size: number, look: string?): number
+	if look == "glaze" and Icons.hasGlaze() then
+		return math.floor(size * Icons.GLAZE_SCALE + 0.5)
+	end
+	return size
+end
+
 -- An icon from the atlas. name: an icon's name or an emoji that stands for one.
--- props: Name, Size (UDim2 or pixels), Position, AnchorPoint, ZIndex, Color (tint), Rotation, LayoutOrder, Parent
+-- props: Name, Size (UDim2 or pixels), Position, AnchorPoint, ZIndex, Color (tint), Rotation, LayoutOrder, Parent,
+--        Look ("glaze": the sticker-edged icon from the Glaze atlas, sized by Kit.iconSize)
 function Kit.icon(name: string?, props)
 	props = props or {}
 	local size = props.Size or 48
+	if props.Look == "glaze" and type(size) == "number" then
+		size = Kit.iconSize(size, "glaze")
+	end
 	local image = Kit.make("ImageLabel", {
 		Name = props.Name or "Icon",
 		Size = type(size) == "number" and UDim2.fromOffset(size, size) or size,
@@ -181,7 +202,7 @@ function Kit.icon(name: string?, props)
 		LayoutOrder = props.LayoutOrder or 0,
 		Parent = props.Parent,
 	})
-	Icons.apply(image, name)
+	Icons.apply(image, name, props.Look == "glaze" and "glaze" or nil)
 	return image
 end
 
@@ -235,6 +256,498 @@ end
 
 Kit.gloss = gloss
 
+-- ---- the Glaze material --------------------------------------------------------------------------------
+-- What the Glaze look puts on a face (Theme.glaze): the palette as a gradient that reaches its base
+-- colour at faceMid, a dark band along the bottom, a gloss band that fades downwards, and a thin
+-- light line just inside the top edge. Under it, the lip (as in the classic look) and one dark slab
+-- for a shadow.
+
+-- The face's gradient (named Tint, like Kit.shade's, so recolouring finds it).
+function Kit.glazeShade(parent, palette, rotation: number?)
+	local g = parent:FindFirstChild("Tint") or Instance.new("UIGradient")
+	g.Name = "Tint"
+	g.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, palette[1]),
+		ColorSequenceKeypoint.new(G.faceMid, palette[2]),
+		ColorSequenceKeypoint.new(1, palette[3]),
+	})
+	g.Rotation = rotation or 90
+	g.Parent = parent
+	return g
+end
+
+local function cornerRadius(radius): UDim
+	if radius == "full" then
+		return UDim.new(0.5, 0)
+	elseif typeof(radius) == "UDim" then
+		return radius
+	end
+	return UDim.new(0, radius)
+end
+
+local function glazeCorner(parent, radius)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = cornerRadius(radius)
+	c.Parent = parent
+	return c
+end
+
+-- The bottom band: a copy of the face's shape, dark only in its last `thickness` pixels (a gradient,
+-- so the rounded corners shape it). faceHeight: the face's height in design pixels.
+local function bottomShade(face, radius, z: number, faceHeight: number)
+	local shade = Kit.frame({ Name = "BottomShade", Size = UDim2.fromScale(1, 1), BackgroundColor3 = INK, ZIndex = z, Parent = face })
+	glazeCorner(shade, radius)
+	local gradient = Instance.new("UIGradient")
+	gradient.Rotation = 90
+	gradient.Parent = shade
+	local function fit(height: number)
+		local from = math.clamp(1 - G.bottomShade.thickness / math.max(height, 12), 0.05, 0.95)
+		gradient.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(from - 0.001, 1),
+			NumberSequenceKeypoint.new(from, G.bottomShade.transparency),
+			NumberSequenceKeypoint.new(1, G.bottomShade.transparency),
+		})
+	end
+	fit(faceHeight)
+	return shade, fit
+end
+
+-- The gloss band (named Shine, like the classic one, so the code that hides or reshapes it finds it).
+local function glazeGloss(face, z: number, transparencyTop: number?)
+	local spec = G.gloss
+	local shine = Kit.frame({
+		Name = "Shine",
+		Position = UDim2.fromOffset(spec.insetSides, spec.insetTop),
+		Size = UDim2.new(1, -spec.insetSides * 2, spec.height, 0),
+		BackgroundColor3 = WHITE,
+		ZIndex = z,
+		Parent = face,
+	})
+	glazeCorner(shine, "full")
+	local gradient = Instance.new("UIGradient")
+	gradient.Rotation = 90
+	gradient.Transparency = NumberSequence.new(transparencyTop or spec.transparencyTop, spec.transparencyBottom)
+	gradient.Parent = shine
+	return shine
+end
+
+-- The rim line, inset from the corners so it follows the flat part of the top edge.
+local function rimLine(face, radius, z: number)
+	local r = radius == "full" and 0 or (typeof(radius) == "UDim" and 0 or radius)
+	local inset = radius == "full" and 0.18 or nil
+	local line = Kit.frame({
+		Name = "Rim",
+		Position = inset and UDim2.new(inset, 0, 0, G.rimLine.top) or UDim2.fromOffset(math.floor(r * 0.75 + 0.5), G.rimLine.top),
+		Size = inset and UDim2.new(1 - 2 * inset, 0, 0, G.rimLine.thickness) or UDim2.new(1, -2 * math.floor(r * 0.75 + 0.5), 0, G.rimLine.thickness),
+		BackgroundColor3 = WHITE,
+		BackgroundTransparency = G.rimLine.transparency,
+		ZIndex = z,
+		Parent = face,
+	})
+	glazeCorner(line, "full")
+	return line
+end
+
+-- A Glaze plate with no button behind it (the HUD's power capsule, rank pill, goal card, boost
+-- badges): the shadow slab, the lip and the face, inside `holder`'s rectangle. Content goes in the
+-- holder over the face (ZIndex z + 3 or more), within the top (height - lip) pixels.
+-- props: Name, Size, Position, AnchorPoint, AutomaticSize, Color (palette name), Lip, Radius (pixels
+--        or "full"), StrokeThickness, Gloss (false, or the gloss's top transparency), RimLine (false
+--        for none), Shadow (false for none), BottomShade (false for none), FaceHeight (the face's
+--        height when Size is not in pixels), ZIndex, LayoutOrder, Parent
+-- Returns the holder and the face.
+function Kit.capsule(props)
+	local palette = Theme.paletteIn(props.Color or "navy", "glaze")
+	local lip = props.Lip or G.lip.capsule
+	local radius = props.Radius or Theme.radius
+	local z = props.ZIndex or 1
+	local holder = Kit.frame({
+		Name = props.Name or "Capsule",
+		Size = props.Size or UDim2.fromOffset(200, 56),
+		Position = props.Position or UDim2.new(),
+		AnchorPoint = props.AnchorPoint or Vector2.zero,
+		AutomaticSize = props.AutomaticSize or Enum.AutomaticSize.None,
+		LayoutOrder = props.LayoutOrder or 0,
+		ZIndex = z,
+		Parent = props.Parent,
+	})
+	holder:SetAttribute("Look", "glaze")
+	if props.Shadow ~= false then
+		local shadow = Kit.frame({ Name = "Shadow", Position = UDim2.fromOffset(G.shadow.inset, lip + G.shadow.drop), Size = UDim2.new(1, -2 * G.shadow.inset, 1, -lip), BackgroundColor3 = G.shadow.color, BackgroundTransparency = G.shadow.transparency, ZIndex = z, Parent = holder })
+		glazeCorner(shadow, radius)
+	end
+	local thickness = props.StrokeThickness or G.outline
+	local lipFrame = Kit.frame({ Name = "Lip", Position = UDim2.fromOffset(0, lip), Size = UDim2.new(1, 0, 1, -lip), BackgroundColor3 = palette[4], ZIndex = z, Parent = holder })
+	glazeCorner(lipFrame, radius)
+	Kit.stroke(lipFrame, INK, thickness)
+	local face = Kit.frame({ Name = "Face", Size = UDim2.new(1, 0, 1, -lip), BackgroundColor3 = WHITE, ZIndex = z + 1, Parent = holder })
+	glazeCorner(face, radius)
+	Kit.stroke(face, INK, thickness)
+	Kit.glazeShade(face, palette)
+	local height = props.FaceHeight or ((props.Size and props.Size.Y.Offset or 56) - lip)
+	if props.BottomShade ~= false then
+		bottomShade(face, radius, z + 1, height)
+	end
+	if props.Gloss ~= false then
+		glazeGloss(face, z + 2, type(props.Gloss) == "number" and props.Gloss or nil)
+	end
+	if props.RimLine ~= false then
+		rimLine(face, radius, z + 2)
+	end
+	return holder, face
+end
+
+-- Keeps a plate as wide as what it holds (`content`, which sizes itself: AutomaticSize X), at least
+-- `minWidth`. A plate cannot size itself with AutomaticSize: its layers are sized as a share of it.
+-- Widths are measured on screen and turned back into design pixels by the plate's own height.
+function Kit.fitWidth(holder, content: GuiObject, minWidth: number?)
+	local function fit()
+		local height = holder.Size.Y.Offset
+		if holder.AbsoluteSize.Y < 1 or height <= 0 then
+			return
+		end
+		local width = content.AbsoluteSize.X * height / holder.AbsoluteSize.Y
+		holder.Size = UDim2.fromOffset(math.max(minWidth or 0, math.ceil(width)), height)
+	end
+	content:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	holder:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
+end
+
+-- Recolours a Glaze plate or button face.
+function Kit.setCapsuleColor(holder, color)
+	local palette = Theme.paletteIn(color, "glaze")
+	Kit.glazeShade(holder.Face, palette)
+	holder.Lip.BackgroundColor3 = palette[4]
+end
+
+-- Light plates take ink text; the others white text with its ink outline.
+local function tagText(label, color)
+	local light = type(color) == "string" and Theme.lightPlates[color] == true
+	label.TextColor3 = light and INK or WHITE
+	local stroke = label:FindFirstChild("TextStroke")
+	if stroke then
+		stroke.Enabled = not light
+	end
+end
+
+-- A Glaze tab: a small pill (a state on a button's edge, a caption on a capsule, a value on a badge).
+-- A two-stop gradient, round ends, an ink outline, a short ink drop under it; ink text on a light
+-- plate, outlined white text otherwise. Sized by its text, like Kit.pill.
+-- props: Name, Text, Color (palette name), TextSize, Height, Font, PadX, StrokeThickness, Drop
+--        (false for none), ZIndex, Parent
+-- tag.Label is its text; recolour with Kit.setTag(tag, color).
+function Kit.tag(props)
+	local z = props.ZIndex or 1
+	local height = props.Height or 18
+	local color = props.Color or "gold"
+	local palette = Theme.paletteIn(color, "glaze")
+	local thickness = props.StrokeThickness or 2.5
+	local tag = Kit.frame({
+		Name = props.Name or "Tag",
+		Size = UDim2.fromOffset(0, height),
+		AutomaticSize = Enum.AutomaticSize.X,
+		ZIndex = z,
+		Parent = props.Parent,
+	})
+	tag:SetAttribute("Look", "glaze")
+	if props.Drop ~= false then
+		local drop = Kit.frame({ Name = "Drop", Position = UDim2.fromOffset(0, 3), Size = UDim2.fromScale(1, 1), BackgroundColor3 = INK, BackgroundTransparency = 0.5, ZIndex = z, Parent = tag })
+		glazeCorner(drop, "full")
+	end
+	local face = Kit.frame({ Name = "Face", Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, ZIndex = z + 1, Parent = tag })
+	glazeCorner(face, "full")
+	Kit.stroke(face, INK, thickness)
+	local gradient = Instance.new("UIGradient")
+	gradient.Name = "Tint"
+	gradient.Rotation = 90
+	gradient.Color = ColorSequence.new(palette[1], palette[2])
+	gradient.Parent = face
+	local label = Kit.text({
+		Name = "Label",
+		Size = UDim2.new(0, 0, 1, 0),
+		AutomaticSize = Enum.AutomaticSize.X,
+		Font = props.Font or Theme.fontUI,
+		Text = props.Text or "",
+		TextSize = props.TextSize or 12,
+		ZIndex = z + 2,
+		Parent = tag,
+	})
+	local pad = props.PadX or 9
+	Kit.padding(label, pad, 0, pad, 0)
+	local stroke = Kit.textStroke(label, INK, math.clamp((props.TextSize or 12) * 0.14, 1.5, 3))
+	stroke.Name = "TextStroke"
+	tagText(label, color)
+	return tag
+end
+
+function Kit.setTag(tag, color)
+	local face = tag:FindFirstChild("Face")
+	if not face then
+		return
+	end
+	local palette = Theme.paletteIn(color, "glaze")
+	face.Tint.Color = ColorSequence.new(palette[1], palette[2])
+	tagText(tag.Label, color)
+end
+
+-- A Glaze tab at a new height and text size.
+function Kit.resizeTag(tag, height: number, textSize: number?)
+	tag.Size = UDim2.fromOffset(0, height)
+	if textSize then
+		tag.Label.TextSize = textSize
+	end
+end
+
+-- Where a piece of a Glaze button rests (it rides the face when pressed); for a piece added or
+-- moved after the button was made.
+function Kit.setRest(button, item: GuiObject, position: UDim2)
+	local rest = restOf[button]
+	if rest then
+		rest[item] = position
+	end
+	item.Position = position
+end
+
+-- Presses or releases a Glaze button from code: for a button made with ManualPress, whose press
+-- the caller plays after its own input handling (HUSS: Hud).
+function Kit.press(button, down: boolean)
+	local press = pressOf[button]
+	if press then
+		press(down)
+	end
+end
+
+-- Rounds every layer of a Glaze or classic button the same way (HUSS is a circle at any size).
+function Kit.setRadius(button, radius)
+	local value = cornerRadius(radius)
+	for _, name in { "Shadow", "Lip", "Face" } do
+		local part = button:FindFirstChild(name)
+		local corner = part and part:FindFirstChildOfClass("UICorner")
+		if corner then
+			corner.CornerRadius = value
+		end
+	end
+	local face = button:FindFirstChild("Face")
+	for _, name in { "BottomShade", "Bright" } do
+		local part = face and face:FindFirstChild(name)
+		local corner = part and part:FindFirstChildOfClass("UICorner")
+		if corner then
+			corner.CornerRadius = value
+		end
+	end
+end
+
+-- A point of a button squashed by k (x about the centre, y about the bottom), as a UDim2.
+local function squashPosition(p: UDim2, k: Vector2): UDim2
+	return UDim2.new(k.X * p.X.Scale + (1 - k.X) / 2, k.X * p.X.Offset, k.Y * p.Y.Scale + (1 - k.Y), k.Y * p.Y.Offset)
+end
+
+local function squashSize(s: UDim2, k: Vector2): UDim2
+	return UDim2.new(k.X * s.X.Scale, k.X * s.X.Offset, k.Y * s.Y.Scale, k.Y * s.Y.Offset)
+end
+
+local function mouseInput(): boolean
+	local last = UserInputService:GetLastInputType()
+	return last ~= Enum.UserInputType.Touch and string.find(last.Name, "Gamepad") == nil
+end
+
+-- The Glaze candy button: Kit.chunky's props and behaviour, in the Glaze material and with the
+-- Glaze motion (Motion.luau). Extra props: Shadow (false for none), Gloss (the gloss's top
+-- transparency), RimLine (false for none), IconTilt (degrees), ManualPress (the caller presses it
+-- with Kit.press, after its own input handling).
+local function glazeChunky(props, onClick)
+	local palette = Theme.paletteIn(props.Color or "green", "glaze")
+	local lip = props.Lip or G.lip.small
+	local radius = props.Radius or Theme.radius
+	local z = props.ZIndex or 1
+	local thickness = props.StrokeThickness or G.outline
+	local button = Kit.make("TextButton", {
+		Name = props.Name or "Button",
+		Size = props.Size or UDim2.fromOffset(180, 56),
+		Position = props.Position or UDim2.new(),
+		AnchorPoint = props.AnchorPoint or Vector2.zero,
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		AutoButtonColor = false,
+		Text = "",
+		LayoutOrder = props.LayoutOrder or 0,
+		ZIndex = z,
+	})
+	button:SetAttribute("Look", "glaze")
+	if props.Shadow ~= false then
+		local shadow = Kit.frame({ Name = "Shadow", Position = UDim2.fromOffset(G.shadow.inset, lip + G.shadow.drop), Size = UDim2.new(1, -2 * G.shadow.inset, 1, -lip), BackgroundColor3 = G.shadow.color, BackgroundTransparency = G.shadow.transparency, ZIndex = z, Parent = button })
+		glazeCorner(shadow, radius)
+	end
+	local lipFrame = Kit.frame({ Name = "Lip", Position = UDim2.fromOffset(0, lip), Size = UDim2.new(1, 0, 1, -lip), BackgroundColor3 = palette[4], ZIndex = z, Parent = button })
+	glazeCorner(lipFrame, radius)
+	Kit.stroke(lipFrame, INK, thickness)
+	local face = Kit.frame({ Name = "Face", Size = UDim2.new(1, 0, 1, -lip), BackgroundColor3 = WHITE, ZIndex = z + 1, Parent = button })
+	glazeCorner(face, radius)
+	Kit.stroke(face, INK, thickness)
+	Kit.glazeShade(face, palette)
+	local function faceHeight(): number
+		local size = button.Size
+		return (size.Y.Scale == 0 and size.Y.Offset > 0) and (size.Y.Offset - lip) or 48
+	end
+	local _, fitShade = bottomShade(face, radius, z + 1, faceHeight())
+	button:GetPropertyChangedSignal("Size"):Connect(function()
+		fitShade(faceHeight())
+	end)
+	-- What the pointer brightens (Motion.hover).
+	local bright = Kit.frame({ Name = "Bright", Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, BackgroundTransparency = 1, ZIndex = z + 2, Parent = face })
+	glazeCorner(bright, radius)
+	glazeGloss(face, z + 2, props.Gloss)
+	if props.RimLine ~= false then
+		rimLine(face, radius, z + 2)
+	end
+
+	-- What is written on it, as in the classic button: on the button itself, riding the face down.
+	local layout = props.IconLayout or "left"
+	local iconSize = props.IconSize or 0
+	local glyph
+	if props.Icon then
+		iconSize = props.IconSize or (layout == "top" and 52 or 34)
+		glyph = Kit.icon(props.Icon, { Name = "Glyph", Size = iconSize, Look = "glaze", AnchorPoint = Vector2.new(0.5, 0.5), Rotation = props.IconTilt or 0, ZIndex = z + 4, Parent = button })
+	end
+	local label = Kit.text({
+		Name = "Label",
+		Font = props.Font or Theme.fontUI,
+		Text = props.Text or "",
+		TextSize = props.TextSize or 22,
+		TextWrapped = true,
+		TextScaled = props.TextScaled or false,
+		RichText = props.RichText or false,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		ZIndex = z + 4,
+		Parent = button,
+	})
+	Kit.textStroke(label, INK)
+	if props.TextScaled then
+		local limit = Instance.new("UITextSizeConstraint")
+		limit.MaxTextSize = props.TextSize or 22
+		limit.MinTextSize = 10
+		limit.Parent = label
+	end
+	local sub
+	if props.Sub then
+		sub = Kit.label({ Name = "Sub", Font = Theme.fontBodyHeavy, Text = props.Sub, TextSize = props.SubSize or 11, AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = z + 4, Parent = button })
+	end
+
+	local rest = {}
+	restOf[button] = rest
+	if glyph and layout == "only" then
+		rest[glyph] = props.IconPosition or UDim2.new(0.5, 0, 0.5, -lip / 2)
+		label.Visible = false
+	elseif glyph and layout == "top" then
+		rest[glyph] = props.IconPosition or UDim2.new(0.5, 0, 0.5, -lip / 2 - (sub and 18 or 10))
+		rest[label] = props.LabelPosition or UDim2.new(0.5, 0, 1, -lip - 16)
+		label.Size = props.LabelSize or UDim2.new(1, -8, 0, 24)
+	elseif glyph then
+		rest[glyph] = props.IconPosition or UDim2.new(0, 10 + iconSize / 2, 0.5, -lip / 2)
+		rest[label] = props.LabelPosition or UDim2.new(0.5, (iconSize + 6) / 2, 0.5, -lip / 2 - (sub and 7 or 0))
+		label.Size = props.LabelSize or UDim2.new(1, -(iconSize + 26), 1, -lip - (sub and 18 or 6))
+	else
+		rest[label] = props.LabelPosition or UDim2.new(0.5, 0, 0.5, -lip / 2 - (sub and 8 or 0))
+		label.Size = props.LabelSize or UDim2.new(1, -14, 1, -lip - (sub and 20 or 6))
+	end
+	if sub then
+		rest[sub] = UDim2.new(0.5, glyph and layout == "left" and (iconSize + 6) / 2 or 0, 1, -lip - 12 - (props.SubOffset or 0))
+		sub.Size = UDim2.new(1, -12, 0, 14)
+	end
+	for item, position in rest do
+		item.Position = position
+	end
+
+	-- The press, the release and the hover, as one pose: where the lip, the face and everything on
+	-- the face go for (pressed, hovered), tweened with that moment's timing.
+	local enabled = true
+	local pressed, hovered = false, false
+	local lipRest, faceRest = lipFrame.Position, face.Position
+	local partSize = lipFrame.Size
+	local scale = Kit.scaleOf(button)
+	local function pose(spec)
+		local reduced = Motion.reduced()
+		local down = pressed and enabled
+		local drop = down and (lip - 1) or 0
+		local k = (down and not reduced) and Motion.press.squash or Vector2.one
+		local lift = UDim2.fromOffset(0, (hovered and enabled and not down and not reduced) and -Motion.hover.lift or 0)
+		Motion.tween(lipFrame, spec, { Position = squashPosition(lipRest, k) + lift, Size = squashSize(partSize, k) })
+		Motion.tween(face, spec, { Position = squashPosition(faceRest + UDim2.fromOffset(0, drop), k) + lift, Size = squashSize(partSize, k) })
+		for item, position in rest do
+			Motion.tween(item, spec, { Position = squashPosition(position + UDim2.fromOffset(0, drop), k) + lift })
+		end
+	end
+	local function hover(on: boolean)
+		hovered = on and enabled
+		local reduced = Motion.reduced()
+		local spec = Motion.hover
+		local time = on and spec.time or spec.out
+		Motion.tween(scale, spec, { Scale = (hovered and not reduced) and spec.grow or 1 }, time)
+		Motion.tween(button, spec, { Rotation = (hovered and not reduced) and spec.tilt or 0 }, time)
+		Motion.tween(bright, spec, { BackgroundTransparency = hovered and (1 - spec.brighten) or 1 }, time)
+		pose(spec)
+	end
+	local function press(down: boolean)
+		if down == pressed then
+			return
+		end
+		pressed = down
+		pose(down and Motion.press or Motion.release)
+	end
+	pressOf[button] = press
+	if not props.ManualPress then
+		button.MouseButton1Down:Connect(function()
+			press(true)
+		end)
+		button.MouseButton1Up:Connect(function()
+			press(false)
+		end)
+	end
+	button.MouseLeave:Connect(function()
+		pressed = false
+		if hovered then
+			hover(false)
+		else
+			pose(Motion.release)
+		end
+	end)
+	button.MouseEnter:Connect(function()
+		if enabled and mouseInput() then
+			hover(true)
+		end
+	end)
+	local function fire()
+		if props.Silent ~= true and Kit.clickSound then
+			Kit.clickSound()
+		end
+		if onClick then
+			onClick(button)
+		end
+	end
+	button.Activated:Connect(fire)
+	if props.Name then
+		Kit.registry[props.Name] = fire
+	end
+	button:SetAttribute("Palette", type(props.Color) == "string" and props.Color or nil)
+	button:SetAttribute("Color", typeof(props.Color) == "Color3" and props.Color or nil)
+	button:GetAttributeChangedSignal("Enabled"):Connect(function()
+		enabled = button:GetAttribute("Enabled") ~= false
+	end)
+	button.BackgroundColor3 = palette[2]
+	button:GetPropertyChangedSignal("BackgroundColor3"):Connect(function()
+		local color = button.BackgroundColor3
+		if color ~= (button:GetAttribute("Applied") or palette[2]) then
+			Kit.setChunky(button, { Color = color, Enabled = color:ToHex() ~= Theme.colors.disabled:ToHex() })
+		end
+	end)
+	if props.Parent then
+		button.Parent = props.Parent
+	end
+	return button
+end
+
 -- ---- the chunky button --------------------------------------------------------------------------------
 -- A raised button: a glossy face on a darker lip, sinking into it when pressed.
 -- props: Name, Size, Position, AnchorPoint, Color (palette name or Color3), Text, TextSize, Font,
@@ -244,7 +757,11 @@ Kit.gloss = gloss
 --        IconPosition, LabelPosition, LabelSize (where the icon's and the label's centres rest, and the
 --        label's box, for a button that lays out its own insides; otherwise the layout's defaults)
 -- Change it later with Kit.setChunky(button, { Text =, Color =, Enabled =, Icon =, Sub = }).
+-- In the Glaze look (Theme.look, or props.Look) it is drawn in the Glaze material (glazeChunky).
 function Kit.chunky(props, onClick)
+	if (props.Look or Theme.look) == "glaze" then
+		return glazeChunky(props, onClick)
+	end
 	local palette = Theme.paletteOf(props.Color or "green")
 	local lip = props.Lip or 6
 	local radius = props.Radius or Theme.radius
@@ -401,8 +918,9 @@ function Kit.setChunky(button, changes)
 	if changes.Sub ~= nil and button:FindFirstChild("Sub") then
 		button.Sub.Text = changes.Sub
 	end
+	local glaze = button:GetAttribute("Look") == "glaze"
 	if changes.Icon ~= nil and button:FindFirstChild("Glyph") then
-		Icons.apply(button.Glyph, changes.Icon)
+		Icons.apply(button.Glyph, changes.Icon, glaze and "glaze" or nil)
 	end
 	if changes.Color ~= nil then
 		if type(changes.Color) == "string" then
@@ -422,8 +940,13 @@ function Kit.setChunky(button, changes)
 		-- It just became possible (you can afford it now): a small hop says so.
 		Kit.pop(button, 0.08, 0.26)
 	end
-	local palette = enabled and Theme.paletteOf(button:GetAttribute("Palette") or button:GetAttribute("Color") or "green") or Theme.palette.grey
-	Kit.shade(face, palette)
+	local colorKey = button:GetAttribute("Palette") or button:GetAttribute("Color") or "green"
+	local palette = enabled and (glaze and Theme.paletteIn(colorKey, "glaze") or Theme.paletteOf(colorKey)) or Theme.palette.grey
+	if glaze then
+		Kit.glazeShade(face, palette)
+	else
+		Kit.shade(face, palette)
+	end
 	button.Lip.BackgroundColor3 = palette[4]
 	button:SetAttribute("Applied", palette[2])
 	button.BackgroundColor3 = palette[2]
@@ -751,8 +1274,40 @@ function Kit.chip(props)
 	return chip, label, note
 end
 
+-- The Glaze bubble: a white ring round the red, tilted a little, the count in display type.
+local function glazeDot(props)
+	local spec = G.dot
+	local size = props.Size or spec.size
+	local z = props.ZIndex or 10
+	-- `size` is the bubble with its ink outline; the white ring is drawn round that.
+	local dot = Kit.frame({
+		Name = props.Name or "Dot",
+		Size = UDim2.fromOffset(size + 2 * spec.ring, size + 2 * spec.ring),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = props.Position or UDim2.new(1, -4, 0, 4),
+		BackgroundColor3 = WHITE,
+		Rotation = spec.tilt,
+		ZIndex = z,
+		Visible = props.Visible ~= false,
+		Parent = props.Parent,
+	})
+	dot:SetAttribute("Look", "glaze")
+	Kit.round(dot)
+	-- The red inside the ring; its ink outline is drawn outside it, so it is that much smaller.
+	local inner = size - 2 * G.outlineSmall
+	local red = Kit.frame({ Name = "Red", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(inner, inner), BackgroundColor3 = WHITE, ZIndex = z, Parent = dot })
+	Kit.round(red)
+	Kit.stroke(red, INK, G.outlineSmall)
+	Kit.shade(red, Theme.palette.red)
+	Kit.label({ Name = "Label", Size = UDim2.fromScale(1, 1), Position = UDim2.fromOffset(0, 1), Font = Theme.fontDisplay, Text = props.Text or "!", TextSize = math.floor(spec.font * size / spec.size + 0.5), Stroke = 1.5, ZIndex = z + 1, Parent = dot })
+	return dot
+end
+
 -- A red bubble on a button's corner: "!" or a count.
 function Kit.dot(props)
+	if (props.Look or Theme.look) == "glaze" then
+		return glazeDot(props)
+	end
 	local size = props.Size or 26
 	local dot = Kit.frame({
 		Name = props.Name or "Dot",
@@ -827,6 +1382,77 @@ function Kit.meter(props)
 		fill:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0, (size.Y - inset * 2) / 2)
 		meter.set(ratioNow)
 	end
+	return meter
+end
+
+-- The Glaze meter (the HUD's energy bar): a dark tube with an ink outline on a lip of its own, a
+-- glossy striped fill, a shadow slab under it, the label over it and an optional icon over its left
+-- end. The same controller as Kit.meter: { frame, fill, label, icon, set(ratio, text), resize(size) },
+-- where frame is the holder (its size is the whole bar, lip included).
+-- props: Name, Size, Position, AnchorPoint, Color (palette name), Lip, Icon, IconSize, TextSize, Font,
+--        LayoutOrder, ZIndex, Parent
+local STRIPE_TILE = 34
+function Kit.tube(props)
+	local z = props.ZIndex or 1
+	local size = props.Size or UDim2.fromOffset(240, 36)
+	local frame = Kit.frame({
+		Name = props.Name or "Meter",
+		Size = size,
+		Position = props.Position or UDim2.new(),
+		AnchorPoint = props.AnchorPoint or Vector2.zero,
+		LayoutOrder = props.LayoutOrder or 0,
+		ZIndex = z,
+		Parent = props.Parent,
+	})
+	frame:SetAttribute("Look", "glaze")
+	local shadow = Kit.frame({ Name = "Shadow", BackgroundColor3 = G.shadow.color, BackgroundTransparency = G.shadow.transparency, ZIndex = z, Parent = frame })
+	glazeCorner(shadow, "full")
+	local lipFrame = Kit.frame({ Name = "Lip", BackgroundColor3 = Theme.palette.navy[4], ZIndex = z, Parent = frame })
+	glazeCorner(lipFrame, "full")
+	Kit.stroke(lipFrame, INK, G.outline)
+	local trough = Kit.frame({ Name = "Trough", BackgroundColor3 = Theme.surface.trough, ZIndex = z + 1, Parent = frame })
+	glazeCorner(trough, "full")
+	Kit.stroke(trough, INK, G.outline)
+	local fill = Kit.frame({ Name = "Fill", BackgroundColor3 = WHITE, ZIndex = z + 2, Parent = trough })
+	glazeCorner(fill, "full")
+	Kit.glazeShade(fill, Theme.paletteIn(props.Color or "gold", "glaze"))
+	-- Stripes inside the fill's round ends (a UICorner clips an image to its shape).
+	local stripes = Kit.make("ImageLabel", { Name = "Stripes", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = Icons.STRIPES, ImageTransparency = 0.72, ScaleType = Enum.ScaleType.Tile, TileSize = UDim2.fromOffset(STRIPE_TILE, STRIPE_TILE), ZIndex = z + 3, Parent = fill })
+	glazeCorner(stripes, "full")
+	glazeGloss(fill, z + 4)
+	local label = Kit.label({ Name = "Label", Text = "", Font = props.Font or Theme.fontDisplay, TextSize = props.TextSize or 15, ZIndex = z + 5, Parent = frame })
+	local icon
+	if props.Icon then
+		icon = Kit.icon(props.Icon, { Name = "Glyph", Size = props.IconSize or 60, Look = "glaze", AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = z + 6, Parent = frame })
+	end
+	local meter = { frame = frame, fill = fill, label = label, icon = icon, lip = 0 }
+	local ratioNow, inset = 0, 4
+	function meter.set(ratio: number, text: string?)
+		ratio = math.clamp(ratio, 0, 1)
+		ratioNow = ratio
+		fill.Size = UDim2.new(ratio, -inset * 2 * ratio, 1, -inset * 2)
+		fill.Visible = ratio > 0.01
+		if text then
+			label.Text = text
+		end
+	end
+	-- A new size: the lip, the tube, the fill's inset and the shadow follow the height.
+	function meter.resize(newSize: Vector2)
+		frame.Size = UDim2.fromOffset(newSize.X, newSize.Y)
+		local lip = math.max(4, math.floor(newSize.Y * 8 / 44 + 0.5))
+		meter.lip = lip
+		local tube = newSize.Y - lip
+		inset = math.max(3, math.floor(tube * 0.11 + 0.5))
+		trough.Size = UDim2.new(1, 0, 0, tube)
+		lipFrame.Position = UDim2.fromOffset(0, lip)
+		lipFrame.Size = UDim2.new(1, 0, 0, tube)
+		shadow.Position = UDim2.fromOffset(0, lip + G.shadow.drop)
+		shadow.Size = UDim2.new(1, 0, 0, tube)
+		fill.Position = UDim2.fromOffset(inset, inset)
+		label.Size = UDim2.new(1, 0, 0, tube)
+		meter.set(ratioNow)
+	end
+	meter.resize(Vector2.new(size.X.Offset, size.Y.Offset))
 	return meter
 end
 

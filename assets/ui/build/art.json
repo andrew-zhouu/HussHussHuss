@@ -3,18 +3,40 @@
   1024,
   1024
  ],
- "cell": 341,
- "size": 340,
- "grid": 3,
  "ballCentre": [
   0.5,
   0.5508
  ],
  "ballDiameter": 0.5859,
+ "kinds": {
+  "ball": 12,
+  "move": 8,
+  "form": 7
+ },
+ "grids": {
+  "ball": {
+   "size": 511,
+   "cell": 512,
+   "grid": 2
+  },
+  "move": {
+   "size": 511,
+   "cell": 512,
+   "grid": 2
+  },
+  "form": {
+   "size": 340,
+   "cell": 341,
+   "grid": 3
+  }
+ },
  "atlases": {
   "art_balls_a": "art_balls_a.png",
   "art_balls_b": "art_balls_b.png",
-  "art_moves": "art_moves.png"
+  "art_balls_c": "art_balls_c.png",
+  "art_moves_a": "art_moves_a.png",
+  "art_moves_b": "art_moves_b.png",
+  "art_forms": "art_forms.png"
  },
  "pictures": [
   {
@@ -24,176 +46,239 @@
    "atlas": "art_balls_a",
    "x": 0,
    "y": 0,
-   "size": 340
+   "size": 511
   },
   {
    "kind": "ball",
    "index": 2,
    "name": "street_ball",
    "atlas": "art_balls_a",
-   "x": 341,
+   "x": 512,
    "y": 0,
-   "size": 340
+   "size": 511
   },
   {
    "kind": "ball",
    "index": 3,
    "name": "indoor_leather",
    "atlas": "art_balls_a",
-   "x": 682,
-   "y": 0,
-   "size": 340
+   "x": 0,
+   "y": 512,
+   "size": 511
   },
   {
    "kind": "ball",
    "index": 4,
    "name": "chrome",
    "atlas": "art_balls_a",
-   "x": 0,
-   "y": 341,
-   "size": 340
+   "x": 512,
+   "y": 512,
+   "size": 511
   },
   {
    "kind": "ball",
    "index": 5,
    "name": "solid_gold",
-   "atlas": "art_balls_a",
-   "x": 341,
-   "y": 341,
-   "size": 340
+   "atlas": "art_balls_b",
+   "x": 0,
+   "y": 0,
+   "size": 511
   },
   {
    "kind": "ball",
    "index": 6,
    "name": "inferno",
-   "atlas": "art_balls_a",
-   "x": 682,
-   "y": 341,
-   "size": 340
+   "atlas": "art_balls_b",
+   "x": 512,
+   "y": 0,
+   "size": 511
   },
   {
    "kind": "ball",
    "index": 7,
    "name": "frostbite",
-   "atlas": "art_balls_a",
+   "atlas": "art_balls_b",
    "x": 0,
-   "y": 682,
-   "size": 340
+   "y": 512,
+   "size": 511
   },
   {
    "kind": "ball",
    "index": 8,
    "name": "plasma",
-   "atlas": "art_balls_a",
-   "x": 341,
-   "y": 682,
-   "size": 340
+   "atlas": "art_balls_b",
+   "x": 512,
+   "y": 512,
+   "size": 511
   },
   {
    "kind": "ball",
    "index": 9,
    "name": "galaxy",
-   "atlas": "art_balls_a",
-   "x": 682,
-   "y": 682,
-   "size": 340
+   "atlas": "art_balls_c",
+   "x": 0,
+   "y": 0,
+   "size": 511
   },
   {
    "kind": "ball",
    "index": 10,
    "name": "black_hole",
-   "atlas": "art_balls_b",
-   "x": 0,
+   "atlas": "art_balls_c",
+   "x": 512,
    "y": 0,
-   "size": 340
+   "size": 511
   },
   {
    "kind": "ball",
    "index": 11,
    "name": "the_sun",
-   "atlas": "art_balls_b",
-   "x": 341,
-   "y": 0,
-   "size": 340
+   "atlas": "art_balls_c",
+   "x": 0,
+   "y": 512,
+   "size": 511
   },
   {
    "kind": "ball",
    "index": 12,
    "name": "pure_huss",
-   "atlas": "art_balls_b",
-   "x": 682,
-   "y": 0,
-   "size": 340
+   "atlas": "art_balls_c",
+   "x": 512,
+   "y": 512,
+   "size": 511
   },
   {
    "kind": "move",
    "index": 1,
    "name": "basic_crossover",
-   "atlas": "art_moves",
+   "atlas": "art_moves_a",
    "x": 0,
    "y": 0,
-   "size": 340
+   "size": 511
   },
   {
    "kind": "move",
    "index": 2,
    "name": "spin_cycle",
-   "atlas": "art_moves",
-   "x": 341,
+   "atlas": "art_moves_a",
+   "x": 512,
    "y": 0,
-   "size": 340
+   "size": 511
   },
   {
    "kind": "move",
    "index": 3,
    "name": "ankle_breaker",
-   "atlas": "art_moves",
-   "x": 682,
-   "y": 0,
-   "size": 340
+   "atlas": "art_moves_a",
+   "x": 0,
+   "y": 512,
+   "size": 511
   },
   {
    "kind": "move",
    "index": 4,
    "name": "windmill_dunk",
-   "atlas": "art_moves",
-   "x": 0,
-   "y": 341,
-   "size": 340
+   "atlas": "art_moves_a",
+   "x": 512,
+   "y": 512,
+   "size": 511
   },
   {
    "kind": "move",
    "index": 5,
    "name": "tornado_handles",
-   "atlas": "art_moves",
-   "x": 341,
-   "y": 341,
-   "size": 340
+   "atlas": "art_moves_b",
+   "x": 0,
+   "y": 0,
+   "size": 511
   },
   {
    "kind": "move",
    "index": 6,
    "name": "meteor_dunk",
-   "atlas": "art_moves",
-   "x": 682,
-   "y": 341,
-   "size": 340
+   "atlas": "art_moves_b",
+   "x": 512,
+   "y": 0,
+   "size": 511
   },
   {
    "kind": "move",
    "index": 7,
    "name": "galaxy_dribble",
-   "atlas": "art_moves",
+   "atlas": "art_moves_b",
    "x": 0,
-   "y": 682,
-   "size": 340
+   "y": 512,
+   "size": 511
   },
   {
    "kind": "move",
    "index": 8,
    "name": "ascension",
-   "atlas": "art_moves",
+   "atlas": "art_moves_b",
+   "x": 512,
+   "y": 512,
+   "size": 511
+  },
+  {
+   "kind": "form",
+   "index": 1,
+   "name": "just_a_guy",
+   "atlas": "art_forms",
+   "x": 0,
+   "y": 0,
+   "size": 340
+  },
+  {
+   "kind": "form",
+   "index": 2,
+   "name": "sweatband_mode",
+   "atlas": "art_forms",
    "x": 341,
+   "y": 0,
+   "size": 340
+  },
+  {
+   "kind": "form",
+   "index": 3,
+   "name": "steam_lungs",
+   "atlas": "art_forms",
+   "x": 682,
+   "y": 0,
+   "size": 340
+  },
+  {
+   "kind": "form",
+   "index": 4,
+   "name": "flame_on",
+   "atlas": "art_forms",
+   "x": 0,
+   "y": 341,
+   "size": 340
+  },
+  {
+   "kind": "form",
+   "index": 5,
+   "name": "thunder_chest",
+   "atlas": "art_forms",
+   "x": 341,
+   "y": 341,
+   "size": 340
+  },
+  {
+   "kind": "form",
+   "index": 6,
+   "name": "halo_hooper",
+   "atlas": "art_forms",
+   "x": 682,
+   "y": 341,
+   "size": 340
+  },
+  {
+   "kind": "form",
+   "index": 7,
+   "name": "final_form",
+   "atlas": "art_forms",
+   "x": 0,
    "y": 682,
    "size": 340
   }

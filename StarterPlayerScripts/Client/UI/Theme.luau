@@ -5,7 +5,31 @@
 -- Power, orange is HUSSing, pink is the party and showing off, green is buy / yours, red is
 -- LOCK IN and warnings, purple is moves, blue is navigation.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Signal = require(ReplicatedStorage.Shared.Signal)
+
 local Theme = {}
+
+-- The look: "classic" (Courtside Candy as it shipped on the earlier branches, kept as the
+-- fallback) or "glaze" (UI Overhaul 2.0: the same palette in a glossier, chunkier material; vault:
+-- UI Overhaul 2). Components read it when they are built, so a change only shows on what is built
+-- after it: Theme.setLook fires lookChanged, and the HUD and an open window build themselves again.
+export type Look = "classic" | "glaze"
+Theme.look = "glaze" :: Look
+Theme.lookChanged = Signal.new()
+
+function Theme.setLook(look: string): Look
+	if (look == "classic" or look == "glaze") and look ~= Theme.look then
+		Theme.look = look :: Look
+		Theme.lookChanged:Fire(look)
+	end
+	return Theme.look
+end
+
+function Theme.isGlaze(): boolean
+	return Theme.look == "glaze"
+end
 
 -- One outline colour for everything: a near-black violet, so outlines read as ink, not as grey.
 Theme.ink = Color3.fromRGB(27, 16, 53)
@@ -103,6 +127,52 @@ function Theme.paletteOf(color): { Color3 }
 	-- Any other colour: build the four shades from it.
 	local white, black = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
 	return { color:Lerp(white, 0.45), color, color:Lerp(black, 0.18), color:Lerp(black, 0.55) }
+end
+
+-- ---- Glaze -----------------------------------------------------------------------------------------
+-- The Glaze candy material, copied from the design's token file (assets/ui/reference/ui2/tokens.json,
+-- `material`), which stays as the record of what was asked for; from here on this table is the
+-- authority. Design pixels. In the engine a button's ink outline is drawn OUTSIDE its rectangle and
+-- its lip is INSIDE it (Kit.chunky).
+Theme.glaze = {
+	outline = 4, -- buttons, capsules, the energy bar
+	outlineHeavy = 5, -- HUSS
+	outlineSmall = 3, -- chips, tabs, badges
+	faceMid = 0.52, -- where the face's gradient reaches the palette's base colour
+	-- A white band across the top of a face, fading downwards.
+	gloss = { insetSides = 7, insetTop = 3, height = 0.36, transparencyTop = 0.28, transparencyBottom = 0.95 },
+	-- A thin light line just inside the top edge: the edge catching the light.
+	rimLine = { thickness = 3, transparency = 0.4, top = 2 },
+	-- A dark band along the bottom of the face, inside it.
+	bottomShade = { thickness = 6, transparency = 0.87 },
+	lip = { nav = 10, tile = 10, showOff = 11, huss = 13, cta = 11, small = 8, window = 12, capsule = 9, badge = 7 },
+	radius = { nav = 20, tile = 22, showOff = 30, cta = 22 },
+	-- One dark slab under a button, no outline. (The prototype's colour: a deep violet, not black.)
+	shadow = { drop = 6, inset = 2, transparency = 0.72, color = rgb(8, 4, 30) },
+	-- Icons break out of their buttons by at most `maxOverflow`, tilted a little.
+	icons = { maxOverflow = 6, tilt = -5 },
+	dot = { size = 26, ring = 2, font = 15, tilt = 8 },
+	-- HUSS's face: the reference lights it with a round highlight; on a straight ramp that light would
+	-- wash out the whole top, so the ramp starts lower (the engine prototype's value) and the gloss
+	-- band gives the highlight.
+	hussTop = rgb(255, 200, 90),
+}
+
+-- Palettes the Glaze look adds or replaces (tokens.json, `palettesAdded`): { light, base, dark, lip }.
+Theme.glazePalette = {
+	gold = { rgb(255, 247, 176), rgb(255, 210, 63), rgb(242, 165, 22), rgb(138, 79, 0) },
+}
+
+-- Palettes whose plates are light enough for ink text (no outline); on the others text is white and
+-- outlined (tokens.json, `type.rules`).
+Theme.lightPlates = { gold = true, cyan = true, cream = true, green = true }
+
+-- A palette in a look: Glaze's own where it has one, else the shared one.
+function Theme.paletteIn(color, look: Look?): { Color3 }
+	if look == "glaze" and type(color) == "string" and Theme.glazePalette[color] then
+		return Theme.glazePalette[color]
+	end
+	return Theme.paletteOf(color)
 end
 
 return Theme

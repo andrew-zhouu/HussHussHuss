@@ -12,7 +12,7 @@ import re
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 BUILD = os.path.join(ROOT, "assets", "ui", "build")
-COUNT = {"ball": 12, "move": 8}  # how many pictures of each kind the collection has, drawn or not
+
 
 
 def asset_id(value):
@@ -27,20 +27,22 @@ def main():
     with open(os.path.join(BUILD, "uploads.json"), encoding="utf-8") as f:
         uploads = json.load(f)
     atlases = {name: asset_id(uploads.get(name)) for name in layout["atlases"]}
+    counts = layout["kinds"]  # kind -> how many pictures, in the order art_atlas.py packed them
     cx, cy = layout["ballCentre"]
     lines = [
-        "-- The collection art: a picture of every basketball (and, later, every move), packed nine to a",
-        "-- 1024 x 1024 atlas. Drawn as SVG by assets/ui/art/make_art.py, rendered by tools/ui/art_atlas.py,",
-        "-- uploaded, and this file written by tools/ui/art_module.py. Do not edit the tables by hand.",
+        "-- The collection art: a picture of every basketball, every move and (once drawn) every form,",
+        "-- packed into 1024 x 1024 atlases. Drawn as SVG by assets/ui/art/make_art.py, rendered by",
+        "-- tools/ui/art_atlas.py, uploaded, and this file written by tools/ui/art_module.py.",
+        "-- Do not edit it by hand.",
         "",
         "local Art = {}",
         "",
-        "export type Kind = \"ball\" | \"move\"",
+        "export type Kind = " + " | ".join('"%s"' % k for k in counts),
         "",
         "-- Where the ball sits in a picture, as fractions of the picture: centre and diameter.",
         "Art.BALL_CENTRE = Vector2.new(%s, %s)" % (cx, cy),
         "Art.BALL_DIAMETER = %s" % layout["ballDiameter"],
-        "Art.COUNT = { ball = %d, move = %d }" % (COUNT["ball"], COUNT["move"]),
+        "Art.COUNT = { %s }" % ", ".join("%s = %d" % (k, n) for k, n in counts.items()),
         "",
         "-- Each atlas and its asset id (\"\" until it is uploaded).",
         "Art.ATLASES = {",
@@ -48,7 +50,7 @@ def main():
     for name, aid in atlases.items():
         lines.append('\t%s = "%s",' % (name, aid))
     lines += ["}", "", "-- kind -> index -> the picture's atlas and rect { x, y, width, height }.", "Art.pictures = {"]
-    for kind in COUNT:
+    for kind in counts:
         entries = sorted((p for p in layout["pictures"] if p["kind"] == kind), key=lambda p: p["index"])
         lines.append("\t%s = {" % kind)
         for p in entries:
@@ -117,8 +119,11 @@ def main():
         "",
     ]
     out = os.path.join(ROOT, "StarterPlayerScripts", "Client", "UI", "Art.luau")
-    with open(out, "w", encoding="utf-8", newline="\n") as f:
+    # Written beside it and moved over it in one step, so Art.luau is never half written.
+    tmp = out + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines))
+    os.replace(tmp, out)
     uploaded = sum(1 for a in atlases.values() if a)
     print("wrote", out, "with", len(layout["pictures"]), "pictures;", uploaded, "of", len(atlases), "atlases uploaded")
 

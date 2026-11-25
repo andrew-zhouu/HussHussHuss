@@ -11,6 +11,37 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-11-25: UI Overhaul 2.0 Stage 1, the lead's five corrections, in Studio
+
+**Build:** `ui-overhaul-2` with the Stage 1 changes and the corrections (not committed), `dev.ps1 cycle`, a Studio playtest driven by the dev link, `scenario mid` at THE PARTY. **Evidence:** Studio captures by eye; `overlaps`; positions read in the client (design pixels); the server's code answers seen on the card. Files in `review/ui2/stage1/` (git-ignored).
+
+- **`overlaps`, Glaze and classic, eight presets (desktop, laptop, wide, off, console, tablet, phone, small phone), boosts off / two / four:** no overlaps anywhere (48 runs). Room left between the right edge's top and bottom, Glaze: desktop, laptop and off 128 / 78 / 78, wide 126 / 76 / 76, console 62 / 80 / 21, tablet 244 / 190 / 190, phone 54 / 72 / 72, small phone 85 / 103 / 39. Classic: desktop, laptop and off 134 / 90 / 90, wide 132 / 88 / 88, console 66 / 22 / 22, tablet 257 / 209 / 209, phone 80 / 30 / 30, small phone 111 / 61 / 61.
+- **The TV with four boosts, measured:** four 35-pixel badges under the goal card (it ends at 95); their timers end at 159; the bubble on UPGRADES starts at 161 and the tile at 175. Every timer is whole and nothing overlaps, but the gap above the bubble is 2, under the clearance of 16 (`overlaps` does not see the timers or the bubble). With two boosts they stand beside the goal card. Small phone with four: 21 above the bubble.
+- **Codes on the SETTINGS card:** a fresh code showed CODE REDEEMED with "+1.2M HUSS Power + 2x HUSS Power for 10 min"; the same code ALREADY USED "You already used that code."; FREEHUSS NOT A CODE "That code doesn't exist." Nothing clipped.
+- **Windows:** REWARDS (three tabs), SHOP (store, shopbag falling back to the money bag), SETTINGS (no tab bar, codes card) at the real window and at phone; a second press of REWARDS closes it; `open more store|settings|codes|daily|drills|gifts` all open; `codes` opens SETTINGS. The SETTINGS body fits the desktop window without scrolling and scrolls at phone; the REDUCE EFFECTS line is whole.
+- **F6** sent as a key press in the playtest: the look went from Glaze to classic, the HUD was rebuilt and the toast said "Look: CLASSIC (F6 for Glaze)".
+- **Classic** at the real window: the same HUD as before (`classic-off.jpg`); its SETTINGS is still the REWARDS window with six tabs, CODES included.
+- **Console:** no errors or warnings from the UI.
+
+**Result:** corrections A to F done; A meets "nothing overlaps, every timer visible" but not the full clearance above the bubble with four boosts on a TV (numbers above, for the lead).
+
+## 2026-11-25: UI Overhaul 2.0 Stage 1 (the look switch and the Glaze HUD), in Studio
+
+**Build:** `ui-overhaul-2` from 31c5460 with the Stage 1 changes (not committed), built with `tools\dev.ps1 cycle`, played in a Studio playtest driven by the dev link, `scenario mid`, mostly at THE PARTY's stage. **Evidence:** Studio captures and recordings judged by eye; the lab's `overlaps` check; values read per frame from the client with `execute_luau`; the server's code answers read from the toasts and banner. Targeted checks only: no full regression run, no `playtest.js`. Stills and recordings in `review/ui2/stage1/` (git-ignored).
+
+- **The generated modules load:** every script compiles (`loadstring` in the Edit data model, 75 scripts); `Icons.luau` and `Art.luau` require cleanly; `Icons.apply(img, "shopbag", "glaze")` falls back to the classic `moneybag` cell; `Art.apply` returns false (no ids).
+- **Every preset in both looks** (desktop, laptop, wide, console, tablet, phone, small phone, the real window 1421 x 574): one still each; `overlaps` reported none in Glaze at every preset. In Glaze at the console preset the bubble sits top-left on UPGRADES and the fit puts the boosts beside the goal card; at the small phone the energy bar now ends clear of SHOW OFF (about 20 design pixels by eye).
+- **`look classic`** after a live switch from Glaze, at the real window at THE PARTY: the same HUD as `review/ui2/audit/02-hud-mid.jpg` (the interface before this branch), button for button, CODES included. A fresh session started in `classic` was not tried.
+- **HUSS on the frame of the input:** a click on the HUSS button and the energy label's change were logged on the same rendered frame (input@285, energy@285); the Glaze press's first change came on the next frame.
+- **Press and hover, measured** on SHOW OFF: hover lifted the face 3, scaled 1.07, tilted -2 and brightened 7%; the press squashed the face to 1.05 x 0.88 with the drop; with REDUCE EFFECTS (`fx reduce on`) only the drop and the brightening happened. Recorded in `press.mp4` (REWARDS, MOVES, SHOW OFF, HUSS; the HUSS taps there met a full tank).
+- **Windows, measured:** open from 0.90 to an overshoot of 1.01 and settle, the dim fading in; close to 0.94. With REDUCE EFFECTS the scale stayed 1 and only the dim faded. Recorded in `window.mp4` (both halves).
+- **Codes from SETTINGS in Glaze:** RELEASE redeemed (HUSS Power 2.4M to 4.4M, the field cleared) and the CODE REDEEMED banner was logged; the same code again said "You already used that code."; a wrong one "That code doesn't exist." The banner is drawn under the open window ([[Known Issues]]). The Glaze tab bar has no CODES tab; the classic one does.
+- **The REWARDS note** showed DAILY READY! and later GIFT READY!.
+- **Console:** no errors or warnings from the UI across the session's look switches, device switches and window rebuilds. (A repeated "ContentId rbxassetid://203785492 ... Asset type does not match" line is not from the game's source.)
+- **Not checked:** a real phone, tablet or console; gamepad selection on the Glaze buttons; the Glaze atlas (not uploaded); motion at full speed (the Studio window recorded at about 15 to 30 frames a second); two players.
+
+**Result:** Stage 1's nine items work in Studio at every preset in both looks; awaiting the lead's review of the stills and recordings.
+
 ## 2026-11-25: a prototype of the revised Glaze HUD at six screen sizes, in Studio
 
 **Build:** `ui-overhaul-2`, the game's source untouched. A throwaway runtime prototype: real engine UI objects drawn over the live HUD's rectangles in a Studio playtest, with the rebalanced sizes applied through the [[UI Lab]]'s `sizes` command. Its scripts are in `review/ui2/round2/studio/` (git-ignored). **Evidence:** screenshots of a prototype, not of an implementation, judged by eye. No overlap check, no measurement, no regression run.

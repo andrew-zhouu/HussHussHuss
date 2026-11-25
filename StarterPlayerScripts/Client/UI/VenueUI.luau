@@ -19,6 +19,7 @@ local Audio = require(script.Parent.Parent.Audio)
 local State = require(script.Parent.Parent.State)
 local VFX = require(script.Parent.Parent.VFX)
 local Hud = require(script.Parent.Hud)
+local Icons = require(script.Parent.Icons)
 local Kit = require(script.Parent.Kit)
 local Panels = require(script.Parent.Panels)
 local Theme = require(script.Parent.Theme)
@@ -62,7 +63,59 @@ function VenueUI.track(venue)
 end
 
 -- HUD tracker ---------------------------------------------------------------------------------------
+-- The Glaze card (UI Overhaul 2.0): a navy plate on its lip (Kit.capsule), the venue's icon breaking
+-- out of its left end instead of a tile, the same three lines beside it. The face is the classic
+-- card's height; the lip adds to it.
+local GLAZE_CARD = { width = 232, face = 50, radius = 18, gloss = 0.75, icon = 56, iconCentre = Vector2.new(28, 23), left = 60 }
+
+local function trackerHit(card)
+	card.Activated:Connect(function()
+		if Kit.clickSound then
+			Kit.clickSound()
+		end
+		Panels.open("venues")
+	end)
+	Kit.registry.VenueTracker = function()
+		Panels.open("venues")
+	end
+end
+
+local function buildGlazeTracker()
+	local spec = GLAZE_CARD
+	local lip = Theme.glaze.lip.capsule
+	local card = Kit.make("TextButton", {
+		Name = "VenueTracker",
+		Size = UDim2.fromOffset(spec.width, spec.face + lip),
+		BackgroundTransparency = 1,
+		AutoButtonColor = false,
+		Text = "",
+		Visible = false,
+		Parent = Hud.slot("goal"),
+	})
+	card:SetAttribute("Look", "glaze")
+	tracker = card
+	Kit.capsule({ Name = "Plate", Size = UDim2.fromScale(1, 1), FaceHeight = spec.face, Color = "navy", Lip = lip, Radius = spec.radius, Gloss = spec.gloss, ZIndex = 1, Parent = card })
+	trackerBadge = Kit.icon("🎧", { Name = "Badge", Size = spec.icon, Look = "glaze", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(spec.iconCentre.X, spec.iconCentre.Y), Rotation = Theme.glaze.icons.tilt, ZIndex = 6, Parent = card })
+	trackerCaption = Kit.text({ Name = "Caption", Position = UDim2.fromOffset(spec.left, 5), Size = UDim2.new(1, -spec.left - 8, 0, 12), Font = Theme.fontBodyHeavy, Text = "NEXT VENUE", TextSize = 11, TextColor3 = Color3.fromRGB(197, 204, 255), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6, Parent = card })
+	trackerName = Kit.text({ Name = "Name", Position = UDim2.fromOffset(spec.left, 17), Size = UDim2.new(1, -spec.left - 8, 0, 20), Font = Theme.fontDisplay, Text = "", TextSize = 19, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6, Parent = card })
+	Kit.textStroke(trackerName, Theme.ink, 2)
+	trackerBar = Kit.progress({ Position = UDim2.fromOffset(spec.left, 38), Size = UDim2.new(1, -spec.left - 12, 0, 10), Color = "gold", ZIndex = 6, Parent = card })
+	trackerGo = Kit.text({ Name = "Go", Position = UDim2.fromOffset(spec.left, 35), Size = UDim2.new(1, -spec.left - 8, 0, 14), Font = Theme.fontUI, Text = "", TextSize = 13, TextColor3 = Color3.fromRGB(150, 255, 160), TextXAlignment = Enum.TextXAlignment.Left, Visible = false, ZIndex = 6, Parent = card })
+	Kit.textStroke(trackerGo, Theme.ink, 1.5)
+	trackerHit(card)
+end
+
 local function buildTracker()
+	-- Built again in the new look when it changes.
+	if tracker then
+		tracker:Destroy()
+		tracker = nil
+		trackerState = nil
+	end
+	if Theme.look == "glaze" then
+		buildGlazeTracker()
+		return
+	end
 	-- The next goal: a compact card in the HUD's goal slot (where it sits is the HUD layout's
 	-- business). The venue's badge, what it is, and how far you are; the card opens VENUES.
 	local card = Kit.make("TextButton", {
@@ -130,8 +183,13 @@ local function refreshTracker()
 		return
 	end
 	trackerState = key
-	trackerBadge.Icon.Text = venue.icon
-	trackerBadge.Tint.Color = ColorSequence.new(Kit.lighter(venue.color, 0.3), Kit.darker(venue.color, 0.15))
+	if tracker:GetAttribute("Look") == "glaze" then
+		-- The icon alone, no tile behind it.
+		Icons.apply(trackerBadge, venue.icon, "glaze")
+	else
+		trackerBadge.Icon.Text = venue.icon
+		trackerBadge.Tint.Color = ColorSequence.new(Kit.lighter(venue.color, 0.3), Kit.darker(venue.color, 0.15))
+	end
 	trackerName.Text = venue.name
 	trackerName.TextColor3 = venue.color
 	if state == "go" then
@@ -420,6 +478,10 @@ end
 
 function VenueUI.init()
 	buildTracker()
+	Theme.lookChanged:Connect(function()
+		buildTracker()
+		refreshTracker()
+	end)
 	Panels.register("venues", "🗺️  VENUES", buildPanel)
 	-- SHOW OFF pressed away from a stage: guide the player to the best stage they may use.
 	Hud.onGuideToStage = function()

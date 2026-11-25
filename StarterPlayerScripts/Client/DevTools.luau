@@ -428,6 +428,7 @@ end
 -- `scenario`), these commands frame the interface as a device and mark the moment to capture.
 -- tools/uilab/ runs shot lists and turns the recording into stills. See the vault's UI Lab note.
 --   device <phone|phoneSmall|tablet|laptop|desktop|console|off>   lay the UI out as that screen
+--   look classic|glaze  the interface's look (UI Overhaul 2.0), switched live (F6 flips it too)
 --   overlay on|off      where Roblox's own controls sit (the captures cannot show them)
 --   layout <split|shelf|inset|rail|dock|band>   switch the HUD arrangement (Layout.ARRANGEMENTS)
 --   sizes <huss> <show> [pair] | sizes off   try other sizes for HUSS, SHOW OFF and the gap between
@@ -599,6 +600,18 @@ function commands.uisync()
 		labSync.Visible = false
 	end)
 	return "sync"
+end
+
+-- look classic|glaze: switch the interface's look live (Theme.setLook); the HUD and an open window
+-- build themselves again in it. Without an argument, says which look is in use.
+function commands.look(name)
+	if name ~= nil then
+		if name ~= "classic" and name ~= "glaze" then
+			return "unknown look " .. tostring(name) .. " (classic, glaze)"
+		end
+		LabTheme.setLook(name)
+	end
+	return string.format("look %s (classic, glaze) | glaze atlas %s | reduced motion %s", LabTheme.look, require(script.Parent.UI.Icons).hasGlaze() and "uploaded" or "not uploaded: classic icons stand in", tostring(require(script.Parent.UI.Motion).reduced()))
 end
 
 function commands.layout(name)
@@ -2778,9 +2791,15 @@ function DevTools.init()
 		return
 	end
 	-- First, so F7 works even if the dev link's remote is slow to appear (below).
+	-- F6 flips the interface's look (UI Overhaul 2.0: classic / glaze) and says which is on, so the
+	-- two can be compared while playing, with no command line. Like F7, taken whatever the
+	-- "processed" flag says: a function key never types into a text box.
 	game:GetService("UserInputService").InputBegan:Connect(function(input)
 		if input.KeyCode == Enum.KeyCode.F7 then
 			toggleLab()
+		elseif input.KeyCode == Enum.KeyCode.F6 then
+			local look = LabTheme.setLook(LabTheme.look == "glaze" and "classic" or "glaze")
+			Hud.toast(look == "glaze" and "Look: GLAZE (F6 for classic)" or "Look: CLASSIC (F6 for Glaze)")
 		end
 	end)
 	local devEvent = Net.devEvent()

@@ -1,7 +1,7 @@
 ---
 area: ui-vfx-sfx
 status: implemented
-updated: 2026-11-24
+updated: 2026-11-25
 sources:
   - StarterPlayerScripts/Client/DevTools.luau
   - ServerScriptService/Server/DevService.luau
@@ -25,6 +25,9 @@ The game itself, in a Studio playtest (`tools\dev.ps1 cycle`, then Play), with S
 | `server scenario <fresh\|starter\|early\|mid\|late\|broke\|max>` | Puts the profile in that state: power, rank, upgrades, balls, moves, venues and zones, boosts |
 | `server notify <kind>` | Sends a real announcement with sample contents: `rank`, `ball`, `move`, `venue`, `zone`, `discovered`, `lockin`, `hype`, `reward`, `cheer`, `townlock`, `toast`, or `burst` (four at once) |
 | `client device <phone\|phoneSmall\|tablet\|laptop\|desktop\|wide\|console\|off>` | Lays the UI out as that screen inside the viewport, at its own size in points, with its safe areas. `wide` is a wide, short window: Andrew's Studio play window, 1421 by 609 |
+| `client look <classic\|glaze>` | Switches the interface's look live ([[UI Overhaul 2]]): the HUD, the goal card and an open window build themselves again in it. Without an argument it says which look is on, whether the Glaze icon atlas is uploaded, and whether the reduced motion is in force. On the `ui-overhaul-2` branch since 2026-11-25; the branch's default is `glaze`, so leave it there |
+| **F6** (key) | In a Studio playtest, flips the look between `classic` and `glaze` and says which is on in a toast: for comparing the two while playing, with no command line. Taken whatever Roblox's "processed" flag says (in a Studio playtest function keys arrive already processed, as F7 showed). Since 2026-11-25 |
+| `client fx reduce on\|off` | REDUCE EFFECTS, as the player's setting (it is saved like one): stills the Glaze motion as well as the effects ([[Sound System]]) |
 | `client overlay on\|off` | Marks where Roblox's own controls sit (top bar, thumbstick, jump button, notch): captures cannot show them |
 | `client gallery on\|off` | Every component, colour, state and icon on one screen ([[UI Design System]]) |
 | `client layout <split\|shelf\|inset\|rail\|dock\|band>` | Switches the HUD arrangement ([[UI Layout]]). Any but the default puts LAB LAYOUT and its name over the test-session tag, so a candidate left on is not taken for the game |
@@ -38,7 +41,7 @@ The game itself, in a Studio playtest (`tools\dev.ps1 cycle`, then Play), with S
 | `client overlaps` | Lists, and marks in red, HUD pieces that overlap each other or Roblox's controls; prints the room left between the top and the bottom of the right edge |
 | `client stress on\|off` | An extra menu button, a long hint and a long toast; with `server power 9e20` for long numbers |
 | `client states on\|off` | Every state of SHOW OFF, HUSS, a menu button and a buy button on one screen |
-| `client open <panel> [tab]`, `close`, `results`, `hud off` | A panel, the payout card, the HUD hidden |
+| `client open <panel> [tab]`, `close`, `results`, `hud off` | A panel, the payout card, the HUD hidden. In the Glaze look `open more daily\|drills\|gifts` opens REWARDS, `open more store` SHOP and `open more settings\|codes` SETTINGS (each entry's own window) |
 | `client uisync` | Flashes the corner square: "capture this" |
 
 ## Capturing
@@ -52,11 +55,13 @@ A shot's name can carry a folder and its own rectangle (`phone/court@46:0:1328:6
 
 `bash tools/uilab/matrix.sh [layouts...]` runs `overlaps` for each layout on seven screens (desktop, laptop, wide, console, tablet, phone, small phone) and prints one line each: the check to run after any layout change, in a fresh profile and in a late one (`server scenario late`, `client boosts on`). It puts back the layout it found; do not cut it short (piping it into `head` stops it before that).
 
-A recording is the whole viewport scaled a little smaller, by different amounts across and down (1408 by 560 for 1421 by 574): `stills.py` scales a rectangle's x and y separately. Stills cut before 2026-11-24's proportions pass used one factor for both and lose a few pixels at the right edge.
+A recording is the whole viewport scaled a little smaller, by different amounts across and down (1408 by 560 for 1421 by 574): `stills.py` scales a rectangle's x and y separately. Stills cut before 2026-11-24's proportions pass used one factor for both and lose a few pixels at the right edge. On 2026-11-25 (UI Overhaul 2 Stage 1) stills cut with `--viewport 1421:574` and a device rectangle still lost about 10 pixels on the right, and full frames of the `wide` and `off` presets lost the right edge's last pixels: for those two, a `screen_capture` (its file is the newest `mcp-Roblox_Studio-blob-*.jpg` in the session's tool-results folder) is the reliable still ([[Known Issues]]).
+
+Pressing and hovering for a recording: the Studio MCP `user_mouse_input` takes viewport coordinates *without* the top-bar inset, while the lab's positions (`AbsolutePosition` plus `GetGuiInset()`) include it: subtract the inset (58 here) or the pointer lands one button lower. To measure motion rather than watch it, log a property per `RenderStepped` from `execute_luau` (Client) while the input arrives (a delayed devlink command in the background, or `user_mouse_input`).
 
 Motion (a reward, a card) is judged from recordings of real show-offs at full speed: `server energy 1`, then `server show party` (or a venue's id) inside a recording. A recording that runs past about thirty seconds is cut off there, so keep one sequence per recording. Studio clears its own recordings when it restarts: copy what you keep into `review/` first.
 
-Stills and comparisons for review go in `review/` (local, not in Git): `review/ui/` for the first overhaul, `review/ui-layout/` for the layout pass, `review/ui-hybrid/` for the hybrid pass, `review/ui-polish/` for the polish pass (with real show-offs in `motion/`), `review/ui-proportions/` for the proportions pass.
+Stills and comparisons for review go in `review/` (local, not in Git): `review/ui/` for the first overhaul, `review/ui-layout/` for the layout pass, `review/ui-hybrid/` for the hybrid pass, `review/ui-polish/` for the polish pass (with real show-offs in `motion/`), `review/ui-proportions/` for the proportions pass, `review/ui2/stage1/` for UI Overhaul 2's Stage 1 (`glaze-<preset>.jpg`, `classic-<preset>.jpg`, `press.mp4`, `window.mp4`).
 
 ## Designing before building
 

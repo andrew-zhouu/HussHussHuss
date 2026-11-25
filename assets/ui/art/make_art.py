@@ -1,5 +1,5 @@
 """The HUSS HUSS HUSS collection art, as SVG. Run it to (re)write one .svg per basketball in balls/
-and one per SHOW OFF move in moves/, and sheet.html, a contact sheet for looking at them.
+one per SHOW OFF move in moves/ and one per LOCK IN form in forms/, and sheet.html, a contact sheet for looking at them.
 
     python assets/ui/art/make_art.py
 
@@ -887,27 +887,34 @@ def ankle_breaker():
 
 MOVES["ankle_breaker"] = ankle_breaker
 
-# ---- 4. Windmill Dunk: "There is no hoop here. Doesn't matter." -- the bow, two body heights up,
-# dark against the pale disc the game hangs behind him
+# ---- 4. Windmill Dunk: "There is no hoop here. Doesn't matter." -- the hammer: two body heights
+# up, the ball at the top of its circle on a straight arm, the other hand on the spot, in front of
+# the pale disc the game hangs behind him
 def windmill_dunk():
     c = "#ff8c28"
-    fig, j = figure(262, 262, 0.92, torso=-16, head=-18, arm_l=(196, 84), arm_r=(58, 10), leg_l=(-6, -106), leg_r=(14, -112),
-                    jersey="#241552", behind=("leg_l", "arm_l"), dark=True, toe_l=-200, toe_r=-205)
+    fig, j = figure(246, 300, 1.0, torso=10, head=14, arm_l=(188, 0), arm_r=(52, 6), leg_l=(8, -94), leg_r=(36, -108),
+                    jersey=c, behind=("leg_l", "arm_r"), toe_l=-160, toe_r=-172)
+    bx, by = j["arm_l"][0] - 4, j["arm_l"][1] - 22
+    # the windmill: the circle the ball has swept round his shoulder, down past the knee, back and up
+    sx, sy, r = j["arm_l_elbow"][0] + 4, j["arm_l_elbow"][1] + 44, 128
+    p0 = (sx + r * math.cos(math.radians(52)), sy + r * math.sin(math.radians(52)))
+    p1 = (sx + r * math.cos(math.radians(-96)), sy + r * math.sin(math.radians(-96)))
+    arc = "M%.1f %.1fA%s %s 0 1 1 %.1f %.1f" % (p0[0], p0[1], r, r, p1[0], p1[1])
     body = [
         '<circle cx="256" cy="232" r="198" fill="%s" stroke="%s" stroke-width="%s"/>' % (INK, INK, OUT * 2),
         '<circle cx="256" cy="232" r="198" fill="#ffd696"/><circle cx="232" cy="208" r="150" fill="#fff0cf" opacity="0.8"/>',
-        '<g fill="#f0b46a" opacity="0.6"><circle cx="356" cy="150" r="22"/><circle cx="150" cy="320" r="30"/><circle cx="366" cy="318" r="14"/><circle cx="170" cy="130" r="12"/></g>',
-        # the windmill: the arc the ball has swept
-        '<path d="M392 300A150 150 0 1 1 150 170" fill="none" stroke="%s" stroke-width="34" stroke-linecap="round"/>' % INK,
-        '<path d="M392 300A150 150 0 1 1 150 170" fill="none" stroke="%s" stroke-width="16" stroke-linecap="round"/>' % c,
-        '<path d="M392 300A150 150 0 1 1 150 170" fill="none" stroke="#fff3d6" stroke-width="6" stroke-linecap="round" stroke-dasharray="3 18"/>',
+        '<g fill="#f0b46a" opacity="0.6"><circle cx="372" cy="140" r="22"/><circle cx="112" cy="250" r="26"/><circle cx="386" cy="300" r="14"/><circle cx="150" cy="120" r="12"/></g>',
+        '<path d="%s" fill="none" stroke="%s" stroke-width="34" stroke-linecap="round"/>' % (arc, INK),
+        '<path d="%s" fill="none" stroke="%s" stroke-width="16" stroke-linecap="round"/>' % (arc, c),
+        '<path d="%s" fill="none" stroke="#fff3d6" stroke-width="6" stroke-linecap="round" stroke-dasharray="3 18"/>' % arc,
         fig,
-        mini_ball(j["arm_l"][0] - 22, j["arm_l"][1] + 6, 35),
+        mini_ball(bx, by, 38),
         # where it is going to land
-        floor_ring(404, 470, 72, c),
-        '<path d="M404 470V430" stroke="#fff3d6" stroke-width="7" stroke-linecap="round"/>',
+        floor_ring(412, 468, 70, c),
+        '<path d="M412 468V424" stroke="#fff3d6" stroke-width="7" stroke-linecap="round"/>',
+        '<g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"><path d="M150 400v44"/><path d="M186 420v36"/><path d="M118 392v30"/></g>',
         spark(86, 96, 18),
-        spark(440, 60, 13),
+        spark(446, 66, 13),
     ]
     return svg(MB, "".join(body))
 
@@ -1035,6 +1042,115 @@ def ascension():
 
 MOVES["ascension"] = ascension
 
+# =====================================================================================================
+# The seven LOCK IN forms. Each picture is the same performer, standing, wearing exactly what the
+# game puts on a character at that form (ServerScriptService/Server/Cosmetics.luau), and as much
+# bigger as the game makes them (Formulas.characterScale). The forms stack: a later form keeps
+# everything the earlier ones had. Nothing is drawn that the game does not show: Thunder Chest is
+# cyan sparkles, not lightning; the halo is ten beads, not a ring; Final Form adds only a warm light.
+# The performer is the project's stand-in (teal jersey), because in the game it is the player's own
+# avatar, and the ball is the ordinary one, because the form does not change the ball.
+# =====================================================================================================
+FORM_SCALE = (1.00, 1.04, 1.08, 1.12, 1.20, 1.32, 1.48)
+BAND = "#eb323c"
+FLICK = "M0 40C-34 20 -30 -20 -6 -52C-6 -30 8 -22 16 -12C20 -30 30 -44 44 -54C40 -24 62 0 46 30C30 52 8 52 0 40Z"
+
+
+def flick(x, y, k, flip=False):
+    """A small flame standing on (x, y)."""
+    t = "translate(%.1f %.1f) scale(%.3f %.3f) translate(-18 -44)" % (x, y, -k if flip else k, k)
+
+    def inner(sc, fill):
+        return '<path d="%s" fill="%s" transform="translate(18 40) scale(%s) translate(-18 -40)"/>' % (FLICK, fill, sc)
+
+    return ('<g transform="%s"><path d="%s" fill="%s" stroke="%s" stroke-width="%.1f" stroke-linejoin="round"/>%s%s%s</g>'
+            % (t, FLICK, INK, INK, 16 / k, inner(1, "url(#ff1)"), inner(0.7, "url(#ff2)"), inner(0.4, "#fff6b0")))
+
+
+def puff(x, y, k):
+    c = '<circle cx="%.1f" cy="%.1f" r="%.1f"/><circle cx="%.1f" cy="%.1f" r="%.1f"/><circle cx="%.1f" cy="%.1f" r="%.1f"/>' % (
+        x - 15 * k, y + 3 * k, 14 * k, x + 3 * k, y - 6 * k, 18 * k, x + 22 * k, y + 4 * k, 12 * k)
+    return outlined(c, "#eef4ff", 6) + '<circle cx="%.1f" cy="%.1f" r="%.1f" fill="#ffffff"/>' % (x, y - 9 * k, 8 * k)
+
+
+def form(n):
+    """Form n of 7 (1 = Just A Guy)."""
+    s = 1.014 * FORM_SCALE[n - 1]
+    hx, hy = 250, 480 - 112 * s
+    strong = n >= 4
+    fig, j = figure(hx, hy, s, torso=0, head=0,
+                    arm_l=(-30, 26) if strong else (-14, 6), arm_r=(36, -30),
+                    leg_l=(-11, 0) if strong else (-7, 0), leg_r=(11, 0) if strong else (7, 0),
+                    jersey="#2fc4b2", behind=(), band=BAND if n >= 2 else SKIN)
+    cx, cy = hx, hy - 46 * s  # the chest
+    head = j["head"]
+    at = lambda x, y: (cx + x * s, cy + y * s)
+    back, front = [], []
+    if n >= 7:
+        # the warm light of the last form, on everything round it and on the floor
+        back.append('<circle cx="256" cy="%.1f" r="236" fill="url(#fglow)"/>' % (cy + 10))
+        back.append('<ellipse cx="256" cy="474" rx="200" ry="18" fill="#ffc878" opacity="0.8" filter="url(#b9)"/>')
+    back.append('<ellipse cx="%.1f" cy="484" rx="%.1f" ry="%.1f" fill="%s" opacity="0.3"/>' % (hx + 10 * s, 92 * s, 12 * s, INK))
+    if n >= 4:
+        # flames from the chest, behind the shoulders
+        for x, y, k, flip in ((-64, -2, 1.05, False), (66, 2, 0.95, True), (-108, 54, 0.6, False), (112, 60, 0.54, True)):
+            px, py = at(x, y)
+            back.append(flick(px, py, k * s, flip))
+    if n == 3:
+        # steam off the chest
+        back.append('<g opacity="0.55" filter="url(#b9)"><circle cx="%.1f" cy="%.1f" r="%.1f" fill="#fff"/><circle cx="%.1f" cy="%.1f" r="%.1f" fill="#fff"/></g>'
+                    % (at(-70, -60) + (36 * s,) + at(74, -70) + (32 * s,)))
+        for x, y, k in ((-94, -66, 0.95), (88, -96, 0.8)):
+            back.append(puff(*at(x, y), k * s))
+        for x, y, k in ((-66, -128, 0.62), (114, -38, 0.6)):
+            front.append(puff(*at(x, y), k * s))
+    elif n >= 4:
+        # the steam is still there, above the flames
+        for x, y, k in ((-104, -122, 0.72), (108, -128, 0.64)):
+            front.append(puff(*at(x, y), k * s))
+    if n >= 2:
+        # the two tails of the sweatband, off the back of the head
+        tx, ty = head[0] - 23 * s, head[1] - 7 * s
+
+        def tail(ang, ln):
+            return '<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="%.1f" transform="rotate(%s %.1f %.1f)"/>' % (tx - ln, ty - 5 * s, ln, 10 * s, 4 * s, ang, tx, ty)
+
+        back.append(outlined(tail(18, 34 * s) + tail(-14, 30 * s), BAND, 7))
+    if n >= 5:
+        # cyan sparkles bursting from the chest in every direction
+        k = min(s, 1.2)  # the biggest forms would throw them out of the picture
+        for x, y, r in ((-152, -34, 15), (150, -48, 13), (-140, 96, 10), (150, 112, 11), (-48, -182, 10), (74, -176, 12), (-176, 30, 8), (184, 36, 8)):
+            front.append(spark(cx + x * k, cy + y * k, r * s, "#8cdcff"))
+        dots = ((-126, -96), (128, -104), (-166, 78), (186, -18), (20, -184))
+        front.append('<g fill="#d6f4ff">%s</g>' % "".join('<circle cx="%.1f" cy="%.1f" r="%.1f"/>' % (cx + x * k, cy + y * k, 3.2 * s) for x, y in dots))
+    if n >= 6:
+        # the halo: ten gold beads in a ring floating over the head
+        hy0 = j["top"][1] - 44 * s
+        beads = [(hx + 38 * s * math.cos(math.radians(a)), hy0 + 10 * s * math.sin(math.radians(a)), a % 360) for a in range(18, 378, 36)]
+
+        def bead(x, y):
+            return ('<circle cx="%.1f" cy="%.1f" r="%.1f" fill="%s" stroke="%s" stroke-width="7"/><circle cx="%.1f" cy="%.1f" r="%.1f" fill="url(#fbead)"/><circle cx="%.1f" cy="%.1f" r="%.1f" fill="#fff"/>'
+                    % (x, y, 6.4 * s, INK, INK, x, y, 6.4 * s, x - 2 * s, y - 2 * s, 2 * s))
+
+        front.append('<ellipse cx="%.1f" cy="%.1f" rx="%.1f" ry="%.1f" fill="#ffe278" opacity="0.55" filter="url(#b9)"/>' % (hx, hy0, 50 * s, 16 * s))
+        front.append("".join(bead(x, y) for x, y, a in beads if a > 180) + "".join(bead(x, y) for x, y, a in beads if a <= 180))
+    body = fig
+    if n >= 7:
+        body = '<g filter="url(#faura)">%s</g>' % fig
+    defs = (MB + linear("ff1", (0, "#ff7a28"), (1, "#d42a0a")) + linear("ff2", (0, "#ffd23f"), (1, "#ff8a1f"))
+            + radial("fbead", (0, "#fff7b0"), (0.6, "#ffe278"), (1, "#f2a516"), cx=0.4, cy=0.35, r=0.7)
+            + radial("fglow", (0, "#ffc878", 0.95), (0.55, "#ffb04a", 0.4), (1, "#ffb04a", 0), cx=0.5, cy=0.5, r=0.5)
+            + '<filter id="faura" x="-30%" y="-30%" width="160%" height="160%"><feMorphology in="SourceAlpha" operator="dilate" radius="7" result="d"/>'
+              '<feGaussianBlur in="d" stdDeviation="7" result="b"/><feFlood flood-color="#ffd27a"/><feComposite in2="b" operator="in" result="g"/>'
+              '<feMerge><feMergeNode in="g"/><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter>')
+    # the ball, held at the hip
+    ball = mini_ball(hx + 76 * s, hy + 2 * s, 34 * s)
+    return svg(defs, "".join(back) + body + ball + "".join(front))
+
+
+FORM_ORDER = ["just_a_guy", "sweatband_mode", "steam_lungs", "flame_on", "thunder_chest", "halo_hooper", "final_form"]
+FORMS = {name: (lambda i=i: form(i)) for i, name in enumerate(FORM_ORDER, 1)}
+
 MOVE_ORDER = ["basic_crossover", "spin_cycle", "ankle_breaker", "windmill_dunk", "tornado_handles", "meteor_dunk", "galaxy_dribble", "ascension"]
 
 
@@ -1053,11 +1169,11 @@ def sheet():
             ".big{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:10px}figure{margin:0;background:radial-gradient(circle at 50%% 55%%,#3a2c8a,#1b1450);border-radius:14px;padding:6px;text-align:center}"
             "figure img{width:100%%;display:block}figcaption{padding:2px 0 6px;text-transform:uppercase;letter-spacing:.08em;font-size:11px}"
             ".row{display:flex;gap:6px;padding:10px;border-radius:12px;margin-top:10px;align-items:center}.row img{width:110px}.row.s img{width:64px}.cream{background:#fff3da}.dark{background:#141033}.blue{background:#2f6ef0}"
-            "</style></head><body>%s%s</body></html>") % (block("balls", ORDER), block("moves", MOVE_ORDER))
+            "</style></head><body>%s%s%s</body></html>") % (block("balls", ORDER), block("moves", MOVE_ORDER), block("forms", FORM_ORDER))
 
 
 def main():
-    for folder, order, table in (("balls", ORDER, BALLS), ("moves", MOVE_ORDER, MOVES)):
+    for folder, order, table in (("balls", ORDER, BALLS), ("moves", MOVE_ORDER, MOVES), ("forms", FORM_ORDER, FORMS)):
         out = os.path.join(HERE, folder)
         os.makedirs(out, exist_ok=True)
         for index, name in enumerate(order, 1):
@@ -1065,7 +1181,7 @@ def main():
                 f.write(table[name]())
     with open(os.path.join(HERE, "sheet.html"), "w", encoding="utf-8", newline="\n") as f:
         f.write(sheet())
-    print("wrote %d balls and %d moves" % (len(ORDER), len(MOVE_ORDER)))
+    print("wrote %d balls, %d moves and %d forms" % (len(ORDER), len(MOVE_ORDER), len(FORM_ORDER)))
 
 
 if __name__ == "__main__":

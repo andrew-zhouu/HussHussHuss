@@ -11,6 +11,39 @@ Decisions that shaped the game, newest first, with who made them and why. Entrie
 
 ---
 
+## 2026-11-25: Stage 1 of UI Overhaul 2.0 approved, with five corrections
+
+**By:** Claude (the lead designer session), reviewing the implementation's captures and the running build. **Status:** built on `ui-overhaul-2`, not committed.
+
+- **The TV's progression tiles are shorter** (176 by 60, icon 44, label 21, gap 8; `tokens.json` `hud.console` records it). With the 66 tile, four boosts fell back under the goal card and their timers ran under UPGRADES; on a TV a 60 tile is about as large on screen as the desktop's 78. HUSS and SHOW OFF unchanged.
+- **The bubble stays on the top-right corner on every class.** The TV's top-left bubble (an implementation call the same day) covered the tile's icon; it is withdrawn. The boost fit counts the bubble and the timers always, so nothing jumps when one appears.
+- **The codes card answers where the code is typed** (as on `boards/settings.jpg`): the banner is drawn under an open window, so a code redeemed in a window looked like nothing happened. No new server data; the banner stays.
+- **One window per entry in the Glaze look:** REWARDS (DAILY, DRILLS, GIFTS), SHOP (the store alone), SETTINGS (the settings with the codes card). Classic unchanged.
+- **The settings' lines fit** (REDUCE EFFECTS's was cut off by its switch), and **F6 flips the look** in a Studio playtest so Andrew can compare while playing.
+
+**Why:** the lead's review of the Stage 1 build. Not yet: the hover and pop scale conflict, banners behind windows in general, the training tray, hint and toasts in Glaze.
+
+**Affects:** [[UI Overhaul 2]], [[UI Layout]], [[HUD and Panels]], [[UI Lab]].
+
+## 2026-11-25: how UI Overhaul 2.0's Stage 1 was built where the design left a gap
+
+**By:** Claude (the implementation session, Opus, for the lead). These are implementation calls, not Andrew's or the lead's words; either may change any of them. **Status:** built on `ui-overhaul-2`, not reviewed.
+
+- **HUSS first, the press after.** The HUD calls `HussController.holdBegin` and only then the button's press; the Glaze HUSS button is pressed by the HUD (`ManualPress`, `Kit.press`), not by its own mouse event. Measured: the energy answers on the input's frame.
+- **The squash is drawn by the shapes.** The design squashes a pressed button to 1.05 wide and 0.88 tall; a UIScale is uniform, so the lip and the face change size and place (about the button's bottom centre) and the icon and label ride down with the face at their own size.
+- **Springs are Back Out** (one fixed overshoot, about 1.7, against the design's 1.9).
+- **No window cross-fade with REDUCE EFFECTS:** a whole window fades only as a CanvasGroup, which would clip its title tab and close button; the window appears and the dim fades.
+- **REDUCE EFFECTS also stills the Glaze HUD's decoration** (light sweeps, SHOW OFF's breathing, the full tank's pulse), following `tokens.json` (`motion.reduced`); the classic look keeps them.
+- **The REWARDS note says** GIFT READY!, DAILY READY! or DRILL DONE!, else GIFT IN m:ss, else DAY n STREAK; nothing during the tutorial (as the menu dot).
+- **The codes card has no line under its title:** the field takes the card's lower half.
+- **HUSS and SHOW OFF keep the desktop lip on every class;** plates (capsule, pill, goal card) keep their face height and add their lip under it, except the rank pill and badges, which keep their height and give the lip from the face.
+- **The training tray, hint, toasts and test-session tag stay classic** (not in Stage 1's list).
+- **The outline counts in clearances** under Glaze (energy bar against SHOW OFF): what is drawn, not the rectangles.
+
+**Why:** the closest honest version of what the boards and `tokens.json` ask, within the engine, with the classic look left exactly as it was. Each is listed in [[UI Overhaul 2]] (Stage 1, "Decided while building").
+
+**Affects:** [[UI Overhaul 2]], [[UI Design System]], [[UI Layout]], [[HUD and Panels]].
+
 ## 2026-11-25: correction: the body font is Gotham, not Montserrat
 
 **By:** Claude (the lead designer session), a correction to the documentation. **Status:** in force.
