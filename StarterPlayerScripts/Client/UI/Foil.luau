@@ -14,6 +14,7 @@
 -- crossed hairlines are the stripes tile, and the gradients are UIGradients. A CanvasGroup gives a
 -- card its brightness (GroupColor3) and its fade.
 
+local Format = require(game:GetService("ReplicatedStorage").Shared.Format)
 local Art = require(script.Parent.Art)
 local Icons = require(script.Parent.Icons)
 local Kit = require(script.Parent.Kit)
@@ -38,9 +39,13 @@ Foil.WINDOW = {
 	hairline = { inset = 7, thickness = 2, transparency = 0.58, full = 0 },
 	-- The spotlight: the soft glow, its middle a little under the window's top (so its upper part is
 	-- cut off and the light seems to come from above), reaching down past the cards.
-	spotlight = { width = 640, height = 900, at = 0.18, transparency = 0.45 },
+	spotlight = { width = 620, height = 1000, at = 0.2, transparency = 0.3 },
 	-- The light: the edge colour, then the mid and centre colours as soft glows round (50%, 38%).
-	light = { at = Vector2.new(0.5, 0.38), mid = Vector2.new(1.9, 1.75), centre = Vector2.new(1.4, 1.35) },
+	light = { at = Vector2.new(0.5, 0.38), mid = Vector2.new(1.9, 1.75), centre = Vector2.new(1.2, 1.25) },
+	-- The dark edges and corners (the board's radial falls to the edge colour): a band of the edge
+	-- colour along each side, solid at the edge and gone by its inner end (`fade`: transparency at its
+	-- middle). Shares of the window; the corners get two bands.
+	edges = { side = 0.26, top = 0.22, bottom = 0.3, fade = 0.45 },
 	shadow = { drop = 14, transparency = 0.6 },
 	wide = {
 		radius = 36,
@@ -92,9 +97,10 @@ Foil.CARD = {
 	-- The phone board's larger type.
 	featuredCompact = {
 		name = { top = 208, height = 30, text = 27, stroke = 2.5 },
-		flavour = { top = 280, height = 34, side = 10, text = 13 },
+		-- (The compact layout's type is never under 15: the board's flavour 13 and number 12.5 are raised.)
+		flavour = { top = 279, height = 38, side = 10, text = 15 },
 		strip = { side = 8, bottom = 8, height = 40, border = 3, radius = 12, text = 20, icon = 27 },
-		number = { x = 14, y = 14, height = 24, text = 15, small = 12.5 },
+		number = { x = 14, y = 14, height = 25, text = 16, small = 15 },
 	},
 	gridCompact = {
 		size = Vector2.new(168, 200),
@@ -103,8 +109,9 @@ Foil.CARD = {
 		name = { top = 104, height = 22, text = 17, stroke = 2 },
 		mult = { top = 126, height = 30, text = 27, stroke = 3 },
 		strip = { side = 5, bottom = 5, height = 34, border = 3, radius = 10, text = 17, icon = 22 },
-		number = { x = 9, y = 9, height = 25, text = 14 },
+		number = { x = 9, y = 9, height = 25, text = 15 },
 		lock = { size = 28, right = 10, top = 74 },
+		flag = { top = -14, height = 22, text = 15, tilt = -3 },
 	},
 }
 
@@ -112,6 +119,14 @@ Foil.CARD = {
 Foil.FOCUS = { thickness = 4, gap = 5 }
 
 -- ---- helpers ------------------------------------------------------------------------------------------
+
+-- A multiplier as the game writes it (Format.mult), shown with the real multiplication sign: the
+-- display face draws x as a capital X (LuckiestGuy has no lower case), and draws the sign at its own
+-- weight. Display only; Format is unchanged.
+Foil.TIMES = "\u{00D7}"
+function Foil.mult(value: number): string
+	return (string.gsub(Format.mult(value), "^x", Foil.TIMES))
+end
 
 -- A box drawn the CSS way (x, y, w, h including a border b) as an engine frame's place and size.
 function Foil.box(x: number, y: number, w: number, h: number, b: number): (UDim2, UDim2)
@@ -148,7 +163,8 @@ Foil.glow = glow
 -- A soft halo round a rounded box (the board's blurred box-shadow): outlines of growing width, each
 -- faint, stacked, so the light is strongest at the edge and fades outwards. Returns the folder and a
 -- function that sets its strength (1 = as built).
-Foil.HALO = { steps = 7, step = 5, first = 3, transparency = 0.86, breath = 0.79 }
+-- (Reach: first + steps * step design pixels past the ring.)
+Foil.HALO = { steps = 10, step = 3, first = 1, transparency = 0.92, breath = 0.87 }
 function Foil.halo(parent: GuiObject, radius: number, color: Color3, z: number)
 	local spec = Foil.HALO
 	local folder = Instance.new("Folder")
@@ -228,8 +244,8 @@ function Foil.sweep(face: GuiObject, z: number, strength: number?)
 end
 
 -- A small key cap for a gamepad button (A, B, Y, LB, RB), hidden until a gamepad is in use.
-function Foil.glyph(parent: GuiObject, text: string, position: UDim2, z: number)
-	local cap = Kit.tag({ Name = "Glyph_" .. text, Text = text, Color = "navy", TextSize = 13, Height = 22, PadX = 7, Drop = false, ZIndex = z, Parent = parent })
+function Foil.glyph(parent: GuiObject, text: string, position: UDim2, z: number, size: number?)
+	local cap = Kit.tag({ Name = "Glyph_" .. text, Text = text, Color = "navy", TextSize = size or 13, Height = (size or 13) + 9, PadX = 7, Drop = false, ZIndex = z, Parent = parent })
 	cap.AnchorPoint = Vector2.new(0.5, 0.5)
 	cap.Position = position
 	cap.Visible = false
@@ -278,6 +294,19 @@ function Foil.window(props)
 	local at = UDim2.fromScale(light.at.X, light.at.Y)
 	glow(bg, F.window.mid, UDim2.fromScale(light.mid.X, light.mid.Y), at, 0, z + 1, "Mid")
 	glow(bg, F.window.centre, UDim2.fromScale(light.centre.X, light.centre.Y), at, 0, z + 1, "Centre")
+	local edges = spec.edges
+	for _, band in {
+		{ "EdgeLeft", UDim2.fromScale(0, 0), UDim2.fromScale(edges.side, 1), 0 },
+		{ "EdgeRight", UDim2.fromScale(1 - edges.side, 0), UDim2.fromScale(edges.side, 1), 180 },
+		{ "EdgeTop", UDim2.fromScale(0, 0), UDim2.fromScale(1, edges.top), 90 },
+		{ "EdgeBottom", UDim2.fromScale(0, 1 - edges.bottom), UDim2.fromScale(1, edges.bottom), 270 },
+	} do
+		local frame = Kit.frame({ Name = band[1], Position = band[2], Size = band[3], BackgroundColor3 = F.window.edge, BackgroundTransparency = 0, ZIndex = z + 1, Parent = bg })
+		local fade = Instance.new("UIGradient")
+		fade.Rotation = band[4]
+		fade.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.45, edges.fade), NumberSequenceKeypoint.new(1, 1) })
+		fade.Parent = frame
+	end
 	-- The crossed hairlines: the stripes tile one way, and turned a quarter for the other.
 	local side = math.max(size.X, size.Y) * 1.5
 	for index, rotation in { 0, 90 } do
@@ -498,7 +527,7 @@ function Foil.plate(props)
 	Kit.stroke(ring, F.hairline, 1.5, 0.7)
 	local label = Kit.text({ Name = "Text", Size = UDim2.new(1, -16, 1, -4), Position = UDim2.fromOffset(8, 2), Font = Theme.fontUI, TextSize = props.TextSize or 14, TextColor3 = F.compare, RichText = true, TextWrapped = true, TextScaled = true, ZIndex = z + 1, Parent = plate })
 	-- A longer line (the server's answer to a refused buy) shrinks to fit, never under 11.
-	Kit.make("UITextSizeConstraint", { MaxTextSize = props.TextSize or 14, MinTextSize = 11, Parent = label })
+	Kit.make("UITextSizeConstraint", { MaxTextSize = props.TextSize or 14, MinTextSize = props.MinTextSize or 11, Parent = label })
 	return plate, label
 end
 
@@ -553,7 +582,7 @@ function Foil.meter(props)
 	local wellWidth = count * slot + (count - 1) * gap + 2 * padX + 2 * b
 	local wellHeight = slot + 2 * padY + 2 * b
 	local holder = Kit.frame({ Name = "Meter", Size = UDim2.fromOffset(wellWidth, wellHeight), ZIndex = z, Parent = props.Parent })
-	Kit.text({ Name = "Caption", Position = UDim2.fromOffset(spec.labelX, props.LabelY or spec.labelY), Size = UDim2.fromOffset(160, props.Label or 11), Font = Theme.fontBodyHeavy, Text = "C O L L E C T I O N", TextSize = props.Label or 11, TextColor3 = F.label, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = z, Parent = holder })
+	Kit.text({ Name = "Caption", Position = UDim2.fromOffset(spec.labelX, props.LabelY or spec.labelY), Size = UDim2.fromOffset(160, props.Label or 11), Font = Theme.fontBodyHeavy, Text = props.Caption or "C O L L E C T I O N", TextSize = props.Label or 11, TextColor3 = F.label, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = z, Parent = holder })
 	local position, frameSize = Foil.box(0, 0, wellWidth, wellHeight, b)
 	local well = Kit.frame({ Name = "Well", Position = position, Size = frameSize, BackgroundColor3 = F.well, ZIndex = z, Parent = holder })
 	corner(well, UDim.new(0.5, 0))
@@ -611,26 +640,36 @@ function Foil.meter(props)
 	local countScale = Kit.scaleOf(countPill)
 
 	local meter = { frame = holder, slots = slots, count = countPill, width = wellWidth, height = wellHeight }
-	local breath
+	local breath, breathKey = nil, nil
 	-- owned: how many are yours (in order); nextCan: the next one can be bought now; showing: the slot
 	-- with the white ring.
 	function meter.set(owned: number, nextCan: boolean, showing: number?)
+		-- The breath is made again only when the breathing slot or its on/off changes, so a refresh does
+		-- not restart it.
+		local nextSlot = slots[owned + 1]
+		local key = (nextSlot and nextCan and not Motion.reduced()) and (owned + 1) or nil
+		local keep = key ~= nil and key == breathKey
 		for index, button in slots do
 			local mine = index <= owned
 			button.Gold.Enabled = mine
-			button.BackgroundColor3 = mine and WHITE or (index == owned + 1 and WHITE or F.slot)
+			if not (keep and index == key) then
+				button.BackgroundColor3 = mine and WHITE or (index == owned + 1 and WHITE or F.slot)
+			end
 			local isCurrent = index == showing
 			button.Current.Visible = isCurrent
 			Kit.scaleOf(button).Scale = isCurrent and spec.curScale or 1
 		end
-		if breath then
-			breath:Cancel()
-			breath = nil
-		end
-		local nextSlot = slots[owned + 1]
-		if nextSlot and nextCan and not Motion.reduced() then
-			breath = game:GetService("TweenService"):Create(nextSlot, TweenInfo.new(Motion.idle.slotBreath / 2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { BackgroundColor3 = F.better })
-			breath:Play()
+		if not keep then
+			if breath then
+				breath:Cancel()
+				breath = nil
+			end
+			breathKey = key
+			if key then
+				nextSlot.BackgroundColor3 = WHITE
+				breath = game:GetService("TweenService"):Create(nextSlot, TweenInfo.new(Motion.idle.slotBreath / 2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { BackgroundColor3 = F.better })
+				breath:Play()
+			end
 		end
 		local complete = owned >= count
 		crown.Visible = complete
@@ -650,6 +689,7 @@ function Foil.meter(props)
 		Kit.tween(countPill, spin.meterTick, { Rotation = 0 }, Enum.EasingStyle.Back)
 	end
 	function meter.stop()
+		breathKey = nil
 		if breath then
 			breath:Cancel()
 			breath = nil
@@ -750,20 +790,24 @@ function Foil.card(props)
 	local box = Kit.frame({ Name = "Box", Position = UDim2.fromOffset(m, m), Size = UDim2.fromOffset(size.X, size.Y + lip), ZIndex = z, Parent = body })
 	local framePosition, frameSize = Foil.box(0, 0, size.X, size.Y, b)
 
-	-- Gold ring (picked) and its glow, behind the card.
+	-- Gold ring (picked) and its glow, behind the card: built the first time the card is picked (most
+	-- cards never are, and a halo is thirty frames).
 	local ringSpec = spec.ring
 	local ringBox = Vector2.new(frameSize.X.Offset + 2 * ringSpec.out, frameSize.Y.Offset + 2 * ringSpec.out)
-	local ring = Kit.frame({ Name = "Ring", Position = framePosition - UDim2.fromOffset(ringSpec.out, ringSpec.out), Size = UDim2.fromOffset(ringBox.X, ringBox.Y), ZIndex = z, Visible = false, Parent = box })
-	local _, haloStrokes = Foil.halo(ring, ringSpec.radius, F.halo, z)
-	local outerInk = Kit.frame({ Name = "OuterInk", Size = UDim2.fromScale(1, 1), ZIndex = z + 1, Parent = ring })
-	corner(outerInk, ringSpec.radius)
-	Kit.stroke(outerInk, INK, ringSpec.ink)
-	local goldBand = Kit.frame({ Name = "Gold", Position = UDim2.fromOffset(ringSpec.gold, ringSpec.gold), Size = UDim2.new(1, -2 * ringSpec.gold, 1, -2 * ringSpec.gold), ZIndex = z + 1, Parent = ring })
-	corner(goldBand, ringSpec.radius - ringSpec.gold)
-	Kit.stroke(goldBand, Theme.glazePalette.gold[2], ringSpec.gold)
-	local innerInk = Kit.frame({ Name = "InnerInk", Position = UDim2.fromOffset(ringSpec.gold + ringSpec.ink, ringSpec.gold + ringSpec.ink), Size = UDim2.new(1, -2 * (ringSpec.gold + ringSpec.ink), 1, -2 * (ringSpec.gold + ringSpec.ink)), ZIndex = z + 1, Parent = ring })
-	corner(innerInk, ringSpec.radius - ringSpec.gold - ringSpec.ink)
-	Kit.stroke(innerInk, INK, ringSpec.ink)
+	local ring, haloStrokes
+	local function buildRing()
+		ring = Kit.frame({ Name = "Ring", Position = framePosition - UDim2.fromOffset(ringSpec.out, ringSpec.out), Size = UDim2.fromOffset(ringBox.X, ringBox.Y), ZIndex = z, Visible = false, Parent = box })
+		haloStrokes = select(2, Foil.halo(ring, ringSpec.radius, F.halo, z))
+		local outerInk = Kit.frame({ Name = "OuterInk", Size = UDim2.fromScale(1, 1), ZIndex = z + 1, Parent = ring })
+		corner(outerInk, ringSpec.radius)
+		Kit.stroke(outerInk, INK, ringSpec.ink)
+		local goldBand = Kit.frame({ Name = "Gold", Position = UDim2.fromOffset(ringSpec.gold, ringSpec.gold), Size = UDim2.new(1, -2 * ringSpec.gold, 1, -2 * ringSpec.gold), ZIndex = z + 1, Parent = ring })
+		corner(goldBand, ringSpec.radius - ringSpec.gold)
+		Kit.stroke(goldBand, Theme.glazePalette.gold[2], ringSpec.gold)
+		local innerInk = Kit.frame({ Name = "InnerInk", Position = UDim2.fromOffset(ringSpec.gold + ringSpec.ink, ringSpec.gold + ringSpec.ink), Size = UDim2.new(1, -2 * (ringSpec.gold + ringSpec.ink), 1, -2 * (ringSpec.gold + ringSpec.ink)), ZIndex = z + 1, Parent = ring })
+		corner(innerInk, ringSpec.radius - ringSpec.gold - ringSpec.ink)
+		Kit.stroke(innerInk, INK, ringSpec.ink)
+	end
 
 	-- In hand: a cyan ring round the card and its lip.
 	local handRing = Kit.frame({ Name = "HandRing", Size = UDim2.fromScale(1, 1), ZIndex = z + 1, Visible = false, Parent = box })
@@ -861,7 +905,7 @@ function Foil.card(props)
 	flag.Rotation = fg.tilt
 	flag.Visible = false
 	local play = Foil.sweep(face, z + 8, 0.7)
-	local focus = Foil.focusRing(face, inner + b, z + 11)
+	local focus -- the gamepad's ring: built when first needed
 
 	-- The whole card is a button.
 	local button = Kit.make("TextButton", { Name = "Hit", Position = UDim2.fromOffset(m, m), Size = UDim2.fromOffset(size.X, size.Y + lip), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = z + 12, Parent = group })
@@ -871,7 +915,7 @@ function Foil.card(props)
 		end)
 	end
 
-	local card = { group = group, body = body, button = button, face = face, art = art, artHolder = artHolder, float = float, ring = ring, halo = haloStrokes, rays = rays, seal = seal, flag = flag, strip = strip, focus = focus, spec = spec, size = size, sweep = play, multiplier = multLabel }
+	local card = { group = group, body = body, button = button, face = face, art = art, artHolder = artHolder, float = float, rays = rays, seal = seal, flag = flag, strip = strip, spec = spec, size = size, sweep = play, multiplier = multLabel }
 	card.artRest, card.artSize = artHolder.Position, artHolder.Size -- where the picture rests (motion returns it there)
 	local artShown = false
 	local artColour = WHITE
@@ -925,10 +969,22 @@ function Foil.card(props)
 		end
 	end
 	function card.setPicked(on: boolean)
-		ring.Visible = on
+		if on and not ring then
+			buildRing()
+			card.ring, card.halo = ring, haloStrokes
+		end
+		if ring then
+			ring.Visible = on
+		end
 	end
 	function card.setFocus(on: boolean)
-		focus.Visible = on
+		if on and not focus then
+			focus = Foil.focusRing(face, inner + b, z + 11)
+			card.focus = focus
+		end
+		if focus then
+			focus.Visible = on
+		end
 	end
 	return card
 end
@@ -951,16 +1007,16 @@ function Foil.stampSeal(card)
 end
 
 -- A short burst of gold confetti inside `parent` (a frame that clips), from the top, once.
-function Foil.confetti(parent: GuiObject, z: number)
+-- size: the area's size in design pixels (the window's inside); measured on screen it would be in
+-- screen pixels, wrong under a fit scale.
+function Foil.confetti(parent: GuiObject, z: number, size: Vector2)
 	if Kit.still() then
 		return
 	end
 	local spec = Motion.complete
 	local gold = Theme.glazePalette.gold
 	local colours = { gold[1], gold[2], gold[3], WHITE }
-	local size = parent.AbsoluteSize
-	local scale = parent.AbsoluteSize.X > 0 and (parent.Size.X.Offset > 0 and parent.Size.X.Offset / parent.AbsoluteSize.X or 1) or 1
-	local width, height = size.X * scale, size.Y * scale
+	local width, height = size.X, size.Y
 	for index = 1, spec.pieces do
 		local x = math.random() * width
 		local piece = Kit.frame({
@@ -980,6 +1036,503 @@ function Foil.confetti(parent: GuiObject, z: number)
 			piece:Destroy()
 		end)
 	end
+end
+
+
+-- ---- Stage 3A: the parts Moves and LOCK IN add -------------------------------------------------------
+
+-- Shows a picture cut to a window of it: `top` and `size` in the picture's own 512-unit frame, centred
+-- on x = 250 (the art's centre line). Returns false when there is no picture to show yet.
+Foil.ART_FRAME = 512
+function Foil.applyCrop(image: ImageLabel, kind: string, index: number, top: number, size: number): boolean
+	if not Art.apply(image, kind, index) then
+		return false
+	end
+	local picture = (Art.pictures :: any)[kind][index]
+	local k = picture.rect[3] / Foil.ART_FRAME
+	local base = image.ImageRectSize.X > 0 and image.ImageRectOffset or Vector2.zero
+	image.ImageRectOffset = base + Vector2.new((250 - size / 2) * k, top * k)
+	image.ImageRectSize = Vector2.new(size * k, size * k)
+	return true
+end
+
+-- A small pill with a number (a card's or a medallion's).
+local function numberPill(parent, text: string, x: number, y: number, height: number, textSize: number, z: number)
+	local pill = Kit.frame({ Name = "Number", Position = UDim2.fromOffset(x + 2, y + 2), Size = UDim2.fromOffset(0, height - 4), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = INK, ZIndex = z, Parent = parent })
+	corner(pill, UDim.new(0.5, 0))
+	Kit.stroke(pill, WHITE, 2, 0.1)
+	local label = Kit.text({ Name = "Text", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Font = Theme.fontUI, Text = text, TextSize = textSize, ZIndex = z, Parent = pill })
+	Kit.padding(label, 5, 0, 5, 0)
+	return pill, label
+end
+Foil.numberPill = numberPill
+
+-- A gold ring round a box (the picked card): ink, gold, ink, and its halo. Returns the ring and its
+-- halo's strokes. `out`: how far outside the box; radius: the ring's outer corner.
+function Foil.goldRing(parent: GuiObject, out: number, radius: number, gold: number, ink: number, z: number)
+	local ring = Kit.frame({ Name = "Ring", Position = UDim2.fromOffset(-out, -out), Size = UDim2.new(1, 2 * out, 1, 2 * out), ZIndex = z, Visible = false, Parent = parent })
+	local strokes = select(2, Foil.halo(ring, radius, F.halo, z))
+	local outer = Kit.frame({ Name = "OuterInk", Size = UDim2.fromScale(1, 1), ZIndex = z + 1, Parent = ring })
+	corner(outer, radius)
+	Kit.stroke(outer, INK, ink)
+	local band = Kit.frame({ Name = "Gold", Position = UDim2.fromOffset(gold, gold), Size = UDim2.new(1, -2 * gold, 1, -2 * gold), ZIndex = z + 1, Parent = ring })
+	corner(band, radius - gold)
+	Kit.stroke(band, Theme.glazePalette.gold[2], gold)
+	local inner = Kit.frame({ Name = "InnerInk", Position = UDim2.fromOffset(gold + ink, gold + ink), Size = UDim2.new(1, -2 * (gold + ink), 1, -2 * (gold + ink)), ZIndex = z + 1, Parent = ring })
+	corner(inner, radius - gold - ink)
+	Kit.stroke(inner, INK, ink)
+	return ring, strokes
+end
+
+-- The programme card (Moves): a compact collectible lying on its side, its picture breaking out of a
+-- window on the left, its number, its name and a state strip on the right (tokens.json `moves.cardStrip`).
+-- props: Spec (the layout's card sizes), Frame ({ Color3 } x 6), Number, Name, Art (function(image) ->
+--        boolean), Fallback (an icon name), ZIndex, Parent, OnClick
+Foil.ROW_CARD = { border = 4, lip = 8, radius = 18, ring = { out = 10, radius = 26, gold = 4, ink = 3 }, handRing = 3 }
+function Foil.rowCard(props)
+	local spec = props.Spec
+	local rc = Foil.ROW_CARD
+	local size: Vector2 = spec.size
+	local b, lip = rc.border, rc.lip
+	local z = props.ZIndex or 1
+	local frame: { Color3 } = props.Frame
+	local radius = spec.radius or rc.radius
+	local inner = radius - b
+	local group = Kit.frame({ Name = "Card_" .. props.Number, Size = UDim2.fromOffset(size.X, size.Y + lip), ZIndex = z, Parent = props.Parent })
+	local body = Kit.frame({ Name = "Body", Size = UDim2.fromScale(1, 1), ZIndex = z, Parent = group })
+	local framePosition, frameSize = Foil.box(0, 0, size.X, size.Y, b)
+	local box = Kit.frame({ Name = "Box", Position = framePosition, Size = frameSize, ZIndex = z, Parent = body })
+	local handRing = Kit.frame({ Name = "HandRing", Position = UDim2.fromOffset(-b, -b), Size = UDim2.new(1, 2 * b, 1, 2 * b + lip), ZIndex = z, Visible = false, Parent = box })
+	corner(handRing, radius)
+	Kit.stroke(handRing, F.inHandRing, rc.handRing)
+	local cardLip = Kit.frame({ Name = "Lip", Position = UDim2.fromOffset(0, lip), Size = UDim2.fromScale(1, 1), BackgroundColor3 = frame[4], ZIndex = z + 2, Parent = box })
+	corner(cardLip, inner)
+	Kit.stroke(cardLip, INK, b)
+	local face = Kit.frame({ Name = "Face", Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, ZIndex = z + 3, Parent = box })
+	corner(face, inner)
+	Kit.stroke(face, INK, b)
+	local tint = gradient(face, { { 0, frame[1] }, { 0.46, frame[2] }, { 1, frame[3] } }, 70)
+	local edge = Kit.frame({ Name = "Edge", Position = UDim2.fromOffset(2, 2), Size = UDim2.new(1, -4, 1, -4), ZIndex = z + 3, Parent = face })
+	corner(edge, inner - 2)
+	Kit.stroke(edge, WHITE, 2, 0.5)
+	-- The picture's window on the left.
+	local w = spec.well
+	local wellPosition, wellSize = Foil.box(w.left, w.left, w.width, frameSize.Y.Offset - 2 * w.left, w.border)
+	local well = Kit.frame({ Name = "Well", Position = wellPosition, Size = wellSize, BackgroundColor3 = frame[6], ClipsDescendants = true, ZIndex = z + 4, Parent = face })
+	corner(well, w.radius - w.border)
+	Kit.stroke(well, INK, w.border)
+	local wellGlow = glow(well, frame[5], UDim2.fromScale(1.5, 1.6), UDim2.fromScale(0.5, 0.58), 0, z + 4, "Light")
+	local a = spec.art
+	local art = Kit.make("ImageLabel", { Name = "Art", Position = UDim2.fromOffset(a.left, a.top), Size = UDim2.fromOffset(a.size, a.size), BackgroundTransparency = 1, ZIndex = z + 6, Parent = face })
+	local fallback = Kit.icon(props.Fallback or "moves", { Name = "Fallback", Size = math.floor(w.width * 0.8), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, w.left + w.width / 2, 0.5, 0), ZIndex = z + 6, Parent = face })
+	local n = spec.number
+	numberPill(face, tostring(props.Number), n.x, n.y, n.height, n.text, z + 8)
+	local nm = spec.name
+	local name = Kit.label({ Name = "Name", Position = UDim2.fromOffset(nm.left, nm.top), Size = UDim2.new(1, -nm.left - nm.right, 0, nm.height), Font = Theme.fontDisplay, Text = string.upper(props.Name or ""), TextSize = nm.text, TextScaled = true, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, Stroke = 2, ZIndex = z + 7, Parent = face })
+	Kit.make("UITextSizeConstraint", { MaxTextSize = nm.text, MinTextSize = nm.min or 12, Parent = name })
+	local s = spec.strip
+	local strip = Foil.strip({ Position = UDim2.new(0, s.left + s.border, 1, -s.bottom - s.height + s.border), Size = UDim2.new(1, -s.left - s.right - 2 * s.border, 0, s.height - 2 * s.border), Radius = s.radius, Border = s.border, TextSize = s.text, IconSize = s.icon, ZIndex = z + 8, Parent = face })
+	local lk = spec.lock
+	local padlock = Kit.icon("locked", { Name = "Padlock", Size = lk.size, Position = UDim2.fromOffset(lk.left, lk.top), ZIndex = z + 9, Parent = face })
+	padlock.Visible = false
+	local button = Kit.make("TextButton", { Name = "Hit", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ZIndex = z + 12, Parent = group })
+	if props.OnClick then
+		button.Activated:Connect(props.OnClick)
+	end
+	local sweep = Foil.sweep(face, z + 8, 0.6)
+	local card = { group = group, body = body, face = face, button = button, sweep = sweep }
+	local ring, focus
+	function card.refreshArt()
+		local shown = props.Art and props.Art(art) or false
+		art.Visible = shown
+		fallback.Visible = not shown
+	end
+	-- state: "owned" | "equipped" | "next" | "locked"; info: { can, price }
+	function card.setState(state: string, info)
+		local locked = state == "locked"
+		local colours = locked and Foil.lockedColours(frame) or frame
+		tint.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, colours[1]), ColorSequenceKeypoint.new(0.46, colours[2]), ColorSequenceKeypoint.new(1, colours[3]) })
+		cardLip.BackgroundColor3 = colours[4]
+		well.BackgroundColor3 = colours[6]
+		wellGlow.ImageColor3 = colours[5]
+		art.ImageColor3 = locked and F.lockedArt or WHITE
+		fallback.ImageColor3 = locked and F.lockedArt or WHITE
+		padlock.Visible = locked
+		handRing.Visible = state == "equipped"
+		if state == "owned" then
+			strip.set("owned", "OWNED")
+		elseif state == "equipped" then
+			strip.set("inHand", "EQUIPPED", "check")
+		elseif state == "next" then
+			strip.set(info.can and "nextAffordable" or "nextNotYet", info.price)
+		else
+			strip.set("locked", info.price)
+		end
+	end
+	function card.setPicked(on: boolean)
+		if on and not ring then
+			local r = rc.ring
+			ring, card.halo = Foil.goldRing(box, r.out, r.radius, r.gold, r.ink, z)
+			ring.Size = UDim2.new(1, 2 * r.out, 1, 2 * r.out)
+		end
+		if ring then
+			ring.Visible = on
+		end
+		group.ZIndex = on and z + 1 or z
+	end
+	function card.setFocus(on: boolean)
+		if on and not focus then
+			focus = Foil.focusRing(face, inner + b, z + 11)
+		end
+		if focus then
+			focus.Visible = on
+		end
+	end
+	card.refreshArt()
+	return card
+end
+
+-- A loud number on a plate in the item's colours (POWER, CROWD REACH): the number, a caption, an icon
+-- breaking out of its top-left corner. props: Position, Size (the board's box), Frame, Icon, Caption,
+-- TextSize, CaptionSize, ZIndex, Parent. Returns the chip and set(text, frame).
+Foil.STAT_CHIP = { border = 4, lip = 6, radius = 20, pad = 14, icon = 46, iconAt = Vector2.new(-26, -16) }
+function Foil.statChip(props)
+	local spec = Foil.STAT_CHIP
+	local z = props.ZIndex or 1
+	local size: Vector2 = props.Size
+	local b = spec.border
+	local holder = Kit.frame({ Name = props.Name or "Chip", Position = props.Position, Size = UDim2.fromOffset(size.X, size.Y + spec.lip), ZIndex = z, Parent = props.Parent })
+	local position, frameSize = Foil.box(0, 0, size.X, size.Y, b)
+	local lip = Kit.frame({ Name = "Lip", Position = position + UDim2.fromOffset(0, spec.lip), Size = frameSize, BackgroundColor3 = WHITE, ZIndex = z, Parent = holder })
+	corner(lip, spec.radius - b)
+	Kit.stroke(lip, INK, b)
+	local face = Kit.frame({ Name = "Face", Position = position, Size = frameSize, BackgroundColor3 = WHITE, ZIndex = z + 1, Parent = holder })
+	corner(face, spec.radius - b)
+	Kit.stroke(face, INK, b)
+	local tint = gradient(face, { { 0, WHITE }, { 1, WHITE } })
+	local shine = Kit.frame({ Name = "Shine", Position = UDim2.fromOffset(8, 2), Size = UDim2.new(1, -16, 0, 3), BackgroundColor3 = WHITE, BackgroundTransparency = 0.2, ZIndex = z + 1, Parent = face })
+	corner(shine, 1)
+	local value = Kit.text({ Name = "Value", Position = UDim2.fromOffset(spec.pad - b, 0), Size = UDim2.new(1, -spec.pad, 0.68, 0), Font = Theme.fontDisplay, Text = "", TextSize = props.TextSize or 46, TextColor3 = INK, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Bottom, ZIndex = z + 2, Parent = face })
+	Kit.text({ Name = "Caption", Position = UDim2.new(0, spec.pad - b, 0.68, 2), Size = UDim2.new(1, -spec.pad, 0, (props.CaptionSize or 13) + 2), Font = Theme.fontBodyHeavy, Text = props.Caption or "", TextSize = props.CaptionSize or 13, TextColor3 = INK, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = z + 2, Parent = face })
+	Kit.icon(props.Icon or "power", { Name = "Glyph", Size = spec.icon, Look = "glaze", Position = UDim2.fromOffset(spec.iconAt.X, spec.iconAt.Y), ZIndex = z + 3, Parent = holder })
+	local chip = { holder = holder, value = value }
+	function chip.set(text: string, frame: { Color3 })
+		value.Text = text
+		tint.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, WHITE), ColorSequenceKeypoint.new(0.45, frame[1]), ColorSequenceKeypoint.new(1, frame[2]) })
+		lip.BackgroundColor3 = frame[4]
+	end
+	return chip
+end
+
+-- The moves' stage: a dark proscenium lit in the move's own colour, its picture big in a bright window,
+-- a ring in the move's colour inside the outline. props: Size (the board's box), Spec (the layout's
+-- stage), ZIndex, Parent. Returns the stage: { holder, face, art, fallback, set(frame, light, dim) }.
+Foil.STAGE = { border = 5, lip = 10, radius = 28, colourRing = 4, inkRing = 3 }
+function Foil.moveStage(props)
+	local spec = Foil.STAGE
+	local layout = props.Spec
+	local z = props.ZIndex or 1
+	local size: Vector2 = props.Size
+	local b = spec.border
+	local holder = Kit.frame({ Name = "Stage", Position = props.Position, Size = UDim2.fromOffset(size.X, size.Y + spec.lip), ZIndex = z, Parent = props.Parent })
+	local position, frameSize = Foil.box(0, 0, size.X, size.Y, b)
+	local lip = Kit.frame({ Name = "Lip", Position = position + UDim2.fromOffset(0, spec.lip), Size = frameSize, BackgroundColor3 = WHITE, ZIndex = z, Parent = holder })
+	corner(lip, spec.radius - b)
+	Kit.stroke(lip, INK, b)
+	-- (A UIGradient on a CanvasGroup would tint everything in it: the room's colour is a frame inside.)
+	local face = Kit.make("CanvasGroup", { Name = "Face", Position = position, Size = frameSize, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = z + 1, Parent = holder })
+	corner(face, spec.radius - b)
+	local room = Kit.frame({ Name = "Room", Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, ZIndex = z + 1, Parent = face })
+	gradient(room, { { 0, F.stage.top }, { 0.78, F.stage.bottom }, { 1, F.stage.bottom } })
+	local outline = Kit.frame({ Name = "Outline", Position = position, Size = frameSize, ZIndex = z + 2, Parent = holder })
+	corner(outline, spec.radius - b)
+	Kit.stroke(outline, INK, b)
+	local colourRing = Kit.frame({ Name = "ColourRing", Position = position + UDim2.fromOffset(spec.colourRing / 2, spec.colourRing / 2), Size = frameSize - UDim2.fromOffset(spec.colourRing, spec.colourRing), ZIndex = z + 2, Parent = holder })
+	corner(colourRing, spec.radius - b - 2)
+	local colourStroke = Kit.stroke(colourRing, WHITE, spec.colourRing)
+	colourStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	-- The light: a pool behind the picture, a beam from above, a glow on the floor.
+	local inside = frameSize.X.Offset
+	local pool = glow(face, WHITE, UDim2.fromScale(1.2, 1.1), UDim2.fromScale(0.3, 0.46), 0.4, z + 1, "Pool")
+	local floor = glow(face, WHITE, UDim2.fromScale(1.4, 0.8), UDim2.fromScale(0.7, 1), 0.62, z + 1, "Floor")
+	local bm = layout.beam
+	local beam = glow(face, WHITE, UDim2.fromOffset(bm.width, bm.height * 2), UDim2.fromOffset(bm.left + bm.width / 2, bm.top), 0.45, z + 1, "Beam")
+	-- The picture's window.
+	local sw = layout.window
+	local windowPosition, windowSize = Foil.box(sw.left, sw.top, sw.width, sw.height, 4)
+	local window = Kit.frame({ Name = "Window", Position = windowPosition, Size = windowSize, BackgroundColor3 = WHITE, ClipsDescendants = true, ZIndex = z + 3, Parent = face })
+	corner(window, 16)
+	Kit.stroke(window, INK, 4)
+	local windowRing = Kit.frame({ Name = "WindowRing", Position = windowPosition - UDim2.fromOffset(7, 7), Size = windowSize + UDim2.fromOffset(14, 14), ZIndex = z + 2, Parent = face })
+	corner(windowRing, 23)
+	local windowRingStroke = Kit.stroke(windowRing, WHITE, 3)
+	local windowOuter = glow(window, WHITE, UDim2.fromScale(1.9, 1.9), UDim2.fromScale(0.5, 0.56), 0, z + 3, "Outer")
+	local windowInner = glow(window, WHITE, UDim2.fromScale(1.2, 1.2), UDim2.fromScale(0.5, 0.56), 0, z + 3, "Inner")
+	local windowCore = glow(window, WHITE, UDim2.fromScale(0.6, 0.6), UDim2.fromScale(0.5, 0.56), 0.1, z + 3, "Core")
+	local rays = Kit.icon("fx_rays", { Name = "Rays", Size = UDim2.fromOffset(windowSize.X.Offset * 2.2, windowSize.X.Offset * 2.2), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.56), ZIndex = z + 3, Parent = window })
+	rays.ImageTransparency = 0.55
+	local disc = layout.disc
+	local discGlow = glow(face, WHITE, UDim2.fromOffset(disc.width, disc.height), UDim2.fromOffset(disc.left + disc.width / 2, disc.top + disc.height / 2), 0.1, z + 4, "Disc")
+	-- The picture, over the window, breaking out of its top (in the holder: the face clips).
+	local a = layout.art
+	local float = Kit.frame({ Name = "Float", Position = position, Size = frameSize, ZIndex = z + 5, Parent = holder })
+	local art = Kit.make("ImageLabel", { Name = "Art", Position = UDim2.fromOffset(a.left, a.top), Size = UDim2.fromOffset(a.size, a.size), BackgroundTransparency = 1, ZIndex = z + 6, Parent = float })
+	local fallback = Kit.icon("moves", { Name = "Fallback", Size = math.floor(sw.width * 0.6), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(sw.left + sw.width / 2, sw.top + sw.height / 2), ZIndex = z + 6, Parent = float })
+	local stage = { holder = holder, face = face, art = art, fallback = fallback, float = float, rays = rays, inside = inside }
+	function stage.set(frame: { Color3 }, light: Color3, dim: boolean)
+		local frameColours = dim and Foil.lockedColours(frame) or frame
+		lip.BackgroundColor3 = frameColours[4]
+		colourStroke.Color = frameColours[2]
+		windowRingStroke.Color = frameColours[2]
+		pool.ImageColor3, floor.ImageColor3, beam.ImageColor3, discGlow.ImageColor3 = light, light, light, light
+		beam.ImageTransparency = dim and 0.78 or 0.45
+		pool.ImageTransparency = dim and 0.6 or 0.4
+		windowOuter.ImageColor3 = frameColours[2]
+		windowInner.ImageColor3 = frameColours[6]
+		windowCore.ImageColor3 = frameColours[5]
+		window.BackgroundColor3 = frameColours[2]
+		art.ImageColor3 = dim and F.lockedArt or WHITE
+		fallback.ImageColor3 = dim and F.lockedArt or WHITE
+	end
+	return stage
+end
+
+-- A medallion on the LOCK IN ladder: a round crop of a form's head and shoulders, its level on a small
+-- badge, its name under it. props: Spec (the layout's ladder), Index, Level, Name, Crop ({ top, size }),
+-- ZIndex, Parent. Returns { holder, set(state, tag) } with state "on" | "next" | "off" and tag text or nil.
+function Foil.medallion(props)
+	local spec = props.Spec
+	local z = props.ZIndex or 1
+	local LI = F.lockin
+	local holder = Kit.frame({ Name = "Form_" .. props.Index, Size = UDim2.fromOffset(spec.width, spec.height), ZIndex = z, Parent = props.Parent })
+	local coinHolder = Kit.frame({ Name = "CoinHolder", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.fromOffset(spec.coin, spec.coin), ZIndex = z, Parent = holder })
+	local coin = Kit.make("CanvasGroup", { Name = "Coin", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = z + 1, Parent = coinHolder })
+	corner(coin, UDim.new(0.5, 0))
+	local coinBack = Kit.frame({ Name = "Back", Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, ZIndex = z + 1, Parent = coin })
+	local coinTint = gradient(coinBack, { { 0, LI.coinOff[1] }, { 1, LI.coinOff[2] } })
+	local image = Kit.make("ImageLabel", { Name = "Face", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = z + 2, Parent = coin })
+	local shown = Foil.applyCrop(image, "form", props.Index, props.Crop[1], props.Crop[2])
+	image.Visible = shown
+	local numeral = Kit.label({ Name = "Numeral", Size = UDim2.fromScale(1, 1), Font = Theme.fontDisplay, Text = tostring(props.Index), TextSize = math.floor(spec.coin * 0.45), Visible = not shown, ZIndex = z + 2, Parent = coin })
+	local outline = Kit.frame({ Name = "Outline", Size = UDim2.fromScale(1, 1), ZIndex = z + 3, Parent = coinHolder })
+	corner(outline, UDim.new(0.5, 0))
+	local outlineStroke = Kit.stroke(outline, INK, 4)
+	local whiteRing = Kit.frame({ Name = "WhiteRing", Position = UDim2.fromOffset(-4, -4), Size = UDim2.new(1, 8, 1, 8), ZIndex = z, Visible = false, Parent = coinHolder })
+	corner(whiteRing, UDim.new(0.5, 0))
+	Kit.stroke(whiteRing, WHITE, 3)
+	local haloFolder, haloStrokes = Foil.halo(whiteRing, 99, F.halo, z)
+	local badge = Kit.frame({ Name = "Level", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, spec.badgeX, 0, spec.coin - 6), Size = UDim2.fromOffset(spec.badge, spec.badge), BackgroundColor3 = WHITE, ZIndex = z + 4, Parent = holder })
+	corner(badge, UDim.new(0.5, 0))
+	Kit.stroke(badge, INK, 2.5)
+	local badgeTint = gradient(badge, { { 0, F.slot }, { 1, F.slot } })
+	local badgeText = Kit.label({ Name = "Text", Size = UDim2.fromScale(1, 1), Position = UDim2.fromOffset(0, 1), Font = Theme.fontDisplay, Text = tostring(props.Level), TextSize = spec.badgeText, Stroke = 1.5, ZIndex = z + 5, Parent = badge })
+	local name = Kit.text({ Name = "Name", Position = UDim2.fromOffset(0, spec.coin + spec.nameGap), Size = UDim2.new(1, 0, 0, spec.nameText * 2.2), Font = Theme.fontUI, Text = string.upper(props.Name), TextSize = spec.nameText, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = z + 2, Parent = holder })
+	local tag = Kit.tag({ Name = "Tag", Text = "", Color = "gold", Font = Theme.fontDisplay, TextSize = spec.tagText, Height = spec.tagText + 6, PadX = 7, ZIndex = z + 6, Parent = holder })
+	tag.AnchorPoint = Vector2.new(0.5, 0.5)
+	tag.Position = UDim2.new(0.5, 0, 0, -10)
+	tag.Rotation = -3
+	tag.Visible = false
+	local medal = { holder = holder, halo = haloStrokes }
+	function medal.set(state: string, tagText: string?)
+		local gold = Theme.glazePalette.gold
+		local next = state == "next"
+		local size = next and spec.coinNext or spec.coin
+		coinHolder.Size = UDim2.fromOffset(size, size)
+		coinHolder.Position = UDim2.new(0.5, 0, 0, next and -(spec.coinNext - spec.coin) / 2 or 0)
+		whiteRing.Visible = next
+		if state == "on" then
+			coinTint.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, LI.red[1]), ColorSequenceKeypoint.new(0.6, LI.red[2]), ColorSequenceKeypoint.new(1, LI.red[3]) })
+			badgeTint.Color = ColorSequence.new(LI.red[1], LI.red[2])
+			name.TextColor3 = WHITE
+		elseif next then
+			coinTint.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, gold[1]), ColorSequenceKeypoint.new(0.6, gold[2]), ColorSequenceKeypoint.new(1, gold[3]) })
+			badgeTint.Color = ColorSequence.new(gold[1], gold[2])
+			name.TextColor3 = gold[2]
+		else
+			coinTint.Color = ColorSequence.new(LI.coinOff[1], LI.coinOff[2])
+			badgeTint.Color = ColorSequence.new(F.slot, F.slot)
+			name.TextColor3 = LI.coinName
+		end
+		image.ImageColor3 = state == "off" and Color3.fromRGB(148, 140, 170) or WHITE
+		badgeText.TextColor3 = next and INK or WHITE
+		local stroke = badgeText:FindFirstChildOfClass("UIStroke")
+		if stroke then
+			stroke.Enabled = not next
+		end
+		badge.Position = UDim2.new(0.5, spec.badgeX, 0, (next and spec.coinNext - (spec.coinNext - spec.coin) / 2 or spec.coin) - 6)
+		tag.Visible = tagText ~= nil
+		tag.Label.Text = tagText or ""
+	end
+	return medal
+end
+
+-- A pedestal (LOCK IN's NOW and NEXT): a tall bay with a cone of light, a disc, a form's picture standing
+-- on it at a zoom about its feet, a tab above (NOW / NEXT) and the form's name on a plate below.
+-- props: Spec (the layout's pedestal), Next (the lit one), ZIndex, Parent.
+-- Returns { holder, set(index, zoom, name, caption, captionTwo) }.
+Foil.PEDESTAL = { border = 5, radius = 26, feet = Vector2.new(250 / 512, 480 / 512), shadow = 6 }
+function Foil.pedestal(props)
+	local spec = props.Spec
+	local P = Foil.PEDESTAL
+	local LI = F.lockin
+	local z = props.ZIndex or 1
+	local nextOne = props.Next == true
+	local size: Vector2 = spec.size
+	local b = P.border
+	local holder = Kit.frame({ Name = nextOne and "Next" or "Now", Position = props.Position, Size = UDim2.fromOffset(size.X, size.Y), ZIndex = z, Parent = props.Parent })
+	local position, frameSize = Foil.box(0, 0, size.X, size.Y, b)
+	if nextOne then
+		-- The gold ring and its glow round the lit bay.
+		local ring = Kit.frame({ Name = "GoldRing", Position = position - UDim2.fromOffset(b + 4, b + 4), Size = frameSize + UDim2.fromOffset(2 * b + 8, 2 * b + 8), ZIndex = z, Parent = holder })
+		corner(ring, P.radius + 4)
+		Kit.stroke(ring, Theme.glazePalette.gold[2], 4)
+		Foil.halo(ring, P.radius + 4, Color3.fromRGB(255, 90, 100), z)
+	end
+	local bay = Kit.make("CanvasGroup", { Name = "Bay", Position = position, Size = frameSize, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = z + 1, Parent = holder })
+	corner(bay, P.radius - b)
+	local bayColours = nextOne and LI.bayNext or LI.bay
+	local bayBack = Kit.frame({ Name = "Back", Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, ZIndex = z + 1, Parent = bay })
+	gradient(bayBack, { { 0, bayColours[1] }, { 1, bayColours[2] } })
+	if nextOne then
+		glow(bay, Color3.fromRGB(255, 120, 120), UDim2.fromScale(1.6, 1.1), UDim2.fromScale(0.5, 0.62), 0.45, z + 1, "Warm")
+	end
+	glow(bay, nextOne and LI.coneNext or LI.cone, UDim2.new(0.9, 0, 1.6, 0), UDim2.fromScale(0.5, 0), nextOne and 0.35 or 0.7, z + 1, "Cone")
+	local inner = frameSize.X.Offset
+	local base = Kit.frame({ Name = "Base", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -spec.baseBottom), Size = UDim2.new(0.76, 0, 0, spec.baseHeight), BackgroundColor3 = WHITE, ZIndex = z + 2, Parent = bay })
+	corner(base, UDim.new(0.5, 0))
+	Kit.stroke(base, INK, 4)
+	if nextOne then
+		local gold = Theme.glazePalette.gold
+		gradient(base, { { 0, gold[1] }, { 0.45, gold[2] }, { 1, LI.red[3] } })
+	else
+		gradient(base, { { 0, LI.base[1] }, { 1, LI.base[2] } })
+	end
+	local outline = Kit.frame({ Name = "Outline", Position = position, Size = frameSize, ZIndex = z + 2, Parent = holder })
+	corner(outline, P.radius - b)
+	Kit.stroke(outline, INK, b)
+	local rim = Kit.frame({ Name = "Rim", Position = position + UDim2.fromOffset(1.5, 1.5), Size = frameSize - UDim2.fromOffset(3, 3), ZIndex = z + 2, Parent = holder })
+	corner(rim, P.radius - b - 2)
+	Kit.stroke(rim, nextOne and LI.bayRimNext or LI.bayRim, 3)
+	-- The picture: one frame for every form, scaled about the feet (Foil.PEDESTAL.feet).
+	local picture = Kit.make("ImageLabel", { Name = "Form", BackgroundTransparency = 1, ZIndex = z + 3, Parent = bay })
+	local fallback = Kit.frame({ Name = "Medal", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -spec.baseBottom - spec.baseHeight / 2), Size = UDim2.fromOffset(spec.picture * 0.5, spec.picture * 0.5), BackgroundColor3 = F.slot, ZIndex = z + 3, Parent = bay })
+	corner(fallback, UDim.new(0.5, 0))
+	Kit.stroke(fallback, INK, 4)
+	local fallbackText = Kit.label({ Name = "Text", Size = UDim2.fromScale(1, 1), Font = Theme.fontDisplay, Text = "", TextSize = math.floor(spec.picture * 0.22), ZIndex = z + 4, Parent = fallback })
+	-- Tab and name.
+	local tab = Kit.tag({ Name = "Tab", Text = nextOne and "NEXT" or "NOW", Color = nextOne and "red" or "navy", Font = Theme.fontDisplay, TextSize = spec.tabText, Height = spec.tabText + 8, PadX = 14, StrokeThickness = 3, ZIndex = z + 6, Parent = holder })
+	tab.AnchorPoint = Vector2.new(0.5, 0.5)
+	tab.Position = UDim2.new(0.5, 0, 0, 0)
+	local plate = Kit.frame({ Name = "NamePlate", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.fromOffset(0, spec.nameText + 8), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = nextOne and WHITE or LI.nameNow, ZIndex = z + 6, Parent = holder })
+	corner(plate, 14)
+	Kit.stroke(plate, INK, 4)
+	if nextOne then
+		gradient(plate, { { 0, Theme.palette.red[1] }, { 0.55, Theme.palette.red[2] }, { 1, Theme.palette.red[3] } })
+	end
+	local nameLabel = Kit.text({ Name = "Text", Size = UDim2.new(0, 0, 1, 0), Position = UDim2.fromOffset(0, 2), AutomaticSize = Enum.AutomaticSize.X, Font = Theme.fontDisplay, Text = "", TextSize = spec.nameText, TextColor3 = nextOne and WHITE or INK, ZIndex = z + 7, Parent = plate })
+	Kit.padding(nameLabel, 16, 0, 16, 0)
+	if nextOne then
+		Kit.textStroke(nameLabel, INK, 2.5)
+	end
+	local caption = Kit.text({ Name = "Caption", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, spec.nameText / 2 + 12), Size = UDim2.new(1, 80, 0, spec.captionText * 2.6), Font = Theme.fontUI, Text = "", TextSize = spec.captionText, TextColor3 = LI.caption, RichText = true, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = z + 6, Parent = holder })
+	local pedestal = { holder = holder }
+	-- index: the form's picture; zoom: the shared zoom (times any growth); caption: rich text or nil.
+	function pedestal.set(index: number, zoom: number, name: string, captionText: string?)
+		nameLabel.Text = string.upper(name)
+		caption.Text = captionText or ""
+		local shown = Art.apply(picture, "form", index)
+		picture.Visible = shown
+		fallback.Visible = not shown
+		fallbackText.Text = tostring(index)
+		local s = spec.picture
+		-- Unzoomed: s wide, centred, its top `spec.pictureTop` into the bay. The feet stay put.
+		local feet = Vector2.new(inner / 2 - s / 2 + P.feet.X * s, spec.pictureTop + P.feet.Y * s)
+		local scaled = s * zoom
+		picture.Size = UDim2.fromOffset(scaled, scaled)
+		picture.Position = UDim2.fromOffset(feet.X - P.feet.X * scaled, feet.Y - P.feet.Y * scaled)
+		picture.ImageColor3 = nextOne and WHITE or Color3.fromRGB(222, 216, 232)
+	end
+	return pedestal
+end
+
+-- A panel of what a LOCK IN takes or leaves (tokens.json `lockin.copy`): a title with its icon, then a
+-- row of chips. props: Kind ("give" | "keep"), Title, Icon, Items ({ { icon, text } }), Position, Size,
+-- Spec (title, chip height, chip text, icon), ZIndex, Parent.
+function Foil.chipPanel(props)
+	local spec = props.Spec
+	local LI = F.lockin
+	local colours = props.Kind == "give" and LI.give or LI.keep
+	local z = props.ZIndex or 1
+	local size: Vector2 = props.Size
+	local position, frameSize = Foil.box(0, 0, size.X, size.Y, 3)
+	local holder = Kit.frame({ Name = props.Kind == "give" and "Resets" or "Keeps", Position = props.Position, Size = UDim2.fromOffset(size.X, size.Y), ZIndex = z, Parent = props.Parent })
+	local face = Kit.frame({ Name = "Face", Position = position, Size = frameSize, BackgroundColor3 = colours.fill, BackgroundTransparency = 0.15, ZIndex = z, Parent = holder })
+	corner(face, 15)
+	Kit.stroke(face, INK, 3)
+	local rim = Kit.frame({ Name = "Rim", Position = UDim2.fromOffset(1, 1), Size = UDim2.new(1, -2, 1, -2), ZIndex = z, Parent = face })
+	corner(rim, 14)
+	Kit.stroke(rim, colours.rim, 2, 0.6)
+	local list = Kit.frame({ Name = "List", Size = UDim2.fromScale(1, 1), ZIndex = z + 1, Parent = face })
+	Kit.list(list, Enum.FillDirection.Vertical, spec.gap, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
+	Kit.padding(list, spec.pad, 0, spec.pad, 0)
+	local head = Kit.frame({ Name = "Head", Size = UDim2.new(1, 0, 0, spec.title + 2), LayoutOrder = 1, ZIndex = z + 1, Parent = list })
+	Kit.list(head, Enum.FillDirection.Horizontal, 6, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
+	Kit.icon(props.Icon, { Size = spec.title + 6, LayoutOrder = 1, ZIndex = z + 2, Parent = head })
+	Kit.label({ Name = "Title", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Font = Theme.fontDisplay, Text = props.Title, TextSize = spec.title, TextColor3 = colours.title, Stroke = 2, LayoutOrder = 2, ZIndex = z + 2, Parent = head })
+	local row = Kit.frame({ Name = "Row", Size = UDim2.new(1, 0, 0, spec.chip), LayoutOrder = 2, ZIndex = z + 1, Parent = list })
+	local rowList = Kit.list(row, Enum.FillDirection.Horizontal, spec.chipGap, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
+	rowList.HorizontalFlex = Enum.UIFlexAlignment.SpaceBetween
+	for order, item in props.Items do
+		local chip = Kit.frame({ Name = "Chip", Size = UDim2.fromOffset(0, spec.chip - 6), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = colours.chip, LayoutOrder = order, ZIndex = z + 2, Parent = row })
+		corner(chip, UDim.new(0.5, 0))
+		Kit.stroke(chip, INK, 3)
+		local inside = Kit.frame({ Name = "Row", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, ZIndex = z + 3, Parent = chip })
+		Kit.list(inside, Enum.FillDirection.Horizontal, 4, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
+		Kit.padding(inside, 4, 0, 9, 0)
+		local icon = Kit.icon(item[1], { Size = spec.icon, LayoutOrder = 1, ZIndex = z + 3, Parent = inside })
+		if props.Kind == "give" then
+			icon.ImageTransparency = 0.1
+		end
+		Kit.text({ Name = "Text", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Font = Theme.fontUI, Text = item[2], TextSize = spec.text, TextColor3 = colours.chipText, LayoutOrder = 2, ZIndex = z + 3, Parent = inside })
+	end
+	return holder
+end
+
+-- The requirement bar (LOCK IN): a dark trough with a gold fill, the line over it, the bolt breaking out
+-- of its left end; the trough's red rim turns gold with a glow when it is full.
+-- props: Position, Size (the board's box), TextSize, ZIndex, Parent. Returns set(ratio, text).
+function Foil.requirement(props)
+	local z = props.ZIndex or 1
+	local size: Vector2 = props.Size
+	local LI = F.lockin
+	local holder = Kit.frame({ Name = "Requirement", Position = props.Position, Size = UDim2.fromOffset(size.X, size.Y), ZIndex = z, Parent = props.Parent })
+	local position, frameSize = Foil.box(0, 0, size.X, size.Y, 4)
+	local trough = Kit.frame({ Name = "Trough", Position = position, Size = frameSize, BackgroundColor3 = F.well, ClipsDescendants = true, ZIndex = z, Parent = holder })
+	corner(trough, UDim.new(0.5, 0))
+	Kit.stroke(trough, INK, 4)
+	local rim = Kit.frame({ Name = "Rim", Position = position - UDim2.fromOffset(6, 6), Size = frameSize + UDim2.fromOffset(12, 12), ZIndex = z, Parent = holder })
+	corner(rim, UDim.new(0.5, 0))
+	local rimStroke = Kit.stroke(rim, LI.barRim, 2, 0.45)
+	local fill = Kit.frame({ Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = WHITE, ZIndex = z + 1, Parent = trough })
+	corner(fill, UDim.new(0.5, 0))
+	local gold = Theme.glazePalette.gold
+	gradient(fill, { { 0, gold[1] }, { 0.5, gold[2] }, { 1, gold[3] } })
+	local label = Kit.label({ Name = "Text", Size = UDim2.fromScale(1, 1), Font = Theme.fontUI, Text = "", TextSize = props.TextSize or 19, Stroke = 2.5, ZIndex = z + 3, Parent = trough })
+	Kit.icon("power", { Name = "Glyph", Size = size.Y + 16, Look = "glaze", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 18, 0.5, 0), Rotation = -6, ZIndex = z + 4, Parent = holder })
+	local halo = select(2, Foil.halo(rim, 99, gold[2], z))
+	local function set(ratio: number, text: string)
+		ratio = math.clamp(ratio, 0, 1)
+		fill.Size = UDim2.fromScale(ratio, 1)
+		fill.Visible = ratio > 0.005
+		label.Text = text
+		local full = ratio >= 1
+		rimStroke.Color = full and gold[2] or LI.barRim
+		rimStroke.Transparency = full and 0 or 0.45
+		for _, stroke in halo do
+			stroke.Enabled = full
+		end
+	end
+	return set
 end
 
 return Foil

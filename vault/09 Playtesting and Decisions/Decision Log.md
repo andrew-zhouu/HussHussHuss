@@ -11,6 +11,19 @@ Decisions that shaped the game, newest first, with who made them and why. Entrie
 
 ---
 
+## 2026-11-25: how Stage 3A (Foil Moves and LOCK IN) and the collection's polish were built where the design left a gap
+
+**By:** Claude (the implementation session), within the lead's briefs. **Status:** built on `ui-overhaul-2`, not committed; open to review.
+
+- **One request at a time across every Foil window** (`FoilScreen.request`): the server's buy actions take no index, so a stale screen must not send one; the lock is held until the client's state shows the result (or five seconds, then the screen draws whatever is true).
+- **LOCK IN's confirmation window is the classic panel's own** (four seconds), now one setting both looks read (`Panels.LOCKIN_CONFIRM`); opening the window always starts at the first step; a gamepad's A acts on its press only, so holding it cannot confirm.
+- **The programme browses in order** (left and right, up and down all step through 1 to 8); the board draws it as two columns of four, columns first.
+- **LOCK IN has no browsing**; the D-pad does nothing there.
+- **The multiplier's glow** on LOCK IN is a soft gold glow behind the number, not a blurred outline; its chevrons are the arrow icon three times.
+- **The window's light:** four bands of the edge colour along the sides, rather than an image (no new art).
+- **The halo** is ten outlines three pixels apart, each fainter, reaching about 31 design pixels.
+- **The compact type rule** applied by raising labels to 15 where the phone board had them smaller.
+
 ## 2026-11-25: how UI Overhaul 2.0's Stage 2 (the Foil collection) was built where the design left a gap
 
 **By:** Claude (the implementation session), within the lead's brief. **Status:** built on `ui-overhaul-2`, not committed; each open to the lead's and Andrew's review.

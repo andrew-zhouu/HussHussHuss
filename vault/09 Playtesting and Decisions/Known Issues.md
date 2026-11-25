@@ -73,6 +73,10 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 
 **Nested CanvasGroups do not fade together.** A CanvasGroup inside another draws on its own: the outer group's transparency and corner clipping do not reach it (measured in Studio, 2026-11-25). The Foil collection fades each card's group with its view by hand (`applyAlpha`); anything new inside a card's group must do the same. *2026-11-25.* See [[UI Overhaul 2]].
 
+**A look switch during a cinematic leaves a window open and bound.** `Panels.open` returns early while `Hud.cinematic` is set, so a look switched then rebuilds nothing and the open window stays with its bindings until it is closed. Only reachable from the lab (F6, `look`). *From the Stage 2 review, 2026-11-25.*
+
+**The resets list leaves things out.** A LOCK IN also resets HUSS Energy and Lock-In Focus (`ShopService.luau`), which neither look's copy lists. An open question for Andrew ([[UI Overhaul 2]]). *2026-11-25.*
+
 **A Glaze button's hover and a pop share one scale.** `Kit.pop` (a bubble arriving, an affordable buy) sets the button's scale and eases it back to 1, so a button under the pointer loses its hover growth until the pointer leaves and comes back. The classic button has the same race at 1.04. *From the code, 2026-11-25.*
 
 **The Glaze `ballwhite` icon would tint its own sticker edge.** The game tints `ballwhite` with `ImageColor3` (the balls panel's badges, `Panels.luau`); on a Glaze icon that colours the white edge too. Needs another way to colour it before that call site uses `"glaze"`. *From the code, 2026-11-25.* See [[UI Design System]].

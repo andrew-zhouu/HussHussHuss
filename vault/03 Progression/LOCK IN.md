@@ -1,7 +1,7 @@
 ---
 area: progression
 status: implemented
-updated: 2026-11-23
+updated: 2026-11-25
 sources:
   - ServerScriptService/Server/ShopService.luau
   - ServerScriptService/Server/Cosmetics.luau
@@ -39,6 +39,10 @@ Resets spendable power, power earned this run, energy, upgrade levels, the ball 
 
 > [!todo] Planned
 > Transformations are built from primitive parts and built-in particle textures. They are a natural candidate for authored assets later in the overhaul (priority 5 in [[Development Priorities]]), but nothing is designed yet.
+
+## The window
+
+In the classic look the LOCK IN panel is a card with the headline, the line, the multiplier, the run's bar and the button ([[HUD and Panels]]). In the Glaze look (`ui-overhaul-2`) LOCK IN opens a Foil window instead: the ladder of forms, NOW and NEXT on two pedestals at one shared zoom, the multiplier as the hero, what resets and what stays as chips, the run's bar and the button ([[UI Overhaul 2]], Stage 3A). Both looks ask twice: the first press turns the button into TAP AGAIN!, which goes back after the confirmation window (`Panels.LOCKIN_CONFIRM`); only the second press sends the action.
 
 ## Pacing
 

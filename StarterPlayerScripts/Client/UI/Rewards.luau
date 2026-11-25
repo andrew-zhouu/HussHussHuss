@@ -322,8 +322,9 @@ local USED_MESSAGE = "You already used that code."
 local lastCodeNotice = { text = nil, clock = -math.huge } -- the latest CODE REDEEMED notice's line
 local onCodeNotice = nil -- the open card's function(text), while it waits for that line
 
+local codeBusy = nil -- the token of a redemption out to the server (module-level: a card built again
+-- while one is out, after a close and reopen, must not send a second)
 local function buildCodeCard(face)
-	local busy = false -- a redemption is out to the server
 	local answer = Kit.frame({ Name = "Answer", Position = UDim2.fromOffset(110, CODE_CARD.answer), Size = UDim2.new(1, -122, 0, CODE_CARD.answerHeight), BackgroundColor3 = CODE_ANSWERS.ok.fill, BackgroundTransparency = 1, ZIndex = 4, Parent = face })
 	Kit.corner(answer, 10)
 	local answerStroke = Kit.stroke(answer, INK, 2)
@@ -376,13 +377,19 @@ local function buildCodeCard(face)
 	}, function()
 		-- One request at a time: a second tap while the first is out would be answered "already used"
 		-- and overwrite what the first one gave.
-		if box.Text == "" or busy then
+		if box.Text == "" or codeBusy then
 			return
 		end
-		busy = true
+		local token = {}
+		codeBusy = token
 		local asked = os.clock()
 		local ok, message = Panels.request("redeemCode", box.Text)
-		busy = false
+		if codeBusy == token then
+			codeBusy = nil
+		end
+		if not answer.Parent then
+			return -- the card was closed meanwhile
+		end
 		if not ok then
 			-- The server's own words, under the title that says which answer it is.
 			show(message == USED_MESSAGE and "used" or "bad", message)

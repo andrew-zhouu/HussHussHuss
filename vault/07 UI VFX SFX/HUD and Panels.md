@@ -33,6 +33,7 @@ An inventory of everything on screen. How it is built is in [[UI System]]; the l
 > - **UPGRADES, BALLS, MOVES:** smaller wide tiles on a desktop, name set against the right; shorter tiles on a TV, so four boosts fit under the goal.
 > - **HUSS Power** in a navy capsule with a thin gold ring inside, its caption on a gold tab; **rank** on a navy pill; **next goal** a navy plate with the venue's icon breaking out of it; **boosts** badges with the value on a tab above and the time on a tab hanging under; **energy tank** a tube on its own lip with a striped fill. On touch screens the tank gives up length until it clears SHOW OFF.
 > - **Windows** open from 90% with a spring and close to 94%; their buttons are Glaze buttons. Their layouts are unchanged (stage 3).
+> - **MOVES** and **LOCK IN** open Foil windows too (stage 3A, 2026-11-25): MOVES a stage for one move and a programme of all eight, LOCK IN the ladder of forms, NOW and NEXT, and the two-step button. See [[UI Overhaul 2]].
 > - **BALLS** opens the Foil collection (stage 2, 2026-11-25): a showcase of one ball on a big card between its neighbours, with the one button that says what you can do with it (BUY with the price, the price still to earn, OWNED, IN YOUR HANDS, or which ball to buy first), and a grid of all twelve behind the key at the top right; a meter of twelve slots over both. Buying is the same action as before. See [[UI Overhaul 2]].
 
 ![[37-ui-hybrid-before-after.jpg]]

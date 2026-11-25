@@ -2189,7 +2189,8 @@ function Hud.init()
 		return selected and selected:IsDescendantOf(gui) and selected.Name or nil
 	end
 	local function reselect(name: string?)
-		if not name or (GuiService.SelectedObject and GuiService.SelectedObject.Parent) then
+		-- Glaze only: the classic look keeps its behaviour from before the overhaul, exactly.
+		if Theme.look ~= "glaze" or not name or (GuiService.SelectedObject and GuiService.SelectedObject.Parent) then
 			return
 		end
 		for _, item in gui:GetDescendants() do

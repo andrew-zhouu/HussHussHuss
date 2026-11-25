@@ -18,11 +18,9 @@
 -- Nothing here runs while the window is closed: its tweens, bindings and connections are made when it
 -- opens and dropped when it closes.
 
-local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
@@ -30,6 +28,7 @@ local Audio = require(script.Parent.Parent.Audio)
 local State = require(script.Parent.Parent.State)
 local Art = require(script.Parent.Art)
 local Foil = require(script.Parent.Foil)
+local FoilScreen = require(script.Parent.FoilScreen)
 local Hud = require(script.Parent.Hud)
 local Kit = require(script.Parent.Kit)
 local Icons = require(script.Parent.Icons)
@@ -70,15 +69,16 @@ local LAYOUTS = {
 		window = Vector2.new(1109, 506),
 		drop = 4,
 		meter = { x = 404, y = 20, slot = 21, gap = 5, padX = 9, padY = 6, label = 12, labelY = -16, countText = 26, countSmall = 17, countHeight = 36, completeText = 19, completeShift = 0 },
-		wallet = { right = 22, top = 84, height = 46, padLeft = 50, padRight = 18, text = 26, icon = 56, iconAt = Vector2.new(-10, -12), note = "HUSS POWER", noteSize = 13, hideInGrid = true },
+		wallet = { right = 22, top = 84, height = 46, padLeft = 50, padRight = 18, text = 26, icon = 56, iconAt = Vector2.new(-10, -12), note = "HUSS POWER", noteSize = 15, hideInGrid = true },
 		key = { right = 76, top = 6, size = Vector2.new(66, 54), radius = 16 },
 		cards = { top = 62, right = 270, neighbours = { { offset = 214, scale = 0.72, bright = 0.88 } }, away = { offset = 330, scale = 0.5 } },
 		floor = { top = 404, size = Vector2.new(520, 70) },
 		ledge = { left = 96, right = 366, top = 440, height = 12 },
 		arrows = { top = 206, size = 66, lip = 8, left = 14, right = 286, icon = 38 },
-		cta = { right = 18, top = 338, size = Vector2.new(242, 92), lip = 12, radius = 22, price = 36, waitPrice = 28, small = 17, icon = 48, more = 12, info = 25, lockInfo = 18, infoIcon = 36 },
-		compare = { right = 22, top = 156, size = Vector2.new(234, 74), radius = 20, text = 17, big = 22 },
-		hint = { right = 22, top = 246, width = 234, height = 60, text = 14, align = Enum.TextXAlignment.Center },
+		cta = { right = 18, top = 338, size = Vector2.new(242, 92), lip = 12, radius = 22, price = 36, waitPrice = 28, small = 17, icon = 48, more = 15, info = 25, lockInfo = 18, infoIcon = 36 },
+		compare = { right = 22, top = 156, size = Vector2.new(234, 74), radius = 20, text = 17, big = 22, min = 15 },
+		hint = { right = 22, top = 246, width = 234, height = 60, text = 15, align = Enum.TextXAlignment.Center },
+		glyph = 15, -- the gamepad's key caps
 		-- The board has top 74 and rows 22 apart, which puts the second row's lip 9 past the window's
 		-- inside edge: rows 13 apart keep it in.
 		grid = { left = 22, top = 74, gapX = 11, gapY = 13 },
@@ -86,22 +86,18 @@ local LAYOUTS = {
 }
 BallCollection.LAYOUTS = LAYOUTS
 
--- How a window fits the screen (tokens.json `windows`): the wide layout from a canvas of 1180 x 640,
--- a margin all round (more on a TV), never scaled up; touch controls keep their size.
-local FIT = { wideFrom = Vector2.new(1180, 640), margin = 12, marginTV = 36, touch = 66, touchKey = Vector2.new(66, 54), touchMax = 1.15 }
-BallCollection.FIT = FIT
+local FIT = FoilScreen.FIT
 
 -- The lines the screen writes (its own copy; the numbers in them are the game's).
 local HINT = "Every ball multiplies every HUSS. Your best one is always in your hands."
 local GRID_HINT = "Pick any ball to see it up close."
-local SWIPE = 36 -- design pixels a finger must travel to browse
 
 -- ---- state -----------------------------------------------------------------------------------------
 local ui = nil -- what is built while the window is open
 local selected = 1 -- the ball shown in the showcase
 local view = "show" -- "show" | "grid"
 local gridFocus = 1 -- the gamepad's card in the grid
-local busy = false -- a buy is on its way or playing
+local busy = false -- the buy sequence is playing in this window (FoilScreen.busy(): a request is out)
 local refusalToken = 0 -- the latest refusal shown on the comparison line
 local refusal = nil -- { text, untilClock } while the server's answer is showing
 local connections = {}
@@ -142,11 +138,6 @@ function BallCollection.opensOn(): number
 	return math.min(owned() + 1, COUNT)
 end
 
-local function gamepad(): boolean
-	local last = UserInputService:GetLastInputType()
-	return Hud.class == "console" or string.find(last.Name, "Gamepad") ~= nil
-end
-
 local function stopIdle()
 	idleKey = nil
 	for _, tween in idleTweens do
@@ -162,58 +153,8 @@ local function loop(instance, info: TweenInfo, goal)
 	return tween
 end
 
--- ---- the canvas -----------------------------------------------------------------------------------
--- The HUD's design canvas less the safe area, in the backdrop's design pixels (Hud's root).
-local function canvas(): (Vector2, Vector2)
-	local elements = Hud.elements()
-	local scale = math.max(0.01, elements.root.UIScale.Scale)
-	local rootPosition = elements.root.AbsolutePosition
-	return (elements.hud.AbsolutePosition - rootPosition) / scale, elements.hud.AbsoluteSize / scale
-end
-
--- Which layout, how far scaled down, where the window's middle goes, and how big the touch controls
--- are: tokens.json `windows`. The window's measured box includes what stands out of it (the title tab
--- and its icon above, the close button on the corner, the lip below), so that nothing leaves the canvas.
 function BallCollection.place()
-	local origin, size = canvas()
-	local kind = (size.X >= FIT.wideFrom.X and size.Y >= FIT.wideFrom.Y) and "wide" or "compact"
-	local layout = LAYOUTS[kind]
-	local spec = Foil.WINDOW
-	local windowSpec = spec[kind]
-	local b, lip = spec.border, spec.lip
-	local w, h = layout.window.X, layout.window.Y
-	local touch = Hud.touchLayout == true
-	local t, c = windowSpec.title, windowSpec.close
-	local margin = Hud.class == "console" and FIT.marginTV or FIT.margin
-	local closeSize = touch and math.max(c.size, FIT.touch) or c.size
-	local top = math.min(0, b + t.y + G.outline + t.iconAt.Y, b + c.top + G.outline - (closeSize - c.size) / 2)
-	local right = math.max(w, w - b - c.right - c.size / 2 + closeSize / 2)
-	local bottom = h + lip
-	local fit = math.min(1, (size.X - 2 * margin) / right, (size.Y - 2 * margin) / (bottom - top))
-	-- Touch controls are sized back up by the inverse of the fit (at most touchMax).
-	local touchK = touch and math.min(FIT.touchMax, 1 / fit) or 1
-	-- The window's middle: the canvas's, lowered as the board lowers it, kept inside the margins.
-	local centre = origin + size / 2 + Vector2.new(0, layout.drop * fit)
-	local boxTop = centre.Y - h / 2 * fit
-	local minTop = origin.Y + margin - top * fit
-	local maxTop = origin.Y + size.Y - margin - bottom * fit
-	boxTop = math.clamp(boxTop, minTop, math.max(minTop, maxTop))
-	local boxLeft = centre.X - w / 2 * fit
-	local overRight = boxLeft + right * fit - (origin.X + size.X - margin)
-	if overRight > 0 then
-		boxLeft -= overRight
-	end
-	return {
-		kind = kind,
-		layout = layout,
-		fit = fit,
-		touch = touch,
-		touchK = touchK,
-		closeSize = touch and math.floor(FIT.touch * touchK + 0.5) or nil,
-		boxCentre = Vector2.new(boxLeft + w / 2 * fit, boxTop + h / 2 * fit),
-		canvasOrigin = origin,
-		canvasSize = size,
-	}
+	return FoilScreen.place(LAYOUTS)
 end
 
 -- ---- building ---------------------------------------------------------------------------------------
@@ -228,130 +169,13 @@ local function artOf(index: number)
 	end
 end
 
--- The big button and its five forms (tokens.json `collection.states`): BUY with the price (green, the
--- light sweep); the price on grey with how much more is needed; and three plates that are not buttons:
--- OWNED (white), IN YOUR HANDS (blue), BUY <the ball before it> FIRST (dark).
+-- The big button: BUY with the price, the price on grey with how much more is needed, and three plates
+-- that are not buttons: OWNED (white), IN YOUR HANDS (blue), BUY <the ball before it> FIRST (dark)
+-- (tokens.json `collection.states`; FoilScreen.action).
 local function buildAction(parent: GuiObject, layout, origin: Vector2, z: number, onPress)
-	local spec = layout.cta
-	local size: Vector2 = spec.size
-	local lip = spec.lip
-	local holder = Kit.frame({ Name = "Action", Position = UDim2.fromOffset(origin.X, origin.Y), Size = UDim2.fromOffset(size.X, size.Y + lip), ZIndex = z, Parent = parent })
-	local button = Kit.chunky({
-		Name = "BallsAction",
-		Position = UDim2.fromOffset(G.outline, G.outline),
-		Size = UDim2.fromOffset(size.X - 2 * G.outline, size.Y - 2 * G.outline + lip),
-		Color = "green",
-		Text = "",
-		Radius = spec.radius - G.outline,
-		Lip = lip,
-		ZIndex = z + 1,
-		Parent = holder,
-	}, onPress)
-	button.Label.Visible = false
-	local row = Kit.frame({ Name = "Row", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0, 0, 0, spec.icon), AutomaticSize = Enum.AutomaticSize.X, ZIndex = z + 6, Parent = button })
-	Kit.list(row, Enum.FillDirection.Horizontal, 9, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
-	local icon = Kit.icon("power", { Name = "Glyph", Size = spec.icon, Look = "glaze", LayoutOrder = 1, ZIndex = z + 6, Parent = row })
-	local price = Kit.label({ Name = "Price", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Font = Theme.fontDisplay, Text = "", TextSize = spec.price, Stroke = 3, LayoutOrder = 2, ZIndex = z + 6, Parent = row })
-	local buy = Kit.frame({ Name = "Buy", Size = UDim2.fromOffset(0, spec.small + 6), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.fromRGB(10, 60, 15), BackgroundTransparency = 0.45, LayoutOrder = 3, ZIndex = z + 6, Parent = row })
-	Kit.make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = buy })
-	local buyText = Kit.text({ Name = "Text", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Font = Theme.fontUI, Text = "BUY", TextSize = spec.small, ZIndex = z + 6, Parent = buy })
-	Kit.padding(buyText, 11, 0, 11, 0)
-	local more = Kit.text({ Name = "More", AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.new(1, -16, 0, spec.more + 2), Font = Theme.fontBodyHeavy, Text = "", TextSize = spec.more, TextColor3 = Color3.fromHex("#E9ECFF"), Visible = false, ZIndex = z + 6, Parent = button })
-	local faceHeight = size.Y - 2 * G.outline
-	Kit.setRest(button, row, UDim2.new(0.5, 0, 0, faceHeight / 2))
-	Kit.setRest(button, more, UDim2.new(0.5, 0, 0, faceHeight - 4))
-	local sweep, sweepEvery = Foil.sweep(button.Face, z + 4, 0.7)
-	-- The plates (not buttons): a flat box the board's size, a faint gold ring, no lip.
-	local plate = Kit.frame({ Name = "Plate", Position = UDim2.fromOffset(3, 3), Size = UDim2.fromOffset(size.X - 6, size.Y - 6), BackgroundColor3 = WHITE, Visible = false, ZIndex = z + 1, Parent = holder })
-	Kit.make("UICorner", { CornerRadius = UDim.new(0, spec.radius - 3), Parent = plate })
-	Kit.stroke(plate, INK, 3)
-	local plateRing = Kit.frame({ Name = "Ring", Position = UDim2.fromOffset(-3, -3), Size = UDim2.new(1, 6, 1, 6), ZIndex = z + 1, Parent = plate })
-	Kit.make("UICorner", { CornerRadius = UDim.new(0, spec.radius), Parent = plateRing })
-	Kit.stroke(plateRing, F.hairline, 1.5, 0.7)
-	local plateTint = Instance.new("UIGradient")
-	plateTint.Rotation = 90
-	plateTint.Parent = plate
-	local plateRow = Kit.frame({ Name = "Row", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, ZIndex = z + 2, Parent = plate })
-	Kit.list(plateRow, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
-	local plateIcon = Kit.icon("check", { Name = "Glyph", Size = spec.infoIcon, LayoutOrder = 1, ZIndex = z + 2, Parent = plateRow })
-	local plateText = Kit.label({ Name = "Text", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Font = Theme.fontDisplay, Text = "", TextSize = spec.info, Stroke = 2.5, LayoutOrder = 2, ZIndex = z + 2, Parent = plateRow })
-	local plateStroke = plateText:FindFirstChildOfClass("UIStroke")
-	local glyph = Foil.glyph(holder, "A", UDim2.fromOffset(6, 6), z + 8)
-
-	local action = { holder = holder, rest = holder.Position, button = button, glyph = glyph, form = nil }
-	-- form: "buy" | "wait" | "owned" | "inHand" | "locked"
-	function action.set(form: string, info)
-		action.form = form
-		local isButton = form == "buy" or form == "wait"
-		button.Visible = isButton
-		plate.Visible = not isButton
-		if form ~= "buy" then
-			sweepEvery(nil)
-		end
-		if form == "buy" then
-			Kit.setChunky(button, { Color = "green", Enabled = true })
-			price.Text = info.price
-			price.TextSize = spec.price
-			buy.Visible = true
-			more.Visible = false
-			icon.ImageTransparency = 0
-			Kit.setRest(button, row, UDim2.new(0.5, 0, 0, faceHeight / 2))
-		elseif form == "wait" then
-			-- Grey but still a button: pressing it asks the server, which says what is missing.
-			Kit.setChunky(button, { Color = "grey", Enabled = true })
-			price.Text = info.price
-			price.TextSize = spec.waitPrice
-			buy.Visible = false
-			more.Visible = true
-			more.Text = info.more
-			icon.ImageTransparency = 0.3
-			Kit.setRest(button, row, UDim2.new(0.5, 0, 0, faceHeight / 2 - spec.more + 1))
-		else
-			local white = form == "owned"
-			local hand = form == "inHand"
-			local palette = Theme.paletteIn("blue", "glaze")
-			if white then
-				plateTint.Color = ColorSequence.new(WHITE, WHITE)
-			elseif hand then
-				plateTint.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, palette[1]), ColorSequenceKeypoint.new(0.55, palette[2]), ColorSequenceKeypoint.new(1, palette[3]) })
-			else
-				plateTint.Color = ColorSequence.new(F.plate, F.plate)
-			end
-			plateIcon.Visible = not hand
-			Icons.apply(plateIcon, white and "check" or "locked")
-			plateText.Text = info.text
-			plateText.Font = form == "locked" and Theme.fontUI or Theme.fontDisplay
-			plateText.TextSize = form == "locked" and spec.lockInfo or spec.info
-			plateText.TextColor3 = white and F.strips.owned.text or (hand and WHITE or F.strips.locked.text)
-			plateStroke.Enabled = hand
-		end
-	end
-	action.sweep = sweep
-	action.sweepEvery = sweepEvery
-	return action
+	return FoilScreen.action(parent, layout.cta, origin, z, "BallsAction", onPress, layout.glyph)
 end
-
-local function arrowButton(parent: GuiObject, name: string, centre: Vector2, size: number, lip: number, iconSize: number, left: boolean, z: number, onClick)
-	local button = Kit.chunky({
-		Name = name,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromOffset(centre.X, centre.Y + lip / 2),
-		Size = UDim2.fromOffset(size - 2 * G.outline, size - 2 * G.outline + lip),
-		Color = "blue",
-		Icon = "arrow",
-		IconLayout = "only",
-		IconSize = iconSize,
-		Radius = "full",
-		Lip = lip,
-		ZIndex = z,
-		Parent = parent,
-	}, onClick)
-	if left then
-		button.Glyph.Rotation = 180
-	end
-	local glyph = Foil.glyph(button, left and "LB" or "RB", UDim2.new(0.5, 0, 1, 6), z + 6)
-	return button, glyph
-end
+local arrowButton = FoilScreen.arrow
 
 -- ---- the views --------------------------------------------------------------------------------------
 
@@ -389,31 +213,19 @@ local function build(parent: GuiObject)
 	local compact = place.kind == "compact"
 	local z = 31
 	local windowSize: Vector2 = layout.window
-	local win = Foil.window({
+	local win, fitFrame, inside = FoilScreen.shell(parent, place, {
 		Name = "BallCollection",
-		Size = windowSize,
-		Layout = place.kind,
 		Title = "BASKETBALLS",
 		Icon = "ball",
 		TitleColor = "orange",
-		CloseSize = place.closeSize,
 		OnClose = function()
 			Panels.close()
 		end,
-		ZIndex = z,
 	})
-	-- The fit: one UIScale round the window, about its middle; the open motion is the window's own.
-	local fitFrame = Kit.frame({ Name = "BallCollectionFit", AnchorPoint = Vector2.new(0.5, 0.5), Size = win.holder.Size, ZIndex = z, Parent = parent })
-	local lip = Foil.WINDOW.lip
-	fitFrame.Position = UDim2.fromOffset(place.boxCentre.X, place.boxCentre.Y + lip / 2 * place.fit)
-	Kit.make("UIScale", { Name = "Fit", Scale = place.fit, Parent = fitFrame })
-	win.holder.Position = UDim2.fromScale(0.5, 0.5)
-	win.holder.Parent = fitFrame
 	local face = win.face
-	local inside = Vector2.new(windowSize.X - 2 * Foil.WINDOW.border, windowSize.Y - 2 * Foil.WINDOW.border)
 	local touchK = place.touchK
 
-	local built = { win = win, fit = fitFrame, fitting = place, layout = layout, compact = compact, cards = {}, grid = {} }
+	local built = { win = win, fit = fitFrame, inside = inside, fitting = place, layout = layout, compact = compact, cards = {}, grid = {} }
 
 	-- Header: the meter, the wallet, the grid key (and its hairline).
 	local m = layout.meter
@@ -450,12 +262,12 @@ local function build(parent: GuiObject)
 		setView(view == "grid" and "show" or "grid", true)
 	end)
 	built.key, built.setKeyGlyph = key, setKeyGlyph
-	built.keyGlyph = Foil.glyph(key, "Y", UDim2.new(0, 0, 0, 0), z + 26)
+	built.keyGlyph = Foil.glyph(key, "Y", UDim2.new(0, 0, 0, 0), z + 26, layout.glyph)
 	if layout.separator and not place.touch then
 		local s = layout.separator
 		Foil.separator(face, UDim2.fromOffset(inside.X - s.right - 2, s.top), s.height, z + 20)
 	end
-	built.closeGlyph = Foil.glyph(win.close, "B", UDim2.new(0, 2, 0, 2), z + 30)
+	built.closeGlyph = Foil.glyph(win.close, "B", UDim2.new(0, 2, 0, 2), z + 30, layout.glyph)
 
 	-- The showcase: the stage (floor, ledge, arrows, the line, the button, the hint) in one group so
 	-- the view can fade, and each card in its own (its brightness and fade).
@@ -468,7 +280,10 @@ local function build(parent: GuiObject)
 	local ledge = layout.ledge
 	Foil.ledge({ Position = UDim2.fromOffset(ledge.left, ledge.top), Size = Vector2.new(inside.X - ledge.left - ledge.right, ledge.height), ZIndex = z + 3, Parent = stage })
 	local cardsFrame = Kit.frame({ Name = "Cards", Size = UDim2.fromScale(1, 1), ZIndex = z + 4, Parent = showcase })
-	for index, ball in Config.Balls do
+	-- The showcase's cards are built when they come into view and dropped when they leave it
+	-- (only the middle one and its neighbours are ever seen).
+	local function makeCard(index: number)
+		local ball = Config.Balls[index]
 		local card = Foil.card({
 			Kind = "featured",
 			Compact = compact,
@@ -477,14 +292,14 @@ local function build(parent: GuiObject)
 			Number = index,
 			Of = COUNT,
 			Name = ball.name,
-			Multiplier = Format.mult(ball.mult),
+			Multiplier = Foil.mult(ball.mult),
 			Flavour = ball.desc,
 			Art = artOf(index),
 			Fallback = Theme.ballSwatch[index],
 			ZIndex = z + 4,
 			Parent = cardsFrame,
 			OnClick = function()
-				if index ~= selected then
+				if index ~= selected and not FoilScreen.swiped() then
 					select(index, "step")
 				end
 			end,
@@ -499,20 +314,29 @@ local function build(parent: GuiObject)
 				return
 			end
 			local hover = Motion.cardHover
-			Kit.tween(card.body, hover.time, { Position = UDim2.fromOffset(0, -hover.lift) }, Enum.EasingStyle.Back)
-			Kit.tween(card.group, hover.time, { Rotation = hover.tilt }, Enum.EasingStyle.Back)
+			card.hover = {
+				Kit.tween(card.body, hover.time, { Position = UDim2.fromOffset(0, -hover.lift) }, Enum.EasingStyle.Back),
+				Kit.tween(card.group, hover.time, { Rotation = hover.tilt }, Enum.EasingStyle.Back),
+			}
 			card.sweep(hover.sweep)
 		end)
 		card.button.MouseLeave:Connect(function()
-			Kit.tween(card.body, Motion.hover.out, { Position = UDim2.new() })
-			Kit.tween(card.group, Motion.hover.out, { Rotation = 0 })
+			if index == selected then
+				return -- the middle card stands still (place() put it straight)
+			end
+			card.hover = {
+				Kit.tween(card.body, Motion.hover.out, { Position = UDim2.new() }),
+				Kit.tween(card.group, Motion.hover.out, { Rotation = 0 }),
+			}
 		end)
 		built.cards[index] = card
+		return card
 	end
 	local cardBottom = cardsArea.top + Foil.CARD.featured.size.Y
-	-- Where card `index` stands when `selected` is in the middle.
-	local function slotOf(index: number)
-		local d = index - selected
+	-- Where card `index` stands when `around` (default: the selected ball) is in the middle.
+	local range = #cardsArea.neighbours
+	local function slotOf(index: number, around: number?)
+		local d = index - (around or selected)
 		local spec = cardsArea.neighbours[math.abs(d)]
 		if d == 0 then
 			return { x = centreX, scale = 1, bright = 1, alpha = 0, z = 6 }
@@ -531,10 +355,43 @@ local function build(parent: GuiObject)
 	end
 	built.applyAlpha = applyAlpha
 	-- Places every card (how: nil = at once, "step" = the carousel spring, "jump" = the same).
+	-- Drops the cards that stand nowhere visible (after a step has finished moving them away).
+	local function dropHidden()
+		if built ~= ui then
+			return
+		end
+		for index, card in built.cards do
+			if math.abs(index - selected) > range then
+				card.group:Destroy()
+				built.cards[index] = nil
+			end
+		end
+	end
 	function built.place(how: string?)
 		local reduced = Motion.reduced()
 		local spec = Motion.carouselStep
 		local time = reduced and spec.reduced or spec.time
+		local previous = built.shownAt
+		for index = math.max(1, selected - range), math.min(COUNT, selected + range) do
+			if not built.cards[index] then
+				local card = makeCard(index)
+				-- A card arriving comes from where it stood out of sight beside the old middle one.
+				local from = slotOf(index, how and previous or selected)
+				card.group.Position = UDim2.fromOffset(from.x, cardBottom)
+				card.group.GroupColor3 = Color3.new(from.bright, from.bright, from.bright)
+				card.scale.Scale = from.scale
+				applyAlpha(card, how and previous and from.alpha or 0)
+			end
+		end
+		built.shownAt = selected
+		built.dropAt = os.clock() + (how and time or 0)
+		if how then
+			task.delay(time + 0.05, function()
+				if os.clock() >= built.dropAt then
+					dropHidden()
+				end
+			end)
+		end
 		for index, card in built.cards do
 			local slot = slotOf(index)
 			card.group.ZIndex = z + 4 + slot.z
@@ -567,8 +424,16 @@ local function build(parent: GuiObject)
 				card.scale.Scale = slot.scale
 				applyAlpha(card, slot.alpha)
 			end
+			-- A hover's tweens would fight the step: stop them, then stand the card straight.
+			for _, tween in card.hover or {} do
+				tween:Cancel()
+			end
+			card.hover = nil
 			card.body.Position = UDim2.new()
 			card.group.Rotation = 0
+		end
+		if not how then
+			dropHidden()
 		end
 		if how and not reduced then
 			-- The new middle card's picture drops in with a squash, and the light crosses it.
@@ -596,14 +461,14 @@ local function build(parent: GuiObject)
 	local arrowY = ar.top + ar.size / 2
 	built.prev, built.prevGlyph = arrowButton(stage, "BallsPrev", Vector2.new(leftX, arrowY), arrowSize, ar.lip, math.floor(ar.icon * arrowSize / ar.size), true, z + 30, function()
 		select(selected - 1, "step")
-	end)
+	end, layout.glyph)
 	built.next, built.nextGlyph = arrowButton(stage, "BallsNext", Vector2.new(rightX, arrowY), arrowSize, ar.lip, math.floor(ar.icon * arrowSize / ar.size), false, z + 30, function()
 		select(selected + 1, "step")
-	end)
+	end, layout.glyph)
 	-- The comparison line and the hint.
 	local cp = layout.compare
 	local comparePosition = compact and UDim2.new(1, -cp.right - cp.size.X, 0, cp.top) or UDim2.fromOffset(centreX - cp.right - cp.size.X, cp.top)
-	local plate, compareText = Foil.plate({ Name = "Compare", Position = comparePosition + UDim2.fromOffset(3, 3), Size = UDim2.fromOffset(cp.size.X - 6, cp.size.Y - 6), Radius = cp.radius and cp.radius - 3 or nil, TextSize = cp.text, ZIndex = z + 6, Parent = stage })
+	local plate, compareText = Foil.plate({ Name = "Compare", Position = comparePosition + UDim2.fromOffset(3, 3), Size = UDim2.fromOffset(cp.size.X - 6, cp.size.Y - 6), Radius = cp.radius and cp.radius - 3 or nil, TextSize = cp.text, MinTextSize = cp.min, ZIndex = z + 6, Parent = stage })
 	built.compare, built.compareText = plate, compareText
 	local hn = layout.hint
 	local hintPosition = compact and UDim2.new(1, -hn.right - hn.width, 0, hn.top) or UDim2.fromOffset(centreX + hn.left, hn.top)
@@ -620,46 +485,59 @@ local function build(parent: GuiObject)
 	local gridView = Kit.make("CanvasGroup", { Name = "Grid", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, GroupTransparency = 1, Visible = false, ZIndex = z + 3, Parent = face })
 	local gl = layout.grid
 	local gridSpec = Foil.cardSpec("grid", compact)
-	for index, ball in Config.Balls do
-		local col, row = (index - 1) % 6, math.floor((index - 1) / 6)
-		local card = Foil.card({
-			Kind = "grid",
-			Compact = compact,
-			Frame = ballFrame(index),
-			Number = index,
-			Of = COUNT,
-			Name = ball.name,
-			Multiplier = Format.mult(ball.mult),
-			Art = artOf(index),
-			Fallback = Theme.ballSwatch[index],
-			ZIndex = z + 4,
-			Parent = gridView,
-			OnClick = function()
-				gridFocus = index
-				select(index, nil)
-				setView("show", true)
-			end,
-		})
-		card.group.Name = "Grid_" .. index
-		card.group.Position = UDim2.fromOffset(gl.left + col * (gridSpec.size.X + gl.gapX) + gridSpec.size.X / 2, gl.top + row * (gridSpec.size.Y + gl.gapY) + gridSpec.size.Y)
-		card.rest = card.group.Position
-		card.refreshArt()
-		card.button.MouseEnter:Connect(function()
-			if Motion.reduced() then
-				return
-			end
-			local hover = Motion.cardHover
-			card.group.ZIndex = z + 8
-			Kit.tween(card.body, hover.time, { Position = UDim2.fromOffset(0, -hover.gridLift) }, Enum.EasingStyle.Back)
-			Kit.tween(card.group, hover.time, { Rotation = hover.gridTilt }, Enum.EasingStyle.Back)
-			card.sweep(hover.sweep)
-		end)
-		card.button.MouseLeave:Connect(function()
-			card.group.ZIndex = z + 4
-			Kit.tween(card.body, Motion.hover.out, { Position = UDim2.new() })
-			Kit.tween(card.group, Motion.hover.out, { Rotation = 0 })
-		end)
-		built.grid[index] = card
+	-- The grid's cards exist only while the grid is in view (built when it opens, dropped when the
+	-- showcase is back).
+	function built.makeGrid()
+		if next(built.grid) then
+			return
+		end
+		for index, ball in Config.Balls do
+			local col, row = (index - 1) % 6, math.floor((index - 1) / 6)
+			local card = Foil.card({
+				Kind = "grid",
+				Compact = compact,
+				Frame = ballFrame(index),
+				Number = index,
+				Of = COUNT,
+				Name = ball.name,
+				Multiplier = Foil.mult(ball.mult),
+				Art = artOf(index),
+				Fallback = Theme.ballSwatch[index],
+				ZIndex = z + 4,
+				Parent = gridView,
+				OnClick = function()
+					gridFocus = index
+					select(index, nil)
+					setView("show", true)
+				end,
+			})
+			card.group.Name = "Grid_" .. index
+			card.group.Position = UDim2.fromOffset(gl.left + col * (gridSpec.size.X + gl.gapX) + gridSpec.size.X / 2, gl.top + row * (gridSpec.size.Y + gl.gapY) + gridSpec.size.Y)
+			card.rest = card.group.Position
+			card.refreshArt()
+			card.button.MouseEnter:Connect(function()
+				if Motion.reduced() then
+					return
+				end
+				local hover = Motion.cardHover
+				card.group.ZIndex = z + 8
+				Kit.tween(card.body, hover.time, { Position = UDim2.fromOffset(0, -hover.gridLift) }, Enum.EasingStyle.Back)
+				Kit.tween(card.group, hover.time, { Rotation = hover.gridTilt }, Enum.EasingStyle.Back)
+				card.sweep(hover.sweep)
+			end)
+			card.button.MouseLeave:Connect(function()
+				card.group.ZIndex = z + 4
+				Kit.tween(card.body, Motion.hover.out, { Position = UDim2.new() })
+				Kit.tween(card.group, Motion.hover.out, { Rotation = 0 })
+			end)
+			built.grid[index] = card
+		end
+	end
+	function built.dropGrid()
+		for index, card in built.grid do
+			card.group:Destroy()
+			built.grid[index] = nil
+		end
 	end
 	if gl.hint then
 		Kit.text({ Name = "Hint", Position = UDim2.new(0, gl.hint.left, 1, -gl.hint.bottom - gl.hint.text - 2), Size = UDim2.fromOffset(400, gl.hint.text + 2), Font = Theme.fontBody, Text = GRID_HINT, TextSize = gl.hint.text, TextColor3 = F.hint, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = z + 4, Parent = gridView })
@@ -676,6 +554,14 @@ local function build(parent: GuiObject)
 			time = 0
 		end
 		local toGrid = view == "grid"
+		if toGrid then
+			built.makeGrid()
+			render()
+		elseif not next(built.cards) then
+			built.shownAt = nil
+			built.place(nil)
+			render()
+		end
 		gridView.Visible = true
 		showcase.Visible = true
 		local from = built.viewAlpha.show
@@ -693,10 +579,26 @@ local function build(parent: GuiObject)
 		if wallet.hideInGrid then
 			built.wallet.Visible = not toGrid
 		end
+		-- The view that has gone is dropped, not kept laid out behind the other.
+		local function settle()
+			if built ~= ui then
+				return
+			end
+			showcase.Visible = view ~= "grid"
+			gridView.Visible = view == "grid"
+			if view == "grid" then
+				for index, card in built.cards do
+					card.group:Destroy()
+					built.cards[index] = nil
+				end
+				built.shownAt = nil
+			else
+				built.dropGrid()
+			end
+		end
 		if time <= 0 then
 			apply(target)
-			showcase.Visible = not toGrid
-			gridView.Visible = toGrid
+			settle()
 			return
 		end
 		local value = Instance.new("NumberValue")
@@ -705,10 +607,7 @@ local function build(parent: GuiObject)
 		local tween = TweenService:Create(value, TweenInfo.new(time), { Value = target })
 		tween.Completed:Connect(function()
 			value:Destroy()
-			if built == ui then
-				showcase.Visible = view ~= "grid"
-				gridView.Visible = view == "grid"
-			end
+			settle()
 		end)
 		tween:Play()
 		if toGrid and not Motion.reduced() then
@@ -735,19 +634,27 @@ local function compareLine(index: number): string
 	local better = F.better:ToHex()
 	local big = ui and ui.layout.compare.big or 18
 	if state == "inHand" then
-		return string.format('In your hands now: <font color="#%s" size="%d">%s</font>', better, big, Format.mult(ball.mult))
+		return string.format('In your hands now: <font color="#%s" size="%d">%s</font>', better, big, Foil.mult(ball.mult))
 	elseif state == "owned" then
-		return string.format('%s <font transparency="0.4">·</font> you carry %s now', Format.mult(ball.mult), Format.mult(hand.mult))
+		return string.format('%s <font transparency="0.4">·</font> you carry %s now', Foil.mult(ball.mult), Foil.mult(hand.mult))
 	end
-	return string.format('%s in hand <font transparency="0.4">»</font> <font color="#%s" size="%d">%s</font> %sx the HUSS', Format.mult(hand.mult), better, big, Format.mult(ball.mult), Format.number(ball.mult / hand.mult))
+	return string.format('%s in hand <font transparency="0.4">»</font> <font color="#%s" size="%d">%s</font> %sx the HUSS', Foil.mult(hand.mult), better, big, Foil.mult(ball.mult), Format.number(ball.mult / hand.mult))
 end
 
+local lastRender = nil
 function render()
 	if not ui then
 		return
 	end
 	local best = owned()
 	local wallet = power()
+	-- Nothing visible changed (a power tick that crosses no price): only the wallet.
+	local signature = table.concat({ tostring(ui), best, selected, view, gridFocus, tostring(FoilScreen.gamepad()), tostring(Motion.reduced()), tostring(canBuy(best + 1)), tostring(refusal and os.clock() < refusal.untilClock), next(ui.cards) and "c" or "-", next(ui.grid) and "g" or "-", Format.number(math.max(0, (Config.Balls[selected] and Config.Balls[selected].cost or 0) - wallet)) }, "|")
+	if signature == lastRender then
+		ui.walletValue.Text = Format.number(wallet)
+		return
+	end
+	lastRender = signature
 	ui.walletValue.Text = Format.number(wallet)
 	ui.meter.set(best, canBuy(best + 1), selected)
 	local m = ui.layout.meter
@@ -756,13 +663,13 @@ function render()
 		local state = stateOf(index)
 		card.setState(state, { can = canBuy(index), price = Format.number(Config.Balls[index].cost), featured = index == selected })
 		card.setPicked(index == selected)
-		card.setFocus(index == selected and view == "show" and gamepad())
+		card.setFocus(index == selected and view == "show" and FoilScreen.gamepad())
 	end
 	for index, card in ui.grid do
 		local state = stateOf(index)
 		card.setState(state, { can = canBuy(index), price = Format.number(Config.Balls[index].cost) })
 		card.setPicked(index == selected)
-		card.setFocus(index == gridFocus and view == "grid" and gamepad())
+		card.setFocus(index == gridFocus and view == "grid" and FoilScreen.gamepad())
 	end
 	ui.setKeyGlyph(view == "grid" and "cards" or "grid")
 	Kit.setChunky(ui.prev, { Enabled = selected > 1, Color = "blue" })
@@ -775,15 +682,15 @@ function render()
 	elseif state == "next" then
 		ui.action.set("wait", { price = Format.number(ball.cost), more = Format.number(ball.cost - wallet) .. " MORE HUSS POWER TO GO" })
 	elseif state == "owned" then
-		ui.action.set("owned", { text = "OWNED" })
+		ui.action.set("plate", { tint = "white", icon = "check", text = "OWNED" })
 	elseif state == "inHand" then
-		ui.action.set("inHand", { text = "IN YOUR HANDS" })
+		ui.action.set("plate", { tint = "blue", text = "IN YOUR HANDS" })
 	else
-		ui.action.set("locked", { text = "BUY " .. string.upper(Config.Balls[selected - 1].name) .. " FIRST" })
+		ui.action.set("plate", { tint = "dark", icon = "locked", font = "ui", text = "BUY " .. string.upper(Config.Balls[selected - 1].name) .. " FIRST" })
 	end
 	-- Gamepad glyphs.
-	local pad = gamepad()
-	ui.action.glyph.Visible = pad and (ui.action.form == "buy" or ui.action.form == "wait")
+	local pad = FoilScreen.gamepad()
+	ui.action.glyph.Visible = pad and ui.action.isButton == true
 	ui.keyGlyph.Visible = pad
 	ui.closeGlyph.Visible = pad
 	ui.prevGlyph.Visible = pad
@@ -820,123 +727,82 @@ end
 
 -- ---- buying -----------------------------------------------------------------------------------------
 
--- The number flying up from the button (a buy).
-local function flyUp(text: string)
-	if not ui or Kit.still() then
-		return
-	end
-	local spec = Motion.buy
-	local holder = ui.action.holder
-	local start = holder.Position + UDim2.fromOffset(holder.Size.X.Offset / 2, -40)
-	local label = Kit.label({ Name = "Fly", AnchorPoint = Vector2.new(0.5, 0.5), Position = start, Size = UDim2.fromOffset(240, 44), Font = Theme.fontDisplay, Text = text, TextSize = 34, TextColor3 = F.better, Stroke = 3, ZIndex = 80, Parent = ui.overlay })
-	local scale = Kit.scaleOf(label)
-	scale.Scale = 0.6
-	Kit.tween(scale, spec.flyUp * 0.2, { Scale = 1.2 })
-	Kit.tween(label, spec.flyUp, { Position = start - UDim2.fromOffset(0, spec.flyRise) }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-	task.delay(spec.flyUp * 0.4, function()
-		Kit.tween(label, spec.flyUp * 0.6, { TextTransparency = 1 })
-		local stroke = label:FindFirstChildOfClass("UIStroke")
-		if stroke then
-			Kit.tween(stroke, spec.flyUp * 0.6, { Transparency = 1 })
-		end
-	end)
-	task.delay(spec.flyUp + 0.05, function()
-		label:Destroy()
-	end)
-end
-
--- The new card's pop: a flash, a lift and a grow, back to rest.
-local function popCard(card)
-	if Kit.still() then
-		return
-	end
-	local spec = Motion.buy
-	local flash = Kit.frame({ Name = "Flash", Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, BackgroundTransparency = 0.25, ZIndex = card.face.ZIndex + 20, Parent = card.face })
-	Kit.make("UICorner", { CornerRadius = card.face:FindFirstChildOfClass("UICorner").CornerRadius, Parent = flash })
-	Kit.tween(flash, spec.cardPop, { BackgroundTransparency = 1 })
-	task.delay(spec.cardPop, function()
-		flash:Destroy()
-	end)
-	local up = TweenService:Create(card.body, TweenInfo.new(spec.cardPop * 0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(0, -spec.popLift) })
-	up.Completed:Connect(function()
-		TweenService:Create(card.body, TweenInfo.new(spec.cardPop * 0.75, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new() }):Play()
-	end)
-	up:Play()
-	local scale = card.scale
-	if scale then
-		local rest = scale.Scale
-		scale.Scale = rest * spec.popScale
-		Kit.tween(scale, spec.cardPop, { Scale = rest }, Enum.EasingStyle.Back)
-	end
-end
-
 -- Presses the big button: buys the ball in the middle if it is the next one (and asks the server even
 -- when it looks unaffordable: the server's own message says why not). Plates do nothing.
 function BallCollection.press()
-	if not ui or busy then
+	if not ui or busy or FoilScreen.busy() then
 		return false
 	end
 	local index = selected
 	if stateOf(index) ~= "next" then
 		return false
 	end
-	busy = true
+	local window = ui -- the window this press belongs to
 	local before = owned()
-	-- The server's answer is shown in the window, where the eye is (a toast would be under it).
-	local ok, message = Panels.request("buyBall")
+	busy = true
+	local ok, message = FoilScreen.request("buyBall", {}, function()
+		return owned() > before
+	end)
+	if ui ~= window then
+		-- Closed (or reopened) meanwhile: the new window draws what is true; this one plays nothing.
+		if ui == nil then
+			busy = false
+		end
+		return ok
+	end
 	if not ok then
 		busy = false
-		if ui then
-			refusal = { text = string.format('<font color="#%s">%s</font>', F.refusal:ToHex(), message or ""), untilClock = os.clock() + Motion.refusal.hold }
-			ui.compareText.Text = refusal.text
+		if message then
+			-- The server's answer is shown in the window, where the eye is (a toast would be under it).
+			refusal = { text = string.format('<font color="#%s">%s</font>', F.refusal:ToHex(), message), untilClock = os.clock() + Motion.refusal.hold }
+			lastRender = nil
+			render()
 			refusalToken += 1
 			local token = refusalToken
 			task.delay(Motion.refusal.hold, function()
 				if token == refusalToken and ui then
+					lastRender = nil
 					render()
 				end
 			end)
-			if not Kit.still() then
-				local holder = ui.action.holder
-				local rest = ui.action.rest
-				local shake = Motion.refusal
-				for i = 1, shake.shakes do
-					holder.Position = rest + UDim2.fromOffset((i % 2 == 0 and -1 or 1) * shake.distance * (1 - (i - 1) / shake.shakes), 0)
-					task.wait(shake.step)
-				end
-				holder.Position = rest
-			end
+			FoilScreen.refuse(ui.action)
 		end
 		return false
 	end
 	Audio.play("shimmer")
-	-- The server's state follows its answer: wait for it (briefly) before showing the change.
-	local deadline = os.clock() + 1.5
-	while owned() <= before and os.clock() < deadline do
-		task.wait()
-	end
-	if not ui then
+	if owned() <= before then
+		-- The answer was yes but the state has not arrived: draw what is true and play nothing.
 		busy = false
+		render()
 		return true
 	end
 	local ball = Config.Balls[index]
+	busy = false
 	render()
-	popCard(ui.cards[index])
+	busy = true
+	if ui.cards[index] then
+		FoilScreen.popCard(ui.cards[index])
+	end
 	if ui.cards[index - 1] then
 		Foil.stampSeal(ui.cards[index - 1])
 	end
 	ui.meter.tick()
-	flyUp(Format.mult(ball.mult) .. "!")
+	FoilScreen.flyUp(ui.overlay, ui.action.holder, Foil.mult(ball.mult) .. "!")
 	if owned() >= COUNT then
 		-- The set is complete: the hairline brightens, one burst of gold, no popup.
 		ui.win.setHairline(true, Motion.complete.hairline)
-		Foil.confetti(ui.overlay, 90)
+		Foil.confetti(ui.overlay, 90, ui.inside)
 		busy = false
 	else
 		task.delay(Motion.buy.advanceAfter, function()
+			if ui ~= window then
+				return
+			end
 			busy = false
-			if ui and selected == index then
+			if selected == index then
 				select(owned() + 1, "step")
+			else
+				render()
 			end
 		end)
 	end
@@ -945,103 +811,57 @@ end
 
 -- ---- input ------------------------------------------------------------------------------------------
 
-local SINK = Enum.ContextActionResult.Sink
-local PASS = Enum.ContextActionResult.Pass
-local stickHeld = 0
+local unbind = nil
 
-local function step(direction: number)
+local function step(dx: number, dy: number)
 	if view == "grid" then
-		gridFocus = math.clamp(gridFocus + direction, 1, COUNT)
+		gridFocus = math.clamp(gridFocus + dx + 6 * dy, 1, COUNT)
 		render()
-	else
-		select(selected + direction, "step")
+	elseif dx ~= 0 then
+		select(selected + dx, "step")
 	end
 end
 
 local function bindInput()
-	local priority = Enum.ContextActionPriority.High.Value + 50
-	ContextActionService:BindActionAtPriority("FoilBrowse", function(_, inputState, input)
-		if inputState ~= Enum.UserInputState.Begin then
-			return SINK
-		end
-		local key = input.KeyCode
-		if key == Enum.KeyCode.Left or key == Enum.KeyCode.DPadLeft or key == Enum.KeyCode.ButtonL1 then
-			step(-1)
-		elseif key == Enum.KeyCode.Right or key == Enum.KeyCode.DPadRight or key == Enum.KeyCode.ButtonR1 then
-			step(1)
-		elseif view == "grid" and key == Enum.KeyCode.DPadUp then
-			step(-6)
-		elseif view == "grid" and key == Enum.KeyCode.DPadDown then
-			step(6)
-		end
-		return SINK
-	end, false, priority, Enum.KeyCode.Left, Enum.KeyCode.Right, Enum.KeyCode.DPadLeft, Enum.KeyCode.DPadRight, Enum.KeyCode.DPadUp, Enum.KeyCode.DPadDown, Enum.KeyCode.ButtonL1, Enum.KeyCode.ButtonR1)
-	-- The left stick browses too, one step per push.
-	ContextActionService:BindActionAtPriority("FoilStick", function(_, _, input)
-		local x = input.Position.X
-		local direction = x > 0.6 and 1 or (x < -0.6 and -1 or 0)
-		if direction ~= 0 and stickHeld == 0 then
-			step(direction)
-		end
-		stickHeld = direction
-		return SINK
-	end, false, priority, Enum.KeyCode.Thumbstick1)
-	ContextActionService:BindActionAtPriority("FoilPrimary", function(_, inputState)
-		if inputState ~= Enum.UserInputState.Begin then
-			return SINK
-		end
-		if view == "grid" then
-			select(gridFocus, nil)
-			setView("show", true)
-		elseif ui then
-			local button = ui.action.button
-			if button.Visible then
-				Kit.press(button, true)
-				task.delay(Motion.press.time, function()
-					Kit.press(button, false)
-				end)
-				task.spawn(BallCollection.press)
+	unbind = FoilScreen.bind({
+		browse = step,
+		primary = function()
+			if view == "grid" then
+				select(gridFocus, nil)
+				setView("show", true)
+			elseif ui and ui.action.button.Visible then
+				FoilScreen.pressButton(ui.action.button, BallCollection.press)
 			end
-		end
-		return SINK
-	end, false, priority, Enum.KeyCode.ButtonA)
-	ContextActionService:BindActionAtPriority("FoilView", function(_, inputState)
-		if inputState == Enum.UserInputState.Begin then
+		end,
+		view = function()
 			if view == "show" then
 				gridFocus = selected
 			end
 			setView(view == "grid" and "show" or "grid", true)
-		end
-		return SINK
-	end, false, priority, Enum.KeyCode.ButtonY)
-	Hud.gamepadCaptured = true
-	-- Touch: swipe the showcase.
-	local touchStart = nil
-	table.insert(connections, UserInputService.TouchStarted:Connect(function(touch)
-		touchStart = Vector2.new(touch.Position.X, touch.Position.Y)
-	end))
-	table.insert(connections, UserInputService.TouchEnded:Connect(function(touch)
-		if not touchStart or not ui or view ~= "show" then
-			return
-		end
-		local scale = Hud.elements().root.UIScale.Scale * ui.fitting.fit
-		local dx = (touch.Position.X - touchStart.X) / math.max(0.01, scale)
-		touchStart = nil
-		if math.abs(dx) > SWIPE then
-			select(selected + (dx < 0 and 1 or -1), "step")
-		end
-	end))
-	table.insert(connections, UserInputService.LastInputTypeChanged:Connect(function()
-		render()
-	end))
+		end,
+		area = function()
+			return ui and view == "show" and ui.win.face or nil
+		end,
+		swipe = function(direction)
+			if ui and view == "show" then
+				select(selected + direction, "step")
+			end
+		end,
+		swipeScale = function()
+			return FoilScreen.swipeScale(ui and ui.fitting.fit or 1)
+		end,
+		changed = function()
+			lastRender = nil
+			render()
+		end,
+	})
 end
 
 local function unbindInput()
-	for _, name in { "FoilBrowse", "FoilStick", "FoilPrimary", "FoilView" } do
-		ContextActionService:UnbindAction(name)
+	if unbind then
+		unbind()
+		unbind = nil
 	end
-	Hud.gamepadCaptured = false
-	stickHeld = 0
 end
 
 -- ---- open and close (Panels) ------------------------------------------------------------------------
@@ -1070,7 +890,7 @@ end
 function BallCollection.open(parent: GuiObject)
 	parentFrame = parent
 	BallCollection.isOpen = true
-	busy = false
+	lastRender = nil
 	selected = BallCollection.opensOn()
 	gridFocus = selected
 	view = "show"
@@ -1079,20 +899,15 @@ function BallCollection.open(parent: GuiObject)
 	ui.place(nil)
 	ui.showView(false)
 	render()
-	-- The window opens from 90% with a spring (Motion.windowOpen); reduced, it is simply there.
-	local scale = Kit.scaleOf(ui.win.holder)
-	if Motion.reduced() then
-		scale.Scale = 1
-	else
-		scale.Scale = Motion.windowOpen.from
-		Motion.tween(scale, Motion.windowOpen, { Scale = 1 })
+	FoilScreen.openMotion(ui.win)
+	if not Motion.reduced() then
 		-- The cards deal in, left to right, rising.
 		local deal = Motion.dealIn
 		local order = 0
 		local first = math.max(1, selected - 2)
 		for index = first, math.min(COUNT, selected + 2) do
 			local card = ui.cards[index]
-			if card.group.Visible then
+			if card and card.group.Visible then
 				local rest = card.group.Position
 				card.group.Position = rest + UDim2.fromOffset(0, deal.rise)
 				local alpha = card.alpha or 0
@@ -1121,13 +936,6 @@ function BallCollection.open(parent: GuiObject)
 	table.insert(connections, Hud.elements().root:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		task.defer(rebuild)
 	end))
-	for _, key in { "ball", "power" } do
-		table.insert(connections, State.changed(key):Connect(function()
-			if not busy then
-				render()
-			end
-		end))
-	end
 	if owned() >= COUNT then
 		ui.win.setHairline(true)
 	end
@@ -1148,15 +956,10 @@ function BallCollection.close(): number
 	end
 	local closing = ui
 	ui = nil
-	local time = Motion.reduced() and Motion.reducedChange.time or Motion.windowClose.time
-	if not Motion.reduced() then
-		Motion.tween(Kit.scaleOf(closing.win.holder), Motion.windowClose, { Scale = Motion.windowClose.to })
-	end
-	task.delay(time, function()
+	busy = false -- the sequence belonged to that window (a request still out keeps FoilScreen.busy())
+	return FoilScreen.closeMotion(closing.win, closing.fit, function()
 		closing.meter.stop()
-		closing.fit:Destroy()
 	end)
-	return time
 end
 
 -- ---- for the UI lab ---------------------------------------------------------------------------------
@@ -1190,7 +993,7 @@ function BallCollection.celebrate()
 		return false
 	end
 	ui.win.setHairline(true, Motion.complete.hairline)
-	Foil.confetti(ui.overlay, 90)
+	Foil.confetti(ui.overlay, 90, ui.inside)
 	return true
 end
 
@@ -1225,6 +1028,7 @@ end
 function BallCollection.init()
 	Panels.registerWindow("balls", {
 		looks = { glaze = true },
+		backdrop = Theme.foil.backdrop,
 		open = BallCollection.open,
 		close = BallCollection.close,
 		refresh = function()

@@ -201,8 +201,11 @@ local hex = Color3.fromHex
 Theme.foil = {
 	window = { centre = hex("#3A2A9C"), mid = hex("#2A1C7C"), edge = hex("#170E4A"), lip = hex("#0E0834") },
 	spotlight = hex("#D6C8FF"),
+	-- The dim behind a Foil window: the board's (8, 5, 20 at 66%), deeper than the other windows'.
+	backdrop = { color = rgb(8, 5, 20), transparency = 0.34 },
 	well = hex("#120A3C"), -- the meter's trough, the comparison line's plate
 	plate = hex("#150D44"),
+	greyPlate = { hex("#5B5F86"), hex("#3B3F63") }, -- a plate that is waiting (LOCK IN not yet)
 	hairline = hex("#FFD23F"),
 	label = hex("#D9CEFF"), -- COLLECTION, the grid key's glyph
 	hint = hex("#C9BFFF"),
@@ -249,6 +252,43 @@ Theme.foil = {
 		{ hex("#FFFDE4"), hex("#FFE660"), hex("#FFA618"), hex("#B85E00"), hex("#FFFFFF"), hex("#FFEE98") },
 		{ hex("#FFFFFF"), hex("#E2FDFF"), hex("#8CEBFF"), hex("#35B6E0"), hex("#FFFFFF"), hex("#DCFCFF") },
 	},
+}
+
+-- Each move's card frame (the boards, foilmenus.mjs): light, base, dark, lip, the picture window's
+-- inner and outer colour. The stage's light is the move's own colour (Moves.COLORS).
+Theme.foil.moves = {
+	{ hex("#FFE2AD"), hex("#FFAA46"), hex("#D97812"), hex("#7A3F00"), hex("#FFF7E8"), hex("#FFD49A") },
+	{ hex("#CCF6FF"), hex("#5ADCFF"), hex("#1D9BD4"), hex("#0B4F78"), hex("#F2FDFF"), hex("#A6ECFF") },
+	{ hex("#FFC6C6"), hex("#FF5A5A"), hex("#CC2A38"), hex("#6E0C18"), hex("#FFF2F2"), hex("#FFB2B2") },
+	{ hex("#FFD59C"), hex("#FF8C28"), hex("#D25600"), hex("#7A2E00"), hex("#FFF3E2"), hex("#FFC78C") },
+	{ hex("#E4FFF1"), hex("#8CF5BD"), hex("#33BF80"), hex("#136E45"), hex("#F6FFFA"), hex("#BDF6DA") },
+	{ hex("#FFC4A4"), hex("#FF6E28"), hex("#C93A0A"), hex("#701A00"), hex("#FFF1E6"), hex("#FFB28C") },
+	{ hex("#E0CCFF"), hex("#AA78FF"), hex("#6A3DD4"), hex("#33127C"), hex("#F7F2FF"), hex("#CFB7FF") },
+	{ hex("#FFFFFF"), hex("#FFF1C0"), hex("#E2BF5C"), hex("#8A6410"), hex("#FFFFFF"), hex("#FFF0B8") },
+}
+-- The moves' stage: its dark room (top, bottom) and the move's name and line.
+Theme.foil.stage = { top = hex("#2D1F86"), bottom = hex("#150B46"), line = hex("#F1ECFF") }
+-- LOCK IN: red and gold. Medallions (reached, next, later), pedestals, the panels of what goes and stays.
+Theme.foil.lockin = {
+	red = { hex("#FFB0B8"), hex("#FF4A5C"), hex("#C8142E"), hex("#6A0818") },
+	floor = hex("#FF465A"),
+	rung = hex("#3A2C8E"),
+	coinOff = { hex("#3A2C8E"), hex("#1A1250") },
+	coinName = hex("#A49BD8"),
+	bay = { hex("#24186C"), hex("#120A3A") },
+	bayNext = { hex("#3A1E8C"), hex("#1A0C4A") },
+	bayRim = hex("#4A3CB8"),
+	bayRimNext = hex("#FF5A6A"),
+	cone = hex("#C8BEFF"),
+	coneNext = hex("#FFECBE"),
+	base = { hex("#7A6AD8"), hex("#3A2C8E") },
+	nameNow = hex("#D9D4F4"),
+	caption = hex("#FFD8DC"),
+	stronger = hex("#FF8F9B"),
+	multNow = hex("#D9D4F4"),
+	give = { fill = hex("#3A0F2E"), rim = hex("#FF7882"), title = hex("#FFB3BA"), chip = hex("#2A1238"), chipText = hex("#FFD6DA") },
+	keep = { fill = hex("#103A2A"), rim = hex("#96FFAA"), title = hex("#B8FFB0"), chip = hex("#EAFFF0"), chipText = hex("#0F5A23") },
+	barRim = hex("#FF5A64"),
 }
 
 -- The tint the classic look gives each ball's icon (BALLS panel), and the Foil cards' stand-in picture

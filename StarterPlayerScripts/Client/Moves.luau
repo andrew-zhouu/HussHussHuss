@@ -99,6 +99,9 @@ local COLORS = {
 	Color3.fromRGB(255, 244, 200),
 }
 
+-- (Each move's own colour: the interface lights the move's stage and card with it too.)
+Moves.COLORS = COLORS
+
 -- Shared impact: rings, dust, light, screen punch. strength 1..8 scales everything.
 local function impact(ctx, strength: number)
 	local ground = ctx.ground

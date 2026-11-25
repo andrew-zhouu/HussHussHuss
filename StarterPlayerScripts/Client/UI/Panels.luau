@@ -24,6 +24,8 @@ local Theme = require(script.Parent.Theme)
 local Panels = {}
 
 local DIM = 0.4 -- the backdrop behind an open window
+-- LOCK IN asks twice: after the first press the button waits this long for the second (both looks).
+Panels.LOCKIN_CONFIRM = 4
 
 Panels.opened = Signal.new() -- (name)
 Panels.closed = Signal.new()
@@ -500,7 +502,7 @@ builders.lockin = function()
 		if not confirm then
 			confirm = true
 			Kit.setChunky(button, { Text = "TAP AGAIN!" })
-			task.delay(4, function()
+			task.delay(Panels.LOCKIN_CONFIRM, function()
 				if confirm then
 					confirm = false
 					Kit.setChunky(button, { Text = "LOCK IN" })
@@ -925,11 +927,15 @@ function Panels.open(name: string, tab: string?)
 	Panels.current = name
 	local custom = customFor(name)
 	frame.holder.Visible = custom == nil
+	backdrop.BackgroundColor3 = Theme.surface.dim
 	if custom then
 		customOpen = custom
 		backdrop.Visible = true
+		-- A window of its own may dim the room more (a Foil window: Theme.foil.backdrop).
+		local dim = custom.backdrop
+		backdrop.BackgroundColor3 = dim and dim.color or Theme.surface.dim
 		backdrop.BackgroundTransparency = 1
-		Motion.tween(backdrop, Motion.reducedChange, { BackgroundTransparency = DIM }, Motion.windowOpen.dim)
+		Motion.tween(backdrop, Motion.reducedChange, { BackgroundTransparency = dim and dim.transparency or DIM }, Motion.windowOpen.dim)
 		custom.open(backdrop)
 		table.insert(refreshers, custom.refresh)
 		Audio.play("open")

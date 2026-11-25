@@ -197,6 +197,20 @@ function commands.rebirths(session, level)
 	end
 end
 
+-- lockin <level> [run]: a test session's LOCK IN level and HUSS Power earned this run (`run` as a share
+-- of that level's requirement, 0.55 = 55%, or "ready" = exactly enough), for the UI lab's LOCK IN states.
+function commands.lockin(session, level, run)
+	local profile = session.profile
+	commands.rebirths(session, level)
+	local requirement = Formulas.rebirthRequirement(profile.rebirths)
+	local share = run == "ready" and 1 or (tonumber(run) or 0.55)
+	profile.runPower = math.floor(requirement * share)
+	profile.totalPower = math.max(profile.totalPower, profile.runPower)
+	Profiles.dirty(session, "runPower", "totalPower")
+	Profiles.recompute(session)
+	return string.format("lock-in level %d | run %s / %s", profile.rebirths, Format.number(profile.runPower), Format.number(requirement))
+end
+
 function commands.reset(session)
 	local fresh = DataService.newProfile()
 	for key, value in fresh do

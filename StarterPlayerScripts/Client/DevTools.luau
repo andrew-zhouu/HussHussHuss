@@ -637,12 +637,26 @@ function commands.balls(action, value)
 	return BallCollection.info()
 end
 
+-- foil delay <seconds>: every Foil window's request to the server (buy, equip, LOCK IN) waits that long
+-- before it goes, to try what a slow server does (a press, a close and reopen, a second press).
+function commands.foil(action, value)
+	local FoilScreen = require(script.Parent.UI.FoilScreen)
+	if action == "delay" then
+		FoilScreen.testDelay = math.max(0, tonumber(value) or 0)
+	end
+	return string.format("foil: request delay %.1f s | a request out: %s", FoilScreen.testDelay, tostring(FoilScreen.busy()))
+end
+
 -- art preview [on|off|status]: the collection art from the dev build's picture data (tools/ui/
 -- art_preview.py writes it; DevArtPreview decodes it), shown through Art.override before any atlas is
 -- uploaded. It loads by itself a few seconds into a Studio playtest when the data is there.
 local DevArtPreview = require(script.Parent.DevArtPreview)
+local MovesWindow = require(script.Parent.UI.MovesWindow)
+local LockInWindow = require(script.Parent.UI.LockInWindow)
 local function previewLoaded()
 	BallCollection.refreshArt()
+	MovesWindow.refreshArt()
+	LockInWindow.refreshArt()
 end
 DevArtPreview.loaded.Event:Connect(previewLoaded)
 function commands.art(action, mode)
@@ -661,9 +675,36 @@ function commands.art(action, mode)
 		return string.format("%s | Lua heap %.1f MB -> %.1f MB", DevArtPreview.status, heap / 1024, collectgarbage("count") / 1024)
 	elseif mode == "off" then
 		DevArtPreview.unload()
-		BallCollection.refreshArt()
+		previewLoaded()
 	end
 	return string.format("%s | data %s | Lua heap %.1f MB", DevArtPreview.status, DevArtPreview.available() and "present" or "absent", collectgarbage("count") / 1024)
+end
+
+-- moves select <n>|press|info: drive the Foil MOVES window (`open moves` opens it under Glaze); `press`
+-- presses its big button as a click would (buy or equip, for real).
+-- lockin press|info: the Foil LOCK IN window; `press` is ONE press (the first only arms TAP AGAIN!).
+function commands.moves(action, value)
+	if not MovesWindow.isOpen and action ~= "info" then
+		return "the moves window is not open (look glaze, then open moves)"
+	end
+	if action == "select" then
+		MovesWindow.select(tonumber(value) or 1)
+	elseif action == "press" then
+		task.spawn(MovesWindow.press)
+		return "pressed"
+	end
+	return MovesWindow.info()
+end
+
+function commands.lockin(action)
+	if not LockInWindow.isOpen and action ~= "info" then
+		return "the lock in window is not open (look glaze, then open lockin)"
+	end
+	if action == "press" then
+		task.spawn(LockInWindow.press)
+		task.wait(0.2)
+	end
+	return LockInWindow.info()
 end
 
 function commands.layout(name)

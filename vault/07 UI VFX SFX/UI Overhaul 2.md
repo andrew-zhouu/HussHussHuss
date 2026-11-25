@@ -22,13 +22,16 @@ sources:
   - StarterPlayerScripts/Client/UI/BallCollection.luau
   - StarterPlayerScripts/Client/DevArtPreview.luau
   - tools/ui/art_preview.py
+  - StarterPlayerScripts/Client/UI/FoilScreen.luau
+  - StarterPlayerScripts/Client/UI/MovesWindow.luau
+  - StarterPlayerScripts/Client/UI/LockInWindow.luau
 ---
 # UI Overhaul 2
 
 The second redesign of the interface, approved by Andrew on 2026-11-25 and worked on the `ui-overhaul-2` branch. It changes how the game looks and how its menus present things; it does not change what they do. The interface as it was before this branch is the **classic look**, described in [[UI System]], [[UI Design System]], [[UI Layout]] and [[HUD and Panels]]; it stays in the game as the fallback.
 
-> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25: Stages 1 and 2
-> The look switch and the Glaze HUD (Stage 1, below), approved by the lead with five corrections, all built. The Foil Basketballs collection (Stage 2, below), with the fixes from the review of Stage 1's code. Both checked in Studio at every UI lab device preset ([[Playtest Log]], 2026-11-25); Stage 2 not reviewed by the lead or Andrew yet; nothing on a real device. Stage 3 (the other windows) is not started.
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25: Stages 1, 2 and 3A
+> The look switch and the Glaze HUD (Stage 1, below), approved by the lead with five corrections, all built. The Foil Basketballs collection (Stage 2, below), with the fixes from the review of Stage 1's code. Both checked in Studio at every UI lab device preset ([[Playtest Log]], 2026-11-25); Stage 2 not reviewed by the lead or Andrew yet; nothing on a real device. Stage 3A (Moves and LOCK IN in Foil) is built and checked in Studio, not reviewed yet. The rest of Stage 3 (the Glaze windows) is not started.
 
 ## The idea: two modes, one game
 
@@ -208,6 +211,35 @@ The light and the glows are built from what the atlas has ([[Decision Log]], 202
 > - **REDUCE EFFECTS under Glaze** now also stills the HUSS feedback (punch, rings, light), the full tank's head-shake (a red word instead), SHOW OFF's arrival, the full tank's sweep and every `Kit.pop` (`Kit.still`); the classic look keeps all of it.
 > - **The HUD's own numbers** moved from `Hud.luau` into `Theme.glaze.hud`; the gold ring is a `Kit.capsule` option and the boost badge is `Kit.boostBadge`; no visual change (a fingerprint of the HUD's drawing before and after).
 > - **After a HUD rebuild** the tutorial's hand points at the new button at once, and a gamepad's selection moves to the new button of the same name.
+
+### After the creative director's review of Stage 2, and the review of its code (2026-11-25)
+
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25
+> - **The room's light:** dark bands of the edge colour along each side of the window and a stronger spotlight over the featured card; the gold halo reaches about 30 design pixels in ten fainter steps; a Foil window dims the room more than the others (`Theme.foil.backdrop`).
+> - **Type on the compact layout** is never under 15 (the meter's caption apart); the multipliers on the cards, the stage and the fly-up use the real multiplication sign (display only).
+> - **Cost:** the showcase builds only the cards that can be seen, and only the view on screen keeps its cards (counts in [[Playtest Log]]); the gold ring and the focus ring are built the first time they are needed.
+> - **One request at a time** across every Foil window and every opening of one (`FoilScreen.request`): a press while one is out does nothing, the lock holds until the result has reached the client, and a reopened window never plays an old press's sequence. A swipe counts only a touch that begins on the stage, and a card it ends on is not picked. The meter's breath and the idle motion restart only when what moves changes; one subscription renders; Roblox's reduced-motion setting is listened to while a window is open; the confetti covers the whole window at any fit; the art preview reports a bad data module instead of hanging; REDEEM's guard is module-level; the HUD's reselect runs under Glaze only.
+
+## Stage 3A: SHOW-OFF MOVES and LOCK IN in Foil
+
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25
+> Under the `glaze` look MOVES and LOCK IN open Foil windows; under `classic` the panels are unchanged. What the three Foil windows share moved into [UI/FoilScreen.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/FoilScreen.luau) (fit and layouts, shell, the action button's forms, arrows, input, the one-request rule, the moments); the new parts are in `Foil.luau`; the colours in `Theme.foil` (each move's card frame, LOCK IN's red and gold); each move's stage light is the game's own move colour (`Moves.COLORS`).
+>
+> | # | Item | Where | State |
+> | --- | --- | --- | --- |
+> | 1 | **Moves:** the purple title tab; the stage lit in the move's colour with its picture, MOVE n OF 8, name, line and the POWER and CROWD REACH chips; the button in its five forms (BUY, the price still to earn, EQUIP, the EQUIPPED plate, BUY <the move before> FIRST); the programme of eight compact cards, the staged one in the gold ring and the equipped one in the cyan ring; the MOVES n/8 meter. Buying: the existing action and sound, the card's pop, the meter's tick, the power flying up, then the next move. Equipping: the existing action. Opens on the next move to buy | `MovesWindow.luau`, `Foil.luau` | Built; buy and equip done for real |
+> | 2 | **LOCK IN:** the red title tab; the ladder of forms as round crops of the form pictures, the count; NOW and NEXT at one zoom (the final form's body scale over the next level's, about the feet); the same-form and last-form captions and the LEVEL n tag; the multiplier as the hero; RESETS and KEEPS chips; the run's bar; the button's three states with the existing two-step confirmation and action | `LockInWindow.luau`, `Foil.luau`, `Panels.luau` (`LOCKIN_CONFIRM`, the classic panel's own timing, now shared) | Built; a real LOCK IN done in a test session |
+> | 3 | **Art:** moves and forms through `Art.apply`; the preview covers every kind (`art_preview.py ball move form`); without a picture a move shows the moves icon and a form a numbered medallion | `Foil.luau`, `tools/ui/art_preview.py` | Built; the stand-ins not seen (the preview was on) |
+> | 4 | **Fitting, input, motion** as the collection's (FoilScreen); arrows, D-pad and bumpers browse, A presses (once per press: a held A does not repeat), B closes; deal-in, the picture's arrival, idle motion only on what can be bought (Moves) or while LOCK IN is ready | `FoilScreen.luau` | Built; gamepad by simulated buttons |
+> | 5 | **The lab:** `moves`, `lockin`, `server lockin <level> [share]`, `foil delay`; `click Move_<n>`, `LockInButton`, `PanelClose` in both looks | `DevTools.luau`, `DevService.luau` | Built |
+
+> [!warning] Unverified
+> - Not seen by the lead or Andrew; nothing on a real device; a real swipe and a real gamepad were not driven.
+> - The stand-ins for missing art were not looked at (the preview was on throughout).
+
+### Where it differs from the boards
+
+As for the collection, the lights and glows are the atlas's soft glow, not radial gradients or blurs: the stage's beam is an ellipse, not a trapezoid; the cones in the pedestals are glows. The big multiplier is a gold gradient on outlined text, without the board's outer glow beyond a soft halo behind it. The chevrons between the multipliers are the arrow icon three times. The medallion names are in the UI face, not Montserrat. The programme cards keep the board's sizes; long names shrink to fit.
 
 ## What is open
 

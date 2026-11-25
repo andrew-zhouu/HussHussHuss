@@ -160,6 +160,9 @@ local function inflate(src: buffer, outSize: number): buffer
 		local last = bits(1)
 		local kind = bits(2)
 		if kind == 0 then
+			-- A stored block starts on a byte: drop the partial byte, and give back whole bytes the bit
+			-- reader had already taken.
+			pos -= bitcnt // 8
 			bitbuf, bitcnt = 0, 0
 			local n = buffer.readu16(src, pos)
 			pos += 4
@@ -284,16 +287,25 @@ function DevArtPreview.load(done)
 	task.spawn(function()
 		local started = os.clock()
 		sliceStart = os.clock()
-		-- Gather the parts of each picture.
+		-- Gather the parts of each picture. A data module that will not load stops the preview with
+		-- the reason (the status says so) rather than leaving it "loading".
 		local pictures = {}
-		for _, module in folder:GetChildren() do
-			if module:IsA("ModuleScript") then
-				local part = require(module)
-				local key = part.kind .. ":" .. part.index
-				pictures[key] = pictures[key] or { kind = part.kind, index = part.index, size = part.size, parts = {} }
-				pictures[key].parts[part.part] = part.data
-				yieldIfDue()
+		local gathered, problem = pcall(function()
+			for _, module in folder:GetChildren() do
+				if module:IsA("ModuleScript") then
+					local part = require(module)
+					assert(type(part) == "table" and part.kind and part.index and part.part and part.parts and part.size and part.data, module.Name .. " is not preview data")
+					local key = part.kind .. ":" .. part.index
+					pictures[key] = pictures[key] or { kind = part.kind, index = part.index, size = part.size, total = part.parts, parts = {} }
+					pictures[key].parts[part.part] = part.data
+					yieldIfDue()
+				end
 			end
+		end)
+		if not gathered then
+			DevArtPreview.status = "failed: " .. tostring(problem)
+			warn("[DevArtPreview] " .. DevArtPreview.status)
+			return
 		end
 		local count = 0
 		local keys = {}
@@ -304,6 +316,9 @@ function DevArtPreview.load(done)
 		for _, key in keys do
 			local picture = pictures[key]
 			local ok, problem = pcall(function()
+				for number = 1, picture.total do
+					assert(picture.parts[number], "part " .. number .. " of " .. picture.total .. " is missing")
+				end
 				local pixels = inflate(unbase64(table.concat(picture.parts)), picture.size * picture.size * 4)
 				local size = Vector2.new(picture.size, picture.size)
 				local image = images[key]
