@@ -698,6 +698,8 @@ ORDER = ["worn_rubber", "street_ball", "indoor_leather", "chrome", "solid_gold",
 # =====================================================================================================
 SKIN = "#fff6e6"
 SHORTS = "#2a2470"
+# The stand-in rig wears red on one side and blue on the other (tools/blender/huss_rig.py).
+KIT = {"arm_l": "#ff4b5c", "leg_l": "#ff4b5c", "arm_r": "#3aa0ff", "leg_r": "#3aa0ff"}
 
 
 def rot(angle, lx, ly, x0=0.0, y0=0.0):
@@ -707,10 +709,11 @@ def rot(angle, lx, ly, x0=0.0, y0=0.0):
 
 
 def figure(hx, hy, s=1.0, torso=0.0, head=0.0, arm_l=(20, 0), arm_r=(-20, 0), leg_l=(6, 0), leg_r=(-6, 0),
-           jersey="#ffffff", behind=("leg_l", "leg_r"), dark=False, toe_l=None, toe_r=None, band=None):
+           jersey="#ffffff", behind=("leg_l", "leg_r"), dark=False, toe_l=None, toe_r=None, band=None, kit=True):
     """A blocky performer from joint angles (0 = hanging straight down, 90 = out to the picture's right,
     180 = straight up). arm and leg: (angle, bend at the elbow or knee). l and r are the PICTURE's left
-    and right. torso: lean to the right in degrees. Returns (svg, joints)."""
+    and right. torso: lean to the right in degrees. kit: wristbands, shoe caps and a jersey patch
+    (the stand-in rig's red and blue). Returns (svg, joints)."""
     parts = {}
     j = {}
 
@@ -725,7 +728,8 @@ def figure(hx, hy, s=1.0, torso=0.0, head=0.0, arm_l=(20, 0), arm_r=(-20, 0), le
     # torso and shorts
     tw, tl = 62 * s, 84 * s
     neck = seg("torso", hx, hy + 6 * s, ta, tl, tw, jersey,
-               [('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="%.1f"/>' % (-tw / 2, -tw * 0.14, tw, 30 * s, 9 * s), SHORTS)], r=13 * s)
+               [('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="%.1f"/>' % (-tw / 2, -tw * 0.14, tw, 30 * s, 9 * s), SHORTS)]
+               + ([('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="%.1f"/>' % (-12 * s, 44 * s, 24 * s, 22 * s, 6 * s), "#ffffff")] if kit else []), r=13 * s)
     # head and headband
     ha = ta - head
     hw = 46 * s
@@ -738,8 +742,9 @@ def figure(hx, hy, s=1.0, torso=0.0, head=0.0, arm_l=(20, 0), arm_r=(-20, 0), le
     sh.sort(key=lambda p: p[0])
     for name, (angle, bend), (sx, sy) in (("arm_l", arm_l, sh[0]), ("arm_r", arm_r, sh[1])):
         elbow = seg(name, sx, sy, angle, 44 * s, 20 * s, SKIN)
+        wrist = [('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f"/>' % (-9.5 * s, 25 * s, 19 * s, 9 * s), KIT[name])] if kit else []
         hand = seg(name, elbow[0], elbow[1], angle + bend, 44 * s, 19 * s, SKIN,
-                   [('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="%.1f"/>' % (-11.5 * s, 36 * s, 23 * s, 20 * s, 8 * s), SKIN)])
+                   wrist + [('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="%.1f"/>' % (-11.5 * s, 36 * s, 23 * s, 20 * s, 8 * s), SKIN)])
         j[name] = rot(angle + bend, 0, 50 * s, elbow[0], elbow[1])
         j[name + "_elbow"] = elbow
     for name, (angle, bend), dx, toe in (("leg_l", leg_l, -15, toe_l), ("leg_r", leg_r, 15, toe_r)):
@@ -747,7 +752,8 @@ def figure(hx, hy, s=1.0, torso=0.0, head=0.0, arm_l=(20, 0), arm_r=(-20, 0), le
         knee = seg(name, x, y, angle, 50 * s, 25 * s, SKIN)
         ankle = seg(name, knee[0], knee[1], angle + bend, 50 * s, 23 * s, SKIN)
         fa = toe if toe is not None else angle + bend + (78 if dx > 0 else -78)
-        j[name] = seg(name, ankle[0], ankle[1], fa, 22 * s, 16 * s, "#ffffff" if not dark else SKIN)
+        cap = [('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="%.1f"/>' % (-8 * s, 13 * s, 16 * s, 13.5 * s, 5.8 * s), KIT[name])] if kit else []
+        j[name] = seg(name, ankle[0], ankle[1], fa, 22 * s, 16 * s, "#ffffff" if not dark else SKIN, cap)
         j[name + "_ankle"] = ankle
     order = [n for n in ("arm_l", "arm_r", "leg_l", "leg_r") if n in behind] + ["torso", "head"] + [n for n in ("leg_l", "leg_r", "arm_l", "arm_r") if n not in behind]
 
@@ -1081,7 +1087,7 @@ def form(n):
     fig, j = figure(hx, hy, s, torso=0, head=0,
                     arm_l=(-30, 26) if strong else (-14, 6), arm_r=(36, -30),
                     leg_l=(-11, 0) if strong else (-7, 0), leg_r=(11, 0) if strong else (7, 0),
-                    jersey="#2fc4b2", behind=(), band=BAND if n >= 2 else SKIN)
+                    jersey="#2fc4b2", behind=(), band=BAND if n >= 2 else SKIN, kit=False)
     cx, cy = hx, hy - 46 * s  # the chest
     head = j["head"]
     at = lambda x, y: (cx + x * s, cy + y * s)
