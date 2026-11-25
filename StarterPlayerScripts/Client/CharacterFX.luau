@@ -496,6 +496,17 @@ local function buildRig(player: Player, character: Model)
 end
 
 -- HUSS -------------------------------------------------------------------------------------------------
+-- Seconds until this player's latest HUSS puts the ball on the floor, by HussAnim's own timing; nil
+-- when the body is not HussAnim's (the classic style, or a move holding it). HussFeel lands the
+-- voice on it.
+function CharacterFX.untilFloor(player: Player): number?
+	local rig = rigs[player]
+	if not rig or CharacterFX.hussStyle ~= "cross" or not rig.body.ok or (rig.move and not rig.move.handed) then
+		return nil
+	end
+	return rig.hussAnim:untilFloor()
+end
+
 function CharacterFX.huss(player: Player, big: boolean, isFinisher: boolean?)
 	local rig = rigs[player]
 	if not rig then

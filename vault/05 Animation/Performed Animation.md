@@ -34,6 +34,8 @@ Andrew's review of phase 1 (in [[Decision Log]], 2026-11-23) asked for body mech
 
 `CharacterFX.luau` decides which is driving a character and writes the result to the joints. It also carries a soft key light on anyone HUSSing or performing, because the town is dark.
 
+**The HUSS's timing, for the voice** (on `vfx-sfx`, 2026-11-24). `HussAnim:untilFloor()` (through `CharacterFX.untilFloor`) says how long until the latest tap's ball meets the floor. It allows for the smoothed tempo and for a tap that comes mid-crossing and waits for the catch. HussFeel lands the recorded voice there ([[Sound System]]). A rep that begins between frames now counts only the time since its tap on its first step, so the ball no longer meets the floor up to a frame early. In Studio the first HUSS of a streak bounced 18 ms before its planned moment before this fix; the change is less than a frame and no pose changed.
+
 ## What a show is made of
 
 The full list of controls, with units and conventions, is at the top of `ShowAnim.luau`. In outline:

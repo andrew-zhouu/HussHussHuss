@@ -1003,6 +1003,31 @@ function Crowd.isTownSync(venueId: string?): boolean
 	return crowd ~= nil and crowd.townSync == true
 end
 
+-- Where a chant comes from: up to `count` of a venue's HUSSing guests, taken evenly through the
+-- crowd, at about head height. The chant's voices stand there (ShowFeel), so a crowd sounds as wide
+-- as it is.
+function Crowd.chantSpots(venueId: string, count: number): { Vector3 }
+	local crowd = crowdOf(venueId)
+	local spots = {}
+	if not crowd or count <= 0 then
+		return spots
+	end
+	local hussing = {}
+	for _, npc in crowd.npcs do
+		if npc.state == "huss" then
+			table.insert(hussing, npc)
+		end
+	end
+	local n = #hussing
+	local take = math.min(count, n)
+	for k = 1, take do
+		local npc = hussing[math.floor((k - 0.5) * n / take) + 1]
+		local part = npc.torso
+		table.insert(spots, (part and part.Position or npc.position) + Vector3.new(0, 1.5, 0))
+	end
+	return spots
+end
+
 -- The UI lab: the first `count` guests of a venue HUSSing for `seconds`, as if a show-off had just
 -- converted them, and the rest back to the party. Returns how many are HUSSing.
 function Crowd.labInspire(venueId: string, count: number, seconds: number): number

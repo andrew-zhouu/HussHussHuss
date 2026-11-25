@@ -1,0 +1,30 @@
+{
+  "about": "The recorded HUSS. tools/audio/huss_voice.py reads this, measures the take, renders the crowd's voices into one file and writes StarterPlayerScripts/Client/VoiceTakes.luau. The recordings stay in assets/audio/_local/ (not in Git). Swap the voice: put a new take there, point source.file at it, run the tool, upload the take and the crowd file, write their ids below, run `module`.",
+  "source": {
+    "file": "huss_second_take.wav",
+    "sha256": "a176e8b79cc90ab657c676c9316d2b6dbcb88b1e67c68cf9592f28f5abdfe79b",
+    "note": "huss_second_take.wav, chosen by Andrew from the vocals-only track of a video (2026-11-24). Source and licence not established: development and testing only, replace before release."
+  },
+  "player": {
+    "asset": 123081499461184,
+    "sha256": "a176e8b79cc90ab657c676c9316d2b6dbcb88b1e67c68cf9592f28f5abdfe79b",
+    "uploaded": "2026-11-24 by Andrew from Studio, private to his account"
+  },
+  "crowd": {
+    "file": "huss_crowd.wav",
+    "asset": 114101356956394,
+    "sha256": "7864d6c18d72f38e3ef3bde805aa7270a4b52c245b8b8c98b8b1b4c3c3a10362",
+    "uploaded": "2026-11-24 by Andrew from Studio, private to his account",
+    "gap": 0.3,
+    "voices": [
+      { "name": "lead", "pitch": 0, "formant": 0, "tone": "none" },
+      { "name": "bass", "pitch": -6, "formant": -2.5, "tone": "chest" },
+      { "name": "alto", "pitch": 5, "formant": 2.5, "tone": "thin" },
+      { "name": "tenor", "pitch": 3, "formant": 1.5, "tone": "bright" },
+      { "name": "bari", "pitch": -3, "formant": -1.2, "tone": "dark" },
+      { "name": "rough", "pitch": -1, "formant": 0.8, "tone": "rough" },
+      { "name": "low", "pitch": -4.5, "formant": -0.5, "tone": "none" },
+      { "name": "big", "pitch": 2, "formant": -1, "tone": "chest" }
+    ]
+  }
+}

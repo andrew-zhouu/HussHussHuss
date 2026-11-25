@@ -14,12 +14,17 @@ has been imported.
 | `ui/build/stripes.png` | Genko Studios: rendered from `ui/icons/fx_stripes.svg` | Original | `rbxassetid://125220037274982` (uploaded from Studio, 2026-11-24) | The striped body of every UI window (`Kit.window`) |
 | `ui/backgrounds/bg-court.png`, `bg-party.png` | Genko Studios: our own Studio captures of the game, 2026-11-24 | Original | none | Backdrops for the mock-ups in `ui/prototypes/` |
 | `ui/prototypes/directions.html`, `ui/atlas.html` | Genko Studios (written by Claude for Andrew, 2026-11-24) | Original | none | The three UI directions compared; rendering the atlas |
+| `audio/voice.json` | Genko Studios (written by Claude for Andrew, 2026-11-24): the plan for the recorded voice | Original | none | `tools/audio/huss_voice.py` reads it |
+| `audio/_local/huss_second_take.wav` (**not in Git**) | Chosen by Andrew on 2026-11-24 from the vocals-only track of a video (three HUSSes, 0.68 s, sha256 `a176e8b7...`) | **Not established.** A temporary reference for development and testing only: not to be published or distributed, to be replaced before release | see `audio/voice.json` (uploaded privately, for Studio testing) | The HUSS's voice (`VoiceTakes.luau`) |
+| `audio/_local/huss_crowd.wav` (**not in Git**) | Rendered from the take above by `tools/audio/huss_voice.py` (pitch, formant and tone changes) | Same as the take: not established, development only | see `audio/voice.json` | The crowd's chant voices |
 
 What the game uses today is not in this repository as files:
 
 - **Audio:** Roblox-hosted sounds and music from Roblox's licensed libraries (Pro Sound Effects,
   APM Music, DistroKid, Roblox). Every id is listed with its title and source in
-  `StarterPlayerScripts/Client/Audio.luau`.
+  `StarterPlayerScripts/Client/Audio.luau` and `SoundBank.luau`. **Except, temporarily, the HUSS's
+  voice:** the take above and the crowd voices made from it, uploaded privately for development.
+  They must be replaced before the game is published.
 - **Particle textures:** the engine's built-in ones (`rbxasset://textures/...`), which ship with
   every Roblox client.
 - **Fonts:** Roblox's built-in fonts (Luckiest Guy, Fredoka One, Gotham/Montserrat), available to

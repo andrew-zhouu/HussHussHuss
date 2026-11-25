@@ -41,6 +41,11 @@ vault/.obsidian/*
 vault/.trash/
 vault/**/_local/
 
+# Anywhere else, a folder named _local holds material we may use locally but have no right to
+# redistribute (for example a reference recording under assets/audio/_local/). Its provenance
+# goes in assets/SOURCES.md; the file itself never goes into Git.
+_local/
+
 # --- Operating system ---------------------------------------------------------------------
 .DS_Store
 ._*

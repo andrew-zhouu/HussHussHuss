@@ -1,9 +1,12 @@
 -- The game's sound palette, as data. Audio.luau plays it; nothing here does anything.
 --
--- Every recording comes from Roblox's licensed libraries (Pro Sound Effects, APM Music), found with
--- AssetService:SearchAudio and kept to those official accounts. Nothing is taken from the original
--- meme. The voice is Roblox's own text-to-speech until we have recordings of our own: a recording
--- replaces a take by giving its asset id instead of its words (see `voices`).
+-- Every effect comes from Roblox's licensed libraries (Pro Sound Effects, APM Music), found with
+-- AssetService:SearchAudio and kept to those official accounts. The exception is the HUSS's voice
+-- (`recorded`): a take Andrew chose from a video as a TEMPORARY reference, for development and
+-- testing only, whose source and licence are not established (assets/SOURCES.md). It must be
+-- replaced before the game is published. Its words are measured into VoiceTakes.luau; swapping it
+-- is a data change (assets/audio/voice.json). Roblox's text-to-speech, the voice before it, stays
+-- here for the sound lab's comparisons only (`voices`).
 --
 -- A cue is one sound event made from several variants, so a sound repeated hundreds of times never
 -- repeats exactly: each variant is a slice of a library recording (where the hit starts, measured
@@ -121,9 +124,40 @@ Bank.cues = {
 	stab = { bus = "Effects", volume = 0.5, length = 2.5, pitch = { 1, 1 }, gap = 0.5, variants = { { 1843054270, 0, 1 } } }, -- "Orchestra Hit D (No Choir)" (APM Music)
 }
 
--- Voices. A take is text-to-speech ({ say = words, voice = Roblox voice id, rate = playback speed })
--- or a recording ({ id = asset id }). Takes are measured when they load (where the word starts),
--- so a recording dropped in later lines up the same way. `unison` voices sound together (a crowd).
+-- The recorded voice: the mix around VoiceTakes.luau (which holds the measured words and the ids).
+Bank.recorded = {
+	-- The player's HUSS: the take's three words, each on its own ball contact (HussFeel). `choke`:
+	-- how fast a word still sounding fades when the next one starts.
+	-- Volume 0.7 puts the words 2 to 6 dB over the ball as heard (`fx levels`, 2026-11-24): the
+	-- voice leads without burying the bounce. Not yet judged by ear.
+	player = { bus = "Effects", volume = 0.7, choke = 0.035 },
+	-- The crowd: the take said by different people (the crowd voices rendered from it), each one a
+	-- guest in the crowd. Seats join in this order as the crowd grows. `late` is that person's habit
+	-- against the beat (seconds; negative is eager), `stress` how much harder they lean on the third
+	-- HUSS, `gain` their level. Each beat adds `jitter` either way, so nobody lands on the same
+	-- millisecond, and a locked-in crowd tightens up.
+	crowd = {
+		bus = "Crowd", volume = 0.9, rollMin = 28, rollMax = 260, jitter = 0.006, choke = 0.03,
+		seats = {
+			{ voice = "lead", late = 0.000, stress = 1.0, gain = 1.0 },
+			{ voice = "bass", late = 0.012, stress = 1.15, gain = 1.0 },
+			{ voice = "alto", late = -0.008, stress = 1.1, gain = 0.85 },
+			{ voice = "tenor", late = -0.004, stress = 1.05, gain = 0.9 },
+			{ voice = "bari", late = 0.016, stress = 1.2, gain = 0.95 },
+			{ voice = "rough", late = 0.007, stress = 1.25, gain = 0.85 },
+			{ voice = "low", late = 0.021, stress = 1.1, gain = 0.9 },
+			{ voice = "big", late = -0.012, stress = 1.15, gain = 0.85 },
+		},
+		-- How many seats chant: { while the turned fraction is under this, this many }. A locked-in
+		-- venue has them all. Loudness grows with the crowd but not in proportion (ShowFeel).
+		sizes = { { 0.25, 3 }, { 0.6, 5 }, { 0.999, 7 } },
+	},
+}
+
+-- Text-to-speech voices: the HUSS's voice before the recording, kept for the sound lab's comparisons
+-- (Audio.loadTts loads them only when asked). A take is text-to-speech ({ say = words, voice = Roblox
+-- voice id, rate = playback speed }) or a recording ({ id = asset id }). `unison` voices sound
+-- together (a crowd).
 Bank.voices = {
 	-- The player's HUSS: one voice, three readings so a run of them is never identical.
 	huss = { bus = "Effects", volume = 1.1, takes = { { say = "Huss!", voice = "3", rate = 1.0 }, { say = "Huss!", voice = "3", rate = 1.06 }, { say = "Huss!", voice = "3", rate = 0.96 } } },

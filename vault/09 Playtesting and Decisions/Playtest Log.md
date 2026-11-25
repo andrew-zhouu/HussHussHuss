@@ -11,6 +11,50 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-11-24: the recorded HUSS and the crowd's voices, in Studio
+
+**Build:** the working tree on `vfx-sfx` (the commit this entry is part of). **Evidence:** offline measurements of the take and the crowd file (`tools/audio/huss_voice.py`, pictures in the ignored `assets/audio/_local/report/`), then Studio playtests driven through the dev link: the `fx` timelines with each word's planned beat, `fx levels`, `fx listen`, `fx perf`. Studio was in the background at 15 fps, so anything per frame is coarse. **Nothing was heard:** the assistant cannot listen.
+
+- **The take:** 0.68 s, mono, peak -4.6 dBFS. Its words are 0.013-0.249, 0.249-0.424 and 0.424-0.627 s, with beats at 0.055, 0.269 and 0.457 (212 and 190 ms apart).
+- **The crowd file:** 8 voices in 8.6 s. Measured pitch was where it was set for each one: 445 Hz for the take, 313-316 Hz for the deepest voice and 584-588 Hz for the highest.
+- **Rubber Band settings:** with the defaults, the deepest voice smeared +1.9 dB into the gaps between words; with `mixed` transients and a `short` window, +0.5 dB. The latter were kept.
+- **Upload:** the assistant's upload was refused until a folder is approved in Studio's Assistant settings. Andrew uploaded both files. Both load and play for his account in Studio.
+- **Without the files** (before the ids): the output gave the reason, the HUSS breathed, the chant was instrumental, and no text-to-speech played.
+- **Three deliberate taps:** H1, H2, H3, one per ball.
+  - At first the first tap's beat was 18 ms after its bounce. The animation advanced a whole frame on a rep begun between frames.
+  - After the fix (`HussAnim:untilFloor`, a first step that counts only the time since the tap), the beats were within 1-3 ms of the bounces.
+- **Held, by momentum:**
+
+  | Momentum | Cycles | Rate |
+  | --- | --- | --- |
+  | Grounded (pinned 0.1) | V - - V - - ... | 1.8 words a second |
+  | Locked in (0.9) | V - V - ... | 2.7 words a second |
+  | A 12 s build from 0 to 0.9 | The rests shorten from two to one as it passes 0.35 | 30 words |
+
+  At the court, rehearsed HUSSes do not fill the zone's meter, so momentum stays 0 there (a property of the test, not the game). The beats sat -20 to +3 ms from the bounce events, which are seen up to a frame late. At most one word sounded at a time; a word still fading when the next began was the only overlap.
+- **Mashing:** at 9 taps a second, only the big word, every second or third cycle. At 12 a second the same, with taps merging in the animation.
+- **Interrupting:**
+  - After a 0.7 s pause the rhythm carried on mid-cycle.
+  - After 1.6 s it started again with a voiced phrase.
+  - No word was cut off.
+- **Filling the tank:** from 95 %, it filled on the second beat and said the big word (1 H1 2 H3).
+- **Levels as heard on the bus** (PlaybackLoudness times Volume; Roblox's PlaybackLoudness ignores Volume, checked at 0.9, 0.3 and 0.1):
+  - The ball 85 to 115.
+  - The take's words 138-228 at volume 0.9, then 142-178 at 0.7, the level kept.
+  - Crowd voices combined: about 150 for three and about 210 for eight.
+- **The chant at the party:**
+
+  | Crowd | Voices | Around them |
+  | --- | --- | --- |
+  | A few | 3 (lead, bass, alto) | Stomps |
+  | Half | 5 | Claps |
+  | All | 8, 31-87 studs from the camera | The kick |
+  | Locked in | 8 | Locked timing |
+
+  One voice, speed only, drums only (claps on the big beat) and the old text-to-speech chant all played. Text-to-speech loaded only when chosen, in under 10 s.
+- **Cost:** HussFeel 1.2 ms and ShowFeel 0.6 ms of script time per second while holding HUSS at full momentum beside a locked-in chanting crowd. The crowd update peaked at 2.9 ms. 75 Sounds; Lua heap 8.2 MB.
+- **Not checked:** anything by ear; 60 fps timing (Studio was in the background); phones; another player hearing yours.
+
 ## 2026-11-24: the sound and feel pass, in Studio
 
 **Build:** the working tree on `vfx-sfx` (the commit this entry is part of). **Evidence:** Studio playtests driven through the dev link: the `fx` commands' timelines (every tap, bounce, cue and voice with its time), the voice bus's meter and the ball's loudness (`fx sync`), the chant's last beat (`fx chant`), `fx perf`; recordings at 15 frames a second (Studio was in the background) read as frame sheets; review clips in `review/vfx-sfx/`. **No sound was heard:** the recordings are silent on this PC and ffmpeg finds no audio device. **No scripted regression run:** client-side presentation, apart from the settings (three volumes and Reduce Effects, saved by the server).

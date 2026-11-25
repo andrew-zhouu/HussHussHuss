@@ -118,7 +118,30 @@ function HussAnim:tap(big: boolean, clock: number)
 		rep.length = clamp(self.interval * S.repOfInterval, S.repMin, rep.length)
 	else
 		self:start(big)
+		-- It began now, between frames: its first step counts only the time since (see step), so the
+		-- ball meets the floor when `untilFloor` says, not a frame early.
+		self.rep.began = clock
 	end
+end
+
+-- Seconds until the ball of the latest tap meets the floor, from where the performance is now; nil
+-- if no ball is on its way down. A tap that came while the last ball was still crossing waits for
+-- that catch first (see `tap`). HussFeel lands the voice on this.
+function HussAnim:untilFloor(): number?
+	local S = HussAnim.style
+	local rep = self.rep
+	if not rep then
+		return nil
+	end
+	local speed = HussAnim.timeScale * self.rate
+	if self.queued then
+		local nextLength = clamp(self.interval * S.repOfInterval, S.repMin, S.repMax)
+		return (math.max(0, S.catchAt - rep.u) * rep.length + S.floorAt * nextLength) / speed
+	end
+	if rep.bounced or rep.u >= S.floorAt then
+		return nil
+	end
+	return (S.floorAt - rep.u) * rep.length / speed
 end
 
 local function channel(self, name: string, target, omega: number, zeta: number, dt: number)
@@ -172,7 +195,13 @@ function HussAnim:step(dt: number, clock: number, options)
 	elseif rep and rep.scrubbed then
 		self.rep, rep = nil, nil
 	elseif rep then
-		local u = rep.u + dt / rep.length
+		local advance = dt
+		if rep.began then
+			-- A rep begun between frames has only run since its tap, not the whole frame.
+			advance = min(dt, max(0, clock - rep.began) * HussAnim.timeScale * self.rate)
+			rep.began = nil
+		end
+		local u = rep.u + advance / rep.length
 		if rep.hold > 0 and rep.u <= S.floorAt and u >= S.floorAt then
 			u = S.floorAt -- the big one sits on the floor for a moment
 			rep.hold -= dt

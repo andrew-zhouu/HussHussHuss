@@ -18,9 +18,12 @@ Part of priority 4 in [[Development Priorities]].
 ## Where the audio comes from
 
 > [!success] Implemented
-> Every sound and track is a **Roblox-hosted asset from Roblox's licensed libraries** (Pro Sound Effects, APM Music, DistroKid, Roblox's own), found by searching the audio library and filtered to those official accounts. **Nothing is taken from the original meme video.** Each id is listed with its title and source in [StarterPlayerScripts/Client/Audio.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/Audio.luau).
+> Every sound effect and track is a **Roblox-hosted asset from Roblox's licensed libraries** (Pro Sound Effects, APM Music, DistroKid, Roblox's own), found by searching the audio library and filtered to those official accounts. Each id is listed with its title and source in [StarterPlayerScripts/Client/Audio.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/Audio.luau) and `SoundBank.luau`.
 
-There are no audio files in the repository.
+> [!warning] The exception: the HUSS's voice, temporarily
+> Since 2026-11-24 the voice is a take Andrew chose from the vocals-only track of a video, and the crowd's voices are made from it. Its source and licence are not established: development and testing only, uploaded privately, **to be replaced before release** ([[Sound System]], [[Known Issues]]).
+
+There are no audio files in Git: the take and the crowd file stay in `assets/audio/_local/`.
 
 Since the overhaul of 2026-11-24 (on the `vfx-sfx` branch) most sounds are **cues**: several slices of library recordings that never repeat exactly, on three buses with their own volume. How that works, the voice and the sound lab are in [[Sound System]].
 
@@ -34,7 +37,7 @@ Since the overhaul of 2026-11-24 (on the `vfx-sfx` branch) most sounds are **cue
 
 | Job | Sounds |
 | --- | --- |
-| The HUSS | The breath out; or the word "HUSS" (a voice), timed to land with the ball. Which beats are said builds with momentum ([[Sound System]]) |
+| The HUSS | A word of the recorded take on each voiced ball contact (the big one on the third beat), or the breath out. Held, a whole HUSS HUSS HUSS! with rests that shorten as momentum builds ([[Sound System]]) |
 | The ball | `ball` on every bounce; `ballBig` and `body` under the third beat; a `kick` under it once locked in. Other players' balls, softer with distance |
 | A full tank | The HUD's cue ([[Reward Feedback]]) |
 | Show-off start | `whistle` and `rise` as before; the venue's music steps back until the impact |
@@ -42,7 +45,7 @@ Since the overhaul of 2026-11-24 (on the `vfx-sfx` branch) most sounds are **cue
 | Impact | As before: `punch` or `impact`, `boom` for the biggest, `co2` at the club, `scratch` and the gasp when people turn |
 | The wave | Rising ticks for the performer, never one per guest |
 | A whole crowd | The music stops like a tape, `powerDown`; the chant carries the room until the lock-in track |
-| The chant | `stomp`, `clap`, `crowdKick` and the crowd's voices, on the venue's beat ([[Sound System]]) |
+| The chant | `stomp`, `clap`, `crowdKick` and HUSS HUSS HUSS! in up to eight voices made from the take, each standing at a guest, on the venue's beat ([[Sound System]]) |
 | The payout | As before, and a soft `kick` as the amount lands in the counter |
 | A milestone card | As before (`fanfare`, `shimmer`), and the crowd going up with it (`erupt`) |
 
@@ -94,9 +97,9 @@ Each venue's tempo (`bpm` in `Config.Venues`) drives its crowd and lights, so wh
 
 > [!success] Observed
 
-- **Nobody has heard the overhaul.** Levels were set from waveforms and by reasoning. Studio cannot record sound on this PC, so the review clips are silent.
+- **The assistant cannot hear the sound.** Levels were set from waveforms, loudness readings and reasoning. Studio cannot record sound on this PC, so the review clips are silent; Andrew judges it live in the sound lab.
 - Library sounds, chosen by description and cut into variants. Nothing was recorded for this game.
-- The HUSS's voice is Roblox's text-to-speech, a placeholder until an original recording replaces it (a data change, [[Sound System]]).
+- The HUSS's voice is a temporary reference take of unknown licence (above), until a recording we have the rights to replaces it (a data change, [[Sound System]]). Text-to-speech, the voice before it, is in the sound lab for comparison only.
 - The classic sounds that remain (impacts, interface, announcements) are still one sound per job with pitch variation.
 - No mixing pass by ear.
 - No reactive music: Andrew put that later.
@@ -104,14 +107,14 @@ Each venue's tempo (`bpm` in `Config.Venues`) drives its crowd and lights, so wh
 ## What it should become
 
 > [!todo] Planned
-> Andrew's judgement by ear in the sound lab; then an original recorded HUSS for the voice slot, when there is one.
+> Andrew's judgement by ear in the sound lab; before release, a recording we have the rights to in place of the temporary take.
 
 > [!tip] Ideas to evaluate (not agreed)
 > - Stingers that are ours for the big moments (venue unlocked, whole venue locked in, LOCK IN).
 > - Music that follows the HUSSing (Andrew: later).
 
 > [!question] Open questions
-> - Who records the HUSS: Andrew, a voice actor, or a commission? A recording would be the first audio file in the repository and needs a line in `assets/SOURCES.md`, or it is uploaded to Roblox and only its id lives here.
+> - Who records the final HUSS: Andrew, a voice actor, or a commission? Whoever it is, the slot is ready: the tool measures any take of three HUSSes, and only its ids and a line in `assets/SOURCES.md` change.
 > - Is any of the current music final?
 
 ## The rule that does not change

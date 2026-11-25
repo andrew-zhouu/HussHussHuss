@@ -2,18 +2,29 @@
 --
 -- One HUSS, in time (the body's timing is HussAnim's; nothing here moves it):
 --   the tap      the button, the floating word and the push start at once (Hud, HussAnim)
---   the push     the breath out; or, voiced, the word "HUSS", started so its vowel lands on the floor
+--   the push     the breath out; or, voiced, a word of the take, started so its vowel lands on the floor
 --   the floor    the ball (a different dribble take each time), a ring and a puff where it hit
 --   third beat   the hard bounce, the body's weight, a gold ring, and, as momentum builds, sparks
+--
+-- The voice is a recording of one person saying HUSS HUSS HUSS (VoiceTakes, measured): its beats are
+-- 212 and 190 ms apart, and held, the HUSSes come every 182 ms, so each word goes on its own ball
+-- contact, first word on the first beat, the big one on the third, and three together sound like
+-- the take. Which cycles of three say it (`sayRecorded`):
+--   tapped deliberately (SLOW apart, or a fresh streak)   every word: HUSS. HUSS. HUSS!
+--   held, or tapped fast                                   a whole HUSS HUSS HUSS!, then a breath:
+--                                                          two cycles of rest while grounded, one
+--                                                          once charging (the build)
+--   mashed (under WORD_GAP apart)                          the big HUSS! only: words would overlap
+--   the tap that fills the tank                            the big HUSS!, whatever the beat
+-- Unvoiced beats keep the breath. A word still sounding when the next starts fades out (Audio.say).
 --
 -- Momentum (`drive`, 0 to 1) is how into it the player is: in a training zone it is the zone's
 -- meter, elsewhere a gentler build from a steady streak. The feel grows with it in three steps and
 -- then holds, so ten seconds of HUSSing build to something and stay there:
---   grounded (under 0.35)   ball and breath; the word on the third beat only
---   charging (0.35 to 0.7)  a glow builds around the player, the third beat throws sparks
---   locked in (0.7 and up)  the word on every beat, a kick under the third, a star where it lands
--- Momentum never adds sounds faster than the taps: every layer belongs to a beat. Held or tapped
--- fast, the word is on the third beat only (see `voiced`): a chant, not a stammer.
+--   grounded (under 0.35)   ball and breath; the phrase with long rests
+--   charging (0.35 to 0.7)  a glow builds around the player, the third beat throws sparks, shorter rests
+--   locked in (0.7 and up)  a kick under the third, a star where it lands, the voice a little louder
+-- Momentum never adds sounds faster than the taps: every layer belongs to a beat.
 --
 -- Everything here is pooled: a handful of emitters that move to where the ball lands, one light.
 -- `Audio.classic` gives back the sounds the game had before (HussController, ShowOffController).
@@ -26,6 +37,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Audio = require(script.Parent.Audio)
 local CharacterFX = require(script.Parent.CharacterFX)
 local HussController = require(script.Parent.HussController)
+local SoundBank = require(script.Parent.SoundBank)
 local State = require(script.Parent.State)
 local VFX = require(script.Parent.VFX)
 local Hud = require(script.Parent.UI.Hud)
@@ -33,7 +45,9 @@ local Hud = require(script.Parent.UI.Hud)
 local HussFeel = {}
 
 HussFeel.mode = "new" -- "new" | "classic": mirrors Audio.classic (setMode)
-HussFeel.voiceMode = "build" -- "build" | "off" | "beat3" | "all": when the word is said
+HussFeel.voice = "recorded" -- "recorded" | "off" (the breath) | "tts" (the old text-to-speech, lab only)
+HussFeel.voiceMode = "build" -- "build" | "every" | "big": which HUSSes say their word
+HussFeel.syncOffset = 0 -- seconds the word lands after the ball (the sound lab's SYNC, to judge by ear)
 HussFeel.driveOverride = nil :: number? -- the UI lab can pin momentum to try a stage
 HussFeel.drive = 0
 HussFeel.spent = 0 -- seconds of CPU this module has used, all told (the UI lab's `fx perf`)
@@ -187,22 +201,48 @@ local function targetDrive(clock: number): number
 	return math.clamp((streak - 6) / 30, 0, 0.45)
 end
 
--- Whether this beat says the word. "build": the third beat always; charging, the first as well;
--- locked in, every one. Held or tapped fast, the third beat only (under two words a second at the
--- hold rate; the first and third together came to four, a stammer): there the build is carried by
--- the kick, the light and the sparks instead.
-local QUICK = 0.24
-local function voiced(beat: number, interval: number): boolean
+-- The recorded voice: which word of the take this HUSS says (1, 2 or 3), or nil for the breath.
+-- The cycle is decided on its first beat (see the top of this file).
+local SLOW, WORD_GAP = 0.3, 0.13
+local phrase = { voiced = false, rests = 0, pitch = 1 }
+
+local function wordFor(beat: number, interval: number, drive: number, filled: boolean): number?
 	local mode = HussFeel.voiceMode
-	if mode == "off" or not Audio.voicesReady then
-		return false
-	elseif mode == "all" then
-		return true
-	elseif mode == "beat3" then
-		return beat == 3
+	if beat == 1 then
+		if mode == "every" or interval >= SLOW then
+			phrase.voiced = true
+		elseif mode == "big" then
+			phrase.voiced = false
+		else
+			phrase.voiced = phrase.rests >= (drive >= GROUNDED and 1 or 2)
+		end
+		phrase.rests = phrase.voiced and 0 or phrase.rests + 1
+		-- The same person, never quite the same twice: one small drift for the whole phrase.
+		phrase.pitch = 0.99 + math.random() * 0.02
 	end
-	if beat == 3 then
+	if filled or (beat == 3 and mode == "big") then
+		return 3
+	end
+	if not phrase.voiced then
+		return nil
+	end
+	if interval < WORD_GAP then
+		return beat == 3 and 3 or nil
+	end
+	return beat
+end
+
+-- The voice before the recording, kept for the sound lab: Roblox's text-to-speech on the third beat
+-- (and, locked in and tapped slowly, more). "every" says every beat, "big" the third.
+local QUICK = 0.24
+local function ttsVoiced(beat: number, interval: number): boolean
+	local mode = HussFeel.voiceMode
+	if not Audio.voicesReady then
+		return false
+	elseif mode == "every" then
 		return true
+	elseif mode == "big" or beat == 3 then
+		return beat == 3
 	end
 	if interval < QUICK then
 		return false
@@ -211,7 +251,7 @@ local function voiced(beat: number, interval: number): boolean
 	return drive >= LOCKED or (beat == 1 and drive >= GROUNDED)
 end
 
-local function onTapped(_, triple: boolean, beat: number)
+local function onTapped(gain: number, triple: boolean, beat: number)
 	if Audio.classic then
 		return
 	end
@@ -223,21 +263,37 @@ local function onTapped(_, triple: boolean, beat: number)
 	streak += 1
 	lastTap = clock
 	local drive = HussFeel.drive
-	-- When the ball will meet the floor: the push takes FLOOR_AT of a rep.
+	-- When the ball will meet the floor: the body's own answer (it knows its smoothed tempo, and that
+	-- a tap during a crossing waits for the catch); failing that, the push takes FLOOR_AT of a rep.
 	local rep = math.clamp(interval * REP_OF_INTERVAL, REP_MIN, REP_MAX)
-	local contact = FLOOR_AT * rep
-	if voiced(beat, interval) then
-		-- The word lands with the ball: its vowel on the floor (Audio starts it that much early).
+	local contact = CharacterFX.untilFloor(localPlayer) or FLOOR_AT * rep
+	local voice = HussFeel.voice
+	if voice == "recorded" and Audio.recorded.ready then
+		-- A real HUSS that filled the tank is the last for a while: it says the big one.
+		local derived = State.derived()
+		local filled = gain > 0 and derived ~= nil and (State.get("energy") or 0) >= derived.capacity
+		local word = wordFor(beat, interval, drive, filled)
+		if word then
+			-- The word lands with the ball: its vowel on the floor (Audio starts it that much early).
+			Audio.say("player", Audio.recorded.player.words[word], {
+				at = contact + HussFeel.syncOffset,
+				volume = SoundBank.recorded.player.volume * (0.88 + 0.2 * drive),
+				pitch = phrase.pitch,
+				trace = "huss" .. word,
+			})
+			return
+		end
+	elseif voice == "tts" and ttsVoiced(beat, interval) then
 		local pitch = beat == 3 and 1 or (0.98 + beat * 0.02)
 		local volume = beat == 3 and 1 or (0.7 + 0.3 * drive)
-		Audio.voice(triple and "hussBig" or "huss", { at = contact, pitch = pitch, volume = volume })
+		Audio.voice(triple and "hussBig" or "huss", { at = contact + HussFeel.syncOffset, pitch = pitch, volume = volume })
 		if triple then
 			-- Under the big one, a breath for body.
 			Audio.cue("breathBig", { volume = 0.35, delay = 0.01 })
 		end
-	else
-		Audio.cue(triple and "breathBig" or "breath", { volume = 0.85 + 0.25 * drive, pitch = 0.96 + beat * 0.03, delay = 0.01 })
+		return
 	end
+	Audio.cue(triple and "breathBig" or "breath", { volume = 0.85 + 0.25 * drive, pitch = 0.96 + beat * 0.03, delay = 0.01 })
 end
 
 -- The ball meets the floor (any player's: HUSSes and show-off dribbles alike).
@@ -292,13 +348,28 @@ local function onBounced(player: Player, position: Vector3, big: boolean?)
 	end
 end
 
--- Show-offs that end in HUSSes: those beats are the performer's own taps, said aloud.
+-- Show-offs that end in HUSSes: those beats are the performer's own taps, said aloud: the take's
+-- words in order, the big one on the big beat.
+local finisher = { count = 0, last = 0 }
 local function onHussBeat(player: Player, big: boolean, isFinisher: boolean)
 	if Audio.classic or not isFinisher or player ~= localPlayer then
 		return
 	end
-	-- The show's own push reaches the floor about as fast as a quick HUSS does.
-	if HussFeel.voiceMode ~= "off" and Audio.voicesReady then
+	local clock = os.clock()
+	if clock - finisher.last > 0.9 then
+		finisher.count = 0
+	end
+	finisher.last = clock
+	finisher.count += 1
+	-- The show's own push reaches the floor about as fast as a quick HUSS does (the body says exactly).
+	if HussFeel.voice == "recorded" and Audio.recorded.ready then
+		local word = big and 3 or math.min(finisher.count, 2)
+		Audio.say("player", Audio.recorded.player.words[word], {
+			at = (CharacterFX.untilFloor(localPlayer) or 0.075) + HussFeel.syncOffset,
+			volume = SoundBank.recorded.player.volume * 1.05,
+			trace = "huss" .. word,
+		})
+	elseif HussFeel.voice == "tts" and Audio.voicesReady then
 		Audio.voice(big and "hussBig" or "huss", { at = 0.075, volume = 1.1 })
 	else
 		Audio.cue(big and "breathBig" or "breath", { volume = 1.2 })

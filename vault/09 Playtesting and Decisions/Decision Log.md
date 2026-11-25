@@ -11,6 +11,34 @@ Decisions that shaped the game, newest first, with who made them and why. Entrie
 
 ---
 
+## 2026-11-24: the HUSS's voice is a recorded take, temporarily
+
+**By:** Andrew. **Status:** in force for development; the take must be replaced before release. **Supersedes** the text-to-speech placeholder below.
+
+He chose `huss_second_take.wav`, extracted from the vocals-only track of a video, as the HUSS's voice for now: *"Use this recording as our temporary HUSS voice for now. We'll revisit the final audio asset later."* Keep its cadence, pitch, texture and emphatic third beat (no regeneration, no AI voice conversion, technical cleanup only if needed). Keep the unvoiced fallback and make the sample easy to swap. Import it through Studio's normal workflow, keep the game off local paths, and *"Do not publish the game or distribute this audio beyond the development/testing workflow at this stage."* If Roblox blocks it, report the exact issue rather than falling back to text-to-speech. The crowd uses the same vocal identity, as an ensemble of different-sounding people derived from the take.
+
+**What this means for the standing audio rule** ("Nothing from the meme's original recording", entry of 2026-11-23): the take's source and licence are not established, so it is a development reference only. It is uploaded privately for Studio testing, kept out of Git (`assets/audio/_local/`, `assets/SOURCES.md`), and listed as a release blocker in [[Known Issues]]. Nothing shipped may use it.
+
+**Uploads:** the assistant's upload through Studio's API was refused until a folder is approved in Studio's Assistant settings, and Andrew chose to upload the two files himself.
+
+## 2026-11-24: one word per ball, and phrases with rests when held
+
+**By:** Claude (Andrew asked for experiments: the whole phrase, three separate words, or a hybrid; natural, not mechanical; no overlaps; sustained HUSSing natural without excessive repetition). **Status:** built on `vfx-sfx`, awaiting his review by ear.
+
+The take's words are cut at their measured boundaries and each is said on its own ball contact, its vowel landed on the ball. Held, a whole HUSS HUSS HUSS! is said, then rests with the breath (two cycles while grounded, one from charging on). Mashing says only the big word. The HUSS that fills the tank says the big word.
+
+**Why words, not the whole phrase:** the take's beats are 212 and 190 ms apart and held HUSSes 182 ms, so played whole it would drift up to 40 ms off the bounces and ignore the player's own rhythm. Cut into words, every beat lands, and held, the words come out at nearly the take's own spacing, so the phrase still sounds like the take.
+
+**Why rests:** the same three words every 0.55 s for twenty seconds would be the repetition he did not want; a phrase and a breath is how a person keeps it up.
+
+**Cost:** a held HUSS is voiced about half the time or less. The sound lab's "Every one" compares the alternative, and its SYNC row moves the word against the ball to judge the alignment by ear.
+
+## 2026-11-24: the crowd is eight people made from the take
+
+**By:** Andrew (a group of distinct people, not one voice repeated; pitch and formant variation; timing offsets; layers growing with the crowd; volume rising in a controlled way; fewer, better layers if processing sounds artificial; keep the instrumental fallback); Claude (eight voices, pitch and formants moved separately with Rubber Band in ffmpeg; each a 3D person in the crowd with a timing habit; 3, 5, 7, then 8 voices; loudness by the square root of the voices). **Status:** built on `vfx-sfx`, awaiting his review by ear.
+
+**Why pitch and formants separately:** moving both together by playback speed is the chipmunk or slow-motion sound he named. The lab keeps that version ("Speed only") to compare. **Why 3D at guests:** it gives the chant the crowd's width and distance without any panning code. **Cost:** nobody has heard whether the deeper and higher voices sound like people or like processing; if they do not, the lab's "One voice" and "Drums only" are the fallbacks.
+
 ## 2026-11-24: the HUSS builds with momentum, and a held HUSS is a chant
 
 **By:** Andrew (the core HUSS first: the ball's contact, the breath, a stronger third beat, energy feedback, everything in sync; sustained HUSSing a rhythm, not a wall of sound; start grounded and build with the training multiplier, subtle energy around the character and occasional sparks, "stylized, exaggerated sports-game satisfaction rather than strict realism or excessive anime-style particle spam"; a gradual build that stabilizes); Claude (the three stages and what each adds; the rule for the word when HUSSing fast). **Status:** built on `vfx-sfx`, awaiting his review by ear.

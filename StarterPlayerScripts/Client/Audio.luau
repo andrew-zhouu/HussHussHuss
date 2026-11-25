@@ -6,8 +6,11 @@
 -- and voices is data, in SoundBank.luau.
 --
 -- Three buses, one volume control each in SETTINGS: Music, Effects (the player's own sounds and the
--- interface) and Crowd. Cues (Audio.cue) are sounds made of variants played without repeating;
--- voices (Audio.voice) run through Roblox's audio graph, because text-to-speech only plays there.
+-- interface) and Crowd. Cues (Audio.cue) are sounds made of variants played without repeating.
+-- The HUSS's voice is a recording cut into words (Audio.say, VoiceTakes.luau): a temporary
+-- reference take, development only, to be replaced before release (SoundBank.luau says why).
+-- Text-to-speech voices (Audio.voice) run through Roblox's audio graph; they are the voice before
+-- the recording and load only when the sound lab asks (Audio.loadTts).
 --
 -- Music tells the story on its own: wherever you train you hear a lonely lo-fi loop while the
 -- nearest venue's track thumps, muffled, through the night (or through the club's wall); it opens
@@ -18,11 +21,13 @@ local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 
 local Venues = require(ReplicatedStorage.Shared.Venues)
 local WorldSpec = require(ReplicatedStorage.Shared.WorldSpec)
 local SoundBank = require(script.Parent.SoundBank)
 local State = require(script.Parent.State)
+local VoiceTakes = require(script.Parent.VoiceTakes)
 
 local Audio = {}
 
@@ -31,9 +36,20 @@ local Audio = {}
 -- HussFeel and ShowFeel start (so if either fails, the game still sounds as it did), and the UI
 -- lab flips it to compare (`fx mode classic`).
 Audio.classic = true
-Audio.voicesReady = false -- the voice takes have loaded (text-to-speech is made when the game starts)
-Audio.voiceFailed = false -- ... or could not be made: the voice layer stays silent, the breath plays
+Audio.voicesReady = false -- the text-to-speech takes have loaded (only once the sound lab asks)
+Audio.voiceFailed = false -- ... or could not be made
 Audio.trace = nil -- for the UI lab: function(kind, name) called for every cue and voice played
+Audio.sayLog = nil -- for the UI lab: function(name, beatClock) for every recorded word, when its beat lands
+-- The recorded voice (Audio.say): whether its two files loaded, and if not, why (the output says so
+-- too). Nothing falls back to text-to-speech: an unloaded voice leaves the HUSS unvoiced (the
+-- breath) and the chant instrumental.
+Audio.recorded = {
+	ready = false, -- the player's take
+	crowdReady = false, -- the crowd's voices
+	failed = nil :: string?,
+	player = VoiceTakes.player,
+	crowd = VoiceTakes.crowd,
+}
 
 local function asset(id: number): string
 	return "rbxassetid://" .. tostring(id)
@@ -366,6 +382,233 @@ function Audio.setVoiceActor(voiceId: string)
 	return SoundBank.voices.huss.takes[1].voice
 end
 
+-- Text-to-speech is made the first time the sound lab asks for it (comparisons only), one take at a
+-- time, in the background.
+local ttsLoading = false
+function Audio.loadTts()
+	if ttsLoading or Audio.voicesReady then
+		return
+	end
+	ttsLoading = true
+	task.spawn(function()
+		local loaded = 0
+		for _, name in { "huss", "hussBig", "chant" } do
+			loaded += loadVoice(name) or 0
+		end
+		Audio.voicesReady = loaded > 0
+		Audio.voiceFailed = loaded == 0
+		ttsLoading = false
+	end)
+end
+
+-- Recorded voices ---------------------------------------------------------------------------------
+-- A recording cut into words (VoiceTakes.luau, measured from its waveform). A word is asked to land
+-- its beat at a moment and starts that much early; when the frame comes late it skips as much of its
+-- breath in, so the beat still lands on time. A speaker says one word at a time: a new word fades the
+-- one still sounding (`choke`), so quick HUSSes never pile up. Plain Sounds cut with PlaybackRegion,
+-- like the cues, on the same buses.
+local speakers = {} -- [key] = { sounds, cursor, last, choke }
+local fades = {} -- [Sound] = the Tween fading it
+local seatSpots = {} -- [seat] = Attachment: where that person in the crowd stands (Audio.seatAt)
+local crowdVoices = {} -- [voice name] = its entry in VoiceTakes.crowd.voices
+
+local function newSpeaker(key: string, parent: Instance, assetId: string, group, count: number, choke: number)
+	local speaker = { sounds = {}, cursor = 0, last = nil, choke = choke }
+	for index = 1, count do
+		local sound = Instance.new("Sound")
+		sound.Name = key .. "_" .. index
+		sound.SoundId = assetId
+		sound.SoundGroup = group
+		sound.PlaybackRegionsEnabled = true
+		sound.Volume = 0
+		sound.Parent = parent
+		speaker.sounds[index] = sound
+	end
+	speakers[key] = speaker
+	return speaker
+end
+
+local function hush(sound: Sound, seconds: number)
+	local tween = fades[sound]
+	if tween then
+		tween:Cancel()
+		fades[sound] = nil
+	end
+	if seconds <= 0 then
+		sound:Stop()
+		return
+	end
+	tween = TweenService:Create(sound, TweenInfo.new(seconds, Enum.EasingStyle.Linear), { Volume = 0 })
+	fades[sound] = tween
+	tween.Completed:Connect(function(state)
+		if fades[sound] == tween then
+			fades[sound] = nil
+			if state == Enum.PlaybackState.Completed then
+				sound:Stop()
+			end
+		end
+	end)
+	tween:Play()
+end
+
+-- Says one word on a speaker ("player", or a crowd seat "seat1"...). word = { start, beat, stop },
+-- seconds into its recording. options: at (seconds from now when its beat should land; without it,
+-- it starts now), volume, pitch (playback speed, so its pace too), trace (the name the UI lab sees;
+-- false for none). Returns whether it will play.
+function Audio.say(key: string, word, options): boolean
+	local speaker = speakers[key]
+	if not speaker or not word then
+		return false
+	end
+	options = options or {}
+	local pitch = options.pitch or 1
+	local volume = options.volume or 1
+	local lead = (word.beat - word.start) / pitch
+	local startAt = os.clock() + (options.at and options.at - lead or 0)
+	local function go()
+		local late = os.clock() - startAt
+		local from = word.start
+		if late > 0.002 then
+			from = math.min(word.start + late * pitch, math.max(word.start, word.beat - 0.004))
+		end
+		local previous = speaker.last
+		if previous and previous.IsPlaying then
+			hush(previous, speaker.choke)
+		end
+		speaker.cursor = speaker.cursor % #speaker.sounds + 1
+		local sound = speaker.sounds[speaker.cursor]
+		local tween = fades[sound]
+		if tween then
+			tween:Cancel()
+			fades[sound] = nil
+		end
+		sound.PlaybackRegion = NumberRange.new(word.start, word.stop)
+		sound.PlaybackSpeed = pitch
+		sound.Volume = volume
+		sound.TimePosition = from
+		sound:Play()
+		speaker.last = sound
+		if Audio.trace and options.trace ~= false then
+			Audio.trace("voice", options.trace or key)
+		end
+		if Audio.sayLog and options.trace ~= false then
+			Audio.sayLog(options.trace or key, os.clock() + math.max(0, word.beat - from) / pitch)
+		end
+	end
+	local wait = startAt - os.clock()
+	if wait > 0.004 then
+		task.delay(wait, go)
+	else
+		go()
+	end
+	return true
+end
+
+-- For the sound lab: how many of a speaker's words are sounding (not counting one fading out after
+-- the next began), how many are fading, and the loudest of them as heard: PlaybackLoudness (0 to
+-- 1000, which measures the recording and ignores Volume) times the sound's Volume.
+function Audio.speaking(key: string): (number, number, number)
+	local speaker = speakers[key]
+	if not speaker then
+		return 0, 0, 0
+	end
+	local sounding, fading, loudest = 0, 0, 0
+	for _, sound in speaker.sounds do
+		if sound.IsPlaying then
+			if fades[sound] then
+				fading += 1
+			else
+				sounding += 1
+			end
+			loudest = math.max(loudest, sound.PlaybackLoudness * sound.Volume)
+		end
+	end
+	return sounding, fading, loudest
+end
+
+-- A crowd seat stands at a guest (ShowFeel moves them each beat).
+function Audio.seatAt(seat: number, position: Vector3)
+	local spot = seatSpots[seat]
+	if spot then
+		spot.WorldPosition = position
+	end
+end
+
+-- One of the crowd's voices by name (VoiceTakes.crowd.voices): its words and how it was made.
+function Audio.crowdVoice(name: string)
+	return crowdVoices[name]
+end
+
+-- Loads the two recordings and says what went wrong if they cannot play (moderation, permissions,
+-- not uploaded yet), in the output and for the sound lab.
+local function checkRecorded()
+	local problems = {}
+	local function load(key: string, assetId: string?, label: string): boolean
+		if not assetId then
+			table.insert(problems, label .. " is not uploaded yet (no id in assets/audio/voice.json)")
+			return false
+		end
+		local sound = speakers[key].sounds[1]
+		local status = "no answer"
+		pcall(function()
+			ContentProvider:PreloadAsync({ sound }, function(_, fetch)
+				status = fetch.Name
+			end)
+		end)
+		local deadline = os.clock() + 8
+		while not sound.IsLoaded and os.clock() < deadline do
+			task.wait(0.1)
+		end
+		if sound.IsLoaded and sound.TimeLength > 0 then
+			return true
+		end
+		table.insert(problems, string.format("%s %s did not load (fetch %s; the output above has Roblox's reason)", label, assetId, status))
+		return false
+	end
+	Audio.recorded.ready = load("player", VoiceTakes.player.asset, "the HUSS take")
+	Audio.recorded.crowdReady = load("seat1", VoiceTakes.crowd.asset, "the crowd's file")
+	if #problems > 0 then
+		Audio.recorded.failed = table.concat(problems, "; ")
+		warn("[Audio] recorded voice: " .. Audio.recorded.failed .. ". The HUSS stays unvoiced and the chant instrumental (no text-to-speech).")
+	end
+end
+
+local function buildRecorded()
+	for _, voice in VoiceTakes.crowd.voices do
+		crowdVoices[voice.name] = voice
+	end
+	local spec = SoundBank.recorded
+	if VoiceTakes.player.asset then
+		newSpeaker("player", SoundService, VoiceTakes.player.asset, sfxGroup, 3, spec.player.choke)
+	end
+	if VoiceTakes.crowd.asset then
+		-- Each seat is a person in the crowd: a 3D sound at a guest, so the chant is as wide as the
+		-- crowd and fades with distance like the music.
+		local anchor = Instance.new("Part")
+		anchor.Name = "ChantVoices"
+		anchor.Anchored = true
+		anchor.CanCollide = false
+		anchor.CanQuery = false
+		anchor.CanTouch = false
+		anchor.Transparency = 1
+		anchor.Size = Vector3.new(0.2, 0.2, 0.2)
+		anchor.Parent = workspace:FindFirstChild("ClientFX") or workspace
+		for index, seat in spec.crowd.seats do
+			local spot = Instance.new("Attachment")
+			spot.Name = seat.voice
+			spot.Parent = anchor
+			seatSpots[index] = spot
+			local speaker = newSpeaker("seat" .. index, spot, VoiceTakes.crowd.asset, crowdGroup, 2, spec.crowd.choke)
+			for _, sound in speaker.sounds do
+				sound.RollOffMode = Enum.RollOffMode.InverseTapered
+				sound.RollOffMinDistance = spec.crowd.rollMin
+				sound.RollOffMaxDistance = spec.crowd.rollMax
+			end
+		end
+	end
+	task.spawn(checkRecorded)
+end
+
 -- Music -----------------------------------------------------------------------------------------------
 -- The venue's music steps back to `level` of itself for `seconds`. Each `source` (default "show")
 -- holds its own dip, and the deepest one going wins: a crowd chanting cannot undo a show-off's.
@@ -480,26 +723,42 @@ end
 -- For the UI lab: how loud the ball and the player's voice are this frame, to measure when each is
 -- actually heard. The meter on the voice is made the first time this is asked.
 local voiceMeter
-function Audio.levels(): (number, number)
+function Audio.levels(): (number, number, number)
 	if not voiceMeter and voiceBus.Effects then
 		voiceMeter = Instance.new("AudioAnalyzer")
 		voiceMeter.Name = "Meter"
 		voiceMeter.Parent = voiceFolder
 		connect(voiceBus.Effects, voiceMeter)
 	end
-	local ball = 0
+	local ball, ballHeard = 0, 0 -- the recording's loudness, and as heard (times Volume)
 	local state = cueState.ball
 	if state then
 		for _, sound in state.sounds do
 			ball = math.max(ball, sound.PlaybackLoudness)
+			ballHeard = math.max(ballHeard, sound.PlaybackLoudness * sound.Volume)
 		end
 	end
-	return ball, voiceMeter and voiceMeter.PeakLevel or 0
+	-- The recorded voice is a plain Sound: its loudness (0 to 1000), scaled near the meter's range.
+	local voice = voiceMeter and voiceMeter.PeakLevel or 0
+	local speaker = speakers.player
+	if speaker then
+		for _, sound in speaker.sounds do
+			voice = math.max(voice, sound.PlaybackLoudness / 500)
+		end
+	end
+	return ball, voice, ballHeard
 end
 
 -- For the UI lab: each voice's takes as loaded (where each word starts, how long it is).
 function Audio.describeVoices(): string
-	local lines = {}
+	local recorded = Audio.recorded
+	local lines = {
+		string.format(
+			"recorded: take %s, crowd %s%s",
+			recorded.ready and "ready" or "not ready", recorded.crowdReady and "ready" or "not ready",
+			recorded.failed and (" (" .. recorded.failed .. ")") or ""
+		),
+	}
 	for name, entry in voiceTakes do
 		local takes = {}
 		for _, take in entry.takes do
@@ -548,15 +807,9 @@ function Audio.init()
 			connect(fader, voiceOut)
 		end
 	end
-	-- The voices are made in the background, the player's first, one at a time.
-	task.spawn(function()
-		local loaded = 0
-		for _, name in { "huss", "hussBig", "chant" } do
-			loaded += loadVoice(name) or 0
-		end
-		Audio.voicesReady = loaded > 0
-		Audio.voiceFailed = loaded == 0
-	end)
+	-- The recorded voice: the player's speaker and the crowd's seats, loaded and checked now.
+	-- (Text-to-speech is no longer made at the start: Audio.loadTts, for the sound lab.)
+	buildRecorded()
 	-- The cues are loaded before they are needed.
 	task.spawn(function()
 		local sounds = {}

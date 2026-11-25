@@ -1228,15 +1228,101 @@ local function timeline(run)
 	Audio.trace = function(kind, name)
 		add(kind .. ":" .. name)
 	end
+	-- A recorded word also says when its beat will land (beat:<name>), to set against the bounces.
+	Audio.sayLog = function(name, beatClock)
+		table.insert(events, string.format("%.3f beat:%s", beatClock - start, name))
+	end
 	local ok, err = pcall(run)
 	task.wait(0.6)
 	tapped:Disconnect()
 	bounced:Disconnect()
 	Audio.trace = oldTrace
+	Audio.sayLog = nil
 	if not ok then
 		table.insert(events, "error: " .. tostring(err))
 	end
+	table.sort(events, function(x, y)
+		return (tonumber(string.match(x, "^(%S+)")) or 0) < (tonumber(string.match(y, "^(%S+)")) or 0)
+	end)
 	return events
+end
+
+-- A timeline in short: each tap's beat number, H1/H2/H3 for each word said, "/" for a pause.
+local function compact(events): string
+	local out, last = {}, nil
+	for _, line in events do
+		local t, kind = string.match(line, "^(%S+) (%S+)$")
+		t = tonumber(t)
+		if t and kind then
+			local beat = string.match(kind, "^tap(%d)$")
+			local word = string.match(kind, "^voice:huss(%d)$")
+			if beat or word then
+				if last and t - last > 0.4 then
+					table.insert(out, "/")
+				end
+				last = t
+				table.insert(out, beat or ("H" .. word))
+			end
+		end
+	end
+	return table.concat(out, " ")
+end
+
+-- Each cycle of three in a timeline: V (all three words said), - (breath only), or the words said
+-- ("3": the big one only).
+local function cyclesOf(events): string
+	local out, current = {}, nil
+	local function close()
+		if current then
+			local said = table.concat(current)
+			table.insert(out, said == "123" and "V" or (said == "" and "-" or said))
+		end
+	end
+	for _, line in events do
+		local kind = string.match(line, "^%S+ (%S+)$")
+		if kind == "tap1" then
+			close()
+			current = {}
+		elseif current and kind then
+			local word = string.match(kind, "^voice:huss(%d)$")
+			if word then
+				table.insert(current, word)
+			end
+		end
+	end
+	close()
+	return table.concat(out, " ")
+end
+
+-- How each word's beat sat against its ball: for every beat:huss event, the nearest bounce.
+local function beatsVsBounces(events): string
+	local bounces, beats = {}, {}
+	for _, line in events do
+		local t, kind = string.match(line, "^(%S+) (%S+)$")
+		t = tonumber(t)
+		if kind == "bounce" or kind == "BOUNCE" then
+			table.insert(bounces, t)
+		elseif kind and string.find(kind, "^beat:huss") then
+			table.insert(beats, t)
+		end
+	end
+	local offsets = {}
+	for _, b in beats do
+		local best = nil
+		for _, c in bounces do
+			if not best or math.abs(c - b) < math.abs(best - b) then
+				best = c
+			end
+		end
+		if best then
+			table.insert(offsets, (b - best) * 1000)
+		end
+	end
+	if #offsets == 0 then
+		return "no words"
+	end
+	table.sort(offsets)
+	return string.format("%d words: beat vs bounce %+.0f to %+.0f ms (median %+.0f)", #offsets, offsets[1], offsets[#offsets], offsets[math.ceil(#offsets / 2)])
 end
 
 -- Rising edges in a level track: a frame louder than `floor` and well above the frame before,
@@ -1298,17 +1384,155 @@ end
 function commands.fx(a, b, c)
 	if a == nil then
 		return string.format(
-			"mode %s | voice %s | drive %.2f%s | voices ready %s failed %s | %s",
-			HussFeel.mode, HussFeel.voiceMode, HussFeel.drive, HussFeel.driveOverride and " (pinned)" or "",
-			tostring(Audio.voicesReady), tostring(Audio.voiceFailed), Audio.describeVoices()
+			"mode %s | voice %s, words %s, lands %+d ms | chant %s | drive %.2f%s | %s",
+			HussFeel.mode, HussFeel.voice, HussFeel.voiceMode, math.floor(HussFeel.syncOffset * 1000 + 0.5),
+			ShowFeel.chantVoice, HussFeel.drive, HussFeel.driveOverride and " (pinned)" or "", Audio.describeVoices()
 		)
 	elseif a == "mode" then
 		return "mode " .. HussFeel.setMode(b)
 	elseif a == "voice" then
-		if b == "build" or b == "off" or b == "beat3" or b == "all" then
+		-- fx voice recorded|off|tts: the take, the breath alone, or the old text-to-speech
+		if b == "recorded" or b == "off" or b == "tts" then
+			HussFeel.voice = b
+			if b == "tts" then
+				Audio.loadTts()
+			end
+		end
+		return "voice " .. HussFeel.voice
+	elseif a == "when" then
+		-- fx when build|every|big: which HUSSes say their word
+		if b == "build" or b == "every" or b == "big" then
 			HussFeel.voiceMode = b
 		end
-		return "voice " .. HussFeel.voiceMode
+		return "words " .. HussFeel.voiceMode
+	elseif a == "nudge" then
+		-- fx nudge <ms>: the word lands this long after the ball (negative: before it)
+		HussFeel.syncOffset = (tonumber(b) or 0) / 1000
+		return string.format("the word lands %+d ms from the ball", math.floor(HussFeel.syncOffset * 1000 + 0.5))
+	elseif a == "take" then
+		-- fx take: the recording as it was given, whole
+		local words = Audio.recorded.player.words
+		return tostring(Audio.say("player", { start = 0, beat = words[1].beat, stop = words[3].stop + 0.06 }, {
+			volume = SoundBank.recorded.player.volume, trace = "take",
+		}))
+	elseif a == "word" then
+		-- fx word 1|2|3: one word of the take, now
+		local n = math.clamp(tonumber(b) or 3, 1, 3)
+		return tostring(Audio.say("player", Audio.recorded.player.words[n], { volume = SoundBank.recorded.player.volume, trace = "huss" .. n }))
+	elseif a == "levels" then
+		-- fx levels: how loud the ball and each word of the take come out, alone, and a crowd voice at
+		-- full volume: the loudest PlaybackLoudness over each sound times its Volume (as heard on the
+		-- bus, before distance).
+		local function peak(play, read)
+			-- The loudest of three plays: frames are sampled, and a short sound can fall between them.
+			local best = 0
+			for _ = 1, 3 do
+				play()
+				local start = os.clock()
+				while os.clock() - start < 0.45 do
+					best = math.max(best, read())
+					RunService.RenderStepped:Wait()
+				end
+				task.wait(0.15)
+			end
+			return best
+		end
+		local ball = peak(function()
+			Audio.cue("ball", { volume = 0.85 })
+		end, function()
+			return select(3, Audio.levels())
+		end)
+		local words = {}
+		for n = 1, 3 do
+			table.insert(words, string.format("%.0f", peak(function()
+				Audio.say("player", Audio.recorded.player.words[n], { volume = SoundBank.recorded.player.volume })
+			end, function()
+				return select(3, Audio.speaking("player"))
+			end)))
+		end
+		local lead = Audio.crowdVoice("lead")
+		local seat = lead and peak(function()
+			Audio.say("seat1", lead.words[3], { volume = SoundBank.recorded.crowd.volume })
+		end, function()
+			return select(3, Audio.speaking("seat1"))
+		end) or 0
+		return string.format("ball %.0f | the take's words %s | a crowd voice (word 3, full volume) %.0f", ball, table.concat(words, "/"), seat)
+	elseif a == "mash" then
+		-- fx mash [seconds] [taps a second]: tapping faster than holding does
+		local seconds, rate = tonumber(b) or 4, tonumber(c) or 9
+		local events = timeline(function()
+			local start = os.clock()
+			while os.clock() - start < seconds do
+				HussController.rehearse()
+				task.wait(1 / rate)
+			end
+		end)
+		return compact(events) .. " | " .. beatsVsBounces(events)
+	elseif a == "interrupt" then
+		-- fx interrupt: held 1.6 s, a 0.7 s pause (the rhythm carries on), 1.6 s, a 1.6 s pause (it
+		-- starts again from the first beat), 1.6 s
+		local events = timeline(function()
+			local function hold(seconds)
+				local start = os.clock()
+				while os.clock() - start < seconds do
+					HussController.rehearse()
+					task.wait(1 / Config.HOLD_REPEAT_RATE)
+				end
+			end
+			hold(1.6)
+			task.wait(0.7)
+			hold(1.6)
+			task.wait(1.6)
+			hold(1.6)
+		end)
+		return compact(events) .. " | " .. beatsVsBounces(events)
+	elseif a == "listen" then
+		-- fx listen [seconds]: what the nearest chant did: each beat's make-up, how loud each crowd
+		-- voice got (PlaybackLoudness), and how far its seat stood from the camera
+		local seconds = tonumber(b) or 4
+		local seats = SoundBank.recorded.crowd.seats
+		local beats, loudest = {}, {}
+		local lastLine = nil
+		local start = os.clock()
+		while os.clock() - start < seconds do
+			if ShowFeel.lastChant ~= lastLine then
+				lastLine = ShowFeel.lastChant
+				table.insert(beats, (string.gsub(lastLine, "^%S+ ", "")))
+			end
+			for seat = 1, #seats do
+				local _, _, level = Audio.speaking("seat" .. seat)
+				loudest[seat] = math.max(loudest[seat] or 0, level)
+			end
+			RunService.RenderStepped:Wait()
+		end
+		local levels = {}
+		local camera = workspace.CurrentCamera.CFrame.Position
+		local anchor = workspace:FindFirstChild("ChantVoices", true)
+		for seat = 1, #seats do
+			local spot = anchor and anchor:FindFirstChild(seats[seat].voice)
+			local away = spot and (spot.WorldPosition - camera).Magnitude or 0
+			table.insert(levels, string.format("%s %.0f@%.0f", seats[seat].voice, loudest[seat] or 0, away))
+		end
+		while #beats > 6 do
+			table.remove(beats, 1)
+		end
+		return string.format("beats: %s | voice loudness@studs: %s", table.concat(beats, " ; "), table.concat(levels, ", "))
+	elseif a == "fill" then
+		-- fx fill [fraction]: real HUSSes, held, from that full (default nine tenths) until the tank
+		-- is full; the HUSS that fills it says the big word
+		local devEvent = Net.devEvent()
+		if devEvent then
+			devEvent:FireServer("energy", tonumber(b) or 0.9)
+		end
+		task.wait(0.8)
+		local events = timeline(function()
+			local start = os.clock()
+			while os.clock() - start < 8 and HussController.tap() do
+				task.wait(1 / Config.HOLD_REPEAT_RATE)
+			end
+		end)
+		local derived = State.derived()
+		return compact(events) .. string.format(" | energy %s/%s", Format.number(State.get("energy")), Format.number(derived and derived.capacity or 0))
 	elseif a == "actor" then
 		return "voice actor " .. Audio.setVoiceActor(tostring(b or "3")) .. " (loading)"
 	elseif a == "drive" then
@@ -1327,6 +1551,12 @@ function commands.fx(a, b, c)
 		local seconds, rate = tonumber(b) or 10, tonumber(c) or Config.HOLD_REPEAT_RATE
 		local counts, taps = {}, 0
 		local drives = {}
+		-- How many of the player's words sound at once (a word fading after the next began is apart).
+		local mostSounding, mostFading = 0, 0
+		local sampler = RunService.RenderStepped:Connect(function()
+			local sounding, fading = Audio.speaking("player")
+			mostSounding, mostFading = math.max(mostSounding, sounding), math.max(mostFading, fading)
+		end)
 		local events = timeline(function()
 			local start = os.clock()
 			local nextMark = 1
@@ -1341,6 +1571,7 @@ function commands.fx(a, b, c)
 				task.wait(1 / rate)
 			end
 		end)
+		sampler:Disconnect()
 		for _, line in events do
 			local kind = string.match(line, "^%S+ (%S+)$")
 			if kind and (string.find(kind, "^cue:") or string.find(kind, "^voice:")) then
@@ -1352,7 +1583,10 @@ function commands.fx(a, b, c)
 			table.insert(parts, string.format("%s %.1f/s", kind, n / seconds))
 		end
 		table.sort(parts)
-		return string.format("%d taps in %ds | drive %s | %s", taps, seconds, table.concat(drives, ", "), table.concat(parts, ", "))
+		return string.format(
+			"%d taps in %ds | drive %s | %s | cycles %s | %s | at once: %d sounding, %d fading",
+			taps, seconds, table.concat(drives, ", "), table.concat(parts, ", "), cyclesOf(events), beatsVsBounces(events), mostSounding, mostFading
+		)
 	elseif a == "sync" then
 		local count, gap = tonumber(b) or 12, tonumber(c) or 0.3
 		local samples, bounces = {}, {}
@@ -1420,7 +1654,7 @@ function commands.fx(a, b, c)
 				voices += 1
 			end
 		end
-		return string.format("built over %ds: drive %s | %d words", seconds, table.concat(drives, ", "), voices)
+		return string.format("built over %ds: drive %s | %d words | cycles %s | %s", seconds, table.concat(drives, ", "), voices, cyclesOf(events), beatsVsBounces(events))
 	elseif a == "crowd" then
 		-- fx crowd <fraction 0..1 | count> [venue]: that many of the venue's guests chanting.
 		local venueId = c or (Hud.venue and Hud.venue.id) or "party"
@@ -1429,10 +1663,14 @@ function commands.fx(a, b, c)
 		local now = Crowd.labInspire(venueId, count, 60)
 		return string.format("%s: %d of %d chanting (camera %.0f studs away)", venueId, now, Crowd.count(venueId), Crowd.distance(venueId))
 	elseif a == "chant" then
-		if b == "voice" or b == "instrumental" then
-			ShowFeel.chantVoice = b == "voice"
+		-- fx chant ensemble|single|speed|tts|off: the crowd's voices (off: the instrumental chant)
+		if b == "ensemble" or b == "single" or b == "speed" or b == "tts" or b == "off" then
+			ShowFeel.chantVoice = b
+			if b == "tts" then
+				Audio.loadTts()
+			end
 		end
-		return string.format("chant %s | last: %s", ShowFeel.chantVoice and "voiced" or "instrumental", ShowFeel.lastChant)
+		return string.format("chant %s | last: %s", ShowFeel.chantVoice, ShowFeel.lastChant)
 	elseif a == "reduce" then
 		if b == "on" or b == "off" then
 			Panels.action("setSetting", "reduceEffects", b == "on")
@@ -1480,7 +1718,7 @@ function commands.fx(a, b, c)
 			crowdWorst, frames / elapsed, worst * 1000, sounds, voices, gcinfo() / 1024
 		)
 	end
-	return "fx: mode, voice, actor, drive, huss, sustain, build, sync, cue, say, crowd, chant, reduce, quiet, panel"
+	return "fx: mode, voice, when, nudge, take, word, actor, drive, huss, sustain, build, mash, interrupt, fill, sync, cue, say, crowd, chant, reduce, quiet, panel, perf"
 end
 
 -- The sound lab: a panel on the screen in Studio to hear and see every part of the HUSS's sound and
@@ -1496,7 +1734,7 @@ local function devServer(command: string, ...)
 	end
 end
 
-local function labHold(seconds: number, ramp: boolean)
+local function labHold(seconds: number, ramp: boolean, rate: number?)
 	labStop = false
 	task.spawn(function()
 		local start = os.clock()
@@ -1505,7 +1743,7 @@ local function labHold(seconds: number, ramp: boolean)
 				HussFeel.driveOverride = math.min(0.9, (os.clock() - start) / 8 * 0.9)
 			end
 			HussController.rehearse()
-			task.wait(1 / Config.HOLD_REPEAT_RATE)
+			task.wait(1 / (rate or Config.HOLD_REPEAT_RATE))
 		end
 		if ramp then
 			HussFeel.driveOverride = nil
@@ -1597,14 +1835,44 @@ function DevTools.soundLab(): boolean
 			end
 		end
 	end
-	local function setVoice(mode)
+	local function setVoice(voice)
+		return function()
+			commands.fx("voice", voice)
+		end
+	end
+	local function voiceIs(voice)
+		return function()
+			return HussFeel.voice == voice
+		end
+	end
+	local function setWords(mode)
 		return function()
 			HussFeel.voiceMode = mode
 		end
 	end
-	local function voiceIs(mode)
+	local function wordsAre(mode)
 		return function()
 			return HussFeel.voiceMode == mode
+		end
+	end
+	local function setNudge(seconds)
+		return function()
+			HussFeel.syncOffset = seconds
+		end
+	end
+	local function nudgeIs(seconds)
+		return function()
+			return math.abs(HussFeel.syncOffset - seconds) < 0.001
+		end
+	end
+	local function setChant(mode)
+		return function()
+			commands.fx("chant", mode)
+		end
+	end
+	local function chantIs(mode)
+		return function()
+			return ShowFeel.chantVoice == mode
 		end
 	end
 	local function setDrive(value)
@@ -1632,8 +1900,13 @@ function DevTools.soundLab(): boolean
 				task.wait(0.32)
 			end
 		end },
-		{ "Hold 6 s", function() labHold(6, false) end },
+		{ "Fast taps", function() labHold(4, false, 9) end },
+		{ "Hold 15 s", function() labHold(15, false) end },
 		{ "Build 12 s", function() labHold(12, true) end },
+	})
+	row("", {
+		{ "Interrupt", function() commands.fx("interrupt") end },
+		{ "Fill tank", function() commands.fx("fill") end },
 		{ "Stop", function() labStop = true end },
 	})
 	row("MOMENTUM", {
@@ -1642,24 +1915,22 @@ function DevTools.soundLab(): boolean
 		{ "Charging", setDrive(0.5), driveIs(0.5) },
 		{ "Locked in", setDrive(0.9), driveIs(0.9) },
 	})
-	row("THE WORD \"HUSS\"", {
-		{ "Builds", setVoice("build"), voiceIs("build") },
+	row("THE VOICE (the take is a temporary reference)", {
+		{ "Recorded", setVoice("recorded"), voiceIs("recorded") },
 		{ "No voice", setVoice("off"), voiceIs("off") },
-		{ "3rd beat", setVoice("beat3"), voiceIs("beat3") },
-		{ "Every beat", setVoice("all"), voiceIs("all") },
+		{ "Old TTS", setVoice("tts"), voiceIs("tts") },
+		{ "The take", function() commands.fx("take") end },
 	})
-	local actorIndex = table.find(SoundBank.VOICE_IDS, SoundBank.voices.huss.takes[1].voice or "3") or 3
-	local function actor(direction)
-		return function()
-			actorIndex = (actorIndex - 1 + direction) % #SoundBank.VOICE_IDS + 1
-			Audio.setVoiceActor(SoundBank.VOICE_IDS[actorIndex])
-		end
-	end
-	row("WHOSE VOICE (Roblox text-to-speech, until we record our own)", {
-		{ "< Voice", actor(-1) },
-		{ "Voice >", actor(1) },
-		{ "Say it", function() Audio.voice("hussBig") end },
-		{ "Breath", function() Audio.cue("breathBig") end },
+	row("WHICH HUSSES SAY IT", {
+		{ "Builds", setWords("build"), wordsAre("build") },
+		{ "Every one", setWords("every"), wordsAre("every") },
+		{ "Big only", setWords("big"), wordsAre("big") },
+	})
+	row("SYNC: THE WORD AGAINST THE BALL", {
+		{ "-40 ms", setNudge(-0.04), nudgeIs(-0.04) },
+		{ "-20 ms", setNudge(-0.02), nudgeIs(-0.02) },
+		{ "On it", setNudge(0), nudgeIs(0) },
+		{ "+20 ms", setNudge(0.02), nudgeIs(0.02) },
 	})
 	row("COMPARE", {
 		{ "New sound", function() HussFeel.setMode("new") end, function() return not Audio.classic end },
@@ -1678,8 +1949,13 @@ function DevTools.soundLab(): boolean
 	row("", {
 		{ "Calm", crowdTo(0) },
 		{ "Lock-in", function() devServer("town", (Hud.venue and Hud.venue.id) or "party") end },
-		{ "Voiced", function() ShowFeel.chantVoice = true end, function() return ShowFeel.chantVoice end },
-		{ "Drums only", function() ShowFeel.chantVoice = false end, function() return not ShowFeel.chantVoice end },
+	})
+	row("CROWD VOICES", {
+		{ "Ensemble", setChant("ensemble"), chantIs("ensemble") },
+		{ "One voice", setChant("single"), chantIs("single") },
+		{ "Speed only", setChant("speed"), chantIs("speed") },
+		{ "Old chant", setChant("tts"), chantIs("tts") },
+		{ "Drums only", setChant("off"), chantIs("off") },
 	})
 	row("SHOW OFF (a real one, on the stage you are on)", {
 		{ "1 Cross", function() labShow(1) end },
@@ -1704,7 +1980,7 @@ function DevTools.soundLab(): boolean
 		{ "First show", function() commands.reward("play", "first") end },
 	})
 	local status = text("", 12, Color3.fromRGB(210, 220, 255))
-	status.Size = UDim2.new(1, 0, 0, 64)
+	status.Size = UDim2.new(1, 0, 0, 80)
 	status.TextYAlignment = Enum.TextYAlignment.Top
 
 	local oldTrace = Audio.trace
@@ -1723,10 +1999,14 @@ function DevTools.soundLab(): boolean
 				for _, item in highlights do
 					item.button.BackgroundColor3 = item.isOn() and Color3.fromRGB(230, 120, 30) or Color3.fromRGB(44, 52, 110)
 				end
+				local recorded = Audio.recorded
 				status.Text = string.format(
-					"%s · momentum %.2f · voice %s\nheard: %s\nchant: %s",
-					Audio.classic and "BEFORE" or "NEW", HussFeel.drive, Audio.voicesReady and "ready" or (Audio.voiceFailed and "failed" or "loading"),
-					table.concat(labTrace, ", "), ShowFeel.lastChant
+					"%s · momentum %.2f · take %s · crowd %s\nheard: %s\nchant: %s%s",
+					Audio.classic and "BEFORE" or "NEW", HussFeel.drive,
+					recorded.ready and "ready" or (recorded.failed and "NOT LOADED" or "loading"),
+					recorded.crowdReady and "ready" or (recorded.failed and "NOT LOADED" or "loading"),
+					table.concat(labTrace, ", "), ShowFeel.lastChant,
+					recorded.failed and ("\n" .. recorded.failed) or ""
 				)
 			end
 			task.wait(0.2)

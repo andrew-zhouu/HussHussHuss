@@ -53,6 +53,8 @@ The running answer to "do we actually know that works?". Update it whenever some
 | In a new game, refills and ordinary show-offs show no message or card (the bar's cue, the light payout); the tutorial still guides; milestones (venue unlock, major rank, a 1M record, the first whole crowd) still celebrate | The lab's popup recorder through real play in Studio, plus two sample payouts | 2026-11-24 |
 | The sound pass (`vfx-sfx`) runs without script errors; every layer of the HUSS, the chant and a show-off's sound fires when and as designed, and the voice starts within a frame of the bounce | The `fx` timelines, chant reads and voice-meter measurements in Studio; frame sheets of recordings ([[Sound System]]) | 2026-11-24 |
 | The sound pass's script cost: about 1 to 2 ms per second of play for the HUSS's, under 0.5 for the crowd's | `fx perf`, Studio | 2026-11-24 |
+| The recorded voice: both uploaded files load and play in Studio; each HUSS says the planned word of the take with its beat within a frame of the ball (first tap 1 ms off after the timing fix; held, -15 to +3 ms against the frame the bounce is seen); never two words sounding at once; the phrase-and-rest rule, mashing, interrupting and the tank filling behave as designed; without the files the HUSS stays unvoiced and the chant instrumental, with the reason in the output | `fx huss`, `sustain`, `build`, `mash`, `interrupt`, `fill`, `levels` timelines and readings in Studio at 15 fps ([[Playtest Log]]) | 2026-11-24 |
+| The recorded chant: 3, 5, 7 or 8 crowd voices by crowd size, each at a different guest (31 to 87 studs from the camera), all eight locked in; one voice, speed only, drums only and the old text-to-speech chant all play; combined level grows about 3 dB from a few to everyone; ShowFeel 0.6 ms per second with a locked-in crowd chanting | `fx listen`, `fx perf` in Studio | 2026-11-24 |
 
 ## Not verified
 
@@ -62,6 +64,7 @@ The running answer to "do we actually know that works?". Update it whenever some
 **Needs Andrew's ear** (the sound pass of 2026-11-24, on `vfx-sfx`)
 
 - Everything about how it sounds: the HUSS with and without the voice, the voice itself, the third beat, a held HUSS, the chant at each size, the moves' signatures, the music stepping back and stopping. Nobody has heard any of it; the review clips are silent. The sound lab (F7 in a Studio playtest) plays each part ([[Sound System]]).
+- The recorded voice (2026-11-24): whether the words sound like one person HUSSing or like cut samples; whether the word lands with the ball (the lab's SYNC row moves it); whether the phrase-and-rest rule feels natural when held; whether the voice sits right against the ball at volume 0.7. And the crowd: whether the eight rendered voices sound like different people or like processing, against "One voice" and "Speed only"; whether a full chant is too loud.
 - Whether the momentum build looks and sounds like a build that settles, rather than a change of mode.
 - Whether Reduce Effects is calm enough, and whether anything it leaves still bothers someone sensitive to motion.
 
