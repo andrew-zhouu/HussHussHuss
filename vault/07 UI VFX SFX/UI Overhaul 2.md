@@ -38,7 +38,7 @@ sources:
 The second redesign of the interface, approved by Andrew on 2026-11-25 and worked on the `ui-overhaul-2` branch. It changes how the game looks and how its menus present things; it does not change what they do. The interface as it was before this branch is the **classic look**, described in [[UI System]], [[UI Design System]], [[UI Layout]] and [[HUD and Panels]]; it stays in the game as the fallback.
 
 > [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25: Stages 1, 2, 3A and 3B
-> The look switch and the Glaze HUD (Stage 1, below), approved by the lead with five corrections, all built. The Foil Basketballs collection (Stage 2, below), with the fixes from the review of Stage 1's code. Both checked in Studio at every UI lab device preset ([[Playtest Log]], 2026-11-25); Stage 2 not reviewed by the lead or Andrew yet; nothing on a real device. Stage 3A (Moves and LOCK IN in Foil) is built and checked in Studio, then corrected after the lead's review. Stage 3B (the Glaze everyday windows) is built, accepted by the lead and committed. The finishing round (below) is built and checked in Studio: the overhaul is complete in code. What waits is outside the code: Andrew's review, the seven uploads, real devices (below, under What is open).
+> The look switch and the Glaze HUD (Stage 1, below), approved by the lead with five corrections, all built. The Foil Basketballs collection (Stage 2, below), with the fixes from the review of Stage 1's code. Both checked in Studio at every UI lab device preset ([[Playtest Log]], 2026-11-25); Stage 2 not reviewed by the lead or Andrew yet; nothing on a real device. Stage 3A (Moves and LOCK IN in Foil) is built and checked in Studio, then corrected after the lead's review. Stage 3B (the Glaze everyday windows) is built, accepted by the lead and committed. The finishing round (below) is built and checked in Studio: the overhaul is complete in code. The seven images are uploaded, and the final round (below) settled LOCK IN's wording and confirmation. What waits is outside the code: Andrew's play-through and review, real devices, and the merge (below, under What is open).
 
 ## The idea: two modes, one game
 
@@ -283,13 +283,23 @@ The engine has no radial masks, clip paths or ellipses: the banners' rays and th
 > [!warning] Unverified
 > - The touch paths (the drag guard, the slider's touch gesture) are code read and mouse-tested only: no touch input could be simulated in Studio.
 
+## The final round
+
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25
+> - **LOCK IN says what it resets** (Andrew: *"explicitly explain that LOCK IN resets HUSS Energy and Lock-In Focus"*, [[Decision Log]]). RESETS and KEEPS, checked against `ShopService`'s `rebirth` ([[LOCK IN]]), are six chips each, three to a row (`Foil.chipPanel`, a grid sized in whole design pixels): HUSS POWER, HUSS ENERGY, BASKETBALLS, UPGRADES, LOCK-IN FOCUS, MOVES; RANK, VENUES, TRAINING ZONES, STATS, GAME PASSES, BOOSTS. The window grew to hold the second row (34 design pixels in the wide layout, 32 in the compact one; the bar and the button moved down). A chip's words are set two spaces apart (FredokaOne's space is narrow, and "TRAINING ZONES" read as one word), and the ladder's names have a thin ink edge.
+> - **The confirmation answers every press.** The first press says TAP AGAIN!, lights RESETS (its rim, a light round it, a small pop) and turns the run's bar red with *TAP AGAIN TO LOCK IN: YOUR RUN STARTS OVER*. The button's bar fills in gold through the arming moment (`Motion.lockInArming`; a press while it fills does nothing), the button flashes, and the bar runs down through `Panels.LOCKIN_CONFIRM`, behind the button's icon. The second press says LOCKING IN! until the server answers, then the window closes as before. `lockin info` names the stage (idle, arming, armed, sending).
+> - **The final visual check** with the uploaded art: the HUD and every window at the Studio window and the phone preset, the pictures crisp, nothing clipped or overlapping; a ball purchase and LOCK IN's two presses recorded ([[Playtest Log]]).
+
+> [!warning] Unverified
+> - On a 19.5:9 phone the LOCK IN window is drawn about 5% smaller than before (fit 0.856 at the phone preset, from 0.901); the desktop, the Studio window and the tablet preset keep fit 1.
+> - **No real touch or gamepad input.** This PC has neither, and Studio's `VirtualInputManager` refuses touch and gamepad events from the MCP's scripts. The windows were driven by mouse, keyboard, the lab and the MCP's ButtonA and DPad key events, which reach a window's bindings but are not a gamepad to Roblox ([[Verification Status]]).
+
 ## What is open
 
 > [!question] Open questions, for Andrew
 > - **The art itself.** His review of the ball, move and form illustrations, including whether the moves meet *"eight distinct visual identities based on their actual animations"*.
-> - **LOCK IN's wording.** The copy lists what a LOCK IN resets, but the code also resets Energy and Focus, and the player's form does not change at every level (`ShopService.luau`, `Config`; found while drawing the board). Should the copy say so, and what should NOW and NEXT show when the form does not change?
 > - **3D previews.** Whether any screen uses one. LOCK IN's now and next panels are designed to hold the player's own character.
-> - **Real devices.** Like the current UI, nothing of this has been seen on a phone, tablet or console ([[Verification Status]]).
+> - **Real devices.** Like the current UI, nothing of this has been seen on a phone, tablet or console, and no real touch or gamepad input could be made in Studio on this PC ([[Verification Status]]).
 
 > [!question] Open questions, for the design
 > - **References still to draw:** tablet and console boards for the collection (Stage 2 uses the wide layout on a tablet and the compact one on a TV, by the `windows` rule), and the states the boards leave out (HANDOFF.md lists them).

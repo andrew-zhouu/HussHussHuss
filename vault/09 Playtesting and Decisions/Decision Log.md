@@ -11,6 +11,12 @@ Decisions that shaped the game, newest first, with who made them and why. Entrie
 
 ---
 
+## 2026-11-25: LOCK IN says what it resets, and its confirmation answers every press
+
+**By:** Andrew (what is said, and keeping the two presses and the double-tap protection); Claude (how). **Status:** built on `ui-overhaul-2`, Glaze look only.
+
+Andrew: *"explicitly explain that LOCK IN resets HUSS Energy and Lock-In Focus"*, verified against the real rebirth logic, presented within the existing Foil window, keeping *"the deliberate two-step confirmation and double-click protection"*, and making the confirmation *"clear and responsive rather than simply imposing a delay"*. Built: RESETS lists HUSS POWER, HUSS ENERGY, BASKETBALLS, UPGRADES, LOCK-IN FOCUS and MOVES; KEEPS lists RANK, VENUES, TRAINING ZONES, STATS, GAME PASSES and BOOSTS, three chips to a row; the window grew to hold the second row. The first press says TAP AGAIN!, lights RESETS and turns the run's bar red with *TAP AGAIN TO LOCK IN: YOUR RUN STARTS OVER*; the button's bar fills in gold through the arming moment, the button flashes, and the bar runs down; the second press says LOCKING IN! until the server answers. **Why:** the old chips left two of the resets out, and a press ignored with nothing on screen reads as a broken button. **Claude's choices, which Andrew may change:** Lock-In Focus has its own chip beside UPGRADES (it is one of them, but its name sounds as if it would stay); GAME PASSES and BOOSTS were added to KEEPS (players fear for what they paid for, and the panels balance at six); the training meter's reset is not listed (it refills in a few HUSSes); on a 19.5:9 phone the window is drawn about 5% smaller than before. The classic panel is unchanged ([[Known Issues]]).
+
 ## 2026-11-25: the UI overhaul's images are uploaded through Studio
 
 **By:** Andrew (*"Upload via Studio"*), the uploads by Claude. **Status:** done.

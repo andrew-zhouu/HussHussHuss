@@ -11,6 +11,18 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-11-25: LOCK IN's consequences and confirmation, the final visual check, and input on this PC, in Studio
+
+**Build:** `ui-overhaul-2` at 48bf86f plus the changes (committed after), four `dev.ps1 cycle` runs, Studio playtests driven by the dev link, the MCP's mouse and key events, and recordings. **Evidence:** the rebirth code read; Studio captures and 15 fps recordings read frame by frame; state read through the lab. Files in `review/ui2/final/` (local).
+
+- **What a LOCK IN resets, from the code** (`ShopService.rebirth`, `DataService.newProfile`, `HussService`): spendable HUSS Power and this run's, HUSS Energy, all six upgrades (Lock-In Focus among them), the basketball and the moves back to the first ones, and the training meter. Kept: all-time HUSS Power and the rank, lifetime counters, venue lists and shows, training zones, the daily streak, drills, gifts, codes, running boosts, game passes and settings. The window's old chips left out HUSS Energy and Lock-In Focus.
+- **The new chips:** three to a row in each panel at the Studio window (wide layout, fit 1), the tablet preset (wide, fit 1) and the phone preset (compact, fit 0.856; 0.901 before the second row): every label whole, nothing clipped. The first build wrapped the grid a column early (a cell a hair too wide) and the chips sat tight on the panel's edges; both fixed before the captures in this entry. "TRAINING ZONES" had read as one word (FredokaOne's narrow space).
+- **The confirmation:** a press showed TAP AGAIN! with the gold bar filling, RESETS lit and the run's bar red with its line, then the white bar running down; a second simulated A 150 ms after the first did nothing; with no second press everything went back after the window (`lockin-flow/flow.mp4`). Two mouse presses 1.3 s apart showed LOCKING IN!, closed the window and started the new run (`lockin-flow/flow2.mp4`; a real LOCK IN in the test session, not saved).
+- **Input on this PC:** no touch screen and no gamepad (`TouchEnabled` false, `GetConnectedGamepads` empty). `VirtualInputManager`'s `SendTouchEvent`, `HandleGamepadConnect`, `HandleGamepadButtonInput` and `SendKeyEvent` refuse the MCP's scripts (*"lacking capability RobloxScript"*), so no real touch or gamepad input could be made. The MCP's ButtonA key event reached LOCK IN's binding (it armed TAP AGAIN!).
+- **Visual check with the uploaded art:** the HUD and every window at the Studio window and the phone preset (captures from earlier today and new ones): the pictures crisp at 2x, nothing clipped or overlapping. A ball bought by mouse: the press, the card's flash, ×35! flying up, IN YOUR HANDS, then the showcase moving on (`press/buy.mp4`). The Upgrades presses fell on the grey wait form (not enough HUSS Power), so no upgrade was bought in this check.
+
+**Result:** LOCK IN says what it resets and keeps, and both of its presses answer at once. Not checked: a real phone, tablet or console, a real finger, a real gamepad.
+
 ## 2026-11-25: the uploaded art and icon atlases, in Studio
 
 **Build:** `ui-overhaul-2` at 373b33e plus the ids (`uploads.json`, `Art.luau`, `Icons.luau` regenerated), two `dev.ps1 cycle` runs, Studio playtests driven by the dev link. **Evidence:** Studio captures judged by eye, and the image source of every visible picture read from the client.

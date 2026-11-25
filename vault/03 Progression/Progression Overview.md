@@ -1,7 +1,7 @@
 ---
 area: progression
 status: implemented
-updated: 2026-11-23
+updated: 2026-11-25
 sources:
   - ReplicatedStorage/Shared/Config.luau
   - ReplicatedStorage/Shared/Formulas.luau
@@ -35,8 +35,9 @@ Training zones and venues are complementary on purpose: zones raise the energy y
 | Resets | Kept |
 | --- | --- |
 | Spendable power, power earned this run, energy | All-time power and rank |
-| Upgrade levels | Venue lists and training zones |
-| Ball and moves | Lifetime counters, daily streak, settings |
+| Upgrade levels, Lock-In Focus included | Venue lists and training zones |
+| Ball and moves | Lifetime counters, daily streak, drills, gifts, codes, settings |
+| The training meter | Running boosts and game passes |
 
 ## Reasons to come back
 

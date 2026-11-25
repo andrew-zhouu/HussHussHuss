@@ -54,7 +54,10 @@ Motion.buy = { cardPop = 0.6, popLift = 14, popScale = 1.08, sealStamp = 0.5, se
 Motion.refusal = { hold = 2.5, shakes = 6, distance = 6, step = 0.035 }
 -- LOCK IN (Glaze): after the first press the button is arming this long; presses in it are ignored, so
 -- a double tap cannot reset a run (the lead, 2026-11-25). The confirmation window starts after it. 0 turns it off.
+-- It shows: the button's bar fills in gold over it, then the button flashes (lockInArmed: how white,
+-- how long) and the bar runs down through the confirmation window.
 Motion.lockInArming = 0.45
+Motion.lockInArmed = { flash = 0.35, time = 0.3 }
 -- Showcase and grid cross-fade.
 Motion.viewSwitch = { time = 0.22 }
 -- Finishing the set: one short burst of gold confetti inside the window.

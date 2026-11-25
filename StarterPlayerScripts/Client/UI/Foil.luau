@@ -1322,6 +1322,7 @@ end
 -- A medallion on the LOCK IN ladder: a round crop of a form's head and shoulders, its level on a small
 -- badge, its name under it. props: Spec (the layout's ladder), Index, Level, Name, Crop ({ top, size }),
 -- ZIndex, Parent. Returns { holder, set(state, tag) } with state "on" | "next" | "off" and tag text or nil.
+Foil.MEDAL_NAME_STROKE = 1.5
 function Foil.medallion(props)
 	local spec = props.Spec
 	local z = props.ZIndex or 1
@@ -1349,6 +1350,8 @@ function Foil.medallion(props)
 	local badgeTint = gradient(badge, { { 0, F.slot }, { 1, F.slot } })
 	local badgeText = Kit.label({ Name = "Text", Size = UDim2.fromScale(1, 1), Position = UDim2.fromOffset(0, 1), Font = Theme.fontDisplay, Text = tostring(props.Level), TextSize = spec.badgeText, Stroke = 1.5, ZIndex = z + 5, Parent = badge })
 	local name = Kit.text({ Name = "Name", Position = UDim2.fromOffset(0, spec.coin + spec.nameGap), Size = UDim2.new(1, 0, 0, spec.nameText * 2.2), Font = Theme.fontUI, Text = string.upper(props.Name), TextSize = spec.nameText, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = z + 2, Parent = holder })
+	-- A thin ink edge: the names are small, and the NEXT one is gold over its coin's gold light.
+	Kit.textStroke(name, INK, Foil.MEDAL_NAME_STROKE)
 	local tag = Kit.tag({ Name = "Tag", Text = "", Color = "gold", Font = Theme.fontDisplay, TextSize = spec.tagText, Height = spec.tagText + 6, PadX = 7, ZIndex = z + 6, Parent = holder })
 	tag.AnchorPoint = Vector2.new(0.5, 0.5)
 	tag.Position = UDim2.new(0.5, 0, 0, -10)
@@ -1483,52 +1486,102 @@ function Foil.pedestal(props)
 	return pedestal
 end
 
--- A panel of what a LOCK IN takes or leaves (tokens.json `lockin.copy`): a title with its icon, then a
--- row of chips. props: Kind ("give" | "keep"), Title, Icon, Items ({ { icon, text } }), Position, Size,
--- Spec (title, chip height, chip text, icon), ZIndex, Parent.
+-- A panel of what a LOCK IN takes or leaves (tokens.json `lockin.copy`): a title with its icon over a
+-- grid of chips, `spec.cols` to a row, every chip one width with its icon and words in its middle.
+-- props: Kind ("give" | "keep"), Title, Icon, Items ({ { icon, text } }), Position, Size, Spec (title;
+-- chip, a chip's height; text; icon; gap, title to chips; pad, the sides; cols; colGap; rowGap),
+-- ZIndex, Parent. Returns { holder, alert(on) }: alert lights the panel up (LOCK IN's TAP AGAIN!).
+-- wordGap: FredokaOne's space is about a quarter of its size, which at a chip's size reads as no gap
+-- at all ("TRAININGZONES"), so a chip's words are set two spaces apart.
+Foil.CHIP = { wordGap = "  ", alertTime = 0.18, alertPop = 1.04, alertSettle = 0.35, haloRadius = 15 }
 function Foil.chipPanel(props)
 	local spec = props.Spec
+	local C = Foil.CHIP
 	local LI = F.lockin
 	local colours = props.Kind == "give" and LI.give or LI.keep
 	local z = props.ZIndex or 1
 	local size: Vector2 = props.Size
 	local position, frameSize = Foil.box(0, 0, size.X, size.Y, 3)
-	local holder = Kit.frame({ Name = props.Kind == "give" and "Resets" or "Keeps", Position = props.Position, Size = UDim2.fromOffset(size.X, size.Y), ZIndex = z, Parent = props.Parent })
+	-- Anchored in its middle, so the alert's pop grows it evenly.
+	local holder = Kit.frame({ Name = props.Kind == "give" and "Resets" or "Keeps", AnchorPoint = Vector2.new(0.5, 0.5), Position = props.Position + UDim2.fromOffset(size.X / 2, size.Y / 2), Size = UDim2.fromOffset(size.X, size.Y), ZIndex = z, Parent = props.Parent })
+	-- The light round the panel while it is alerted (off otherwise).
+	local haloFrame = Kit.frame({ Name = "AlertHalo", Position = position, Size = frameSize, ZIndex = z, Parent = holder })
+	corner(haloFrame, C.haloRadius)
+	local _, halo = Foil.halo(haloFrame, C.haloRadius, colours.rim, z)
+	for _, stroke in halo do
+		stroke.Transparency = 1
+	end
 	local face = Kit.frame({ Name = "Face", Position = position, Size = frameSize, BackgroundColor3 = colours.fill, BackgroundTransparency = 0.15, ZIndex = z, Parent = holder })
 	corner(face, 15)
 	Kit.stroke(face, INK, 3)
 	local rim = Kit.frame({ Name = "Rim", Position = UDim2.fromOffset(1, 1), Size = UDim2.new(1, -2, 1, -2), ZIndex = z, Parent = face })
 	corner(rim, 14)
-	Kit.stroke(rim, colours.rim, 2, 0.6)
+	local rimStroke = Kit.stroke(rim, colours.rim, 2, 0.6)
 	local list = Kit.frame({ Name = "List", Size = UDim2.fromScale(1, 1), ZIndex = z + 1, Parent = face })
 	Kit.list(list, Enum.FillDirection.Vertical, spec.gap, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
 	Kit.padding(list, spec.pad, 0, spec.pad, 0)
 	local head = Kit.frame({ Name = "Head", Size = UDim2.new(1, 0, 0, spec.title + 2), LayoutOrder = 1, ZIndex = z + 1, Parent = list })
 	Kit.list(head, Enum.FillDirection.Horizontal, 6, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
 	Kit.icon(props.Icon, { Size = spec.title + 6, LayoutOrder = 1, ZIndex = z + 2, Parent = head })
-	Kit.label({ Name = "Title", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Font = Theme.fontDisplay, Text = props.Title, TextSize = spec.title, TextColor3 = colours.title, Stroke = 2, LayoutOrder = 2, ZIndex = z + 2, Parent = head })
-	local row = Kit.frame({ Name = "Row", Size = UDim2.new(1, 0, 0, spec.chip), LayoutOrder = 2, ZIndex = z + 1, Parent = list })
-	local rowList = Kit.list(row, Enum.FillDirection.Horizontal, spec.chipGap, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
-	rowList.HorizontalFlex = Enum.UIFlexAlignment.SpaceBetween
+	local title = Kit.label({ Name = "Title", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Font = Theme.fontDisplay, Text = props.Title, TextSize = spec.title, TextColor3 = colours.title, Stroke = 2, LayoutOrder = 2, ZIndex = z + 2, Parent = head })
+	local cols = spec.cols
+	local rows = math.ceil(#props.Items / cols)
+	local grid = Kit.frame({ Name = "Chips", Size = UDim2.new(1, 0, 0, rows * spec.chip + (rows - 1) * spec.rowGap), LayoutOrder = 2, ZIndex = z + 1, Parent = list })
+	-- Whole design pixels: a share of the row (1/3 less a third of the gaps) can come out a hair over
+	-- the row, and the grid then wraps a column early.
+	local cellWidth = math.floor((frameSize.X.Offset - 2 * spec.pad - spec.colGap * (cols - 1)) / cols)
+	Kit.make("UIGridLayout", {
+		CellSize = UDim2.fromOffset(cellWidth, spec.chip),
+		CellPadding = UDim2.fromOffset(spec.colGap, spec.rowGap),
+		FillDirection = Enum.FillDirection.Horizontal,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = grid,
+	})
 	for order, item in props.Items do
-		local chip = Kit.frame({ Name = "Chip", Size = UDim2.fromOffset(0, spec.chip - 6), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = colours.chip, LayoutOrder = order, ZIndex = z + 2, Parent = row })
+		local chip = Kit.frame({ Name = "Chip", BackgroundColor3 = colours.chip, LayoutOrder = order, ZIndex = z + 2, Parent = grid })
 		corner(chip, UDim.new(0.5, 0))
 		Kit.stroke(chip, INK, 3)
-		local inside = Kit.frame({ Name = "Row", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, ZIndex = z + 3, Parent = chip })
+		local inside = Kit.frame({ Name = "Row", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, ZIndex = z + 3, Parent = chip })
 		Kit.list(inside, Enum.FillDirection.Horizontal, 4, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center)
-		Kit.padding(inside, 4, 0, 9, 0)
 		local icon = Kit.icon(item[1], { Size = spec.icon, LayoutOrder = 1, ZIndex = z + 3, Parent = inside })
 		if props.Kind == "give" then
 			icon.ImageTransparency = 0.1
 		end
-		Kit.text({ Name = "Text", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Font = Theme.fontUI, Text = item[2], TextSize = spec.text, TextColor3 = colours.chipText, LayoutOrder = 2, ZIndex = z + 3, Parent = inside })
+		Kit.text({ Name = "Text", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Font = Theme.fontUI, Text = (string.gsub(item[2], " ", C.wordGap)), TextSize = spec.text, TextColor3 = colours.chipText, LayoutOrder = 2, ZIndex = z + 3, Parent = inside })
 	end
-	return holder
+	local panel = { holder = holder }
+	local alerted = false
+	-- Lit (TAP AGAIN!: this is what goes): a full rim, its light round the panel, a solid face, a
+	-- white title and, unless motion is reduced, a small pop. Off puts it back.
+	function panel.alert(on: boolean)
+		if on == alerted then
+			return
+		end
+		alerted = on
+		local still = Kit.still()
+		local time = still and Motion.reducedChange.time or C.alertTime
+		Kit.tween(rimStroke, time, { Transparency = on and 0 or 0.6, Thickness = on and 3 or 2 })
+		Kit.tween(face, time, { BackgroundTransparency = on and 0 or 0.15 })
+		for _, stroke in halo do
+			Kit.tween(stroke, time, { Transparency = on and Foil.HALO.transparency or 1 })
+		end
+		title.TextColor3 = on and WHITE or colours.title
+		local scale = Kit.scaleOf(holder)
+		if on and not still then
+			scale.Scale = C.alertPop
+			Kit.tween(scale, C.alertSettle, { Scale = 1 }, Enum.EasingStyle.Back)
+		else
+			scale.Scale = 1
+		end
+	end
+	return panel
 end
 
 -- The requirement bar (LOCK IN): a dark trough with a gold fill, the line over it, the bolt breaking out
--- of its left end; the trough's red rim turns gold with a glow when it is full.
--- props: Position, Size (the board's box), TextSize, ZIndex, Parent. Returns set(ratio, text).
+-- of its left end; the trough's red rim turns gold with a glow when it is full. Alerted (TAP AGAIN!:
+-- this run is about to start over), the fill, the rim and its glow turn red.
+-- props: Position, Size (the board's box), TextSize, ZIndex, Parent. Returns set(ratio, text, alert).
 function Foil.requirement(props)
 	local z = props.ZIndex or 1
 	local size: Vector2 = props.Size
@@ -1544,20 +1597,25 @@ function Foil.requirement(props)
 	local fill = Kit.frame({ Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = WHITE, ZIndex = z + 1, Parent = trough })
 	corner(fill, UDim.new(0.5, 0))
 	local gold = Theme.glazePalette.gold
-	gradient(fill, { { 0, gold[1] }, { 0.5, gold[2] }, { 1, gold[3] } })
+	local fillTint = gradient(fill, { { 0, gold[1] }, { 0.5, gold[2] }, { 1, gold[3] } })
+	local goldFill = fillTint.Color
+	local redFill = ColorSequence.new({ ColorSequenceKeypoint.new(0, LI.red[1]), ColorSequenceKeypoint.new(0.5, LI.red[2]), ColorSequenceKeypoint.new(1, LI.red[3]) })
 	local label = Kit.label({ Name = "Text", Size = UDim2.fromScale(1, 1), Font = Theme.fontUI, Text = "", TextSize = props.TextSize or 19, Stroke = 2.5, ZIndex = z + 3, Parent = trough })
 	Kit.icon("power", { Name = "Glyph", Size = size.Y + 16, Look = "glaze", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 18, 0.5, 0), Rotation = -6, ZIndex = z + 4, Parent = holder })
 	local halo = select(2, Foil.halo(rim, 99, gold[2], z))
-	local function set(ratio: number, text: string)
+	local function set(ratio: number, text: string, alert: boolean?)
 		ratio = math.clamp(ratio, 0, 1)
 		fill.Size = UDim2.fromScale(ratio, 1)
 		fill.Visible = ratio > 0.005
+		fillTint.Color = alert and redFill or goldFill
 		label.Text = text
-		local full = ratio >= 1
-		rimStroke.Color = full and gold[2] or LI.barRim
-		rimStroke.Transparency = full and 0 or 0.45
+		local lit = alert or ratio >= 1
+		local ring = alert and LI.red[2] or gold[2]
+		rimStroke.Color = lit and ring or LI.barRim
+		rimStroke.Transparency = lit and 0 or 0.45
 		for _, stroke in halo do
-			stroke.Enabled = full
+			stroke.Enabled = lit
+			stroke.Color = ring
 		end
 	end
 	return set

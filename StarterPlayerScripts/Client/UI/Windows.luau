@@ -165,12 +165,13 @@ end
 --   "wait"    the same on grey, with how much more is needed under it (still a button: the server says
 --             what is missing)
 --   "button"  any candy button: info.color, info.icon, info.text (EQUIP, LOCK IN, TAP AGAIN!), and
---             info.timer: a bar running down over that many seconds
+--             info.timer: a bar running down over that many seconds (info.timerLeft: the share left;
+--             info.charge: seconds the bar first takes to fill, in gold, before it runs down)
 --   "plate"   not a button: info.tint ("white" | "blue" | "dark" | "grey"), info.icon (nil for none),
 --             info.text, info.font ("display" | "ui"), info.sub (a second line)
 -- spec (a layout's `cta`): size, lip, radius, price, waitPrice, small, more, icon, info, lockInfo,
 -- infoIcon, label (a "button" form's text size), plateSub.
-Windows.PLATE = { border = 3, ring = 1.5, ringTransparency = 0.7, timer = { side = 22, bottom = 7, height = 6, transparency = 0.15 } }
+Windows.PLATE = { border = 3, ring = 1.5, ringTransparency = 0.7, timer = { side = 22, bottom = 7, height = 6, transparency = 0.15, charge = Theme.glazePalette.gold[2] } }
 function Windows.action(parent: GuiObject, spec, origin: Vector2, z: number, name: string, onPress, glyphSize: number?)
 	local size: Vector2 = spec.size
 	local lip = spec.lip
@@ -201,9 +202,10 @@ function Windows.action(parent: GuiObject, spec, origin: Vector2, z: number, nam
 	Kit.setRest(button, row, UDim2.new(0.5, 0, 0, faceHeight / 2))
 	Kit.setRest(button, more, UDim2.new(0.5, 0, 0, faceHeight - 4))
 	local sweep, sweepEvery = Foil.sweep(button.Face, z + 4, 0.7)
-	-- The timer (TAP AGAIN!): a white bar along the face's bottom, running down.
+	-- The timer (TAP AGAIN!): a white bar along the face's bottom, running down, behind the icon (the
+	-- icon reaches the face's bottom; drawn over it, the bar cut across the sticker).
 	local t = Windows.PLATE.timer
-	local timer = Kit.frame({ Name = "Timer", Position = UDim2.new(0, t.side, 0, faceHeight - t.bottom - t.height), Size = UDim2.new(1, -2 * t.side, 0, t.height), BackgroundColor3 = WHITE, BackgroundTransparency = t.transparency, Visible = false, ZIndex = z + 6, Parent = button })
+	local timer = Kit.frame({ Name = "Timer", Position = UDim2.new(0, t.side, 0, faceHeight - t.bottom - t.height), Size = UDim2.new(1, -2 * t.side, 0, t.height), BackgroundColor3 = WHITE, BackgroundTransparency = t.transparency, Visible = false, ZIndex = z + 5, Parent = button })
 	Kit.make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = timer })
 	local timerTween
 	-- The plates (not buttons): a flat box the board's size, a faint gold ring, no lip.
@@ -282,11 +284,29 @@ function Windows.action(parent: GuiObject, spec, origin: Vector2, z: number, nam
 			Kit.setRest(button, row, UDim2.new(0.5, 0, 0, faceHeight / 2 - (info.timer and 3 or 0)))
 			if info.timer and not timerTween then
 				timer.Visible = true
-				-- info.timerLeft: the share still left (a window built again partway through).
-				local left = info.timerLeft or 1
-				timer.Size = UDim2.new(left, -2 * t.side * left, 0, t.height)
-				timerTween = TweenService:Create(timer, TweenInfo.new(info.timer * left, Enum.EasingStyle.Linear), { Size = UDim2.new(0, 0, 0, t.height) })
-				timerTween:Play()
+				local seconds = info.timer
+				-- From `left` (the share still left: a window built again partway through) down to nothing.
+				local function runDown(left: number)
+					timer.BackgroundColor3 = WHITE
+					timer.Size = UDim2.new(left, -2 * t.side * left, 0, t.height)
+					timerTween = TweenService:Create(timer, TweenInfo.new(seconds * left, Enum.EasingStyle.Linear), { Size = UDim2.new(0, 0, 0, t.height) })
+					timerTween:Play()
+				end
+				if info.charge and info.charge > 0 then
+					-- Charging (LOCK IN's arming moment: a second press counts once the bar is full).
+					timer.BackgroundColor3 = t.charge
+					timer.Size = UDim2.new(0, 0, 0, t.height)
+					local filling = TweenService:Create(timer, TweenInfo.new(info.charge, Enum.EasingStyle.Linear), { Size = UDim2.new(1, -2 * t.side, 0, t.height) })
+					timerTween = filling
+					filling.Completed:Connect(function(state)
+						if state == Enum.PlaybackState.Completed and timerTween == filling then
+							runDown(1)
+						end
+					end)
+					filling:Play()
+				else
+					runDown(info.timerLeft or 1)
+				end
 			end
 		else
 			local tint = info.tint or "white"

@@ -29,7 +29,12 @@ An amount of HUSS Power **earned in the current run**. The amount grows with eve
 
 ## What it resets and keeps
 
-Resets spendable power, power earned this run, energy, upgrade levels, the ball and the moves. Keeps venue lists, training zones, all-time power and rank, counters and everything else. The table is in [[Progression Overview]].
+Checked against the code on 2026-11-25 (`ShopService.luau`, the `rebirth` action):
+
+- **Resets:** spendable HUSS Power and the power earned this run; HUSS Energy; every upgrade's level, Lock-In Focus included; the ball and the moves, back to the first of each; the training meter (it empties and refills in a few HUSSes).
+- **Keeps:** all-time HUSS Power and the rank it gives; venue lists and their show counts; training zones; lifetime counters; the daily streak, drills, gifts and codes; running boosts; game passes (owned on Roblox, never touched); settings.
+
+The table is in [[Progression Overview]]. The Glaze window lists the same (below).
 
 ## Transformations today
 
@@ -42,7 +47,7 @@ Resets spendable power, power earned this run, energy, upgrade levels, the ball 
 
 ## The window
 
-In the classic look the LOCK IN panel is a card with the headline, the line, the multiplier, the run's bar and the button ([[HUD and Panels]]). In the Glaze look (`ui-overhaul-2`) LOCK IN opens a Foil window instead: the ladder of forms, NOW and NEXT on two pedestals at one shared zoom, the multiplier as the hero, what resets and what stays as chips, the run's bar and the button ([[UI Overhaul 2]], Stage 3A). Both looks ask twice: the first press turns the button into TAP AGAIN!, which goes back after the confirmation window (`Panels.LOCKIN_CONFIRM`); only the second press sends the action. In the Glaze look a short arming moment follows the first press (`Motion.lockInArming`): the button reads TAP AGAIN! but ignores presses until it ends, and the confirmation's bar starts after it, so an accidental double tap does not LOCK IN (the lead's decision, 2026-11-25, [[Decision Log]]). The classic panel has no arming moment ([[Known Issues]]).
+In the classic look the LOCK IN panel is a card with the headline, the line, the multiplier, the run's bar and the button ([[HUD and Panels]]). In the Glaze look (`ui-overhaul-2`) LOCK IN opens a Foil window instead: the ladder of forms, NOW and NEXT on two pedestals at one shared zoom, the multiplier as the hero, what resets and what stays as two panels of chips (RESETS: HUSS Power, HUSS Energy, basketballs, upgrades, Lock-In Focus, moves; KEEPS: rank, venues, training zones, stats, game passes, boosts), the run's bar and the button ([[UI Overhaul 2]], Stage 3A and the final round). Both looks ask twice: the first press turns the button into TAP AGAIN!, which goes back after the confirmation window (`Panels.LOCKIN_CONFIRM`); only the second press sends the action. In the Glaze look the first press also lights RESETS and turns the run's bar red with what a second press does. A short arming moment follows it (`Motion.lockInArming`), shown as the button's bar filling in gold: a press in it is the rest of a double tap and does nothing, so an accidental double tap does not LOCK IN. Then the button flashes and its bar runs down through the window, and a second press shows LOCKING IN! until the server answers (the arming moment is the lead's decision, the wording and a confirmation that answers every press Andrew's direction, 2026-11-25, [[Decision Log]]). The classic panel has no arming moment ([[Known Issues]]).
 
 ## Pacing
 
