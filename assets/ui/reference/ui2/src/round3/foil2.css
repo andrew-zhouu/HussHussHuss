@@ -1,0 +1,297 @@
+/* FOIL, refined: the Basketballs collection. A dark indigo showcase lit from above, the ball you
+   are looking at on a big card with its neighbours either side, and an optional grid of all twelve.
+   It shares the Glaze HUD's parts: the same type, ink outlines, icons, .cd buttons and springs.
+   Gold is kept for three things: the card you have picked, the collection meter, and progress. */
+.fo2{--gold:#ffd23f;--gold2:#f2a516}
+.fo2 .o1{text-shadow:1.5px 0 0 var(--ink),-1.5px 0 0 var(--ink),0 1.5px 0 var(--ink),0 -1.5px 0 var(--ink),1px 1px 0 var(--ink),-1px 1px 0 var(--ink),1px -1px 0 var(--ink),-1px -1px 0 var(--ink),0 3px 0 var(--ink)}
+
+/* the window */
+.fo2 .win{position:absolute;border:5px solid var(--ink);border-radius:36px;background:radial-gradient(120% 90% at 50% 38%,#3a2a9c 0,#2a1c7c 38%,#170e4a 100%);
+  box-shadow:inset 0 -14px 0 rgba(6,3,30,.4),0 12px 0 -5px #0e0834,0 12px 0 0 var(--ink),0 30px 30px rgba(0,0,0,.55)}
+.fo2 .tex{position:absolute;inset:0;border-radius:31px;pointer-events:none;background:repeating-linear-gradient(45deg,rgba(255,255,255,.028) 0 2px,transparent 2px 13px),repeating-linear-gradient(-45deg,rgba(255,255,255,.028) 0 2px,transparent 2px 13px)}
+.fo2 .hair{position:absolute;inset:7px;border-radius:25px;border:2px solid rgba(255,210,63,.42);pointer-events:none}
+.fo2 .spot{position:absolute;left:50%;top:0;width:620px;height:86%;transform:translateX(-50%);pointer-events:none;background:linear-gradient(180deg,rgba(214,200,255,.26),rgba(214,200,255,0) 92%);clip-path:polygon(38% 0,62% 0,100% 100%,0 100%);filter:blur(10px)}
+.fo2 .ttl{display:flex;align-items:center;white-space:nowrap;z-index:8;--r:26px}
+.fo2 .ttl .ic{position:absolute;left:-22px;top:-20px;width:104px;height:104px;transform:rotate(-10deg);filter:var(--key)}
+.fo2 .ttl span{font:400 40px 'Luckiest Guy';letter-spacing:1px;position:relative}
+.fo2 .cls{display:grid;place-items:center;font:400 30px 'Luckiest Guy';z-index:9;--r:99px;cursor:pointer}
+.fo2 .cls span{position:relative}
+/* the grid switch: small, dark, beside the close button and not part of it */
+.fo2 .tg{position:absolute;display:grid;place-items:center;border:3px solid var(--ink);border-radius:13px;background:linear-gradient(180deg,#4a3cb8,#2a1f86);box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 5px 0 -3px #140c46,0 5px 0 0 var(--ink);cursor:pointer;z-index:8;transition:transform .3s cubic-bezier(.34,1.9,.5,1)}
+.fo2 .tg:hover{transform:translateY(-2px) scale(1.06)}
+.fo2 .tg:active{transform:translateY(3px);transition-duration:.07s}
+.fo2 .tg i{display:grid;grid-template-columns:repeat(3,7px);gap:3px}
+.fo2 .tg i b{width:7px;height:7px;border-radius:2px;background:#d9ceff}
+.fo2 .tg .c{display:none;position:relative;width:26px;height:22px}
+.fo2 .tg .c::before,.fo2 .tg .c::after{content:"";position:absolute;top:1px;width:13px;height:19px;border-radius:3px;background:#d9ceff;border:2px solid var(--ink)}
+.fo2 .tg .c::before{left:1px;transform:rotate(-10deg);opacity:.75}
+.fo2 .tg .c::after{left:10px;transform:rotate(8deg)}
+.fo2.grid .tg i{display:none}
+.fo2.grid .tg .c{display:block}
+.fo2 .tgsep{position:absolute;width:2px;border-radius:2px;background:rgba(255,255,255,.16)}
+.fo2 .wal{position:absolute;display:flex;align-items:center;gap:8px;border:3px solid var(--ink);border-radius:99px;background:linear-gradient(180deg,#3e4cae,#1f2766);box-shadow:inset 0 0 0 2px #ffd34d,0 4px 0 #11153a,0 4px 0 3px var(--ink);z-index:2}
+.fo2 .wal .ic{position:absolute;left:-10px;top:-12px;width:56px;height:56px;filter:var(--key)}
+.fo2 .wal b{font:700 22px 'Fredoka'}
+.fo2 .wal small{font:700 10px 'Fredoka';letter-spacing:.6px;color:#c5ccff}
+
+/* the collection meter: one slot per ball; gold when it is yours; also a way to jump */
+.fo2 .mt{position:absolute;display:flex;align-items:center;gap:10px;z-index:2}
+.fo2 .mt .ml{font:800 11px 'Montserrat';letter-spacing:1.6px;color:#d9ceff}
+.fo2 .slots{display:flex;gap:5px;padding:5px 9px;border:3px solid var(--ink);border-radius:99px;background:#120a3c;box-shadow:inset 0 3px 0 rgba(0,0,0,.4),0 0 0 1.5px rgba(255,210,63,.35)}
+.fo2 .slot{width:16px;height:16px;padding:0;border-radius:50%;border:2.5px solid var(--ink);background:#2b2176;cursor:pointer;transition:transform .25s cubic-bezier(.34,1.9,.5,1)}
+.fo2 .slot.on{background:radial-gradient(circle at 35% 30%,#fff7b0,var(--gold) 60%,var(--gold2))}
+.fo2 .slot.nx{background:#fff;animation:fo2pip 1.4s ease-in-out infinite}
+.fo2 .slot.cur{box-shadow:0 0 0 2.5px #fff;transform:scale(1.25)}
+@keyframes fo2pip{50%{background:#9dff7a}}
+.fo2 .mc{position:relative;display:flex;align-items:baseline;gap:2px;padding:1px 12px 0;border:3px solid var(--ink);border-radius:99px;background:linear-gradient(#fff7b0,var(--gold));box-shadow:0 4px 0 -3px #8a4f00,0 4px 0 0 var(--ink);color:var(--ink);font:400 22px 'Luckiest Guy'}
+.fo2 .mc small{font:400 14px 'Luckiest Guy';opacity:.75}
+.fo2 .mc.tick{animation:fo2tick .45s cubic-bezier(.34,1.9,.5,1)}
+@keyframes fo2tick{30%{transform:scale(1.35) rotate(-6deg)}}
+
+/* ---------- the showcase ---------- */
+.fo2 .show,.fo2 .gridv{position:absolute;inset:0;transition:opacity .22s}
+.fo2 .gridv{opacity:0;pointer-events:none}
+.fo2.grid .show{opacity:0;pointer-events:none}
+.fo2.grid .gridv{opacity:1;pointer-events:auto}
+.fo2.grid .spot{opacity:.35}
+.fo2 .floor{position:absolute;left:50%;width:520px;height:70px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,rgba(255,214,90,.5),rgba(255,214,90,0) 68%);pointer-events:none}
+.fo2 .ledge{position:absolute;height:12px;border-radius:99px;border:3px solid var(--ink);background:linear-gradient(180deg,#8f7cff,#4a3ab8);box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 6px 0 -3px #1c1262,0 6px 0 0 var(--ink),0 14px 18px rgba(4,2,30,.6)}
+.fo2 .ledge::after{content:"";position:absolute;left:14px;right:14px;top:-3px;height:2px;border-radius:2px;background:rgba(255,210,63,.75)}
+.fo2 .cards{position:absolute;left:0;right:0}
+
+/* a collectible card: the ball's own colours, its picture breaking out of the top */
+.fo2 .fc{position:absolute;left:50%;top:0;width:232px;height:372px;margin-left:-116px;padding:0;border:5px solid var(--ink);border-radius:22px;cursor:pointer;color:#fff;text-align:center;
+  background:linear-gradient(160deg,var(--fl) 0%,var(--fb) 46%,var(--fd) 100%);
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.5),inset 0 -8px 0 rgba(0,0,0,.15),0 12px 0 -5px var(--flip),0 12px 0 0 var(--ink),0 26px 20px rgba(4,2,30,.55);
+  transform-origin:50% 100%;transition:transform .44s cubic-bezier(.3,1.4,.5,1),opacity .3s,filter .3s,translate .3s cubic-bezier(.34,1.9,.5,1),rotate .3s cubic-bezier(.34,1.9,.5,1)}
+.fo2 .fc .fo{position:absolute;inset:0;border-radius:16px;overflow:hidden;pointer-events:none;z-index:3}
+.fo2 .fc .fo::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 0 30%,rgba(255,255,255,.22) 38%,transparent 46%,transparent 64%,rgba(255,255,255,.12) 70%,transparent 76%)}
+.fo2 .fc .fo::after{content:"";position:absolute;top:-20%;bottom:-20%;left:-70%;width:50%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.7),transparent);transform:skewX(-18deg);opacity:0}
+.fo2 .fc:hover .fo::after,.fo2 .fc.sw .fo::after{animation:fo2sweep .75s ease-out 1}
+.fo2 .fc.p0.st-next.can .fo::after{animation:fo2sweep 4.2s ease-out 1.2s infinite}
+@keyframes fo2sweep{0%{left:-70%;opacity:1}20%,100%{left:130%;opacity:1}}
+.fo2 .fc .wn{position:absolute;left:8px;right:8px;top:8px;height:196px;border:4px solid var(--ink);border-radius:15px;overflow:hidden;background:radial-gradient(circle at 50% 58%,#fff 0,var(--wi) 30%,var(--wo) 100%)}
+.fo2 .fc .wn::before{content:"";position:absolute;left:50%;top:58%;width:560px;height:560px;margin:-280px 0 0 -280px;background:repeating-conic-gradient(rgba(255,255,255,.5) 0 9deg,rgba(255,255,255,0) 9deg 18deg);-webkit-mask-image:radial-gradient(circle,#000 14%,transparent 52%);mask-image:radial-gradient(circle,#000 14%,transparent 52%)}
+.fo2 .fc.p0 .wn::before{animation:gspin 22s linear infinite}
+.fo2 .fc .wn::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,10,70,0) 55%,rgba(20,10,70,.28))}
+.fo2 .fc .art{position:absolute;left:50%;top:-34px;width:272px;height:272px;margin-left:-136px;z-index:2;pointer-events:none;filter:drop-shadow(0 10px 8px rgba(10,4,40,.45))}
+.fo2 .fc.p0 .art{animation:fo2bob 3s ease-in-out infinite}
+@keyframes fo2bob{50%{transform:translateY(-6px)}}
+.fo2 .fc .art.in{animation:fo2in .44s cubic-bezier(.34,1.7,.5,1)}
+@keyframes fo2in{0%{transform:translateY(-30px) scale(.8,1.2)}60%{transform:translateY(4px) scale(1.08,.9)}100%{transform:none}}
+.fo2 .fc .no{position:absolute;left:14px;top:14px;padding:2px 8px 1px;border-radius:99px;background:var(--ink);border:2px solid rgba(255,255,255,.9);font:700 13px/1.2 'Fredoka';letter-spacing:.3px;z-index:4}
+.fo2 .fc .no small{opacity:.7;font-size:10.5px}
+.fo2 .fc .nm{position:absolute;left:4px;right:4px;top:214px;font:400 25px/1.1 'Luckiest Guy';letter-spacing:.5px;z-index:4;white-space:nowrap}
+.fo2 .fc .mx{position:absolute;left:0;right:0;top:243px;font:400 44px/1.05 'Luckiest Guy';color:#ffe14a;z-index:4}
+.fo2 .fc .fl{position:absolute;left:10px;right:10px;top:292px;height:32px;display:grid;place-items:center;font:700 11.5px/1.25 'Montserrat';color:#fff;background:rgba(27,16,53,.46);border-radius:9px;padding:0 6px;z-index:4;opacity:0;transition:opacity .25s}
+.fo2 .fc.p0 .fl{opacity:1}
+.fo2 .fc .ft{position:absolute;left:8px;right:8px;bottom:8px;height:36px;border:3px solid var(--ink);border-radius:12px;display:flex;align-items:center;justify-content:center;gap:5px;font:700 17px/1 'Fredoka';letter-spacing:.3px;z-index:4;white-space:nowrap}
+.fo2 .fc .ft img{width:24px;height:24px;margin-left:-3px}
+.fo2 .fc .seal,.fo2 .fc .flag,.fo2 .fc .lk{display:none}
+.fo2 .fc .seal{position:absolute;right:-14px;top:-14px;width:42px;height:42px;z-index:6}
+.fo2 .fc .seal img{width:100%;height:100%;filter:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 3px 0 rgba(27,16,53,.45))}
+.fo2 .fc .flag{position:absolute;left:50%;bottom:-17px;transform:translateX(-50%) rotate(-2deg);padding:2px 14px 0;border:3px solid var(--ink);border-radius:99px;background:linear-gradient(#fff7b0,var(--gold));color:var(--ink);font:400 15px/1.3 'Luckiest Guy';letter-spacing:.6px;z-index:7;box-shadow:0 3px 0 rgba(27,16,53,.5);white-space:nowrap}
+.fo2 .fc .lk{position:absolute;right:16px;top:160px;width:40px;height:40px;z-index:5;filter:drop-shadow(0 3px 0 rgba(27,16,53,.6))}
+/* where a card stands on the shelf */
+.fo2 .fc.p0{transform:translateX(0) scale(1);z-index:6}
+.fo2 .fc.p-1{transform:translateX(-222px) scale(.74);z-index:5;filter:brightness(.88)}
+.fo2 .fc.p1{transform:translateX(222px) scale(.74);z-index:5;filter:brightness(.88)}
+.fo2 .fc.p-2{transform:translateX(-388px) scale(.58);z-index:4;filter:brightness(.7) saturate(.9)}
+.fo2 .fc.p2{transform:translateX(388px) scale(.58);z-index:4;filter:brightness(.7) saturate(.9)}
+.fo2 .fc.pl{transform:translateX(-520px) scale(.44);opacity:0;pointer-events:none;z-index:1}
+.fo2 .fc.pr{transform:translateX(520px) scale(.44);opacity:0;pointer-events:none;z-index:1}
+.fo2 .fc:not(.p0):hover{translate:0 -10px;rotate:-1.5deg;filter:brightness(1)}
+.fo2 .fc:not(.p0):active{translate:0 2px;transition-duration:.07s}
+/* the card you have picked: the one place the gold goes */
+.fo2 .fc.p0::before{content:"";position:absolute;inset:-11px;border-radius:31px;border:4px solid var(--gold);box-shadow:0 0 0 3px var(--ink),inset 0 0 0 3px var(--ink),0 0 30px 6px rgba(255,210,63,.5);pointer-events:none;z-index:1}
+.fo2 .fc.p0.st-next.can::before{animation:fo2ring 1.8s ease-in-out infinite}
+@keyframes fo2ring{50%{box-shadow:0 0 0 3px var(--ink),inset 0 0 0 3px var(--ink),0 0 44px 14px rgba(255,224,110,.8)}}
+/* states */
+.fo2 .fc.st-owned .seal{display:block}
+.fo2 .fc.st-owned .ft{background:#fff;color:#138a27}
+.fo2 .fc.st-hand .ft{background:linear-gradient(#9fe0ff,#2f9dff 55%,#1a6be0)}
+.fo2 .fc.st-hand{box-shadow:inset 0 0 0 2px rgba(255,255,255,.5),inset 0 -8px 0 rgba(0,0,0,.15),0 12px 0 -5px var(--flip),0 12px 0 0 var(--ink),0 0 0 4px #6fe3ff,0 12px 0 4px #6fe3ff,0 26px 20px rgba(4,2,30,.55)}
+.fo2 .fc.st-next .ft{background:linear-gradient(#5567cf,#27317e);color:#dfe5ff}
+.fo2 .fc.st-next.can .ft{background:linear-gradient(#b9ff7a,#46d62e 55%,#22a52a)}
+.fo2 .fc.st-next:not(.p0) .flag{display:block}
+.fo2 .fc.st-locked{background:linear-gradient(160deg,color-mix(in srgb,var(--fl) 52%,#8a90b4) 0%,color-mix(in srgb,var(--fb) 46%,#5d638a) 46%,color-mix(in srgb,var(--fd) 40%,#363a5c) 100%)}
+.fo2 .fc.st-locked .wn{background:radial-gradient(circle at 50% 58%,color-mix(in srgb,var(--wi) 50%,#5a6090),color-mix(in srgb,var(--wo) 40%,#333866))}
+.fo2 .fc.st-locked .wn::before{opacity:.35}
+.fo2 .fc.st-locked .art{filter:saturate(.62) brightness(.74) drop-shadow(0 10px 8px rgba(10,4,40,.45))}
+.fo2 .fc.st-locked .lk{display:block}
+.fo2 .fc.st-locked .mx{color:#d2d6ee}
+.fo2 .fc.st-locked .ft{background:#1d2250;color:#c3c9ee}
+.fo2 .fc.pop{animation:fo2pop .6s cubic-bezier(.34,1.8,.5,1)}
+@keyframes fo2pop{0%{filter:brightness(3)}25%{translate:0 -14px;scale:1.08;filter:brightness(1.7)}100%{filter:none}}
+.fo2 .fc.pop .seal{animation:fo2seal .5s cubic-bezier(.34,1.9,.5,1)}
+@keyframes fo2seal{0%{transform:scale(2.6) rotate(-40deg);opacity:0}55%{transform:scale(.85) rotate(8deg);opacity:1}100%{transform:none}}
+.fo2 .fc:focus-visible,.fo2 .gc:focus-visible,.fo2 .slot:focus-visible,.fo2 .cta:focus-visible,.fo2 .arw:focus-visible,.fo2 .tg:focus-visible{outline:4px solid #fff;outline-offset:5px}
+
+.fo2 .arw{display:grid;place-items:center;font:400 34px/1 'Luckiest Guy';cursor:pointer;z-index:7;--r:99px;--lp:8px;transition:transform .3s cubic-bezier(.34,1.9,.5,1)}
+.fo2 .arw span{position:relative;margin-top:-3px}
+.fo2 .arw:hover{transform:scale(1.1)}
+.fo2 .arw:active{transform:translateY(5px) scale(1.04,.9);transition-duration:.07s}
+.fo2 .arw[disabled]{--l:#8f96c2;--b:#5d638a;--d:#454a70;--lip:#262a48;opacity:.6;cursor:default}
+.fo2 .cmp{position:absolute;display:flex;align-items:center;justify-content:center;gap:7px;border-radius:99px;background:#150d44;border:3px solid var(--ink);box-shadow:0 0 0 1.5px rgba(255,210,63,.3);font:700 14px 'Fredoka';color:#e6deff;white-space:nowrap}
+.fo2 .cmp b{color:#9dff7a;font-size:18px}
+.fo2 .cmp i{font-style:normal;opacity:.6}
+.fo2 .hint{position:absolute;font:700 12px/1.35 'Montserrat';color:#c9bfff}
+.fo2 .cta{display:flex;align-items:center;justify-content:center;gap:9px;--r:22px;--lp:11px;cursor:pointer;z-index:7;transition:transform .38s cubic-bezier(.34,1.9,.5,1),filter .2s}
+.fo2 .cta .ic{position:relative;width:48px;height:48px;margin:-4px 0 0 -6px;filter:var(--key)}
+.fo2 .cta span{font:400 32px 'Luckiest Guy';letter-spacing:.5px;position:relative}
+.fo2 .cta small{font:700 14px 'Fredoka';background:rgba(10,60,15,.55);border-radius:99px;padding:1px 11px;position:relative}
+.fo2 .cta em{position:absolute;left:0;right:0;bottom:5px;font:800 10px 'Montserrat';font-style:normal;letter-spacing:.5px;color:#e9ecff}
+.fo2 .cta:hover{transform:translateY(-3px) scale(1.04) rotate(-1deg);filter:brightness(1.07)}
+.fo2 .cta:active{transition-duration:.07s;transform:translateY(7px) scale(1.04,.9)}
+.fo2 .cta .swp{position:absolute;inset:0;border-radius:16px;overflow:hidden;pointer-events:none}
+.fo2 .cta .swp::after{content:"";position:absolute;top:-20%;bottom:-20%;left:-60%;width:34%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.7),transparent);transform:skewX(-18deg);animation:fo2sweep 4.2s ease-out 2s infinite}
+.fo2 .cta.is-wait{--l:#cfd4ea;--b:#8a90ae;--d:#6b7192;--lip:#3f4462;cursor:default}
+.fo2 .cta.is-wait span{font-size:26px;margin-top:-12px}
+.fo2 .cta.is-wait .ic{margin-top:-16px;filter:saturate(.3) var(--key)}
+.fo2 .cta.is-info{cursor:default;box-shadow:0 0 0 1.5px rgba(255,210,63,.3);border-width:3px;background:#fff;color:#138a27}
+.fo2 .cta.is-info::before{display:none}
+.fo2 .cta.is-info span{font-size:24px;text-shadow:none}
+.fo2 .cta.is-info .ic{width:36px;height:36px;margin:0;filter:none}
+.fo2 .cta.is-info.hand{background:linear-gradient(#9fe0ff,#2f9dff 55%,#1a6be0);color:#fff}
+.fo2 .cta.is-info.lock{background:#150d44;color:#c3c9ee}
+.fo2 .cta.is-info.lock span{font:700 18px 'Fredoka'}
+.fo2 .cta.is-info:hover,.fo2 .cta.is-wait:hover,.fo2 .cta.is-info:active,.fo2 .cta.is-wait:active{transform:none;filter:none}
+.fo2 .fly{position:absolute;z-index:12;font:400 34px 'Luckiest Guy';color:#9dff7a;pointer-events:none;animation:fo2fly .9s ease-out forwards}
+@keyframes fo2fly{0%{opacity:0;transform:translateY(0) scale(.6)}20%{opacity:1;transform:translateY(-14px) scale(1.2)}100%{opacity:0;transform:translateY(-80px)}}
+
+/* ---------- the grid: all twelve, compact ---------- */
+.fo2 .gridv .gg{position:absolute;display:grid}
+.fo2 .gc{position:relative;padding:0;border:4px solid var(--ink);border-radius:18px;cursor:pointer;color:#fff;text-align:center;
+  background:linear-gradient(160deg,var(--fl) 0%,var(--fb) 46%,var(--fd) 100%);
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.5),inset 0 -6px 0 rgba(0,0,0,.15),0 9px 0 -4px var(--flip),0 9px 0 0 var(--ink),0 16px 12px rgba(4,2,30,.5);
+  transition:transform .32s cubic-bezier(.34,1.8,.5,1)}
+.fo2 .gc:hover{transform:translateY(-7px) rotate(-1.2deg);z-index:3}
+.fo2 .gc:active{transform:translateY(2px) scale(.97);transition-duration:.07s}
+.fo2 .gc .wn{position:absolute;left:5px;right:5px;top:5px;border:3px solid var(--ink);border-radius:12px;overflow:hidden;background:radial-gradient(circle at 50% 58%,#fff 0,var(--wi) 30%,var(--wo) 100%)}
+.fo2 .gc .art{position:absolute;left:50%;z-index:2;pointer-events:none;filter:drop-shadow(0 6px 5px rgba(10,4,40,.4))}
+.fo2 .gc .no{position:absolute;left:9px;top:9px;min-width:22px;height:22px;padding:0 5px;border-radius:99px;background:var(--ink);border:2px solid rgba(255,255,255,.9);font:700 12px/1 'Fredoka';display:grid;place-items:center;z-index:4}
+.fo2 .gc .nm{position:absolute;left:2px;right:2px;display:grid;place-items:center;font:400 14px/1.05 'Luckiest Guy';letter-spacing:.3px;z-index:3}
+.fo2 .gc .mx{position:absolute;left:0;right:0;font:400 24px/1.1 'Luckiest Guy';color:#ffe14a;z-index:3}
+.fo2 .gc .ft{position:absolute;left:5px;right:5px;bottom:5px;border:3px solid var(--ink);border-radius:10px;display:flex;align-items:center;justify-content:center;gap:4px;font:700 14px/1 'Fredoka';z-index:3;white-space:nowrap}
+.fo2 .gc .ft img{width:19px;height:19px;margin-left:-2px}
+.fo2 .gc .seal,.fo2 .gc .lk,.fo2 .gc .flag{display:none}
+.fo2 .gc .seal{position:absolute;right:-11px;top:-11px;width:32px;height:32px;z-index:5}
+.fo2 .gc .seal img{width:100%;height:100%;filter:drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff) drop-shadow(0 3px 0 rgba(27,16,53,.45))}
+.fo2 .gc .lk{position:absolute;right:10px;width:28px;height:28px;z-index:4;filter:drop-shadow(0 2px 0 rgba(27,16,53,.6))}
+.fo2 .gc .flag{position:absolute;left:50%;top:-13px;transform:translateX(-50%) rotate(-3deg);padding:1px 10px 0;border:3px solid var(--ink);border-radius:99px;background:linear-gradient(#fff7b0,var(--gold));color:var(--ink);font:400 13px/1.25 'Luckiest Guy';z-index:6;box-shadow:0 3px 0 rgba(27,16,53,.5)}
+.fo2 .gc.st-owned .seal{display:block}
+.fo2 .gc.st-owned .ft{background:#fff;color:#138a27}
+.fo2 .gc.st-hand .ft{background:linear-gradient(#9fe0ff,#2f9dff 55%,#1a6be0)}
+.fo2 .gc.st-hand{box-shadow:inset 0 0 0 2px rgba(255,255,255,.5),inset 0 -6px 0 rgba(0,0,0,.15),0 9px 0 -4px var(--flip),0 9px 0 0 var(--ink),0 0 0 3px #6fe3ff,0 9px 0 3px #6fe3ff,0 16px 12px rgba(4,2,30,.5)}
+.fo2 .gc.st-next .flag{display:block}
+.fo2 .gc.st-next .ft{background:linear-gradient(#5567cf,#27317e);color:#dfe5ff}
+.fo2 .gc.st-next.can .ft{background:linear-gradient(#b9ff7a,#46d62e 55%,#22a52a)}
+.fo2 .gc.st-locked{background:linear-gradient(160deg,color-mix(in srgb,var(--fl) 52%,#8a90b4) 0%,color-mix(in srgb,var(--fb) 46%,#5d638a) 46%,color-mix(in srgb,var(--fd) 40%,#363a5c) 100%)}
+.fo2 .gc.st-locked .wn{background:radial-gradient(circle at 50% 58%,color-mix(in srgb,var(--wi) 50%,#5a6090),color-mix(in srgb,var(--wo) 40%,#333866))}
+.fo2 .gc.st-locked .art{filter:saturate(.62) brightness(.74) drop-shadow(0 6px 5px rgba(10,4,40,.4))}
+.fo2 .gc.st-locked .lk{display:block}
+.fo2 .gc.st-locked .mx{color:#d2d6ee}
+.fo2 .gc.st-locked .ft{background:#1d2250;color:#c3c9ee}
+.fo2 .gc.sel::before{content:"";position:absolute;inset:-9px;border-radius:25px;border:4px solid var(--gold);box-shadow:0 0 0 3px var(--ink),inset 0 0 0 3px var(--ink),0 0 22px 5px rgba(255,210,63,.5);pointer-events:none}
+.fo2 .gh{position:absolute;font:700 12px 'Montserrat';color:#c9bfff}
+
+/* ---------- desktop ---------- */
+.fo2.dk .win{left:66px;top:104px;width:1148px;height:564px}
+.fo2.dk .ttl{left:34px;top:-42px;height:66px;padding:0 34px 0 88px}
+.fo2.dk .mt{left:50%;transform:translateX(-50%);top:17px}
+.fo2.dk .wal{right:138px;top:18px;height:40px;padding:0 16px 0 46px}
+.fo2.dk .tg{right:66px;top:16px;width:44px;height:44px}
+.fo2.dk .tgsep{right:54px;top:20px;height:36px}
+.fo2.dk .cls{right:-20px;top:-22px;width:58px;height:58px;--lp:8px}
+.fo2.dk .cards{top:78px;height:384px}
+.fo2.dk .floor{top:420px}
+.fo2.dk .ledge{left:74px;right:74px;top:456px}
+.fo2.dk .arw{top:238px;width:52px;height:52px}
+.fo2.dk .arw.l{left:14px}.fo2.dk .arw.r{right:14px}
+.fo2.dk .cta{left:50%;margin-left:-146px;top:478px;width:284px;height:66px}
+.fo2.dk .cmp{right:calc(50% + 172px);top:488px;height:38px;padding:0 18px}
+.fo2.dk .hint{left:calc(50% + 176px);top:486px;width:250px}
+.fo2.dk .gg{left:26px;top:86px;grid-template-columns:repeat(6,168px);gap:26px 15px}
+.fo2.dk .gc{width:168px;height:204px}
+.fo2.dk .gc .wn{height:104px}
+.fo2.dk .gc .art{top:-22px;width:176px;height:176px;margin-left:-88px}
+.fo2.dk .gc .nm{top:113px;height:20px}
+.fo2.dk .gc .mx{top:133px}
+.fo2.dk .gc .ft{height:30px}
+.fo2.dk .gc .lk{top:84px}
+.fo2.dk .gh{left:30px;bottom:14px}
+
+/* ---------- phone: the same parts at thumb sizes; BUY under the right thumb ---------- */
+.fo2.ph .win{left:84px;top:46px;width:1109px;height:506px;border-radius:32px}
+.fo2.ph .ttl{left:30px;top:-38px;height:58px;padding:0 28px 0 78px}
+.fo2.ph .ttl span{font-size:34px}
+.fo2.ph .ttl .ic{width:88px;height:88px;left:-18px;top:-16px}
+.fo2.ph .mt{left:404px;top:11px}
+.fo2.ph .mt .ml{font-size:13px}
+.fo2.ph .slots{gap:5px;padding:6px 9px}
+.fo2.ph .slot{width:21px;height:21px}
+.fo2.ph .mc{font-size:26px}.fo2.ph .mc small{font-size:17px}
+.fo2.ph .tg{right:76px;top:6px;width:66px;height:54px;border-radius:16px}
+.fo2.ph .tg i{grid-template-columns:repeat(3,9px);gap:4px}.fo2.ph .tg i b{width:9px;height:9px}
+.fo2.ph .tgsep{display:none}
+.fo2.ph .cls{right:-16px;top:-18px;width:66px;height:66px;font-size:34px;--lp:8px}
+.fo2.ph .cards{top:62px;height:384px;left:0;right:270px}
+.fo2.ph .floor{top:404px;left:calc(50% - 135px)}
+.fo2.ph .ledge{left:96px;right:366px;top:440px}
+.fo2.ph .fc .nm{font-size:27px;top:212px}
+.fo2.ph .fc .fl{font-size:13.5px;height:36px;top:290px}
+.fo2.ph .fc .ft{height:40px;font-size:20px}
+.fo2.ph .fc .ft img{width:27px;height:27px}
+.fo2.ph .fc .no{font-size:15px}.fo2.ph .fc .no small{font-size:12.5px}
+.fo2.ph .fc.p-1{transform:translateX(-214px) scale(.72)}
+.fo2.ph .fc.p1{transform:translateX(214px) scale(.72)}
+.fo2.ph .fc.p-2,.fo2.ph .fc.pl{transform:translateX(-330px) scale(.5);opacity:0;pointer-events:none}
+.fo2.ph .fc.p2,.fo2.ph .fc.pr{transform:translateX(330px) scale(.5);opacity:0;pointer-events:none}
+.fo2.ph .arw{top:206px;width:66px;height:66px;font-size:42px}
+.fo2.ph .arw.l{left:14px}.fo2.ph .arw.r{right:286px}
+.fo2.ph .wal{right:22px;top:84px;height:46px;padding:0 18px 0 50px}
+.fo2.ph .wal b{font-size:26px}.fo2.ph .wal small{font-size:13px}
+.fo2.ph .cmp{right:22px;top:156px;width:234px;height:74px;border-radius:20px;flex-wrap:wrap;gap:0 7px;font-size:17px;padding:0 10px;line-height:1.2}
+.fo2.ph .cmp b{font-size:22px}
+.fo2.ph .hint{right:22px;top:246px;width:234px;font-size:14px;text-align:center}
+.fo2.ph .cta{right:18px;top:338px;width:242px;height:92px;--lp:12px}
+.fo2.ph .cta span{font-size:36px}.fo2.ph .cta small{font-size:17px}.fo2.ph .cta em{font-size:12px;bottom:8px}
+.fo2.ph .cta.is-info span{font-size:25px}.fo2.ph .cta.is-info.lock span{font-size:18px}
+.fo2.ph .gg{left:22px;top:74px;grid-template-columns:repeat(6,168px);gap:22px 11px}
+.fo2.ph .gc{width:168px;height:200px}
+.fo2.ph .gc .wn{height:96px}
+.fo2.ph .gc .art{top:-22px;width:168px;height:168px;margin-left:-84px}
+.fo2.ph .gc .nm{top:104px;height:22px;font-size:17px}
+.fo2.ph .gc .mx{top:126px;font-size:27px}
+.fo2.ph .gc .ft{height:34px;font-size:17px}
+.fo2.ph .gc .ft img{width:22px;height:22px}
+.fo2.ph .gc .no{font-size:14px;min-width:25px;height:25px}
+.fo2.ph .gc .lk{top:74px}
+.fo2.ph .gh{display:none}
+
+/* ---- after the first render ---- */
+/* the header: the meter's label sits above its slots, the wallet is the short one */
+.fo2 .mt .ml{position:absolute;left:12px;top:-14px;font-size:10px}
+.fo2.dk .mt{left:516px;transform:none;top:24px}
+.fo2.dk .wal{right:132px;top:20px;height:38px;padding:0 14px 0 44px}
+.fo2.dk .wal small{display:none}
+.fo2.ph .mt{top:20px}
+.fo2.ph .mt .ml{font-size:12px;top:-16px}
+/* the card's lower half: room for two lines of flavour above the strip */
+.fo2 .fc .nm{top:210px}
+.fo2 .fc .mx{top:236px;font-size:42px}
+.fo2 .fc .fl{top:284px;height:31px;font-size:11px;line-height:1.2}
+.fo2.ph .fc .nm{top:208px}
+.fo2.ph .fc .fl{top:280px;height:34px;font-size:13px}
+/* the featured card says what it is; the price is on BUY */
+.fo2 .fc .ft .nb{display:none}
+.fo2 .fc.p0.st-next .ft .nb{display:inline}
+.fo2 .fc.p0.st-next .ft .pr,.fo2 .fc.p0.st-next .ft img{display:none}
+.fo2 .fc.p0.st-next .ft,.fo2 .fc.p0.st-next.can .ft{background:linear-gradient(#fff7b0,var(--gold) 60%,var(--gold2));color:var(--ink);font-family:'Luckiest Guy';font-weight:400;letter-spacing:.6px;padding-top:2px}
+/* locked cards keep more of their own colour */
+.fo2 .fc.st-locked,.fo2 .gc.st-locked{background:linear-gradient(160deg,color-mix(in srgb,var(--fl) 66%,#8a90b4) 0%,color-mix(in srgb,var(--fb) 62%,#5d638a) 46%,color-mix(in srgb,var(--fd) 58%,#363a5c) 100%)}
+.fo2 .fc.st-locked .art{filter:saturate(.8) brightness(.8) drop-shadow(0 10px 8px rgba(10,4,40,.45))}
+.fo2 .gc.st-locked .art{filter:saturate(.8) brightness(.8) drop-shadow(0 6px 5px rgba(10,4,40,.4))}
+.fo2 .fc.p-2,.fo2 .fc.p2{filter:brightness(.8)}
+.fo2 .gc .ft .nb{display:none}
+.fo2.ph.grid .wal{display:none}

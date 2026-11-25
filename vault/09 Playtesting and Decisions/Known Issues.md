@@ -57,6 +57,14 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 
 **Layouts B (Dock) and C (Band) overlap other pieces when five boosts show:** their boosts sit mid-right, where the actions or the dock are, and Band's top row reaches the status. Both are kept from the first layout pass as references and are not maintained; the hybrid layouts and Rail are clear. *The lab's overlap check, 2026-11-24.* See [[UI Layout]].
 
+**On a console, the notification dot on UPGRADES touches a boost's timer.** Existing tightness at the right edge that UI Overhaul 2.0 must fix; `tokens.json` (`hud.console`) proposes moving the dot and counting it in the boost fit, not built. *Seen in screenshots of the revised Glaze HUD's prototype (rebalanced sizes through the lab's `sizes`), 2026-11-25, [[Playtest Log]].* See [[UI Overhaul 2]].
+
+**On a small phone (667 by 375), the energy bar ends about 10 points from SHOW OFF.** Existing tightness that UI Overhaul 2.0 must fix; `tokens.json` (`hud.smallPhone`) proposes the bar giving up length to keep a clearance, not built. *Same prototype screenshots, 2026-11-25.* See [[UI Overhaul 2]].
+
+**The Glaze `ballwhite` icon would tint its own sticker edge.** The game tints `ballwhite` with `ImageColor3` (the balls panel's badges, `Panels.luau`); on a Glaze icon that colours the white edge too. Needs another way to colour it before that call site uses `"glaze"`. *From the code, 2026-11-25.* See [[UI Design System]].
+
+**The Glaze `hoop` icon's net reads busy with the sticker edge.** *Noted by the lead designer session on the atlas sheet (`assets/ui/build/atlas_glaze_sheet.png`), 2026-11-25.* See [[UI Design System]].
+
 **A boost badge's full line needs a pointer or a tap.** With a gamepad only its icon, value and time can be read. *From the code, 2026-11-24.*
 
 **A toast can still sit under a card:** one that arrives in the moment before the payout or unlock card opens is already on screen and stays under it until it fades. Banners and later toasts wait. *From the code, 2026-11-24.*

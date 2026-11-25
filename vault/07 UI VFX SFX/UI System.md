@@ -16,6 +16,9 @@ How the interface is built and the pieces it is built from. The look and its rul
 > [!warning] Built, not yet accepted
 > The UI overhaul of 2026-11-24 is on the `ui-overhaul` branch, seen in Studio on emulated desktop, tablet and phone screens, and waiting for Andrew's review. It is not on `main`. See [[Verification Status]].
 
+> [!todo] Planned: UI Overhaul 2.0
+> A second redesign (Glaze for gameplay, Foil for collectibles) was approved on 2026-11-25 and is not built. It will be built beside this UI, which stays as the fallback. See [[UI Overhaul 2]].
+
 ## How it is built
 
 > [!success] Implemented
@@ -36,7 +39,7 @@ The table and the construction rules are in [[UI Design System]]. Which screens 
 
 > [!success] Decided 2026-11-24 ([[Decision Log]])
 > - **Code only, or images?** Code for everything that can be drawn with frames; one original icon atlas for the rest. No store kits.
-> - **Which fonts?** Luckiest Guy, Fredoka One and Montserrat, all built into Roblox.
+> - **Which fonts?** Luckiest Guy, Fredoka One and Gotham (Bold and Black), all built into Roblox. *Corrected 2026-11-25: this said Montserrat; the code uses Gotham ([[Decision Log]]).*
 > - **Re-skin or re-layout?** Both: the HUD was laid out again around what a player looks at most.
 
 > [!question] Open questions
@@ -46,5 +49,6 @@ The table and the construction rules are in [[UI Design System]]. Which screens 
 ## Related
 
 - [[UI Design System]] · [[UI Layout]] · [[HUD and Panels]] · [[UI Lab]]
+- [[UI Overhaul 2]]: the approved redesign, not yet built
 - [[UI References]] · [[UI Store Research]]
 - [[Polish Backlog]] · [[Visual Verification]]

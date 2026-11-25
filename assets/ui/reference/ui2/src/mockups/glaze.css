@@ -1,0 +1,188 @@
+/* DIRECTION 1 · GLAZE — Courtside Candy inflated: soft, wet gloss, sticker-outlined art that
+   breaks out of its frame, a hero stage for the item you are looking at. */
+.g{--key:drop-shadow(2.5px 0 0 #fff) drop-shadow(-2.5px 0 0 #fff) drop-shadow(0 2.5px 0 #fff) drop-shadow(0 -2.5px 0 #fff) drop-shadow(0 5px 0 rgba(27,16,53,.6))}
+.g .cand{position:relative;border:4px solid var(--ink);border-radius:24px;
+  background:linear-gradient(180deg,var(--l) 0%,var(--b) 52%,var(--d) 100%);
+  box-shadow:inset 0 -8px 0 rgba(0,0,0,.15),inset 0 3px 0 rgba(255,255,255,.65),0 7px 0 var(--lip),0 7px 0 4px var(--ink),0 18px 16px rgba(8,4,30,.5)}
+.g .cand::before{content:"";position:absolute;left:9px;right:9px;top:5px;height:36%;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,.04));pointer-events:none}
+.g .cand>*{position:relative;z-index:1}
+.g .blue{--l:#9fe0ff;--b:#2f9dff;--d:#1a6be0;--lip:#0c3a8a}
+.g .green{--l:#b9ff7a;--b:#46d62e;--d:#22a52a;--lip:#116b1f}
+.g .orange{--l:#ffd67a;--b:#ff8a1f;--d:#f25c00;--lip:#9c3400}
+.g .pink{--l:#ffb0e8;--b:#ff3fae;--d:#d41686;--lip:#86094f}
+.g .purple{--l:#d9b6ff;--b:#8b4dff;--d:#6227d6;--lip:#34127f}
+.g .red{--l:#ffa8a8;--b:#ff3b4f;--d:#d1162f;--lip:#7d0a1b}
+.g .gold{--l:#fff7b0;--b:#ffc81f;--d:#f39a00;--lip:#8a4f00}
+.g .grey{--l:#cfd4ea;--b:#8a90ae;--d:#6b7192;--lip:#3f4462}
+.g .navy{--l:#5566c8;--b:#2e3984;--d:#1f2766;--lip:#11153a}
+
+/* dot: a glossy red sticker */
+.g .dot{position:absolute;right:-10px;top:-12px;min-width:32px;height:32px;padding:0 6px;border-radius:99px;background:radial-gradient(circle at 35% 28%,#ffb3b3,#ff3b4f 55%,#c9122b);border:3px solid var(--ink);box-shadow:0 0 0 2.5px #fff,0 5px 0 2px rgba(27,16,53,.55);font:400 18px 'Luckiest Guy';display:grid;place-items:center;z-index:3;transform:rotate(8deg)}
+
+/* nav */
+.g .nb{display:grid;justify-items:center;align-content:end;padding-bottom:8px}
+.g .nb .ic{position:absolute;left:50%;top:-12px;width:70px;height:70px;transform:translateX(-50%) rotate(-6deg);filter:var(--key);z-index:2}
+.g .nb .lb{font:400 17px 'Luckiest Guy';letter-spacing:.6px}
+.g .nb.wide{justify-items:start;align-content:center;padding:0 0 4px 100px;gap:3px}
+.g .nb.wide .ic{left:50px;top:-4px;width:84px;height:84px}
+.g .nb.wide .lb{font-size:22px}
+.g .nb.wide .sub{font:700 11.5px 'Fredoka';letter-spacing:.3px;color:var(--ink);background:linear-gradient(#fff7b0,#ffc81f);border:2.5px solid var(--ink);border-radius:99px;padding:1px 9px;box-shadow:0 3px 0 rgba(27,16,53,.55)}
+
+/* progression */
+.g .pb{display:flex;align-items:center;justify-content:flex-end;padding:0 20px 5px 96px}
+.g .pb .ic{position:absolute;left:6px;top:50%;width:92px;height:92px;transform:translateY(-56%) rotate(-7deg);filter:var(--key);z-index:2}
+.g .pb .lb{font:400 31px 'Luckiest Guy';letter-spacing:.5px}
+
+/* actions */
+.g .huss{border-radius:50%;border:5px solid var(--ink);background:radial-gradient(circle at 34% 24%,#fff6cf 0,#ffc85a 20%,#ff8a1f 56%,#e55200 100%);box-shadow:inset 0 -14px 0 rgba(150,45,0,.32),inset 0 5px 0 rgba(255,255,255,.55),0 9px 0 #9c3400,0 9px 0 5px var(--ink),0 24px 22px rgba(0,0,0,.55);display:grid;place-items:center}
+.g .huss::before{content:"";position:absolute;left:24px;right:24px;top:10px;height:38%;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.78),rgba(255,255,255,0))}
+.g .huss .t{font:400 54px 'Luckiest Guy';transform:rotate(-5deg);position:relative;z-index:1;margin-top:6px}
+.g .show{border-radius:30px;display:grid;justify-items:center;align-content:end;padding-bottom:9px}
+.g .show .ic{position:absolute;left:50%;top:6px;width:78px;height:78px;transform:translateX(-50%) rotate(-9deg);filter:var(--key)}
+.g .show .lb{font:400 21px 'Luckiest Guy'}
+.g .tab{position:absolute;top:-17px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:1px 13px 2px;border:3px solid var(--ink);border-radius:99px;font:700 14px 'Fredoka';color:var(--ink);background:linear-gradient(#fff7b0,#ffc81f);box-shadow:0 3px 0 #8a4f00,0 3px 0 3px var(--ink);z-index:4}
+.g .tab.gr{background:linear-gradient(#c9ff9a,#46d62e);box-shadow:0 3px 0 #116b1f,0 3px 0 3px var(--ink)}
+.g kbd{position:absolute;left:8px;top:14px;width:26px;height:26px;border-radius:50%;background:#2e3984;border:3px solid var(--ink);font:700 13px 'Fredoka';display:grid;place-items:center;z-index:4}
+
+/* status */
+.g .power{position:relative;height:58px;min-width:210px;padding:0 28px 4px 78px;border:4px solid var(--ink);border-radius:24px;background:linear-gradient(180deg,#5567cf,#27317e 62%,#1b2260);box-shadow:inset 0 0 0 3px #ffd34d,inset 0 7px 0 3px rgba(255,255,255,.2),0 6px 0 #11153a,0 6px 0 4px var(--ink),0 16px 14px rgba(0,0,0,.45);display:flex;align-items:center}
+.g .power .ic{position:absolute;left:-26px;top:-22px;width:100px;height:100px;transform:rotate(-8deg);filter:var(--key)}
+.g .power b{font:700 37px 'Fredoka';letter-spacing:.5px}
+.g .power .cp{position:absolute;left:50%;bottom:-15px;transform:translateX(-50%);white-space:nowrap;font:700 11px 'Fredoka';letter-spacing:.8px;color:var(--ink);background:linear-gradient(#fff7b0,#ffc81f);border:2.5px solid var(--ink);border-radius:99px;padding:0 10px}
+.g .rank{position:relative;height:30px;padding:0 14px 0 46px;border:3px solid var(--ink);border-radius:99px;background:linear-gradient(180deg,#3e4cae,#1f2766);box-shadow:0 4px 0 #11153a,0 4px 0 3px var(--ink);display:flex;align-items:center;gap:10px}
+.g .rank .ic{position:absolute;left:-6px;top:-10px;width:46px;height:46px;filter:var(--key)}
+.g .rank span{font:400 16px 'Luckiest Guy';color:#ffb84d;letter-spacing:.5px}
+.g .rank i{width:92px;height:12px;border-radius:99px;background:#0e0a22;border:2px solid var(--ink);overflow:hidden}
+.g .rank i u{display:block;height:100%;width:24%;background:linear-gradient(#fff7b0,#ffc81f)}
+
+/* goal + boosts */
+.g .goal{border:4px solid var(--ink);border-radius:20px;background:linear-gradient(180deg,#4a5cc4,#27317e 62%,#1b2260);box-shadow:inset 0 5px 0 rgba(255,255,255,.18),0 6px 0 #11153a,0 6px 0 4px var(--ink),0 16px 14px rgba(0,0,0,.4);padding:4px 10px 4px 62px;display:grid;align-content:center;line-height:1.05}
+.g .goal .ic{position:absolute;left:-4px;top:-8px;width:66px;height:66px;filter:var(--key);transform:rotate(-6deg)}
+.g .goal small{font:800 8.5px 'Montserrat';letter-spacing:.8px;color:#c5ccff}
+.g .goal b{font:400 19px 'Luckiest Guy';color:#ffc81f;letter-spacing:.5px}
+.g .goal em{font:700 11px 'Fredoka';font-style:normal;color:#9dff7a}
+.g .boost{position:relative;width:50px;height:50px;border:3px solid var(--ink);border-radius:15px;background:linear-gradient(180deg,#4a5cc4,#1f2766);box-shadow:0 5px 0 #11153a,0 5px 0 3px var(--ink);display:grid;place-items:center}
+.g .boost .ic{width:44px;height:44px;margin-top:-4px;filter:var(--key)}
+.g .boost b{position:absolute;top:-12px;left:50%;transform:translateX(-50%);font:700 11px 'Fredoka';background:#ff3fae;border:2.5px solid var(--ink);border-radius:99px;padding:0 7px}
+.g .boost.c b{background:#33d6ff;color:var(--ink)}
+.g .boost small{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);font:700 10px 'Fredoka';background:#11153a;border:2px solid var(--ink);border-radius:99px;padding:0 6px}
+
+/* energy */
+.g .energy .tube{position:absolute;inset:0;border:4px solid var(--ink);border-radius:99px;background:#0e0a22;box-shadow:0 6px 0 #11153a,0 6px 0 4px var(--ink),0 16px 14px rgba(0,0,0,.45);overflow:hidden}
+.g .energy .tube u{position:absolute;inset:4px;border-radius:99px;background:linear-gradient(180deg,#fffbd0,#ffd21f 45%,#f39a00);box-shadow:inset 0 5px 0 rgba(255,255,255,.65),inset 0 -6px 0 rgba(150,80,0,.35)}
+.g .energy .tube u::after{content:"";position:absolute;inset:0;border-radius:99px;background:repeating-linear-gradient(115deg,rgba(255,255,255,.28) 0 14px,transparent 14px 34px);animation:gflow 1.2s linear infinite}
+@keyframes gflow{to{background-position:38px 0}}
+.g .energy b{position:absolute;inset:0;display:grid;place-items:center;font:400 25px 'Luckiest Guy';letter-spacing:1px;padding-top:2px}
+.g .energy .ic{position:absolute;left:-66px;top:-36px;width:118px;height:118px;filter:var(--key);z-index:2}
+.g .energy .cp{position:absolute;left:54px;top:-15px;font:700 11px 'Fredoka';letter-spacing:.8px;color:var(--ink);background:linear-gradient(#c8faff,#33d6ff);border:2.5px solid var(--ink);border-radius:99px;padding:0 10px;z-index:3}
+
+/* ---- panel: a glass candy slab with a hero stage ---- */
+.g .panel{position:absolute;left:204px;top:58px;width:1000px;height:514px;border:5px solid var(--ink);border-radius:36px;background:linear-gradient(180deg,#5aa8ff 0,#2f6ef0 55%,#2150c9 100%);box-shadow:inset 0 0 0 4px rgba(175,220,255,.6),inset 0 -14px 0 rgba(10,30,120,.35),0 10px 0 #142e86,0 10px 0 5px var(--ink),0 30px 34px rgba(0,0,0,.55)}
+.g .panel::before{content:"";position:absolute;inset:4px;border-radius:30px;background:repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 24px,transparent 24px 48px)}
+.g .ptitle{position:absolute;left:50%;top:-40px;transform:translateX(-50%);height:72px;padding:0 40px 4px 96px;border-radius:28px;display:flex;align-items:center;white-space:nowrap;z-index:3}
+.g .ptitle .ic{position:absolute;left:-18px;top:-18px;width:112px;height:112px;transform:rotate(-10deg);filter:var(--key)}
+.g .ptitle span{font:400 44px 'Luckiest Guy';letter-spacing:1px}
+.g .pclose{position:absolute;right:-22px;top:-24px;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;font:400 34px 'Luckiest Guy';z-index:4}
+.g .wallet{position:absolute;left:26px;top:20px;height:40px;padding:0 16px 0 46px;border:3px solid var(--ink);border-radius:99px;background:linear-gradient(180deg,#3e4cae,#1f2766);box-shadow:inset 0 0 0 2px #ffd34d,0 4px 0 #11153a,0 4px 0 3px var(--ink);display:flex;align-items:center;gap:8px;z-index:2}
+.g .wallet .ic{position:absolute;left:-10px;top:-12px;width:58px;height:58px;filter:var(--key)}
+.g .wallet b{font:700 22px 'Fredoka'}
+.g .wallet small{font:700 10px 'Fredoka';letter-spacing:.6px;color:#c5ccff}
+.g .phint{position:absolute;right:30px;top:30px;font:700 12.5px 'Montserrat';color:#e6efff;z-index:2}
+
+.g .hero{position:absolute;left:24px;top:76px;width:322px;height:416px;border:4px solid var(--ink);border-radius:28px;background:linear-gradient(180deg,#fffcf4,#ffeccc);box-shadow:inset 0 -8px 0 rgba(214,172,120,.5),0 7px 0 #d6ac78,0 7px 0 4px var(--ink);overflow:visible;z-index:2}
+.g .stage{position:absolute;left:10px;right:10px;top:10px;height:206px;border:3px solid var(--ink);border-radius:20px;overflow:hidden;background:radial-gradient(circle at 50% 62%,#fff9d6 0,#ffd95a 46%,#ffab1f 100%)}
+.g .stage::before{content:"";position:absolute;left:50%;top:62%;width:560px;height:560px;margin:-280px 0 0 -280px;background:repeating-conic-gradient(rgba(255,255,255,.6) 0 9deg,rgba(255,255,255,0) 9deg 18deg);-webkit-mask-image:radial-gradient(circle,#000 20%,transparent 62%);mask-image:radial-gradient(circle,#000 20%,transparent 62%);animation:gspin 14s linear infinite}
+@keyframes gspin{to{transform:rotate(360deg)}}
+.g .stage::after{content:"";position:absolute;left:50%;bottom:10px;width:190px;height:38px;margin-left:-95px;border-radius:50%;background:radial-gradient(ellipse,#b86a00 0,#e79a1a 55%,rgba(231,154,26,0) 72%)}
+.g .stage .big{position:absolute;left:50%;top:12px;width:176px;height:176px;margin-left:-88px;filter:var(--key);z-index:2;animation:gbob 2.4s ease-in-out infinite}
+@keyframes gbob{50%{transform:translateY(-8px) rotate(3deg)}}
+.g .hero .mult{position:absolute;right:-20px;top:150px;z-index:4;font:400 40px 'Luckiest Guy';padding:4px 16px 2px;border-radius:22px;transform:rotate(7deg);white-space:nowrap}
+.g .hero .mult small{font:400 15px 'Luckiest Guy';margin-left:5px}
+.g .hero .nm{position:absolute;left:0;right:0;top:226px;text-align:center;font:400 34px 'Luckiest Guy';color:var(--ink);letter-spacing:.5px}
+.g .hero .fl{position:absolute;left:22px;right:22px;top:268px;text-align:center;font:700 13.5px 'Montserrat';color:#605480;line-height:1.3}
+.g .hero .cmp{position:absolute;left:18px;right:18px;top:308px;height:30px;border-radius:99px;background:#fff;border:2.5px solid var(--ink);display:flex;align-items:center;justify-content:center;gap:8px;font:700 14px 'Fredoka';color:var(--ink)}
+.g .hero .cmp b{color:#138a27;font-size:17px}
+.g .hero .cta{position:absolute;left:18px;right:18px;bottom:16px;height:62px;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:22px}
+.g .hero .cta .ic{width:48px;height:48px;margin:-6px 0 0 -8px;filter:var(--key)}
+.g .hero .cta span{font:400 30px 'Luckiest Guy';letter-spacing:.5px}
+.g .hero .cta small{font:700 13px 'Fredoka';background:rgba(10,60,15,.55);border-radius:99px;padding:1px 10px;margin-left:4px}
+
+.g .grid{position:absolute;left:372px;top:80px;display:grid;grid-template-columns:repeat(4,138px);grid-auto-rows:122px;gap:22px 16px;z-index:2}
+.g .cell{position:relative;border:4px solid var(--ink);border-radius:22px;background:linear-gradient(180deg,#fffcf4,#ffeccc);box-shadow:inset 0 -6px 0 rgba(214,172,120,.5),0 6px 0 #d6ac78,0 6px 0 4px var(--ink);display:grid;justify-items:center;align-content:start}
+.g .cell .b{width:86px;height:86px;margin-top:-6px;filter:var(--key)}
+.g .cell .nm{font:700 13px 'Fredoka';color:var(--ink);margin-top:-3px;white-space:nowrap}
+.g .cell .mx{position:absolute;left:-10px;top:-12px;font:400 17px 'Luckiest Guy';padding:1px 9px 0;border:3px solid var(--ink);border-radius:99px;background:linear-gradient(#fff7b0,#ffc81f);color:var(--ink);transform:rotate(-8deg);box-shadow:0 3px 0 rgba(27,16,53,.55);z-index:3}
+.g .cell .tg{position:absolute;bottom:-14px;left:50%;transform:translateX(-50%);height:26px;padding:0 11px 0 9px;border:3px solid var(--ink);border-radius:99px;display:flex;align-items:center;gap:4px;font:700 13.5px 'Fredoka';white-space:nowrap;box-shadow:0 3px 0 rgba(27,16,53,.55);z-index:3}
+.g .cell .tg img{width:20px;height:20px;margin-left:-3px}
+.g .cell.owned{background:linear-gradient(180deg,#f2ffe6,#c6f5aa);box-shadow:inset 0 -6px 0 rgba(96,168,70,.4),0 6px 0 #60a846,0 6px 0 4px var(--ink)}
+.g .cell.owned .tg{background:#fff;color:#138a27}
+.g .cell.hand{background:linear-gradient(180deg,#fffbd6,#ffe278);box-shadow:inset 0 -6px 0 rgba(200,140,30,.4),0 6px 0 #c88c1e,0 6px 0 4px var(--ink)}
+.g .cell.hand .tg{background:linear-gradient(#9fe0ff,#2f9dff);color:#fff}
+.g .cell.next .tg{background:linear-gradient(#b9ff7a,#46d62e);color:#fff;animation:gtag 1.1s ease-in-out infinite}
+@keyframes gtag{50%{transform:translateX(-50%) translateY(-3px) scale(1.07)}}
+.g .cell.locked{background:linear-gradient(180deg,#e9ebf6,#c4c8dc);box-shadow:inset 0 -6px 0 rgba(128,134,166,.4),0 6px 0 #8086a6,0 6px 0 4px var(--ink)}
+.g .cell.locked .b{filter:var(--key) saturate(.55) brightness(.92)}
+.g .cell.locked .tg{background:#8a90ae;color:#fff}
+.g .cell.locked .mx{background:linear-gradient(#eef0fa,#c4c8dc)}
+.g .cell.sel{outline:5px solid #fff;outline-offset:3px;transform:scale(1.05) rotate(-1.5deg);z-index:4}
+.g .cell.sel::after{content:"";position:absolute;inset:-14px;border-radius:30px;box-shadow:0 0 0 4px #ffc81f,0 0 26px 8px rgba(255,214,60,.75);pointer-events:none}
+
+/* ---- components ---- */
+.g .btn{min-width:138px;height:56px;padding:0 20px 4px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:20px;font:400 26px 'Luckiest Guy';letter-spacing:.5px;transition:transform .38s cubic-bezier(.34,1.9,.5,1),box-shadow .38s cubic-bezier(.34,1.9,.5,1),filter .2s}
+.g .btn .ic{width:38px;height:38px;margin:-4px 0 0 -8px;filter:var(--key)}
+.g .btn:hover,.g .btn.hov{transform:translateY(-3px) scale(1.07) rotate(-2deg);filter:brightness(1.07)}
+.g .btn:active,.g .btn.prs{transition-duration:.07s;transform:translateY(6px) scale(1.05,.88);box-shadow:inset 0 -3px 0 rgba(0,0,0,.15),inset 0 3px 0 rgba(255,255,255,.65),0 1px 0 var(--lip),0 1px 0 4px var(--ink),0 5px 6px rgba(8,4,30,.5)}
+.g .btn.off{--l:#cfd4ea;--b:#8a90ae;--d:#6b7192;--lip:#3f4462;color:#eceef8;font-size:22px}
+.g .btn.off::before{opacity:.35}
+
+.g .ucard{position:relative;height:172px;border:4px solid var(--ink);border-radius:26px;background:linear-gradient(180deg,#fffcf4,#ffeccc);box-shadow:inset 0 -7px 0 rgba(214,172,120,.5),0 7px 0 #d6ac78,0 7px 0 4px var(--ink)}
+.g .ucard .tile{position:absolute;left:-14px;top:-16px;width:96px;height:96px;border-radius:26px;transform:rotate(-5deg);display:grid;place-items:center}
+.g .ucard .tile .ic{width:84px;height:84px;filter:var(--key)}
+.g .ucard .lv{position:absolute;left:4px;top:86px;font:700 13px 'Fredoka';background:#2e3984;border:3px solid var(--ink);border-radius:99px;padding:0 10px;z-index:2}
+.g .ucard .nm{position:absolute;left:96px;top:12px;font:400 26px 'Luckiest Guy';color:var(--ink)}
+.g .ucard .ds{position:absolute;left:96px;top:44px;font:700 12.5px 'Montserrat';color:#605480}
+.g .ucard .dl{position:absolute;left:96px;top:68px;display:flex;align-items:center;gap:8px;font:700 17px 'Fredoka';color:#605480}
+.g .ucard .dl b{font:400 24px 'Luckiest Guy';color:#fff;background:linear-gradient(#b9ff7a,#46d62e);border:3px solid var(--ink);border-radius:14px;padding:0 10px;transform:rotate(-2deg)}
+.g .ucard .bar{position:absolute;left:18px;right:176px;bottom:22px;height:22px;border-radius:99px;background:#1b1035;border:3px solid var(--ink);overflow:hidden}
+.g .ucard .bar u{display:block;height:100%;width:16%;border-radius:99px;background:linear-gradient(#ffb0e8,#ff3fae)}
+.g .ucard .bar em{position:absolute;inset:0;display:grid;place-items:center;font:700 11px 'Fredoka';font-style:normal}
+.g .ucard .btn{position:absolute;right:14px;bottom:14px;min-width:150px;height:54px}
+
+.g .mcard{position:relative;height:226px;border:4px solid var(--ink);border-radius:26px;background:linear-gradient(180deg,#d9b6ff,#8b4dff 55%,#6227d6);box-shadow:inset 0 0 0 3px rgba(255,255,255,.35),inset 0 -8px 0 rgba(30,8,90,.3),0 7px 0 #34127f,0 7px 0 4px var(--ink)}
+.g .mcard .art{position:absolute;left:12px;top:12px;width:128px;height:128px;border:3px solid var(--ink);border-radius:20px;overflow:hidden;background:radial-gradient(circle,#fff6ff,#ff9ce0 55%,#d41686)}
+.g .mcard .art::before{content:"";position:absolute;inset:-60px;background:repeating-conic-gradient(rgba(255,255,255,.5) 0 10deg,transparent 10deg 20deg);animation:gspin 14s linear infinite}
+.g .mcard .art .ic{position:absolute;inset:8px;width:112px;height:112px;filter:var(--key)}
+.g .mcard .no{position:absolute;left:-10px;top:-12px;width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#ffb3b3,#ff3b4f 55%,#c9122b);border:3px solid var(--ink);box-shadow:0 0 0 2.5px #fff;display:grid;place-items:center;font:400 20px 'Luckiest Guy';z-index:3}
+.g .mcard .nm{position:absolute;left:152px;top:12px;right:8px;font:400 25px 'Luckiest Guy';line-height:1}
+.g .mcard .chips{position:absolute;left:152px;top:70px;display:grid;gap:6px}
+.g .mcard .chips span{font:700 14px 'Fredoka';background:rgba(27,16,53,.55);border:2.5px solid var(--ink);border-radius:99px;padding:1px 10px;white-space:nowrap}
+.g .mcard .chips b{font:400 18px 'Luckiest Guy';color:#ffe14a;margin-right:4px}
+.g .mcard .rb{position:absolute;right:-12px;top:-14px;font:400 15px 'Luckiest Guy';padding:2px 12px 0;border-radius:99px;transform:rotate(6deg);z-index:3}
+.g .mcard .btn{position:absolute;left:12px;right:12px;bottom:14px;height:56px}
+
+.g .unlock{position:relative;height:250px;border-radius:26px;overflow:hidden;border:4px solid var(--ink);background:radial-gradient(circle at 50% 46%,#fff9d6,#ffc81f 50%,#f25c00)}
+.g .unlock::before{content:"";position:absolute;left:50%;top:46%;width:700px;height:700px;margin:-350px 0 0 -350px;background:repeating-conic-gradient(rgba(255,255,255,.55) 0 8deg,transparent 8deg 16deg);animation:gspin 12s linear infinite}
+.g .unlock .big{position:absolute;left:50%;top:18px;width:150px;height:150px;margin-left:-75px;filter:var(--key);animation:gbob 2s ease-in-out infinite}
+.g .unlock .rib{position:absolute;left:50%;top:160px;transform:translateX(-50%) rotate(-3deg);white-space:nowrap;font:400 19px 'Luckiest Guy';padding:3px 18px 1px;border-radius:14px}
+.g .unlock .nm{position:absolute;left:0;right:0;top:198px;text-align:center;font:400 38px 'Luckiest Guy'}
+
+/* ---- round 2: overlaps found in the first render ---- */
+.g .pb{padding:0 16px 5px 84px}
+.g .pb .ic{left:4px;width:82px;height:82px}
+.g .pb .lb{font-size:27px}
+.g .show kbd,.g .huss kbd{position:absolute;left:8px;top:14px}
+.g .show kbd{left:6px;top:8px}
+.g .nb.wide .sub{white-space:nowrap}
+.g .phint{left:734px;right:46px;top:14px;line-height:1.3;font-size:12px}
+.g .stage{height:190px}
+.g .stage .big{width:164px;height:164px;margin-left:-82px;top:8px}
+.g .hero .mult{right:-6px;top:-20px;left:auto;transform:rotate(8deg)}
+.g .hero .nm{top:208px}
+.g .hero .fl{top:250px}
+.g .hero .cmp{top:292px}
+.g .hero .cta{bottom:14px}
+.g .ucard .ds{white-space:nowrap;font-size:12px}
+.g .mcard .rb{right:auto;left:30px;top:-16px}
+.g .mcard .nm{top:18px}
+.g .mcard .chips span{font-size:13px}
+.g .ucard{height:190px}

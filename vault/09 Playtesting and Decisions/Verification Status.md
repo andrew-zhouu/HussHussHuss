@@ -63,11 +63,18 @@ The running answer to "do we actually know that works?". Update it whenever some
 | The chant stays over the new music: a whole crowd at +10.8 dB at the party and +21.1 dB at OVERTIME | `fx mask` in Studio | 2026-11-25 |
 | The places' ambience and the alley's walls on the ball come on where they should; squeaks on a cut and a stop on the court | Instances read in the running client; a scripted run and stop | 2026-11-25 |
 | The venue audio's script cost: about 1.4 ms (music) and 1 ms (places) per second of play at 15 fps | `fx perf` in Studio | 2026-11-25 |
+| A prototype of the revised Glaze HUD's proportions (UI Overhaul 2.0) fits at six screen sizes in Studio: nothing overlaps and no label is clipped, with two near-misses noted in [[Known Issues]]. This is the prototype, not the redesign | Screenshots of a throwaway runtime prototype in a Studio playtest, judged by eye ([[Playtest Log]]) | 2026-11-25 |
 
 ## Not verified
 
 > [!warning] Unverified
 > Nothing below has been confirmed. Do not describe any of it as working.
+
+**UI Overhaul 2.0** (approved 2026-11-25, on `ui-overhaul-2`; [[UI Overhaul 2]])
+
+- **The redesign itself: nothing of it is built**, so nothing of it is verified. The Glaze HUD, the Foil Basketballs collection and the other menus exist only as design references and `tokens.json`.
+- The prototype check was judged by eye from screenshots: no overlap check was run and nothing was measured. It did not include the collection or any menu.
+- The collection art and the Glaze icon atlas: built, not uploaded, not used by any screen, never seen in the game.
 
 **Needs Andrew's ear** (the venue audio pass of 2026-11-25, on `venue-audio`)
 

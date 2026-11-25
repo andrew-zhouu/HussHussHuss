@@ -1,0 +1,57 @@
+/* Shared structure for the three direction mockups: the board, the H1 Split positions (set B,
+   desktop), and the text outline helpers. Every look lives in glaze.css / slam.css / foil.css. */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#0b0a16}
+body{font-family:'Fredoka',sans-serif;color:#fff;--ink:#1b1035}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+img{display:block;user-select:none;-webkit-user-drag:none}
+.page{width:1408px;margin:0 auto;padding-bottom:30px}
+.dirhead{padding:26px 6px 14px;display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}
+.dirhead h2{font:400 40px 'Luckiest Guy';letter-spacing:1px}
+.dirhead p{font:700 15px 'Montserrat';color:#b9c2ff;max-width:980px;line-height:1.35}
+.cap{font:800 12px 'Montserrat';letter-spacing:1.5px;color:#8f9be8;padding:14px 6px 6px;text-transform:uppercase}
+.board{position:relative;width:1408px;height:608px;overflow:hidden;background:#141033 center/cover no-repeat;border-radius:10px}
+.board.dim::before{content:"";position:absolute;inset:0;background:rgba(8,5,20,.58)}
+.board.comp{height:430px;background:linear-gradient(180deg,#1d1648,#120d30)}
+
+/* text outlines (Roblox: UIStroke on the label + a hard drop) */
+.o3{text-shadow:3px 0 0 var(--ink),-3px 0 0 var(--ink),0 3px 0 var(--ink),0 -3px 0 var(--ink),2px 2px 0 var(--ink),-2px 2px 0 var(--ink),2px -2px 0 var(--ink),-2px -2px 0 var(--ink),0 6px 0 var(--ink)}
+.o2{text-shadow:2px 0 0 var(--ink),-2px 0 0 var(--ink),0 2px 0 var(--ink),0 -2px 0 var(--ink),1.5px 1.5px 0 var(--ink),-1.5px 1.5px 0 var(--ink),1.5px -1.5px 0 var(--ink),-1.5px -1.5px 0 var(--ink),0 4px 0 var(--ink)}
+
+/* ---- HUD positions: H1 Split, set B, desktop ---- */
+.hud .nav{position:absolute;left:16px;top:170px;display:grid;grid-template-columns:104px 104px;grid-auto-rows:96px;gap:12px}
+.hud .nb{position:relative}
+.hud .nb.wide{grid-column:span 2}
+.hud .prog{position:absolute;right:16px;top:150px;display:grid;gap:12px}
+.hud .pb{position:relative;width:236px;height:86px}
+.hud .actions{position:absolute;right:18px;bottom:20px;display:flex;align-items:flex-end;gap:22px}
+.hud .huss{position:relative;width:160px;height:160px}
+.hud .show{position:relative;width:124px;height:124px}
+.hud .status{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:grid;justify-items:center;gap:16px}
+.hud .goal{position:absolute;right:16px;top:14px;width:240px;height:54px}
+.hud .boosts{position:absolute;right:16px;top:84px;display:flex;gap:10px}
+.hud .energy{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);width:520px;height:46px}
+.hud .tag{position:absolute;left:16px;bottom:10px;font:800 9px 'Montserrat';letter-spacing:1px;color:#cfd4ff;background:rgba(20,16,60,.8);border:2px solid var(--ink);border-radius:99px;padding:3px 10px}
+
+/* ---- component sheet ---- */
+.comp .col{position:absolute;top:18px}
+.comp .c1{left:28px;width:310px}.comp .c2{left:372px;width:330px}.comp .c3{left:738px;width:300px}.comp .c4{left:1072px;width:310px}
+.comp h4{font:800 12px 'Montserrat';letter-spacing:1.5px;color:#8f9be8;margin-bottom:16px}
+.comp .states{display:grid;grid-template-columns:1fr 1fr;gap:26px 18px}
+.comp .st{display:grid;justify-items:center;gap:14px}
+.comp .st small,.comp .note{font:700 11px 'Montserrat';color:#b9c2ff;letter-spacing:.4px;line-height:1.45}
+.comp .note{margin-top:18px}
+.comp .note b{color:#fff}
+
+/* the party backdrop, once */
+.bgp{background-image:var(--bgp)}
+/* evidence and comparison boards */
+.sheet{width:1408px;margin:0 auto;padding:10px 0 30px}
+.sheet h1{font:400 34px 'Luckiest Guy';letter-spacing:1px;color:#ffc81f;padding:18px 6px 4px}
+.sheet .lead{font:700 14px 'Montserrat';color:#b9c2ff;padding:0 6px 14px;max-width:1100px;line-height:1.4}
+.sheet .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.sheet figure{background:#141033;border:2px solid #2a2460;border-radius:12px;overflow:hidden}
+.sheet figure img{width:100%}
+.sheet figcaption{padding:10px 14px 12px;font:700 13px 'Montserrat';color:#cfd4ff;line-height:1.4}
+.sheet figcaption b{font:400 19px 'Luckiest Guy';letter-spacing:.5px;color:#fff;display:block;margin-bottom:3px}
+.sheet figcaption i{font-style:normal;color:#ffc81f;margin-right:6px}

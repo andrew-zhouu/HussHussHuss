@@ -20,6 +20,9 @@ An inventory of everything on screen. How it is built is in [[UI System]]; the l
 > [!warning] Built, not yet accepted
 > This is the hybrid layout of 2026-11-24, H1 Split, with the polish and proportions passes that followed Andrew's reviews of it (`ui-proportions` branch, on top of `ui-polish`, `ui-hybrid`, the layout pass on `ui-layout` and the UI overhaul on `ui-overhaul`), waiting for his review. The other layouts can be switched on in the [[UI Lab]]; earlier ones are in [[Baseline Screenshots]].
 
+> [!todo] Planned: UI Overhaul 2.0
+> Approved 2026-11-25, not built: SHOP gets a shopping bag icon and takes CODES's place, CODES moves into Settings, REWARDS spans two columns, the menu and progression buttons get smaller, and the Basketballs panel becomes a Foil showcase. This note describes what is on screen today. See [[UI Overhaul 2]].
+
 ![[37-ui-hybrid-before-after.jpg]]
 
 ## Always on screen

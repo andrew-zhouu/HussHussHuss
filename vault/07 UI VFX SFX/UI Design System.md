@@ -1,7 +1,7 @@
 ---
 area: ui-vfx-sfx
 status: implemented
-updated: 2026-11-24
+updated: 2026-11-25
 sources:
   - StarterPlayerScripts/Client/UI/Theme.luau
   - StarterPlayerScripts/Client/UI/Kit.luau
@@ -10,6 +10,11 @@ sources:
   - assets/ui/icons/make_icons.py
   - assets/ui/atlas.html
   - assets/ui/prototypes/directions.html
+  - assets/ui/art/make_art.py
+  - tools/ui/art_atlas.py
+  - tools/ui/art_module.py
+  - tools/ui/glaze_atlas.py
+  - tools/ui/icons_module.py
 ---
 # UI Design System
 
@@ -17,6 +22,9 @@ The look every screen is built in since the UI overhaul of 2026-11-24, and the r
 
 > [!warning] Built and seen in Studio only
 > Not yet reviewed by Andrew, not seen on a real phone, and the uploaded icon atlas has not been checked from a second account (moderation). See [[Verification Status]].
+
+> [!todo] Planned: UI Overhaul 2.0
+> On 2026-11-25 Andrew approved a redesign in two modes, Glaze for gameplay and Foil for collectibles, with shared tokens. Nothing of it is built; this note describes the look players get today. See [[UI Overhaul 2]].
 
 ![[30-ui-design-system.jpg]]
 
@@ -32,7 +40,7 @@ One recipe for everything, so the screens read as one game:
 - **A face that runs light → colour → dark**, top to bottom (`Kit.shade`), usually on **a darker lip** that reads as thickness, and **a white gloss band** across the top.
 - **A hard shadow** under windows and cards, offset down and right.
 - **Colour means something** (`Theme.palette`): cyan HUSS Energy, gold HUSS Power, orange HUSSing, pink the party and showing off, green buy / yours, red LOCK IN and warnings, purple moves, blue navigation, navy for HUD readouts, grey for "not now".
-- **Type:** Luckiest Guy for titles, banners and the HUSS itself; Fredoka One for numbers, buttons and labels; Montserrat Bold for sentences. All three are built into Roblox; nothing is bought.
+- **Type:** Luckiest Guy for titles, banners and the HUSS itself; Fredoka One for numbers, buttons and labels; Gotham Bold and Gotham Black for sentences (`Theme.fontBody`, `Theme.fontBodyHeavy`). All are built into Roblox; nothing is bought. *Corrected 2026-11-25: this line said Montserrat Bold, but the code has used Gotham since the first build ([[Decision Log]]).*
 - **Sizes** are in a 1280 x 720 design space scaled to the screen; a phone shows it about a fifth larger (`Hud.luau`).
 
 ## Components
@@ -53,9 +61,35 @@ All in `Kit.luau`, each one function. The older names (`button`, `button3d`, `ba
 
 ## Icons
 
-Forty original icons and two effect sprites (rays and a glow), drawn as SVG by `assets/ui/icons/make_icons.py` in one style: a chunky shape, a thick ink outline outside it, a two- or three-stop gradient, a white highlight, a short shadow. `assets/ui/atlas.html` renders them into one 1024 x 1024 atlas, which was uploaded once; `Icons.luau` maps names (and the emoji the older code still writes) to it. Ids are in `assets/ui/build/uploads.json` and `assets/SOURCES.md`.
+Forty original icons and two effect sprites in the classic atlas (rays and a glow), drawn as SVG by `assets/ui/icons/make_icons.py` in one style: a chunky shape, a thick ink outline outside it, a two- or three-stop gradient, a white highlight, a short shadow. `assets/ui/atlas.html` renders them into one 1024 x 1024 atlas, which was uploaded once; `Icons.luau` maps names (and the emoji the older code still writes) to it. Ids are in `assets/ui/build/uploads.json` and `assets/SOURCES.md`.
 
 To add or change an icon: edit `make_icons.py`, run it, open `atlas.html?save=1` through `tools/ui/serve.py`, upload `build/atlas.png` (Studio's `upload_image`), run `tools/ui/icons_module.py <atlas id> <stripes id>`, rebuild. A new upload is a new id: the old one keeps working.
+
+### The Glaze icon atlas
+
+> [!warning] Unverified: built for UI Overhaul 2.0, awaiting upload, used by no screen
+> On the `ui-overhaul-2` branch since 2026-11-25. See [[UI Overhaul 2]].
+
+A second atlas for the Glaze look: every icon with a white sticker edge baked in, under its own short shadow, plus `shopbag`, the shopping bag for SHOP, which only this atlas has. The classic atlas is not touched.
+
+1. `assets/ui/icons/make_icons.py` draws the icons, `shopbag` included.
+2. `tools/ui/glaze_atlas.py` runs it, wraps each drawing in the sticker edge (its width is in `assets/ui/reference/ui2/tokens.json`, `material.icons`), renders with Edge headless, and packs `assets/ui/build/atlas_glaze.png` on the classic atlas's grid, with its layout (`atlas_glaze.json`) and a sheet for judging the edge (`atlas_glaze_sheet.png`). It needs Edge and ffmpeg. The effect sprites get no edge.
+3. `tools/ui/icons_module.py` writes both atlases into `Icons.luau`, taking the ids from `uploads.json` (`atlas_glaze` is empty).
+
+In `Icons.luau`: `Icons.apply(image, name, "glaze")` asks for the Glaze icon; a Glaze cell has room round the drawing for the edge, so the label is made `Icons.GLAZE_SCALE` times bigger to keep the drawing's size. `Icons.hasGlaze()` says whether the atlas has an id, and `Icons.isGlaze(image)` whether an image got a Glaze icon. Without the id it falls back to the classic atlas, and an icon only Glaze has shows its stand-in from `Icons.FALLBACK` (`shopbag` shows `moneybag`). No call site passes `"glaze"` yet, so the game looks exactly as before. Two icons need a look in use ([[Known Issues]]): `ballwhite` and `hoop`.
+
+## Collection art
+
+> [!warning] Unverified: built for UI Overhaul 2.0, not uploaded, not used by any screen
+> On the `ui-overhaul-2` branch since 2026-11-25. See [[UI Overhaul 2]].
+
+Beside the icons, a second pipeline makes the pictures of the 12 basketballs and the 8 SHOW OFF moves: original illustrations, one family, each ball drawn from the game's own look for it. Unlike the icons they have no sticker edge and no shadow: the interface puts each one on its own stage.
+
+1. `assets/ui/art/make_art.py` draws them as SVG (and `sheet.html`, a contact sheet).
+2. `tools/ui/art_atlas.py` runs it, renders each SVG with Edge headless, and packs the atlases `assets/ui/build/art_balls_a.png`, `art_balls_b.png` and `art_moves.png`, with their layout in `art.json`. It needs Edge and ffmpeg.
+3. After an upload (Andrew's), the id goes in `assets/ui/build/uploads.json`, and `tools/ui/art_module.py` writes `UI/Art.luau`. Until then `Art.apply` returns false and a screen keeps its icon.
+
+The commands are in `assets/ui/reference/ui2/README.md`.
 
 ## Layout
 
@@ -80,4 +114,5 @@ One at a time. A card that holds the centre (the payout, a venue unlock) holds t
 ## Related
 
 - [[UI System]] · [[UI Layout]] · [[HUD and Panels]] · [[UI Lab]]
+- [[UI Overhaul 2]]: the approved redesign, not yet built
 - [[UI References]] · [[UI Store Research]] · [[UI Layout Research]]

@@ -370,6 +370,25 @@ ICONS["moneybag"] = svg(
     + shine('<ellipse cx="38" cy="66" rx="8" ry="16" transform="rotate(20 38 66)"/>', 0.5),
 )
 
+# Shop: a shopping bag with a star on it (the Glaze redesign; review/ui2/round2/art/shopbag.svg).
+# Only the Glaze atlas has it; the classic atlas (atlas.html's own list) does not.
+bag_back = "M48 52 V38 C48 8 92 8 92 38 V52"
+bag_front = "M36 60 V40 C36 10 80 10 80 40 V60"
+ICONS["shopbag"] = svg(
+    grad("g", ("0", "#ffe98a"), ("0.5", "#ffb81f"), ("1", "#f27a00")) + grad("r", ("0", "#fffbe0"), ("1", "#ffd84a"))
+    + grad("h", ("0", "#ff9ad0"), ("1", "#e02486")),
+    '<path d="%s" fill="none" stroke="%s" stroke-width="18" stroke-linecap="round"/>' % (bag_back, INK)
+    + '<path d="%s" fill="none" stroke="#b3125f" stroke-width="8" stroke-linecap="round"/>' % bag_back
+    + outlined('<path d="M24 46 H104 L112 110 Q113 118 104 118 H24 Q15 118 16 110 Z"/>', "url(#g)")
+    + '<path d="M24 46 H104 L106 62 H22 Z" fill="url(#r)"/>'
+    + '<path d="M22 62 H106" fill="none" stroke="%s" stroke-width="4"/>' % INK
+    + '<path d="%s" fill="none" stroke="%s" stroke-width="18" stroke-linecap="round"/>' % (bag_front, INK)
+    + '<path d="%s" fill="none" stroke="url(#h)" stroke-width="8" stroke-linecap="round"/>' % bag_front
+    + '<g fill="%s"><circle cx="36" cy="60" r="5"/><circle cx="80" cy="60" r="5"/></g>' % INK
+    + '<path d="M64 68 L69.6 80.3 L83 81.8 L73 90.9 L75.8 104.2 L64 97.5 L52.2 104.2 L55 90.9 L45 81.8 L58.4 80.3 Z" fill="#ffffff" stroke="%s" stroke-width="5" stroke-linejoin="round"/>' % INK
+    + shine('<rect x="24" y="70" width="8" height="34" rx="4"/>', 0.55),
+)
+
 ICONS["vault"] = svg(
     grad("g", ("0", "#e6e8f4"), ("0.5", "#a7adc8"), ("1", "#5d6487")) + grad("y", ("0", "#fff6a6"), ("1", "#f08c00")),
     outlined('<rect x="12" y="14" width="104" height="98" rx="14"/>', "url(#g)")

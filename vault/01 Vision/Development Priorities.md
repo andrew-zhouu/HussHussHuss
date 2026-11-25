@@ -1,7 +1,7 @@
 ---
 area: vision
 status: planned
-updated: 2026-11-24
+updated: 2026-11-25
 ---
 # Development Priorities
 
@@ -41,6 +41,8 @@ After seeing it he asked for one more targeted correction, not a redesign, on `u
 He then settled the proportions (set B, the progression stack a little higher) and closed the UI work: next is the VFX, SFX and cinematic camera overhaul. The UI branches wait for his approval to merge.
 
 The VFX and SFX overhaul is worked on `vfx-sfx` (from `ui-proportions`). His order: the core HUSS first (the ball, the breath, a stronger third beat, sustained HUSSing as rhythm, an original vocal HUSS to try), then energy feedback without intrusive messages, SHOW OFF effects with each move's own personality, a crowd that chants together, music that steps back and builds, payout and milestone sound, and settings for volume and Reduce Effects; a lab to audition it all live, since sound cannot be recorded here ([[Sound System]]). Reactive music comes later.
+
+After the venue audio pass (`venue-audio`), Andrew reopened the interface on 2026-11-25 with **UI Overhaul 2.0**, worked on `ui-overhaul-2` (from `venue-audio`): Glaze for the gameplay HUD, Foil for the Basketballs collection, each major menu its own interface, original illustrations for the balls and moves; gameplay, economy, audio, VFX and animations unchanged; the current UI kept as the fallback and compared in the [[UI Lab]]. The plan and what is open: [[UI Overhaul 2]].
 
 ## What the phase is allowed to use
 

@@ -1,0 +1,280 @@
+/* MENUS (round 3, design reference). The five everyday menus in the bright Glaze mode: the blue
+   candy window (.pn) with the orange title tab (.ttl) top-left, the red round close (.cls) and the
+   wallet pill (.wal), copied from round2/hy.css. Cream plates (.pl) hold the content; anything you
+   press is a .cd candy button with a lip; read-outs and states are flat plates without one.
+   Everything lives under .mn. */
+.mn{--ink:#1b1035;--cream1:#fffdf7;--cream2:#ffeed2;--soft:#5d5180}
+.mn .ic{position:absolute;filter:var(--key);pointer-events:none}
+.mn .cd.rel{position:relative}
+.mn .cd,.mn .cc{color:#fff}
+.mn .cyan{--l:#c2f8ff;--b:#25c4f2;--d:#0c8fd8;--lip:#06568a}
+.mn .purple{--l:#e3c2ff;--b:#a452ff;--d:#7b25df;--lip:#45108a}
+.mn .pink{--l:#ffb0e8;--b:#ff3fae;--d:#d41686;--lip:#86094f}
+
+/* ---------- the window ---------- */
+.mn .pn{position:absolute;border:5px solid var(--ink);border-radius:36px;background:linear-gradient(180deg,#5aa8ff 0,#2f6ef0 55%,#2150c9 100%);
+  box-shadow:inset 0 0 0 4px rgba(175,220,255,.6),inset 0 -14px 0 rgba(10,30,120,.35),0 12px 0 -5px #142e86,0 12px 0 0 var(--ink),0 30px 30px rgba(0,0,0,.5)}
+.mn .pn::before{content:"";position:absolute;inset:4px;border-radius:30px;background:repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 24px,transparent 24px 48px);pointer-events:none}
+.mn .ttl{left:34px;top:-44px;height:66px;padding:0 34px 0 94px;display:flex;align-items:center;white-space:nowrap;z-index:6;--r:26px;--lp:10px}
+.mn .ttl .ic{left:-24px;top:-24px;width:108px;height:108px;transform:rotate(-10deg)}
+.mn .ttl span{font:400 40px 'Luckiest Guy';letter-spacing:1px;position:relative;margin-top:5px}
+.mn .cls{right:-20px;top:-22px;width:58px;height:58px;display:grid;place-items:center;font:400 30px 'Luckiest Guy';z-index:7;--r:99px;--lp:8px}
+.mn .cls span{position:relative;margin-top:3px}
+.mn .wal{position:absolute;display:flex;align-items:center;gap:8px;height:42px;padding:0 18px 0 50px;border:3px solid var(--ink);border-radius:99px;background:linear-gradient(180deg,#3e4cae,#1f2766);box-shadow:inset 0 0 0 2px #ffd34d,0 4px 0 #11153a,0 4px 0 3px var(--ink);z-index:2}
+.mn .wal .ic{left:-10px;top:-12px;width:58px;height:58px;transform:rotate(-6deg)}
+.mn .wal b{font:700 23px 'Fredoka'}
+.mn .wal small{font:700 11px 'Fredoka';letter-spacing:.6px;color:#c5ccff}
+.mn .rule{position:absolute;font:700 13px 'Montserrat';color:#eaf2ff;white-space:nowrap;z-index:2;text-shadow:0 2px 0 rgba(10,20,90,.5)}
+.mn .credit{position:absolute;left:0;right:0;text-align:center;font:700 13px 'Montserrat';color:#dce8ff;letter-spacing:.3px;text-shadow:0 2px 0 rgba(10,20,90,.5)}
+.mn .tray{position:absolute;border:4px solid var(--ink);border-radius:26px;background:linear-gradient(180deg,#1b2b92,#131d6a);box-shadow:inset 0 7px 0 rgba(0,0,0,.28),inset 0 0 0 3px rgba(120,150,255,.25)}
+.mn .tray::before{content:"";position:absolute;inset:0;border-radius:22px;background:repeating-conic-gradient(rgba(255,255,255,.035) 0 25%,transparent 0 50%) 0 0/36px 36px;pointer-events:none}
+.mn .gh{position:absolute;display:flex;align-items:center;gap:12px;z-index:2}
+.mn .gh b{font:400 26px 'Luckiest Guy';letter-spacing:.6px;margin-top:4px}
+.mn .gh small{font:800 11px 'Montserrat';letter-spacing:1.4px;color:#dbe6ff}
+
+/* ---------- shared parts ---------- */
+.mn .pl{position:absolute;border:4px solid var(--ink);border-radius:22px;background:linear-gradient(180deg,var(--cream1),var(--cream2));
+  box-shadow:inset 0 -6px 0 rgba(214,172,120,.42),inset 0 3px 0 #fff,0 6px 0 rgba(8,16,80,.45);color:var(--ink)}
+.mn .tl{position:absolute;border:4px solid var(--ink);border-radius:20px;background:linear-gradient(180deg,var(--l) 0%,var(--b) 52%,var(--d) 100%);
+  box-shadow:inset 0 -6px 0 rgba(0,0,0,.16),inset 0 3px 0 rgba(255,255,255,.6),0 4px 0 rgba(27,16,53,.35)}
+.mn .tl::before{content:"";position:absolute;left:6px;right:6px;top:3px;height:34%;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.6),rgba(255,255,255,0))}
+.mn .tl .ic{left:-10px;top:-10px;width:calc(100% + 20px);height:calc(100% + 20px)}
+.mn .chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border:3px solid var(--ink);border-radius:99px;font:700 14px/1 'Fredoka';white-space:nowrap;color:var(--ink);position:relative}
+.mn .chip img{width:20px;height:20px;margin:0 -2px 0 -4px}
+.mn .chip.navy{background:linear-gradient(180deg,#3e4cae,#1f2766);color:#fff}
+.mn .chip.gold{background:linear-gradient(#fff7b0,#ffc81f)}
+.mn .chip.cyan{background:linear-gradient(#d4fbff,#5ad8f7)}
+.mn .chip.pinkc{background:linear-gradient(#ffd0f0,#ff7ccb)}
+.mn .chip.redc{background:linear-gradient(#ffc9c9,#ff6e7d)}
+.mn .chip.white{background:#fff}
+.mn .chip.greenc{background:linear-gradient(#d9ffb8,#7ee55a)}
+.mn .bar{position:relative;display:block;height:16px;border:3px solid var(--ink);border-radius:99px;background:#2b2456;overflow:hidden;box-shadow:inset 0 3px 0 rgba(0,0,0,.35)}
+.mn .bar u{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:linear-gradient(180deg,#d8ffb0,#4fd832 60%,#2aa82a)}
+.mn .bar u::after{content:"";position:absolute;left:4px;right:4px;top:2px;height:30%;border-radius:9px;background:rgba(255,255,255,.55)}
+.mn .bar.gold u{background:linear-gradient(180deg,#fff7b0,#ffc81f 60%,#f39a00)}
+/* flat candy chip: the candy colours with no lip, so it never reads as a button */
+.mn .cc{position:relative;display:inline-flex;align-items:center;justify-content:center;border:3px solid var(--ink);border-radius:14px;background:linear-gradient(180deg,var(--l),var(--b) 55%,var(--d));box-shadow:inset 0 -4px 0 rgba(0,0,0,.14),inset 0 2px 0 rgba(255,255,255,.6)}
+/* state plates: flat, no lip, no gloss */
+.mn .plate{position:absolute;display:flex;align-items:center;justify-content:center;gap:8px;border:3px solid var(--ink);border-radius:16px;font:700 17px 'Fredoka';white-space:nowrap}
+.mn .plate img{width:28px;height:28px;filter:var(--key)}
+.mn .plate.here{background:linear-gradient(180deg,#fff7b0,#ffd23f);color:var(--ink)}
+.mn .plate.list{background:#e3ffd2;color:#14702a;border-style:solid}
+.mn .plate.navyp{background:linear-gradient(180deg,#3443a4,#1f2766);color:#fff}
+.mn .plate.goldp{background:linear-gradient(180deg,#fff7b0,#ffc81f);color:var(--ink)}
+.mn .note{position:absolute;font:700 12px 'Montserrat';color:var(--soft);white-space:nowrap}
+
+/* ---------- UPGRADES ---------- */
+.mn .seg{position:absolute;display:flex;align-items:center;gap:10px;z-index:3}
+.mn .seg>small{font:800 11px 'Montserrat';letter-spacing:1.4px;color:#dbe6ff}
+.mn .seg .trk{position:relative;display:flex;gap:8px;padding:5px 6px 9px;border:3px solid var(--ink);border-radius:18px;background:linear-gradient(180deg,#16206a,#1f2b86);box-shadow:inset 0 4px 0 rgba(0,0,0,.3)}
+.mn .seg .cd{position:relative;width:60px;height:32px;display:grid;place-items:center;font:700 17px 'Fredoka';--r:11px;--lp:5px}
+.mn .seg .cd.on{--lp:2px;transform:translateY(3px)}
+.mn .seg .cd::before{left:5px;right:5px}
+.mn .ug{position:absolute;left:24px;right:24px;top:80px;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:244px;gap:20px 20px}
+.mn .up{position:relative}
+.mn .up .tl{left:14px;top:14px;width:74px;height:74px}
+.mn .up .nm{position:absolute;left:106px;top:17px;font:400 25px/1 'Luckiest Guy';letter-spacing:.4px;white-space:nowrap}
+.mn .up .lv{position:absolute;left:106px;right:16px;top:50px;display:flex;align-items:center;gap:8px}
+.mn .up .lv .bar{flex:1;height:16px}
+.mn .up .lv small{font:700 13px 'Fredoka';color:var(--soft)}
+.mn .up .ds{position:absolute;left:16px;right:12px;top:96px;font:700 12px 'Montserrat';color:var(--soft);white-space:nowrap;letter-spacing:0}
+.mn .up .fx{position:absolute;left:14px;right:14px;top:118px;height:40px;display:flex;align-items:center;gap:8px;padding:0 6px 0 12px;border-radius:14px;background:rgba(214,172,120,.2);border:2px solid rgba(27,16,53,.12)}
+.mn .up .fx .was{font:700 18px 'Fredoka';color:#7d72a0}
+.mn .up .fx i{font:700 18px 'Fredoka';font-style:normal;color:#22a52a}
+.mn .up .fx .cc{height:34px;padding:0 10px;font:700 25px 'Fredoka';color:#fff;margin-top:-1px}
+.mn .up .fx em{font:800 11px 'Montserrat';font-style:normal;letter-spacing:.6px;color:var(--soft);margin-left:auto;text-align:right;line-height:1.15}
+.mn .up .buy{left:12px;right:12px;bottom:18px;height:50px;display:flex;align-items:center;padding:0 16px 0 66px;gap:10px;--r:16px;--lp:8px}
+.mn .up .buy .ic{left:6px;top:-8px;width:56px;height:56px;transform:rotate(-8deg)}
+.mn .up .buy span{font:700 25px 'Fredoka';position:relative}
+.mn .up .buy small{font:700 14px 'Fredoka';letter-spacing:.6px;position:relative;margin-left:auto;padding:1px 10px 0;border:2.5px solid var(--ink);border-radius:99px;background:#fff;color:#138a27}
+.mn .up .buy.grey small{color:#4a4f6e;background:#eef0fa}
+.mn .up .buy.grey .ic{filter:var(--key) grayscale(.6)}
+.mn .up.max{background:linear-gradient(180deg,#fffbe2,#ffe9a6)}
+.mn .up .maxed{left:12px;right:12px;bottom:14px;height:50px;font:400 24px 'Luckiest Guy';border-radius:16px;border-style:dashed;background:rgba(255,200,31,.28);box-shadow:inset 0 4px 0 rgba(140,90,0,.18);color:#7a4a00}
+.mn .up .maxed img{width:40px;height:40px}
+.mn .up .maxed span{margin-top:4px}
+
+/* ---------- SHOP ---------- */
+.mn .awn{position:absolute;left:0;right:0;top:0;height:66px;border-radius:31px 31px 0 0;overflow:hidden;border-bottom:4px solid var(--ink);
+  background:repeating-linear-gradient(90deg,#ff4fb5 0 48px,#fff4fa 48px 96px)}
+.mn .awn::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,0) 40%,rgba(120,0,70,.18))}
+.mn .scl{position:absolute;left:0;right:0;top:66px;height:24px;display:flex;justify-content:center;overflow:hidden;z-index:1}
+.mn .scl i{flex:0 0 48px;height:22px;margin-top:-4px;border:4px solid var(--ink);border-top:0;border-radius:0 0 24px 24px;background:linear-gradient(180deg,#ff4fb5,#e5278f)}
+.mn .scl i:nth-child(even){background:linear-gradient(180deg,#fff4fa,#ffd9ee)}
+.mn .scl i+i{margin-left:-4px}
+.mn .soon{position:absolute;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:12px;z-index:2}
+.mn .soon .sign{display:flex;align-items:center;gap:10px;height:40px;padding:0 20px 0 18px;border:4px solid var(--ink);border-radius:14px;background:linear-gradient(180deg,#fffdf7,#ffeed2);box-shadow:0 5px 0 rgba(8,16,80,.45);font:700 14px 'Montserrat';color:var(--ink)}
+.mn .soon .sign b{font:400 20px 'Luckiest Guy';color:#e5278f;margin-top:3px;letter-spacing:.5px}
+.mn .soon .sign img{width:30px;height:30px;filter:var(--key)}
+.mn .pg{position:absolute;display:grid;gap:18px 16px}
+.mn .it{position:relative}
+.mn .it .tl{left:12px;top:12px;width:62px;height:62px;border-radius:17px}
+.mn .it .nm{position:absolute;left:86px;right:10px;top:14px;font:400 18px/1.08 'Luckiest Guy';letter-spacing:.3px}
+.mn .it .ds{position:absolute;left:14px;right:12px;font:700 12px/1.32 'Montserrat';color:var(--soft)}
+.mn .it.v{height:142px}
+.mn .it.v .nm{top:16px;min-height:40px;display:flex;align-items:center}
+.mn .it.v .ds{top:84px}
+.mn .it.h{height:90px}
+.mn .it.h .nm{top:14px;right:118px;white-space:nowrap}
+.mn .it.h .ds{left:86px;top:38px}
+.mn .rib{position:relative;display:flex;align-items:center;gap:6px;height:28px;padding:0 16px 0 14px;background:linear-gradient(180deg,#3e4cae,#1f2766);border:3px solid var(--ink);font:700 13px/1 'Fredoka';letter-spacing:.8px;color:#fff;white-space:nowrap;
+  clip-path:polygon(0 0,100% 0,calc(100% - 9px) 50%,100% 100%,0 100%,9px 50%)}
+.mn .rib img{width:18px;height:18px;filter:none}
+.mn .ribw{position:absolute;filter:drop-shadow(0 3px 0 rgba(27,16,53,.45))}
+.mn .ribw::before,.mn .ribw::after{content:none}
+.mn .it.v .ribw{left:50%;bottom:-17px;transform:translateX(-50%)}
+.mn .it.h .ribw{right:16px;bottom:-15px}
+.mn .it.h .nm{right:14px}
+
+/* ---------- SETTINGS ---------- */
+.mn .st{position:absolute;left:24px;width:600px;height:98px}
+.mn .st .tl{left:14px;top:13px;width:66px;height:66px;border-radius:18px}
+.mn .st .nm{position:absolute;left:96px;top:14px;font:400 23px/1 'Luckiest Guy';letter-spacing:.4px}
+.mn .st .ds{position:absolute;left:96px;top:40px;font:700 12.5px 'Montserrat';color:var(--soft);white-space:nowrap}
+.mn .sl{position:absolute;left:96px;right:110px;top:60px;height:26px}
+.mn .sl .trk{position:absolute;left:0;right:0;top:3px;height:22px;border:3px solid var(--ink);border-radius:99px;background:#2b2456;box-shadow:inset 0 4px 0 rgba(0,0,0,.35);overflow:hidden}
+.mn .sl .trk u{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(180deg,var(--l),var(--b) 55%,var(--d))}
+.mn .sl .trk u::after{content:"";position:absolute;left:4px;right:4px;top:2px;height:30%;border-radius:9px;background:rgba(255,255,255,.55)}
+.mn .sl .tk{position:absolute;top:6px;bottom:6px;width:3px;margin-left:-1.5px;border-radius:2px;background:rgba(255,255,255,.35)}
+.mn .sl .knob{position:absolute;top:-6px;width:40px;height:36px;margin-left:-20px;--r:99px;--lp:6px}
+.mn .sl .knob::before{left:6px;right:6px}
+.mn .st .val{position:absolute;right:14px;top:52px;width:84px;height:38px;border-radius:13px;font:700 21px 'Fredoka'}
+.mn .tog{position:absolute;right:16px;top:24px;width:120px;height:48px;border:4px solid var(--ink);border-radius:99px;background:linear-gradient(180deg,#5e6486,#8a90ae);box-shadow:inset 0 5px 0 rgba(0,0,0,.28);display:flex;align-items:center;justify-content:flex-end;padding:0 16px;font:700 19px 'Fredoka';color:#fff}
+.mn .tog.on{background:linear-gradient(180deg,#1f9a2a,#46d62e);justify-content:flex-start}
+.mn .tog .knob{left:2px;top:2px;width:44px;height:36px;--r:99px;--lp:5px}
+.mn .tog.on .knob{left:auto;right:2px}
+.mn .tog span{position:relative;text-shadow:0 2px 0 rgba(27,16,53,.6)}
+.mn .codes{position:absolute;right:24px;width:388px}
+.mn .codes .key{position:absolute;left:50%;top:-34px;width:96px;height:96px;margin-left:-48px;border-radius:26px}
+.mn .codes .key .ic{left:-12px;top:-14px;width:120px;height:120px}
+.mn .codes h3{position:absolute;left:0;right:0;top:76px;text-align:center;font:400 36px 'Luckiest Guy';letter-spacing:.6px}
+.mn .codes .sub{position:absolute;left:0;right:0;top:118px;text-align:center;font:700 12.5px 'Montserrat';color:var(--soft)}
+.mn .codes .fld{position:absolute;left:26px;right:26px;top:150px;height:62px;border:4px solid var(--ink);border-radius:18px;background:#fff;box-shadow:inset 0 5px 0 rgba(27,16,53,.12);display:flex;align-items:center;justify-content:center;font:700 28px 'Fredoka';letter-spacing:2px;color:var(--ink)}
+.mn .codes .fld i{display:inline-block;width:3px;height:30px;margin-left:3px;background:#2f6ef0;border-radius:2px}
+.mn .codes .fld.ph{color:#b0a7c8}
+.mn .codes .red{}
+.mn .codes .go{left:46px;right:46px;top:232px;height:62px;display:flex;align-items:center;justify-content:center;gap:12px;padding-left:28px;--r:20px;--lp:9px}
+.mn .codes .go .ic{left:14px;top:-6px;width:58px;height:58px;transform:rotate(-8deg)}
+.mn .codes .go span{font:400 32px 'Luckiest Guy';position:relative;margin-top:5px}
+.mn .fb{position:absolute;display:flex;align-items:center;gap:10px;padding:8px 14px 8px 10px;border:3px solid var(--ink);border-radius:16px;font:700 13px/1.25 'Montserrat';color:var(--ink)}
+.mn .fb>img{width:34px;height:34px;flex:0 0 34px;filter:var(--key)}
+.mn .fb b{display:block;font:400 17px/1.05 'Luckiest Guy';letter-spacing:.3px;margin-top:2px}
+.mn .fb.ok{background:linear-gradient(180deg,#eaffdc,#c9f7ae);color:#0f5a20}
+.mn .fb.used{background:linear-gradient(180deg,#fff7d8,#ffe7a0);color:#6a4500}
+.mn .fb.bad{background:linear-gradient(180deg,#ffe6e8,#ffc4ca);color:#8a0f22}
+.mn .codes .fb{left:22px;right:22px;top:320px;font-size:12.5px}
+.mn .codes .foot{position:absolute;left:0;right:0;bottom:14px;text-align:center;font:700 12px 'Montserrat';color:var(--soft)}
+.mn .strip{position:absolute;display:flex;align-items:center;gap:16px;z-index:3}
+.mn .strip>small{font:800 11px 'Montserrat';letter-spacing:1.4px;color:#c9d2ff;width:96px;line-height:1.35;white-space:normal}
+.mn .strip .fb{position:relative;box-shadow:0 5px 0 rgba(0,0,0,.4)}
+
+/* ---------- REWARDS ---------- */
+.mn .tabs{position:absolute;display:flex;gap:12px;z-index:3}
+.mn .tabs .cd{position:relative;height:48px;min-width:150px;display:flex;align-items:center;justify-content:center;padding:0 18px 0 56px;--r:16px;--lp:7px}
+.mn .tabs .cd .ic{left:4px;top:-8px;width:50px;height:50px;transform:rotate(-6deg)}
+.mn .tabs .cd span{font:400 22px 'Luckiest Guy';letter-spacing:.5px;position:relative;margin-top:4px}
+.mn .tabs .cd.on{--lp:3px;transform:translateY(4px);box-shadow:inset 0 -6px 0 rgba(0,0,0,.13),inset 0 3px 0 rgba(255,255,255,.62),0 3px 0 -4px var(--lip),0 3px 0 0 var(--ink),0 0 0 5px #fff,0 0 0 8px var(--ink)}
+.mn .hl{position:absolute;left:0;right:0;text-align:center;font:400 30px 'Luckiest Guy';letter-spacing:.8px;color:#ffd84a;z-index:2}
+.mn .dy{position:absolute;top:0;width:132px;height:216px}
+.mn .dy .dn{position:absolute;left:0;right:0;top:12px;text-align:center;font:400 21px 'Luckiest Guy';letter-spacing:.5px}
+.mn .dy>.big{position:absolute;left:50%;top:38px;width:72px;height:72px;margin-left:-36px;filter:var(--key)}
+.mn .dy .amt{position:absolute;left:0;right:0;top:116px;text-align:center;font:700 24px 'Fredoka';color:#138a27}
+.mn .dy .bst{position:absolute;left:50%;top:148px;transform:translateX(-50%);height:24px;font-size:12.5px;padding:0 8px}
+.mn .dy .bst img{width:18px;height:18px}
+.mn .dy.done{background:linear-gradient(180deg,#e9f7df,#cdebbd)}
+.mn .dy.done>.big{opacity:0}.mn .dy.done .amt,.mn .dy.done .dn{opacity:.5}
+.mn .dy .seal{position:absolute;left:50%;top:42px;width:64px;height:64px;margin-left:-32px;filter:var(--key)}
+.mn .dy .tag{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);font:800 11px 'Montserrat';letter-spacing:1px;color:#1d7a2c;white-space:nowrap}
+.mn .dy .tag.w{color:#8a7fb0}
+.mn .dy.today{top:-16px;height:262px;width:150px;background:linear-gradient(180deg,#fffbe0,#ffe58a);box-shadow:inset 0 -6px 0 rgba(214,150,40,.4),inset 0 3px 0 #fff,0 0 0 5px #fff,0 0 0 8px var(--ink),0 0 36px 10px rgba(255,214,70,.75)}
+.mn .dy.today .rays{position:absolute;left:50%;top:74px;width:200px;height:200px;margin:-100px 0 0 -100px;border-radius:50%;background:repeating-conic-gradient(rgba(255,255,255,.85) 0 10deg,rgba(255,255,255,0) 10deg 20deg);-webkit-mask-image:radial-gradient(circle,#000 20%,transparent 62%);mask-image:radial-gradient(circle,#000 20%,transparent 62%)}
+.mn .dy.today>.big{width:86px;height:86px;margin-left:-43px;top:32px}
+.mn .dy.today .amt{top:120px;font-size:27px}
+.mn .dy.today .bst{top:158px}
+.mn .dy .claim{left:10px;right:10px;bottom:18px;height:46px;display:grid;place-items:center;--r:14px;--lp:7px}
+.mn .dy .claim span{font:400 22px 'Luckiest Guy';position:relative;margin-top:4px}
+.mn .dy .now{position:absolute;left:50%;top:-16px;transform:translateX(-50%);z-index:3}
+.mn .dr{position:absolute;left:24px;right:24px;height:104px}
+.mn .dr .tl{left:14px;top:13px;width:70px;height:70px}
+.mn .dr .nm{position:absolute;left:102px;top:18px;font:400 24px/1 'Luckiest Guy';letter-spacing:.4px}
+.mn .dr .mt{position:absolute;left:102px;right:444px;top:50px;height:26px}
+.mn .dr .mt .bar{height:26px}
+.mn .dr .mt b{position:absolute;left:0;right:0;top:0;height:26px;display:grid;place-items:center;font:700 15px 'Fredoka';color:#fff;text-shadow:1.5px 0 0 var(--ink),-1.5px 0 0 var(--ink),0 1.5px 0 var(--ink),0 -1.5px 0 var(--ink),0 2.5px 0 var(--ink)}
+.mn .dr .rw{position:absolute;right:236px;width:186px;top:14px;display:grid;justify-items:center;gap:6px;font:800 11px 'Montserrat';letter-spacing:1px;color:var(--soft)}
+.mn .dr .rw .chip{height:44px;font-size:26px;padding:0 16px 0 12px;border-radius:15px}.mn .dr .rw .chip img{width:34px;height:34px;filter:var(--key)}.mn .dr.done .rw .chip{opacity:.55}
+.mn .dr .cl{right:16px;top:20px;width:200px;height:56px;display:flex;align-items:center;justify-content:center;padding-left:40px;--r:18px;--lp:8px}
+.mn .dr .cl .ic{left:10px;top:-6px;width:56px;height:56px;transform:rotate(-8deg)}
+.mn .dr .cl span{font:400 26px 'Luckiest Guy';position:relative;margin-top:4px}
+.mn .dr .plate{right:16px;top:22px;width:200px;height:56px;font-size:19px}
+.mn .dr.done{background:linear-gradient(180deg,#e9f7df,#cdebbd)}
+.mn .dr.ready{background:linear-gradient(180deg,#fffbe0,#ffe58a)}
+.mn .gl{position:absolute;left:46px;right:46px;height:14px;border:3px solid var(--ink);border-radius:99px;background:#16206a;box-shadow:inset 0 3px 0 rgba(0,0,0,.35)}
+.mn .gl u{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:linear-gradient(180deg,#ffc0ea,#ff3fae)}
+.mn .gf{position:absolute;width:176px;height:252px}
+.mn .gf .mn2{position:absolute;left:50%;top:-20px;transform:translateX(-50%);z-index:3;font-size:15px;height:30px;padding:0 12px}
+.mn .gf>.big{position:absolute;left:50%;top:24px;width:96px;height:96px;margin-left:-48px;filter:var(--key)}
+.mn .gf .amt{position:absolute;left:0;right:0;top:124px;text-align:center;font:700 26px 'Fredoka';color:#138a27}
+.mn .gf .bst{position:absolute;left:50%;top:160px;transform:translateX(-50%);height:24px;font-size:12.5px;padding:0 8px}
+.mn .gf .bst img{width:18px;height:18px}
+.mn .gf .stt{position:absolute;left:12px;right:12px;bottom:14px;height:38px;border-radius:12px;font-size:18px}.mn .gf .stt img{width:24px;height:24px}
+.mn .gf.done{background:linear-gradient(180deg,#e9f7df,#cdebbd)}
+.mn .gf.done>.big{opacity:0}.mn .gf.done .amt{opacity:.5}
+.mn .gf .seal{position:absolute;left:50%;top:38px;width:68px;height:68px;margin-left:-34px;filter:var(--key)}
+.mn .gf.next{box-shadow:inset 0 -6px 0 rgba(214,172,120,.42),inset 0 3px 0 #fff,0 0 0 5px #fff,0 0 0 8px var(--ink),0 0 30px 8px rgba(255,120,210,.6)}
+.mn .nx{position:absolute;display:flex;align-items:center;gap:12px;height:52px;padding:0 22px 0 64px;border:4px solid var(--ink);border-radius:18px;background:linear-gradient(180deg,#3e4cae,#1f2766);box-shadow:inset 0 0 0 2px #ff7ccb,0 5px 0 rgba(0,0,0,.35);z-index:2}
+.mn .nx .ic{left:-4px;top:-14px;width:68px;height:68px;transform:rotate(-8deg)}
+.mn .nx small{font:800 12px 'Montserrat';letter-spacing:1.2px;color:#d8dcff}
+.mn .nx b{font:700 28px 'Fredoka'}
+
+/* ---------- VENUES ---------- */
+.mn .vn{position:absolute;top:84px;width:360px;height:316px}
+.mn .vn .bn{position:absolute;left:8px;right:8px;top:8px;height:124px;border:4px solid var(--ink);border-radius:16px;overflow:hidden;background:linear-gradient(180deg,var(--s1),var(--s2) 60%,var(--s3))}
+.mn .vn .bn .sun{position:absolute;left:50%;top:50%;width:420px;height:420px;margin:-210px 0 0 -210px;background:repeating-conic-gradient(rgba(255,255,255,.28) 0 9deg,rgba(255,255,255,0) 9deg 18deg);-webkit-mask-image:radial-gradient(circle,#000 10%,transparent 55%);mask-image:radial-gradient(circle,#000 10%,transparent 55%)}
+.mn .vn .bn .fl{position:absolute;left:-10px;right:-10px;bottom:-26px;height:52px;border-radius:50%;border-top:4px solid var(--ink);background:linear-gradient(180deg,var(--f1),var(--f2))}
+.mn .vn .bn .sky{position:absolute;inset:0}
+.mn .vn .bn .sky i{position:absolute;border-radius:50%;background:rgba(255,255,255,.7);box-shadow:0 0 10px 3px rgba(255,255,255,.5)}
+.mn .vn .bn .bld{position:absolute;bottom:14px;border:3px solid rgba(27,16,53,.55);border-bottom:0;background:rgba(27,16,53,.34)}
+.mn .vn .bn>.big{position:absolute;left:50%;top:6px;width:112px;height:112px;margin-left:-56px;filter:var(--key);z-index:2}
+.mn .vn .no{position:absolute;left:18px;top:18px;padding:2px 10px 1px;border-radius:99px;background:var(--ink);border:2px solid rgba(255,255,255,.9);font:700 12px 'Fredoka';letter-spacing:.4px;color:#fff;z-index:3}
+.mn .vn .mx{position:absolute;right:-8px;top:96px;display:grid;justify-items:center;line-height:1;padding:4px 14px 5px;transform:rotate(5deg);z-index:4;--r:18px;--lp:8px}
+.mn .vn .mx b{font:400 44px/1 'Luckiest Guy';position:relative;margin-top:4px}
+.mn .vn .mx small{font:800 11px 'Montserrat';letter-spacing:.8px;color:var(--ink);position:relative;margin-top:-2px}
+.mn .vn .nm{position:absolute;left:18px;top:144px;font:400 30px/1 'Luckiest Guy';letter-spacing:.6px}
+.mn .vn .kd{position:absolute;left:18px;top:178px;font:700 13px 'Montserrat';color:var(--soft);white-space:nowrap}
+.mn .vn .kd b{color:var(--ink)}
+.mn .vn .ev{position:absolute;left:16px;top:204px;height:28px;font-size:13.5px}
+.mn .vn .ev img{width:22px;height:22px}
+.mn .vn .stt{position:absolute;left:16px;right:16px;top:246px;height:50px;display:flex;gap:10px}
+.mn .vn .stt .plate{position:relative;flex:1;height:44px;font-size:14px;padding:0 8px;gap:6px}
+.mn .vn .stt .plate img{width:24px;height:24px}
+.mn .vn .gm{position:relative;flex:0 0 146px;height:44px;display:flex;align-items:center;justify-content:center;--r:15px;--lp:7px;padding-left:36px}
+.mn .vn .gm .ic{left:4px;top:-6px;width:46px;height:46px}
+.mn .vn .gm span{font:400 21px 'Luckiest Guy';position:relative;margin-top:4px}
+.mn .vn .req{position:relative;flex:1;display:grid;gap:4px;align-content:center}
+.mn .vn .req small{font:800 11px 'Montserrat';letter-spacing:.6px;color:var(--soft);white-space:nowrap}
+.mn .vn .req{min-width:0}
+.mn .vn .req .bar{height:22px}
+.mn .vn .req .bar b{position:absolute;left:0;right:0;top:0;bottom:0;display:grid;place-items:center;font:700 13px 'Fredoka';color:#fff;text-shadow:1.5px 0 0 var(--ink),-1.5px 0 0 var(--ink),0 1.5px 0 var(--ink),0 -1.5px 0 var(--ink)}
+.mn .vn.locked{background:linear-gradient(180deg,#eef0fa,#d9dcef)}
+.mn .vn.locked .bn{filter:saturate(.55) brightness(.92)}
+.mn .vn.soon{background:rgba(10,20,90,.28);border:4px dashed rgba(255,255,255,.55);box-shadow:none;color:#fff}
+.mn .vn.soon .cone{position:absolute;left:50%;top:44px;width:100px;height:100px;margin-left:-50px;filter:var(--key);opacity:.9}
+.mn .vn.soon .t{position:absolute;left:20px;right:20px;top:160px;text-align:center;font:400 24px/1.05 'Luckiest Guy';letter-spacing:.5px}
+.mn .vn.soon p{position:absolute;left:28px;right:28px;top:196px;text-align:center;font:700 13px/1.4 'Montserrat';color:#e4ecff}
+.mn .zn{position:absolute;height:120px;width:551px}
+.mn .zn .tl{left:12px;top:14px;width:80px;height:80px}
+.mn .zn .nm{position:absolute;left:108px;top:16px;font:400 25px/1 'Luckiest Guy';letter-spacing:.5px}
+.mn .zn .ds{position:absolute;left:108px;top:48px;font:700 12px 'Montserrat';color:var(--soft);white-space:nowrap}
+.mn .zn .en{position:absolute;right:14px;top:10px;display:flex;align-items:center;gap:8px}
+.mn .zn .en .cc{height:34px;padding:0 10px 0 6px;gap:4px;font:700 22px 'Fredoka'}
+.mn .zn .en .cc img{width:28px;height:28px;filter:var(--key)}
+.mn .zn .en small{font:800 11px 'Montserrat';letter-spacing:.6px;color:var(--soft);line-height:1.2;order:-1;text-align:right}
+.mn .zn .stt{position:absolute;left:108px;right:14px;top:70px;display:flex;gap:10px;justify-content:space-between}
+.mn .zn .stt .plate{position:relative;height:38px;font-size:13px;border-radius:12px;padding:0 10px}
+.mn .zn .stt .plate img{width:20px;height:20px}
+.mn .zn .gm{position:relative;width:138px;height:38px;display:flex;align-items:center;justify-content:center;padding-left:32px;--r:14px;--lp:6px}
+.mn .zn .gm .ic{left:2px;top:-5px;width:42px;height:42px}
+.mn .zn .gm span{font:400 18px 'Luckiest Guy';position:relative;margin-top:4px}
+.mn .zn.locked{background:linear-gradient(180deg,#eef0fa,#d9dcef)}
+.mn .zn.locked .tl{filter:saturate(.5)}
+.mn .vn .bn .bld b{position:absolute;width:9px;height:9px;border-radius:2px;background:rgba(255,248,200,.85);box-shadow:0 0 6px rgba(255,240,160,.9)}

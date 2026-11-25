@@ -1,7 +1,7 @@
 ---
 area: meta
 status: reference
-updated: 2026-11-24
+updated: 2026-11-25
 ---
 # HUSS HUSS HUSS Simulator
 
@@ -35,6 +35,9 @@ Andrew's brief of 2026-11-24 made a major UI overhaul the current pass ([[Develo
 Andrew approved the look and asked for a layout, responsiveness and interaction pass. On the `ui-layout` branch, also waiting for his review: the HUD laid out as data by importance, three candidate arrangements with one chosen, state-driven HUSS and SHOW OFF buttons, and layout tools in the lab ([[UI Layout]], [[UI Layout Research]]).
 
 He then asked for a hybrid layout (`ui-hybrid`, H1 Split chosen) and, after playing it, a polish pass (`ui-polish`, waiting for his review): an ordinary SHOW OFF now pays out without a card, milestones get a celebration ([[Reward Feedback]]); the goal card has the top-right corner with the boosts under it; the left menu is bigger. A proportions pass (`ui-proportions`) then set the sizes and padding of the menu, the progression tiles and the energy bar ([[UI Layout]]).
+
+> [!todo] Next: UI Overhaul 2.0
+> On 2026-11-25 Andrew approved a second redesign, worked on `ui-overhaul-2`: **Glaze** for the gameplay HUD and everyday menus, **Foil** for the Basketballs collection, with original art for every ball and move. It is designed, not built; the current UI stays as the fallback. See [[UI Overhaul 2]].
 
 ## Map of the vault
 
@@ -74,6 +77,7 @@ He then asked for a hybrid layout (`ui-hybrid`, H1 Split chosen) and, after play
 - [[UI System]]: how the UI is built · [[HUD and Panels]]: what is on screen
 - [[UI Design System]]: the look and its rules · [[UI Lab]]: where UI is looked at
 - [[UI Layout]]: where everything goes, by importance, on every device
+- [[UI Overhaul 2]]: the approved Glaze and Foil redesign, not yet built
 - [[Reward Feedback]]: what a show-off pays, light for an ordinary one, a celebration for a milestone
 - [[VFX]] · [[SFX and Music]] · [[Sound System]] · [[Camera Feedback]]
 - [[Venue Audio]]: the venues' music and DJs, and what each place sounds like

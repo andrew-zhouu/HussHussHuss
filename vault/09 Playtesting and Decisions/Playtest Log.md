@@ -11,6 +11,17 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-11-25: a prototype of the revised Glaze HUD at six screen sizes, in Studio
+
+**Build:** `ui-overhaul-2`, the game's source untouched. A throwaway runtime prototype: real engine UI objects drawn over the live HUD's rectangles in a Studio playtest, with the rebalanced sizes applied through the [[UI Lab]]'s `sizes` command. Its scripts are in `review/ui2/round2/studio/` (git-ignored). **Evidence:** screenshots of a prototype, not of an implementation, judged by eye. No overlap check, no measurement, no regression run.
+
+- **Captured at six sizes:** desktop 1920 x 1080, the Studio window 1421 x 574, console 1920 x 1080, tablet 1180 x 820, phone 844 x 390, small phone 667 x 375.
+- **Nothing overlapped, and no label was clipped,** at any of the six.
+- **Two near-misses** ([[Known Issues]]): on console the notification dot on UPGRADES touches a boost's timer; on the small phone the energy bar ends about 10 points from SHOW OFF.
+- **Not checked:** the redesign itself, which is not built; the Basketballs collection; real devices; how it feels in play; Roblox's own controls beyond what the captures show.
+
+**Result:** the revised proportions fit on six screens by eye, with two places to fix. Andrew had asked for this check *"in Studio at different resolutions, not just the mockup"* ([[Decision Log]], [[UI Overhaul 2]]).
+
 ## 2026-11-25: the lab's track buttons, traced
 
 **Build:** the working tree on `venue-audio`, after the F7 fix. **Evidence:**

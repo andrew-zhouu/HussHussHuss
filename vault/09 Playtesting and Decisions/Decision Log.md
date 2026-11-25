@@ -11,6 +11,110 @@ Decisions that shaped the game, newest first, with who made them and why. Entrie
 
 ---
 
+## 2026-11-25: correction: the body font is Gotham, not Montserrat
+
+**By:** Claude (the lead designer session), a correction to the documentation. **Status:** in force.
+
+[[UI Design System]] and [[UI System]] said the UI overhaul of 2026-11-24 set sentences in Montserrat Bold. `Theme.luau` has used GothamBold and GothamBlack since the first build, and the overhaul did not change it. The notes were wrong, not the code; they now say Gotham, with a dated correction. UI Overhaul 2.0 keeps Gotham.
+
+**Why:** the code is the authority. Found while writing [[UI Overhaul 2]], whose `tokens.json` also names Gotham.
+
+## 2026-11-25: the detailed design of UI Overhaul 2.0, decided by the lead
+
+**By:** Claude (the lead designer session), under Andrew's delegation of 2026-11-25: *"You can make the remaining detailed design decisions autonomously within this approved direction."* These are the lead's calls, not Andrew's words; he may change any of them. **Status:** in force; nothing built.
+
+- **The switch:** one setting, the look (`classic` or `glaze`), flipped live by a [[UI Lab]] command, `look`. `classic` is exactly today's interface. Stage 1 of `assets/ui/reference/ui2/HANDOFF.md`.
+- **The other menus' modes:** Moves and LOCK IN in Foil (collectibles, and the biggest progression moment); Upgrades, Shop, Settings with Codes, Rewards and Venues in Glaze. Each has its own layout: Moves a stage plus a programme of all eight; LOCK IN a ladder of forms with now and next.
+- **The Shop's coming-soon content:** the game's own passes and boosts as cards with a COMING SOON ribbon, no prices and no buy buttons, under the game's own line that everything is available when the game launches. `Config` holds Robux prices; they are deliberately not shown until the products have ids.
+- **A selected tab in a Glaze window** is a white plate with ink text.
+- **H1 Split and set B's positions stay:** the revised Glaze HUD Andrew approved is drawn on that layout.
+
+**Why:** each follows the approved direction: Foil for *"Collectibles and meaningful progression"*, Glaze for *"Gameplay and everyday interactions"*; an honest shop; the current UI kept as a fallback that can be compared live.
+
+**Affects:** [[UI Overhaul 2]], [[UI Lab]].
+
+## 2026-11-25: a Glaze icon is asked for per call, not by a global look
+
+**By:** Claude. **Status:** built (`Icons.luau`), used by no screen yet.
+
+`Icons.apply` takes a third argument, `"glaze"`, to show an icon from the Glaze atlas (with its sticker edge), instead of a global setting that would switch every icon at once.
+
+**Why:** a Glaze cell holds room round the drawing for the edge, so a label must be resized when it changes atlas (`Icons.GLAZE_SCALE`). Each call site opts in as its label is resized; a global switch would shrink every icon not yet resized. Until the Glaze atlas is uploaded the call falls back to the classic atlas, so nothing changes for players.
+
+**Affects:** [[UI Design System]], [[UI Overhaul 2]]; `StarterPlayerScripts/Client/UI/Icons.luau`, `tools/ui/icons_module.py`, `tools/ui/glaze_atlas.py`.
+
+## 2026-11-25: UI Overhaul 2.0 is built beside the current UI, one piece at a time
+
+**By:** Andrew. **Status:** in force; nothing built yet.
+
+*"Create `ui-overhaul-2` from the latest validated `venue-audio` branch. Keep `main` untouched. Preserve the current functioning UI as a fallback. Use the existing UI lab to compare the original and new interfaces. ... Do not merge into `main` without my approval."* The lead designer session (Fable) does creative direction, artwork and visual review; implementation is delegated to Opus agents. *"Use targeted Studio checks and rapid iteration rather than lengthy full-game regression runs."*
+
+**Why:** the project's standing rules (replace one thing at a time, keep the old path until the new one is verified, `main` is the validated branch), applied to a redesign that touches every screen.
+
+**Affects:** [[UI Overhaul 2]], [[UI Lab]].
+
+## 2026-11-25: references are drawn on the game's design canvas
+
+**By:** Claude (the lead designer session). **Status:** in force.
+
+Every UI Overhaul 2.0 reference is drawn at the 1280 by 720 canvas `Layout.luau` uses.
+
+**Why:** the first round of mockups was drawn on a board shorter than that canvas, which made every button about 18% too large for its screen.
+
+**Affects:** [[UI Overhaul 2]], `assets/ui/reference/ui2/README.md`.
+
+## 2026-11-25: the rest of UI Overhaul 2.0: Shop, Codes, Rewards, each menu its own
+
+**By:** Andrew (final direction). **Status:** in force; nothing built yet.
+
+- The Shop uses the shopping bag icon and takes the former Codes position; Codes moves into Settings; Rewards expands across two columns.
+- Each major menu gets its own appropriate interface. Larger desktop menus are acceptable when they improve item presentation.
+- *"The Shop uses polished, honest Coming Soon content until real products exist."*
+- Custom illustrations are the foundation for Balls and Moves; 3D previews may complement artwork when they improve presentation and perform well.
+- *"For Moves, create eight distinct visual identities based on their actual animations."*
+- Existing gameplay mechanics, economy, audio, VFX and animations remain unchanged.
+
+**Why:** his brief: the interface should present items like a premium game without changing what the game does.
+
+**Affects:** [[UI Overhaul 2]], [[HUD and Panels]], [[UI Layout]].
+
+## 2026-11-25: two modes: Glaze for play, Foil for collectibles
+
+**By:** Andrew. **Status:** in force.
+
+*"Glaze: Gameplay and everyday interactions"* and *"Foil: Collectibles and meaningful progression"*, *"with shared design tokens and a consistent motion language"*. *"I don't want to make every interface dark and gold."*
+
+**Why:** his philosophy for the game: *"HUSS HUSS HUSS should combine the exaggerated, tactile fun of a great Roblox simulator with the production quality and item presentation of a premium game."*
+
+**Affects:** [[UI Overhaul 2]]; the tokens in `assets/ui/reference/ui2/tokens.json`.
+
+## 2026-11-25: Foil for the Basketballs collection, with original art for every ball
+
+**By:** Andrew (final direction). **Status:** in force; designed, not built.
+
+*"I've decided to use Foil as the default Basketballs interface, rather than Hybrid."* Refinements:
+
+- a dark indigo background with restrained gold: *"Gold should emphasize the selected item, important collection details, and moments of progression. Ordinary basketball cards should retain their own distinctive colors"*;
+- an optional collection grid behind *"a small, intuitive collection-grid toggle in the upper-right of the Basketballs menu, near but visually separate from the close button"*; *"Selecting a basketball from the grid should bring the player back to that ball's featured showcase"*;
+- playful interactions without *"excessive gold, constant moving highlights, or effects that compete with the actual basketball artwork"*;
+- artwork as *"an extremely high priority"*: *"beautiful, original, distinctive illustrations for all 12 basketballs"*; *"Don't just create one basketball drawing and recolor it twelve times"*; *"Don't let placeholder artwork survive into the finished interface"*; *"I'll handle any manual Roblox asset uploads that require my account."*
+
+**Why:** the collection is where the game shows its items; Foil presents them as collectibles. Hybrid was the alternative he set aside.
+
+**Affects:** [[UI Overhaul 2]]; `assets/ui/art/make_art.py`, `tools/ui/art_atlas.py`, `tools/ui/art_module.py`.
+
+## 2026-11-25: the revised Glaze HUD
+
+**By:** Andrew, in two steps. **Status:** in force; designed and prototyped, not built.
+
+Round 2 feedback: *"HUD: I approve Glaze as the design direction, with some important adjustments."* A shopping bag or storefront icon on SHOP (*"The diamond currently reads like premium currency rather than a shop"*); smaller, re-spaced secondary navigation and progression buttons; HUSS and SHOW OFF kept *"large and visually dominant"*; the glossy chunky styling preserved; the composition checked *"in Studio at different resolutions, not just the mockup"*.
+
+Final direction: *"The creative direction is approved: Glaze for the main gameplay HUD, with a refined Foil design for the Basketballs collection."* *"Use the revised Glaze HUD as the foundation."* Approved: the shopping bag icon; smaller secondary navigation with improved spacing; smaller Upgrades, Balls and Moves buttons; large HUSS and SHOW OFF (*"Their prominence is intentional"*); the expanded Rewards button; Codes relocated into Settings; the glossy, chunky, dimensional styling. *"Continue refining visual details and responsiveness, including the console overlap".*
+
+**Why:** his review of the round 1 and round 2 mockups, and of a Studio prototype of the revised sizes at six screen sizes ([[Playtest Log]], 2026-11-25).
+
+**Affects:** [[UI Overhaul 2]], [[UI Layout]], [[HUD and Panels]]. The design keeps H1 Split as the arrangement (`tokens.json`, `hud`).
+
 ## 2026-11-25: a candidate clicked in the lab plays at once, wherever you are
 
 **By:** Andrew. Clicking tracks in the VENUE AUDIO lab did not audibly change the music. He asked for a trace from the button to the deck, and for auditioning to be *"immediate and unmistakable"*: a clicked candidate audible *"without requiring me to walk somewhere else, wait for a rotation boundary, or restart the playtest"*, replacing the previous music rather than layering, with each track's asset and permission checked. Any fix limited to the lab should leave the game's music transitions alone.
