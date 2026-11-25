@@ -11,6 +11,20 @@ Decisions that shaped the game, newest first, with who made them and why. Entrie
 
 ---
 
+## 2026-11-25: a candidate clicked in the lab plays at once, wherever you are
+
+**By:** Andrew. Clicking tracks in the VENUE AUDIO lab did not audibly change the music. He asked for a trace from the button to the deck, and for auditioning to be *"immediate and unmistakable"*: a clicked candidate audible *"without requiring me to walk somewhere else, wait for a rotation boundary, or restart the playtest"*, replacing the previous music rather than layering, with each track's asset and permission checked. Any fix limited to the lab should leave the game's music transitions alone.
+
+**By:** Claude: a lab click is a **preview**. Its venue is heard as if you stood on its dance floor, and the other venue is silent. The DJ's moves, a stopped record and the lock-in track are cleared for it. The new track replaces the old in a quarter of a second. END PREVIEW, GO TO, WALK and the A/B row end it.
+
+The game's own transitions keep their design. Four faults found in the trace are fixed in the shared engine:
+- the new track loads on the deck not being heard;
+- its fade-in starts in the frame it plays;
+- a deck at no volume stops;
+- a venue out of earshot does not play.
+
+**Why:** the clicks Andrew made were mostly party tracks while he stood in OVERTIME, out of the party's earshot by design. A lab must not depend on where you stand.
+
 ## 2026-11-25: the venues get their own music, DJs and soundscapes
 
 **By:** Andrew (the venue music and soundscape brief, and his answers to the questions on it). Each location should be identifiable by audio alone, with spatial transitions (the club's bass muffled from the alley, opening up as you walk in). The party: a casual house party, looser than the club, party-pop, hip-hop, funk or dance welcome. OVERTIME: *"mainstream dance-pop with a strong house/club influence ... catchy, energetic, upbeat club music with strong basslines, infectious rhythms, and memorable grooves"*, not cinematic EDM, a phonk montage or nonstop festival drops; *"prioritize musical quality over BPM or genre labels"*. Vocals: hooks, chops and occasional lyrics are fine, but *"avoid songs with prominent, continuous singing that competes with the HUSS vocals and crowd chant"*. *"Only use music we're permitted to use in the game."* Tempo: *"Do not significantly slow down HUSSING just to match the background track"*; the HUSS, its voice and the chant keep their cadence, dancers, lights and DJ effects may follow the music, and nothing is forced onto one rigid tempo. The OVERTIME DJ reacts visibly (a hand up on a build, reaching for the decks on a cut, reacting to the crowd HUSSing, bringing the beat back), in proportion: triggers now, big animation work in the cinematic pass. A rotation of two or three tracks may come, but *"one strong default per venue is fine until I've approved the alternatives"*; he picks by ear from a shortlist with each track's name, asset id, style and why it was shortlisted. LOCK IN keeps `AURA = ∞` everywhere. If the library lacks good club music, report back rather than make mediocre loops. When a crowd converts, *"the HUSS chant should become the central musical and comedic event."* The current soundscape stays as an A/B fallback; `main` stays untouched.

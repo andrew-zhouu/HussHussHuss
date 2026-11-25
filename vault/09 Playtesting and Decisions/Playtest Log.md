@@ -11,6 +11,44 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-11-25: the lab's track buttons, traced
+
+**Build:** the working tree on `venue-audio`, after the F7 fix. **Evidence:**
+
+- the running client's decks read directly (asset, ready, playing, position, fader, the room's meter);
+- the dev link (`fx venue now`, `fx venue clicktest`, `fx venue trace`).
+
+**Nothing was heard**; "playing" and the meter's level are what was measured.
+
+- **Why Andrew heard no change:**
+  - every click in the session's log was a party track, made while he stood in OVERTIME, where the party is out of earshot and its decks rest;
+  - the switch went through all the same, and left both party decks playing at no volume: a deck at no volume was only stopped while it was still fading;
+  - a click while a venue was locked in only recorded the choice;
+  - a second click while the first track loaded would have reloaded the deck being heard.
+- **The engine itself switched properly** for a venue in earshot. At OVERTIME "I Can't" crossfaded to "You Got It" over 1.2 s and the old deck stopped. A second switch loaded "Crab Rave" onto the deck that had held "I Can't" (its length changed to 161.3 s). An AudioPlayer reports not ready the instant its asset changes, so a reused deck cannot start early.
+- **Fixed:**
+  - a lab click is now a preview, heard anywhere;
+  - a quiet deck takes each new track, and its fade-in is set in the frame it starts;
+  - a deck at no volume stops;
+  - a venue out of earshot loads a track without playing it.
+- **Checked, after each click:**
+  - **OVERTIME, from inside the club:** You Got It, Crab Rave, Edm Party Time, then back to I Can't;
+  - **the party, from inside OVERTIME:** Playful Electro Funk, Frat Party Frontin (c), Disco Sapiens, Party Hype A, then back to Pool Party (a);
+  - **during a lock-in** (AURA replaced, then stopped) and **mid-breakdown** (the DJ's filters reset);
+  - **from the court**, one candidate of each venue.
+
+  Each time the live deck held exactly the clicked track's asset id (nine different ids), played, and moved on about 0.6 s per 0.6 s. Only one deck played. The room's meter peaked between 0.09 and 0.32. The other venue fell silent on the first click. One check caught "I Can't" wrapping from its loop's end to its start (167.1 s → 45.8 s).
+- **Ending the preview** left the chosen track playing in OVERTIME's room. At the court both venues came back through their outside paths.
+- **The Output** showed no load or permission failure for any track.
+
+## 2026-11-25: F7 and the sound lab
+
+**Build:** the working tree on `venue-audio`, after `e52c8d6`. **Evidence:** keys sent to a Studio playtest with the MCP's keyboard input, a listener on `UserInputService.InputBegan` in the running client, the lab's instances read back.
+
+- **Andrew reported that F7 did not open the sound lab.** It never had: the key arrives with `gameProcessedEvent` true (F7 only: F6, F8 and Z arrive false), and the lab's handler skipped handled keys. Nothing in the game binds F7 (the 13 ContextActionService bindings were checked). The handler now takes F7 whatever the flag, is connected before the dev link's remote is waited for, and reports a lab that fails to build.
+- **A second fault, from `e52c8d6`:** the sound lab and the UI lab shared one variable, so after a UI lab command F7 would have shown and hidden the UI lab's screen, and the sound lab broke the UI lab's commands. They have their own now.
+- **Checked after the fixes:** F7 opened, hid and opened the lab again (always one panel); after a UI lab command (`device off`) F7 still toggled only the sound lab; `fx panel venue` opened the VENUE AUDIO page, which loaded all nine candidate tracks within 10 s and stayed on that page.
+
 ## 2026-11-25: venue music, DJs and soundscapes, measured
 
 **Build:** the working tree on `venue-audio` (the commit this entry is part of). **Evidence:**

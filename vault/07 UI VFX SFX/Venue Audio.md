@@ -105,18 +105,18 @@ A **bed** is a short library recording played as one continuous sound: chunks fr
 
 > [!success] Implemented on the `venue-audio` branch, 2026-11-25
 
-F7 now has two pages; **VENUE AUDIO** is the second ([[Sound System]] has the first):
+F7 now has two pages; **VENUE AUDIO** is the second ([[Sound System]] has the first). Opening it loads every candidate track ahead, so switching between them is quick; its status line counts how many are loaded.
 
 - **SOUNDSCAPE (A/B):** this pass or the one before; ambience on or off; the lonely court loop.
 - **GO TO** a place, or **WALK** a way in or out at walking pace (into and out of the club, from the alley through the stage door, from the court to the party).
-- **OVERTIME TRACK** and **PARTY TRACK:** each candidate, switched at once (crossfaded).
+- **OVERTIME TRACK** and **PARTY TRACK:** each candidate as a **preview** (`VenueMusic.auditionTrack`): heard at once wherever you are, its venue as if you stood on its dance floor and the other venue silent. Nothing holds it down: the DJ's moves, a stopped record and the lock-in track are cleared, though a lock-in's lights and crowd stay. The new track replaces the old in a quarter of a second, on the deck not being heard. **END PREVIEW** (or GO TO, WALK, the A/B row) gives the music back to where you stand. The game's own changes of track are not previews.
 - **DJ AT OVERTIME:** breakdowns as if a few, half or most turned; stop and resume the record; the lock-in (a real one, or just AURA on and off). **BREAKDOWN** forces one style.
 - **DJ AT THE PARTY:** the reaction hold, stop, resume, lock-in.
 - **TEMPO AND VARIETY:** tempo lock, rotation, the DJ's own moves, squeaks.
 - **VOLUME:** Music, Crowd and Effects as in SETTINGS, and the music's off switch.
-- The status lines: each venue's track, tempo, where you are (in the room, the cutoff, outside), its bar, a breakdown, its level; the places; the DJs' last moves; and the chosen tracks' notes.
+- The status lines: what each venue's live deck really plays (asset id, loading or playing, position, the volume it is heard at, PREVIEW, a load failure, two decks only while crossfading), a warning when the Music volume or switch silences everything; each venue's track, tempo, where you are (in the room, the cutoff, outside), its bar, a breakdown, its level; the places; the DJs' last moves; and the chosen tracks' notes.
 
-From the dev link: `client fx venue` and its subcommands `mode`, `track`, `break`, `style`, `stop`, `resume`, `lock`, `meter` (each path's level and its low, mid and high bands), `trace` and `breaktrace` (the chain, a row every 0.4 s), `walk`, `tempo`, `ambience`, `court`. `fx mask` and `fx watch` read the new music's meters when it plays a venue.
+From the dev link: `client fx venue` and its subcommands `mode`, `track` (the game's own change of track), `audition` (a lab button's preview), `endpreview`, `now` (each venue's live deck), `clicktest <venue> <key,key,...>` (previews in a row, each checked: the asset, playing, the position moving, the volume, how many decks sound, the room's level, the other venue), `break`, `style`, `stop`, `resume`, `lock`, `meter` (each path's level and its low, mid and high bands), `trace` and `breaktrace` (the chain, a row every 0.4 s), `walk`, `tempo`, `ambience`, `court`. `fx mask` and `fx watch` read the new music's meters when it plays a venue.
 
 Fixed on the way: the sound lab's highlights and status lines never refreshed. The loop that updates them started before the panel was on the screen, found no parent and stopped at once.
 

@@ -298,7 +298,7 @@ Crowd voices that call out are 3D sounds where their guest stands (`Audio.cueAt`
 
 > [!success] Implemented on the `vfx-sfx` branch, 2026-11-24
 
-**F7** in a Studio playtest shows a panel on the right of the screen (or `client fx panel`). Studio only, like all the dev tools. Its rows:
+**F7** in a Studio playtest shows a panel on the right of the screen, and hides it again (or `client fx panel`; `client fx panel venue` opens it on its VENUE AUDIO page). Studio only, like all the dev tools. The engine marks F7 as already handled in a playtest, so the key is taken whatever that flag says; until 2026-11-25 it was not, and F7 never opened the panel. Its rows:
 
 - **THE HUSS:** three deliberate HUSSes; fast taps (9 a second for 4 s); a 15-second hold; a 12-second hold that builds from grounded to locked in; **Interrupt** (held, a short pause the rhythm survives, a long pause that starts it again); **Fill tank** (real HUSSes from nine tenths full until the tank is full); stop. All but Fill tank are *rehearsed* HUSSes (`HussController.rehearse`): the real rhythm, body and sound, but they earn nothing, so the tank never stops them.
 - **MOMENTUM:** auto, or pinned at grounded, charging or locked in.

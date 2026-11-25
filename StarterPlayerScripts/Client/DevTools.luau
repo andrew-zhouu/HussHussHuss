@@ -40,8 +40,10 @@ local DevTools = {}
 
 local localPlayer = Players.LocalPlayer
 local labWalk -- walks your character along a path (defined with the sound lab, used by `fx venue walk`)
-local labGui = nil -- the sound lab, once made
-local labPages = nil -- its pages: { huss, venue }
+-- The sound lab, once made, and its pages { huss, venue } (`fx panel`). Named apart from the UI lab's
+-- `labGui` below: sharing it made F7 toggle the UI lab's screen, and broke the UI lab's commands.
+local soundLabGui = nil
+local soundLabPages = nil
 local commands = {}
 local cameraLock = nil -- { position, lookAt }
 
@@ -1565,6 +1567,57 @@ function commands.fx(a, b, c, d, e)
 			VenueMusic.setLocked(tostring(c), d == "on")
 		elseif b == "meter" then
 			return VenueMusic.meter(c or "overtime")
+		elseif b == "audition" then
+			-- fx venue audition <venue> <key>: what a lab track button does (a preview, heard anywhere)
+			return VenueMusic.auditionTrack(tostring(c), tostring(d))
+		elseif b == "endpreview" then
+			VenueMusic.endAudition()
+		elseif b == "clicktest" then
+			-- fx venue clicktest <venue> <key,key,...>: each as a lab click (a preview), then what plays:
+			-- the live deck's asset, playing or not, its position moving, its volume, how many decks
+			-- play and sound, the room's level, and the other venue (at most five keys: the dev link
+			-- gives up on answers after about 20 s)
+			local venueId = tostring(c)
+			local otherId = venueId == "party" and "overtime" or "party"
+			local rows = {}
+			for index, key in string.split(tostring(d), ",") do
+				if index > 5 then
+					break
+				end
+				VenueMusic.auditionTrack(venueId, key)
+				task.wait(1.3)
+				local first = VenueMusic.nowPlaying(venueId)
+				local peak = 0
+				local started = os.clock()
+				while os.clock() - started < 0.6 do
+					peak = math.max(peak, VenueMusic.nowPlaying(venueId).rms)
+					RunService.Heartbeat:Wait()
+				end
+				local now = VenueMusic.nowPlaying(venueId)
+				local other = VenueMusic.nowPlaying(otherId)
+				table.insert(rows, string.format(
+					"%s -> asset %s (%s), %s, pos %.2f→%.2f, fader %.2f level %.2f heard %.2f, decks playing %d sounding %d, room rms peak %.3f%s | %s level %.2f%s",
+					key, now.asset:match("%d+$") or "-", tostring(MusicBank.tracks[key] and MusicBank.tracks[key].id),
+					now.playing and "playing" or "NOT PLAYING", first.position, now.position,
+					now.fader, now.level, now.effective, now.decksPlaying, now.sounding, peak,
+					now.failed and (" FAILED: " .. now.failed) or "",
+					otherId, other.level, other.idle and " (resting)" or ""
+				))
+			end
+			return table.concat(rows, " || ")
+		elseif b == "now" then
+			-- fx venue now: what each venue's live deck plays, and every deck's state
+			local lines = {}
+			for _, venueId in { "overtime", "party" } do
+				local now = VenueMusic.nowPlaying(venueId)
+				table.insert(lines, string.format(
+					"%s%s: %s %d %s%s pos %.1f fader %.2f level %.2f room %.2f heard %.2f sounding %d%s",
+					VenueMusic.audition == venueId and "PREVIEW " or "", venueId, tostring(now.key), now.id,
+					now.ready and "ready" or "loading", now.playing and " playing" or "", now.position,
+					now.fader, now.level, now.room, now.effective, now.sounding, now.idle and " idle" or ""
+				))
+			end
+			return table.concat(lines, " || ")
 		elseif b == "walk" then
 			-- fx venue walk club|clubOut|alley|party: walks you that way (then `fx venue trace`)
 			task.spawn(labWalk, tostring(c))
@@ -2002,12 +2055,16 @@ function commands.fx(a, b, c, d, e)
 	elseif a == "panel" then
 		-- fx panel [venue|huss]: shows or hides the sound lab; with a page, shows that page
 		if b == "venue" or b == "huss" then
-			if not (labGui and labGui.Enabled) then
+			if not (soundLabGui and soundLabGui.Enabled) then
 				DevTools.soundLab()
 			end
-			if labPages then
-				labPages.huss.Visible = b == "huss"
-				labPages.venue.Visible = b == "venue"
+			if soundLabPages then
+				soundLabPages.huss.Visible = b == "huss"
+				soundLabPages.venue.Visible = b == "venue"
+			end
+			if b == "venue" then
+				local ready, count = VenueMusic.preloadCandidates()
+				return string.format("sound lab: venue (candidate tracks loaded: %d of %d)", ready, count)
 			end
 			return "sound lab: " .. b
 		end
@@ -2065,8 +2122,8 @@ function commands.fx(a, b, c, d, e)
 end
 
 -- The sound lab: a panel on the screen in Studio to hear and see every part of the HUSS's sound and
--- look live, without devlink (F7 shows and hides it). Studio only, like everything here. (labGui,
--- labPages: declared at the top, for `fx panel`.)
+-- look live, without devlink (F7 shows and hides it). Studio only, like everything here.
+-- (soundLabGui, soundLabPages: declared at the top, for `fx panel`.)
 local labStop = false
 local labTrace = {}
 
@@ -2107,6 +2164,7 @@ labWalk = function(name: string)
 	if not path then
 		return
 	end
+	VenueMusic.endAudition() -- a walk is to hear the music change with where you are
 	local points = {}
 	for _, p in path do
 		table.insert(points, name == "party" and p or WorldSpec.Club.cframe:PointToWorldSpace(p))
@@ -2135,9 +2193,9 @@ local function labShow(move: number)
 end
 
 function DevTools.soundLab(): boolean
-	if labGui then
-		labGui.Enabled = not labGui.Enabled
-		return labGui.Enabled
+	if soundLabGui then
+		soundLabGui.Enabled = not soundLabGui.Enabled
+		return soundLabGui.Enabled
 	end
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "SoundLab"
@@ -2172,7 +2230,7 @@ function DevTools.soundLab(): boolean
 	local panel = makePage("Panel")
 	local venuePanel = makePage("VenueAudio")
 	venuePanel.Visible = false
-	labPages = { huss = panel, venue = venuePanel }
+	soundLabPages = { huss = panel, venue = venuePanel }
 	local target = panel -- the page being built
 	local order = 0
 	local highlights = {} -- { button, isOn }
@@ -2290,6 +2348,7 @@ function DevTools.soundLab(): boolean
 			end, function() return panel.Visible end },
 			{ "VENUE AUDIO", function()
 				panel.Visible, venuePanel.Visible = false, true
+				VenueMusic.preloadCandidates()
 			end, function() return venuePanel.Visible end },
 		})
 	end
@@ -2501,11 +2560,19 @@ function DevTools.soundLab(): boolean
 		{ "Ambience", function() Soundscape.enabled = not Soundscape.enabled end, function() return Soundscape.enabled end },
 		{ "Court loop", function() VenueMusic.courtMusic = not VenueMusic.courtMusic end, function() return VenueMusic.courtMusic end },
 	})
+	-- Going somewhere ends a preview, so you hear the music from where you are.
+	local function goTo(...)
+		local args = { ... }
+		return function()
+			VenueMusic.endAudition()
+			devServer(table.unpack(args))
+		end
+	end
 	row("GO TO (then listen)", {
-		{ "Party floor", function() devServer("tp", "arrival", "party") end },
-		{ "OVERTIME", function() devServer("tp", "arrival", "overtime") end },
-		{ "Court", function() devServer("tp", "court") end },
-		{ "Alley", function() devServer("tp", "alley") end },
+		{ "Party floor", goTo("tp", "arrival", "party") },
+		{ "OVERTIME", goTo("tp", "arrival", "overtime") },
+		{ "Court", goTo("tp", "court") },
+		{ "Alley", goTo("tp", "alley") },
 	})
 	row("WALK (the way in and out, at walking pace)", {
 		{ "Into club", function() labWalk("club") end },
@@ -2520,14 +2587,18 @@ function DevTools.soundLab(): boolean
 			local label = #track.title > 13 and (string.sub(track.title, 1, 12) .. "…") or track.title
 			table.insert(buttons, {
 				label,
-				function() VenueMusic.setTrack(venueId, key) end,
+				-- A preview: heard at once wherever you are (VenueMusic.auditionTrack).
+				function() VenueMusic.auditionTrack(venueId, key) end,
 				function() return VenueMusic.choice[venueId] == key end,
 			})
 		end
 		row(title, buttons)
 	end
-	trackRow("overtime", "OVERTIME TRACK (first: the default; last: the old one)")
-	trackRow("party", "PARTY TRACK (first: the default; last: the old one)")
+	trackRow("overtime", "OVERTIME TRACK: click to hear it now, wherever you are (first: the default; last: the old one)")
+	trackRow("party", "PARTY TRACK: click to hear it now, wherever you are (first: the default; last: the old one)")
+	row("PREVIEW (a clicked track plays as if you stood on its floor; the other venue is quiet)", {
+		{ "End preview", function() VenueMusic.endAudition() end },
+	})
 	row("DJ AT OVERTIME (as if a show-off turned this much)", {
 		{ "Small", function() VenueMusic.labBreakdown("overtime", 0.15) end },
 		{ "Half", function() VenueMusic.labBreakdown("overtime", 0.5) end },
@@ -2597,7 +2668,7 @@ function DevTools.soundLab(): boolean
 		{ "Effects 1", setVolume("effectsVolume", 1), settingIs("effectsVolume", 1) },
 	})
 	local venueStatus = text("", 12, Color3.fromRGB(210, 220, 255))
-	venueStatus.Size = UDim2.new(1, 0, 0, 170)
+	venueStatus.Size = UDim2.new(1, 0, 0, 230)
 	venueStatus.TextYAlignment = Enum.TextYAlignment.Top
 	local why = text("", 11, Color3.fromRGB(150, 170, 230))
 	why.Size = UDim2.new(1, 0, 0, 90)
@@ -2649,9 +2720,27 @@ function DevTools.soundLab(): boolean
 						table.insert(failed, reason)
 					end
 					local djLog = VenueMusic.log
+					local ready, count = VenueMusic.preloadCandidates()
+					-- What each venue really plays: its live deck's asset, state and heard volume.
+					local function nowLine(venueId: string): string
+						local now = VenueMusic.nowPlaying(venueId)
+						if not now then
+							return ""
+						end
+						return string.format(
+							"%s%s ▶ %s (%d) · %s%s · %.1f s · heard %.2f%s%s",
+							VenueMusic.audition == venueId and "PREVIEW · " or "", string.upper(venueId), now.title, now.id,
+							now.ready and (now.playing and "playing" or "loaded") or "loading",
+							now.idle and " (out of earshot)" or "", now.position, now.effective,
+							now.sounding > 1 and string.format(" · %d decks (crossfading)", now.sounding) or "",
+							now.failed and (" · NOT LOADED: " .. now.failed) or ""
+						)
+					end
+					local muted = Audio.busVolume("Music") < 0.01 and "\nMUSIC IS OFF OR AT 0 IN SETTINGS: nothing will be heard" or ""
 					venueStatus.Text = string.format(
-						"%s soundscape\n%s\n%s\nplaces: %s\nambience: %s · last %s\nDJ: %s\n%s%s",
-						VenueMusic.mode == "new" and "THIS PASS'S" or "THE PREVIOUS",
+						"%s\n%s%s\n%s soundscape · candidate tracks loaded %d of %d\n%s\n%s\nplaces: %s\nambience: %s · last %s\nDJ: %s\n%s%s",
+						nowLine("overtime"), nowLine("party"), muted,
+						VenueMusic.mode == "new" and "THIS PASS'S" or "THE PREVIOUS", ready, count,
 						VenueMusic.describe("overtime"), VenueMusic.describe("party"),
 						Soundscape.where, #levels > 0 and table.concat(levels, ", ") or "none", Soundscape.last,
 						table.concat({ djLog[#djLog - 2] or "", djLog[#djLog - 1] or "", djLog[#djLog] or "" }, " ; "),
@@ -2669,14 +2758,31 @@ function DevTools.soundLab(): boolean
 		end
 	end)
 	gui.Parent = localPlayer:WaitForChild("PlayerGui")
-	labGui = gui
+	soundLabGui = gui
 	return true
+end
+
+-- F7 shows and hides the sound lab, any time in a Studio playtest. The engine marks F7 as already
+-- handled (gameProcessedEvent is true for it, and false for F6, F8 or a letter: measured in a
+-- playtest, 2026-11-25), so the flag is not checked: a function key never types into a text box.
+-- It was checked before, and F7 never opened the lab. A lab that fails to build says why.
+local function toggleLab()
+	local ok, problem = pcall(DevTools.soundLab)
+	if not ok then
+		warn("[DevTools] the sound lab could not open: " .. tostring(problem))
+	end
 end
 
 function DevTools.init()
 	if not RunService:IsStudio() then
 		return
 	end
+	-- First, so F7 works even if the dev link's remote is slow to appear (below).
+	game:GetService("UserInputService").InputBegan:Connect(function(input)
+		if input.KeyCode == Enum.KeyCode.F7 then
+			toggleLab()
+		end
+	end)
 	local devEvent = Net.devEvent()
 	if not devEvent then
 		return
@@ -2689,12 +2795,6 @@ function DevTools.init()
 		end
 		local ok, result = pcall(handler, table.unpack(args or {}))
 		devEvent:FireServer("__result", id, ok, ok and (result == nil and "ok" or result) or tostring(result))
-	end)
-	-- F7: the sound lab (DevTools.soundLab).
-	game:GetService("UserInputService").InputBegan:Connect(function(input, processed)
-		if not processed and input.KeyCode == Enum.KeyCode.F7 then
-			DevTools.soundLab()
-		end
 	end)
 	-- Keep a dev camera where it was put (the default camera scripts would otherwise fight it).
 	RunService:BindToRenderStep("HussDevCamera", Enum.RenderPriority.Camera.Value + 3, function()

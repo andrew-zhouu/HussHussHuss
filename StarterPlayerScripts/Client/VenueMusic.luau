@@ -172,7 +172,9 @@ local function newDeck(v, name: string)
 end
 
 -- Puts track `key` on a deck, with the clock `timing`, and starts it where every client has it.
-local function load(v, deck, key: string, timing)
+-- `done(ok)`, if given, is called the moment the track is ready (or failed), in the same frame,
+-- unless a later load on this deck has replaced it.
+local function load(v, deck, key: string, timing, done: ((boolean) -> ())?)
 	local track = MusicBank.tracks[key]
 	deck.key = key
 	deck.timing = timing
@@ -199,17 +201,27 @@ local function load(v, deck, key: string, timing)
 		if not player.IsReady then
 			VenueMusic.failed[key] = string.format("%s (%d) did not load in 12 s: moderation, permission or the network", track.title, track.id)
 			warn("[VenueMusic] " .. VenueMusic.failed[key])
+			if done then
+				done(false)
+			end
 			return
 		end
 		VenueMusic.failed[key] = nil
 		deck.length = player.TimeLength
-		player.TimePosition = positionAt(timing, serverNow() + 0.02, deck.length)
-		player:Play()
 		deck.ready = true
 		deck.lastSync = os.clock()
-		-- The venue is this module's from the moment its track plays (Audio's goes quiet).
+		-- A venue out of earshot (its decks resting) loads, but plays only when it is heard again
+		-- (startVenue): before, a track chosen then played on at no volume, never stopped.
+		if not v.idle and VenueMusic.mode == "new" then
+			player.TimePosition = positionAt(timing, serverNow() + 0.02, deck.length)
+			player:Play()
+		end
+		-- The venue is this module's from the moment its track is ready (Audio's goes quiet).
 		if v.decks[v.live] == deck then
 			v.started = true
+		end
+		if done then
+			done(true)
 		end
 	end)
 end
@@ -666,37 +678,61 @@ local function stopDecks(v)
 	table.clear(v.written) -- written behind `write`'s back: write everything afresh
 end
 
--- Changes a venue's track: the other deck loads it, and they crossfade once it plays.
-local function switchTo(v, key: string, why: string)
-	local old = liveDeck(v)
-	if old.key == key and old.ready then
+-- Changes a venue's track: the deck not being heard loads it, and the two crossfade (over `fade`
+-- seconds, XFADE by default) once it plays; every other deck fades out and stops. A second choice
+-- while the first is still loading takes the same quiet deck, so the music never drops out.
+local function switchTo(v, key: string, why: string, fade: number?)
+	local live = liveDeck(v)
+	local rate = 1 / (fade or XFADE)
+	if live.key == key and v.live ~= 3 then
+		if not live.ready then
+			return -- already on its way (the switch that is loading it will fade it in)
+		end
+		-- Already this track: make sure it is the one heard, alone.
+		if not live.player.IsPlaying and not v.idle then
+			live.player.TimePosition = positionAt(live.timing, serverNow() + 0.02, live.length)
+			live.player:Play()
+			live.drift = nil
+		end
+		v.fadeRate = rate
+		live.target = 1
+		live.level = math.max(live.level, 0.001)
+		for _, deck in v.decks do
+			if deck ~= live then
+				deck.target = 0
+			end
+		end
 		return
 	end
-	local index = v.live == 1 and 2 or 1
+	local a, b = v.decks[1], v.decks[2]
+	local index = a.level <= b.level and 1 or 2
 	local deck = v.decks[index]
-	load(v, deck, key, timingOf(v.id, key))
 	v.live = index
 	v.key = key
 	deck.level, deck.target = 0, 0
 	note(string.format("%s: %s (%s)", v.id, MusicBank.tracks[key].title, why))
-	task.spawn(function()
-		local waited = os.clock()
-		while not deck.ready and os.clock() - waited < 12.5 and v.decks[v.live] == deck do
-			task.wait(0.05)
-		end
+	load(v, deck, key, timingOf(v.id, key), function(ok: boolean)
 		if v.decks[v.live] ~= deck then
+			return -- replaced by a later choice
+		end
+		if not ok then
+			-- It did not load: keep what was playing (the reason is in VenueMusic.failed).
+			local other = v.decks[index == 1 and 2 or 1]
+			if other.key and other.ready then
+				v.live = index == 1 and 2 or 1
+				v.key = other.key
+			end
+			note(v.id .. ": " .. key .. " failed to load, kept " .. tostring(v.key))
 			return
 		end
-		if not deck.ready then
-			-- It did not load: stay with the old one.
-			v.live = table.find(v.decks, old) or 1
-			v.key = old.key
-			note(v.id .. ": " .. key .. " failed to load, kept " .. tostring(old.key))
-			return
-		end
-		v.fadeRate = 1 / XFADE
+		-- In the same frame as it starts: the fade-in is set before anything can stop it.
+		v.fadeRate = rate
 		deck.target = 1
-		old.target = 0
+		for _, other in v.decks do
+			if other ~= deck then
+				other.target = 0
+			end
+		end
 	end)
 end
 
@@ -992,6 +1028,7 @@ function VenueMusic.setMode(mode: string)
 		return
 	end
 	VenueMusic.mode = mode
+	VenueMusic.audition = nil
 	for _, v in venues do
 		cancelPlan(v, 0.02)
 		if mode == "previous" then
@@ -1016,6 +1053,111 @@ function VenueMusic.setTrack(venueId: string, key: string)
 	if VenueMusic.mode == "new" and not v.lockedIn then
 		switchTo(v, key, "chosen")
 	end
+end
+
+-- The sound lab's preview -------------------------------------------------------------------------------
+-- A candidate clicked in the lab is heard at once, wherever you are: its venue as if you stood on
+-- its dance floor, the other venue silent, nothing holding it down (a DJ's move, a stopped record,
+-- the lock-in track: a lock-in's lights and crowd stay locked in), the new track replacing the old
+-- in a quarter of a second. Until END PREVIEW (or GO TO, WALK, the A/B row) gives the music back to
+-- where you stand. Studio only: the game's own changes of track are not touched by it.
+VenueMusic.audition = nil -- the venue being previewed
+local PREVIEW_FADE = 0.25
+
+function VenueMusic.auditionTrack(venueId: string, key: string): string
+	local v = venues[venueId]
+	local track = MusicBank.tracks[key]
+	if not v or not track then
+		return "no such venue or track"
+	end
+	if VenueMusic.mode ~= "new" then
+		VenueMusic.setMode("new")
+	end
+	VenueMusic.audition = venueId
+	VenueMusic.choice[venueId] = key
+	cancelPlan(v, 0.05)
+	v.stopped, v.stopK = false, 0
+	v.lockPending = false
+	v.lockedIn = false -- the music only
+	table.clear(v.dips)
+	v.duckUntil, v.carveUntil = 0, 0
+	v.raw.inside, v.raw.outGain = 1, 1
+	v.insideNow = 1
+	v.idleFor = 0
+	if v.idle then
+		-- Its decks were resting: the chosen track goes straight onto the live deck.
+		v.idle = false
+		startVenue(v)
+	end
+	switchTo(v, key, "preview", PREVIEW_FADE)
+	return string.format("previewing %s (%d) at %s", track.title, track.id, venueId)
+end
+
+function VenueMusic.endAudition()
+	VenueMusic.audition = nil
+end
+
+-- What a venue is playing, for the lab and its tests: the live deck's track and state, its
+-- effective volume (the deck's fader x the venue's level x the room's way out), and how many decks
+-- are sounding at all (more than one only during a crossfade).
+function VenueMusic.nowPlaying(venueId: string)
+	local v = venues[venueId]
+	if not v then
+		return nil
+	end
+	local deck = liveDeck(v)
+	local track = deck.key and MusicBank.tracks[deck.key]
+	local sounding, decksPlaying = 0, 0
+	for _, d in v.decks do
+		if d.player.IsPlaying then
+			decksPlaying += 1
+			if d.fader.Volume > 0.01 then
+				sounding += 1
+			end
+		end
+	end
+	return {
+		key = deck.key,
+		title = track and track.title or "-",
+		id = track and track.id or 0,
+		asset = deck.player.Asset,
+		ready = deck.ready,
+		playing = deck.player.IsPlaying,
+		position = deck.player.TimePosition,
+		fader = deck.fader.Volume,
+		level = v.levelNow,
+		room = v.insideNow,
+		effective = deck.fader.Volume * v.levelNow * math.max(v.insideNow, (1 - v.insideNow) * v.outGainNow),
+		sounding = sounding,
+		decksPlaying = decksPlaying,
+		rms = v.roomMeter.RmsLevel,
+		idle = v.idle,
+		failed = deck.key and VenueMusic.failed[deck.key] or nil,
+	}
+end
+
+-- The sound lab: every candidate track loaded ahead (when its VENUE AUDIO page opens), so
+-- switching between them is quick. Studio only: players never load the tracks they will not hear.
+-- Returns how many of them are ready.
+local candidates = nil
+function VenueMusic.preloadCandidates(): (number, number)
+	if not candidates then
+		candidates = {}
+		local holder = node("Folder", "Candidates", folder)
+		for _, list in MusicBank.playlists do
+			for _, key in list do
+				local track = MusicBank.tracks[key]
+				table.insert(candidates, node("AudioPlayer", key, holder, { Asset = "rbxassetid://" .. tostring(track.id) }))
+			end
+		end
+	end
+	local ready = 0
+	for _, player in candidates do
+		if player.IsReady then
+			ready += 1
+		end
+	end
+	return ready, #candidates
 end
 
 -- The sound lab: the clocks again after `tempoLock` changed (a jump, not a transition).
@@ -1123,6 +1265,13 @@ local function update(dt: number)
 			end
 			local distance = (position - v.anchor.Position).Magnitude
 			local audible = (v.raw.inside > 0.001 or distance < (RANGE[v.id] or 400)) and (inRoom == nil or inRoom == v.id)
+			if VenueMusic.audition then
+				-- The lab's preview: this venue as if you stood in its room; any other, silent.
+				audible = VenueMusic.audition == v.id
+				if audible then
+					v.raw.inside, v.raw.outGain = 1, 1
+				end
+			end
 			if audible then
 				v.idleFor = 0
 				if v.idle then
@@ -1206,9 +1355,10 @@ local function update(dt: number)
 			if deck.level ~= deck.target then
 				local step = (deck.target - deck.level)
 				deck.level = math.abs(step) <= fade and deck.target or deck.level + fade * (step > 0 and 1 or -1)
-				if deck.level <= 0 and deck.target <= 0 and deck.player.IsPlaying then
-					deck.player:Stop()
-				end
+			end
+			-- A deck faded out stops (checked every frame: one left at no volume used to play on).
+			if deck.level <= 0 and deck.target <= 0 and deck.player.IsPlaying then
+				deck.player:Stop()
 			end
 			local gain = deck.key and MusicBank.tracks[deck.key].gain or 1
 			write(v, "deck" .. index, deck.fader, "Volume", math.sin(deck.level * math.pi / 2) * gain, 0.001)
@@ -1242,7 +1392,8 @@ local function update(dt: number)
 		local carve = clock < v.carveUntil and v.carveTo or 0
 		v.carveNow += (carve - v.carveNow) * math.min(1, dt * 4)
 		write(v, "carve", v.carveEq, "MidGain", -v.carveNow, 0.05)
-		v.levelNow = busVolume * v.duckNow * wordDuck * fx.level * stopLevel
+		local previewMute = (VenueMusic.audition and VenueMusic.audition ~= v.id) and 0 or 1
+		v.levelNow = busVolume * v.duckNow * wordDuck * fx.level * stopLevel * previewMute
 		write(v, "level", v.level, "Volume", v.levelNow, 0.001)
 
 		-- How much beat there is, for the lights.
