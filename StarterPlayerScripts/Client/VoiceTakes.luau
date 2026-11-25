@@ -26,7 +26,7 @@ return {
 	-- The second crowd file begins with the first, sample for sample: the voices above are
 	-- at the same places in it. Then more people, then shouts (the big word, drawn out).
 	crowd2 = {
-		asset = nil,
+		asset = "rbxassetid://116772814567084",
 		voices = {
 			{ name = "deep", pitch = -7, formant = -3, tempo = 0.94, words = { { start = 8.927, beat = 8.986, stop = 9.189 }, { start = 9.189, beat = 9.207, stop = 9.377 }, { start = 9.377, beat = 9.406, stop = 9.596 } } },
 			{ name = "high", pitch = 6, formant = 3, tempo = 1.06, words = { { start = 10.003, beat = 10.052, stop = 10.235 }, { start = 10.235, beat = 10.255, stop = 10.403 }, { start = 10.403, beat = 10.432, stop = 10.604 } } },

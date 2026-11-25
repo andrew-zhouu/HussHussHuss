@@ -30,8 +30,9 @@
   "crowd2": {
     "about": "More people for the chant (comparing ensembles of 6 to 12), each with a pace of their own so no two move in lockstep, and shouts: the big word, drawn out. The file begins with the crowd file above, sample for sample.",
     "file": "huss_crowd2.wav",
-    "asset": 0,
-    "sha256": null,
+    "asset": 116772814567084,
+    "sha256": "bf3a83b7710eb41ef7d7700545f297a8689beea5e2e77bd623772e6311c2ae16",
+    "uploaded": "2026-11-25 by Andrew from Studio, private to his account",
     "voices": [
       { "name": "deep", "pitch": -7, "formant": -3, "tone": "dark", "tempo": 0.94 },
       { "name": "high", "pitch": 6, "formant": 3, "tone": "thin", "tempo": 1.06 },

@@ -11,6 +11,33 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-11-25: the second crowd file in the game
+
+**Build:** the working tree on `vfx-sfx` (the commit this entry is part of), with the second crowd file's id. **Evidence:**
+
+- the dev link (`fx ensemble`, `fx listen`, `fx mask`, `fx perf`, `fx moment`, `fx pop`);
+- the crowd speakers' Sounds read in the running client.
+
+Studio was in the background at 15 fps. **Nothing was heard.**
+
+- **It loads.** Andrew uploaded `huss_crowd2.wav` (unchanged since it was built: same sha256). Every crowd speaker plays from it, and the file reads 19.37 s.
+- **Voices:** ensembles of 10 and 12 have all their voices. With 12, every voice spoke on every beat; the three core voices were heard loudest (97 to 114 against 59 to 102).
+- **The shouts** played from it:
+  - The tank-fill shout came up (chance Always) on the player's speaker: the slice 17.256 to 17.635 s.
+  - The whole crowd's shout trio played low, lead and high from three guests in different parts of the crowd.
+  - The no-repeat rule showed itself: the roll after the trio gave the echo, and the one after that the trio again.
+- **The chant over the celebration by size** (whole crowd, hype full, two big reactions; medians, worst word):
+
+  | Voices | Chant over celebration | Celebration between words |
+  | --- | --- | --- |
+  | 8 | +11.2 dB (worst +3.8) | 96 |
+  | 10 | +11.6 dB (worst +1.6) | 105 |
+  | 12 | +12.0 dB (worst +1.0) | 107 |
+
+  More voices make it fuller, not louder. The earlier +15.9 dB came from a different run's random reactions; the spread between runs is several dB.
+- **Cost with 12 voices:** HussFeel 1.08 ms, ShowFeel 0.83 ms and CrowdReact 0.97 ms per second; 82 Sounds; Lua heap 11.1 MB.
+- **Not checked:** anything by ear.
+
 ## 2026-11-25: the Lua heap with the clear chant, in a fresh session
 
 **Build:** `1923af0` on `vfx-sfx`. **Evidence:** `fx perf` in a fresh Studio playtest, with the whole party chanting (8 voices) and HUSS held at full momentum, sampled every 15 s for two minutes. This follows up the entry below, which read 12.8 MB after a long test session.

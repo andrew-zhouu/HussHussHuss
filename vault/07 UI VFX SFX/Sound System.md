@@ -221,7 +221,7 @@ So the duck does most of it. Whether it sounds right, or too much like pumping, 
 
 ### More people in the crowd
 
-The second crowd file (`VoiceTakes.crowd2`, from `assets/audio/voice.json`) begins with the first, sample for sample, then adds eight people. Each has their own pitch (7 semitones down to 6 up), formants, tone, and **pace** (tempo 0.93 to 1.08), so no two move in lockstep: deep, high, husky, nasal, warm, bright, quick, heavy. Then three **shouts**: the big word drawn out to 1.6 to 1.8 times its length, in the take's voice and two others. It must be uploaded before the game can use it; until then the game keeps the first file. Its spectrogram showed no smearing or metallic streaks.
+The second crowd file (`VoiceTakes.crowd2`, from `assets/audio/voice.json`) begins with the first, sample for sample, then adds eight people. Each has their own pitch (7 semitones down to 6 up), formants, tone, and **pace** (tempo 0.93 to 1.08), so no two move in lockstep: deep, high, husky, nasal, warm, bright, quick, heavy. Then three **shouts**: the big word drawn out to 1.6 to 1.8 times its length, in the take's voice and two others. Its spectrogram showed no smearing or metallic streaks. Andrew uploaded it on 2026-11-25 (its id is in `voice.json`). In the game it loads, 10 and 12 voices chant, and the shouts play from it. Without it, the game falls back to the first file: 8 voices, and a quick HUSS! for each shout.
 
 ### Moments: chance for the extras
 
