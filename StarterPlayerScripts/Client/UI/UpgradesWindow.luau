@@ -26,27 +26,43 @@ local UpgradesWindow = {}
 local GW = Theme.glazeWindow
 local INK = Theme.ink
 
--- The board's geometry (menus.css `.ug`, `.up`), design pixels from the window's inside; `compact` is
--- the phone's: the same cards, taller, so the one line can wrap at the larger type, the body scrolling.
-local function layout(rowHeight: number, compact: boolean)
-	return {
-		window = Vector2.new(1184, 80 + 2 * rowHeight + 20 + 24),
+-- The board's geometry (menus.css `.ug`, `.up`), design pixels from the window's inside. `compact` is
+-- the phone's (the lead, 2026-11-25): all six cards and their BUY buttons on screen without scrolling,
+-- still 3 x 2; the one-line description goes (a refusal takes the change's place for a moment), the
+-- tile is a little smaller, BUY is 56 tall and as wide as the card, no type under 15.
+local LAYOUTS = {
+	wide = {
+		window = Vector2.new(1184, 80 + 2 * 244 + 20 + 24),
+		drop = 22,
 		wallet = { x = 436, y = 16, height = 42, text = 23, note = 11 },
 		switch = { right = 56, y = 18 },
-		grid = { x = 24, y = 80, column = 362, row = rowHeight, gapX = 20, gapY = 20 },
+		grid = { x = 24, y = 80, column = 362, row = 244, gapX = 20, gapY = 20 },
 		card = {
 			tile = { x = 14, y = 14, size = 74 },
 			name = { x = 106, y = 17, text = 25 },
 			level = { x = 106, right = 16, y = 50, chip = 26, chipText = 14, bar = 16, maxText = 13 },
-			line = { x = 16, right = 12, y = compact and 90 or 96, height = compact and 38 or 16, text = 12 },
-			change = { x = 14, right = 14, y = compact and 134 or 118, height = 40, was = 18, new = 25, newHeight = 34, unit = 11 },
+			line = { x = 16, right = 12, y = 96, height = 16, text = 12 },
+			change = { x = 14, right = 14, y = 118, height = 40, was = 18, new = 25, newHeight = 34, unit = 11 },
 			buy = { side = 12, bottom = 18, height = 50, lip = 8, radius = 16, icon = 56, price = 25, tag = 14 },
 		},
-	}
-end
-local LAYOUTS = { wide = layout(244, false), compact = layout(268, true) }
-LAYOUTS.wide.drop = 22
-LAYOUTS.compact.drop = 0
+	},
+	compact = {
+		window = Vector2.new(1184, 70 + 2 * 202 + 16 + 14),
+		drop = 0,
+		noLine = true,
+		wallet = { x = 436, y = 12, height = 42, text = 23, note = 11 },
+		switch = { right = 56, y = 14 },
+		grid = { x = 24, y = 70, column = 362, row = 202, gapX = 20, gapY = 16 },
+		card = {
+			tile = { x = 10, y = 8, size = 64 },
+			name = { x = 90, y = 12, text = 25 },
+			level = { x = 90, right = 14, y = 44, chip = 26, chipText = 15, bar = 16, maxText = 15 },
+			line = { x = 14, right = 14, y = 82, height = 40, text = 15 },
+			change = { x = 10, right = 10, y = 82, height = 42, was = 18, new = 25, newHeight = 34, unit = 15, unitWidth = 136 },
+			buy = { side = 6, bottom = 10, height = 56, lip = 8, radius = 16, icon = 60, price = 27, tag = 15 },
+		},
+	},
+}
 
 local amount: number | string = 1 -- the switch: 1, 10 or "max"
 
@@ -113,7 +129,7 @@ local function build(ctx)
 		barHolder.Size = UDim2.new(1, -70 - 40, 0, lv.bar)
 		barHolder:FindFirstChild("Trough").Size = UDim2.new(1, -6, 1, -6)
 		local ln = c.line
-		local line = Kit.text({ Name = "Line", Position = UDim2.fromOffset(ln.x, ln.y), Size = UDim2.new(1, -ln.x - ln.right, 0, ln.height), Font = Theme.fontBody, Text = upgrade.desc, TextSize = size(ln.text), TextColor3 = GW.soft, RichText = true, TextWrapped = ctx.compact, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = z + 4, Parent = cardFace })
+		local line = Kit.text({ Name = "Line", Visible = not L.noLine, Position = UDim2.fromOffset(ln.x, ln.y), Size = UDim2.new(1, -ln.x - ln.right, 0, ln.height), Font = Theme.fontBody, Text = upgrade.desc, TextSize = size(ln.text), TextColor3 = GW.soft, RichText = true, TextWrapped = ctx.compact, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = z + 4, Parent = cardFace })
 		local ch = c.change
 		local change = Kit.frame({ Name = "Change", Position = UDim2.fromOffset(ch.x, ch.y), Size = UDim2.new(1, -ch.x - ch.right, 0, ch.height), BackgroundColor3 = GW.creamShade, BackgroundTransparency = 0.8, ZIndex = z + 4, Parent = cardFace })
 		Kit.corner(change, 14)
@@ -125,9 +141,9 @@ local function build(ctx)
 		local arrow = Kit.text({ Name = "Arrow", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Font = Theme.fontUI, Text = "»", TextSize = ch.was, TextColor3 = Theme.palette.green[3], LayoutOrder = 2, ZIndex = z + 5, Parent = changeRow })
 		local newHolder, newValue, setNewColor = Glaze.readout({ Color = "green", Text = "", TextSize = ch.new, Height = ch.newHeight, ZIndex = z + 5, Parent = changeRow })
 		newHolder.LayoutOrder = 3
-		local unit = Kit.text({ Name = "Unit", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(120, ch.height - 4), Font = Theme.fontBodyHeavy, Text = "", TextSize = size(ch.unit), TextColor3 = GW.soft, TextXAlignment = Enum.TextXAlignment.Right, TextScaled = ctx.compact, ZIndex = z + 5, Parent = change })
+		local unit = Kit.text({ Name = "Unit", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(ch.unitWidth or 120, ch.height - 4), Font = Theme.fontBodyHeavy, Text = "", TextSize = size(ch.unit), TextColor3 = GW.soft, TextXAlignment = Enum.TextXAlignment.Right, TextScaled = ctx.compact, ZIndex = z + 5, Parent = change })
 		if ctx.compact then
-			Kit.make("UITextSizeConstraint", { MaxTextSize = size(ch.unit), MinTextSize = Glaze.COMPACT_MIN - 2, Parent = unit })
+			Kit.make("UITextSizeConstraint", { MaxTextSize = size(ch.unit), MinTextSize = Glaze.COMPACT_MIN, Parent = unit })
 		end
 
 		-- BUY: the bolt, the price, a small tag (BUY, or how much more is needed).
@@ -160,7 +176,7 @@ local function build(ctx)
 		Kit.padding(tagText, 10, 0, 10, 0)
 		Kit.setRest(buy, tag, UDim2.new(1, -12, 0, faceHeight / 2))
 		local maxed = Glaze.statePlate({ Name = "Maxed", Position = UDim2.new(0, b.side, 1, -14 - b.height), Size = UDim2.new(1, -2 * b.side, 0, b.height), Kind = "maxed", Dashed = true, Icon = "star", IconSize = 40, Text = "MAXED", TextSize = 24, Font = Theme.fontDisplay, ZIndex = z + 5, Parent = cardFace })
-		cards[index] = { upgrade = upgrade, holder = holder, face = cardFace, setTint = setTint, levelText = levelText, setBar = setBar, setBarColor = setBarColor, line = line, was = was, arrow = arrow, newValue = newValue, setNewColor = setNewColor, unit = unit, buy = buy, price = price, tag = tag, tagText = tagText, maxed = maxed, level = -1 }
+		cards[index] = { noLine = L.noLine, change = change, upgrade = upgrade, holder = holder, face = cardFace, setTint = setTint, levelText = levelText, setBar = setBar, setBarColor = setBarColor, line = line, was = was, arrow = arrow, newValue = newValue, setNewColor = setNewColor, unit = unit, buy = buy, price = price, tag = tag, tagText = tagText, maxed = maxed, level = -1 }
 	end
 
 	local content = {}
@@ -182,10 +198,12 @@ local function build(ctx)
 			card.setBarColor(isMax and "gold" or "green")
 			card.level = level
 			card.setTint(isMax and "max" or nil)
-			if card.refusal and os.clock() < card.refusal.untilClock then
-				card.line.Text = card.refusal.text
-			else
-				card.line.Text = upgrade.desc
+			local refusing = card.refusal ~= nil and os.clock() < card.refusal.untilClock
+			card.line.Text = refusing and card.refusal.text or upgrade.desc
+			if card.noLine then
+				-- Compact: no description line; a refusal shows where the change is, for a moment.
+				card.line.Visible = refusing
+				card.change.Visible = not refusing
 			end
 			card.buy.Visible = not isMax
 			card.maxed.Visible = isMax

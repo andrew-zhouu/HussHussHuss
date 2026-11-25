@@ -35,10 +35,14 @@ local function layout(compact: boolean)
 	local passHeight = compact and 168 or 142
 	local productHeight = compact and 112 or 90
 	local passTop = 190
-	local productHead = passTop + passHeight + 30
+	-- As many rows as the game has passes and boosts (the board draws one and two); the window grows and
+	-- its body scrolls when they do not fit.
+	local passRows = math.max(1, math.ceil(#Config.Passes / 5))
+	local productRows = math.max(1, math.ceil(#Config.Products / 3))
+	local productHead = passTop + passRows * passHeight + (passRows - 1) * 18 + 30
 	local productTop = productHead + 40
 	return {
-		window = Vector2.new(1184, productTop + 2 * productHeight + 16 + 18 + (compact and 16 or 0)),
+		window = Vector2.new(1184, productTop + productRows * productHeight + (productRows - 1) * 16 + 18 + (compact and 16 or 0)),
 		drop = compact and 0 or 10,
 		awning = { height = 66, stripe = 48, scallop = 48, scallopStep = 44, scallopHeight = 22 },
 		sign = { y = 100, height = 40, width = 660 },

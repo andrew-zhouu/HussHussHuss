@@ -90,12 +90,13 @@ end
 -- Calls the server and returns what it said, showing nothing: (ok, the server's reason when not ok).
 -- For a screen that answers in place (the Glaze look's codes card). The reason is the server's own
 -- words, or the same "couldn't reach" line Panels.action gives.
+Panels.UNREACHABLE = "Couldn't reach the server. Try again."
 function Panels.request(name: string, ...): (boolean, string?)
 	local ok, success, message = pcall(function(...)
 		return actionRemote:InvokeServer(name, ...)
 	end, ...)
 	if not ok then
-		return false, "Couldn't reach the server. Try again."
+		return false, Panels.UNREACHABLE
 	end
 	if not success then
 		Audio.play("ding", { pitch = 0.6, volume = 0.6 })
@@ -888,6 +889,7 @@ function Panels.close()
 		return
 	end
 	Panels.current = nil
+	Hud.windowOpen = false
 	closeToken += 1
 	local token = closeToken
 	local gone = 0.11
@@ -930,6 +932,7 @@ function Panels.open(name: string, tab: string?)
 		customOpen = nil
 	end
 	Panels.current = name
+	Hud.windowOpen = true
 	local custom = customFor(name)
 	frame.holder.Visible = custom == nil
 	backdrop.BackgroundColor3 = Theme.surface.dim

@@ -174,8 +174,9 @@ end
 -- The label size that shows an icon's drawing at `size`: a Glaze atlas cell keeps room round the
 -- drawing for its sticker edge and drop, so its label is Icons.GLAZE_SCALE bigger. Until the Glaze
 -- atlas is uploaded the classic icon stands in, at the classic size.
-function Kit.iconSize(size: number, look: string?): number
-	if look == "glaze" and Icons.hasGlaze() then
+function Kit.iconSize(size: number, look: string?, name: string?): number
+	local key = name and Icons.resolve(name)
+	if look == "glaze" and Icons.hasGlaze() and not (key and Icons.CLASSIC_ONLY[key]) then
 		return math.floor(size * Icons.GLAZE_SCALE + 0.5)
 	end
 	return size
@@ -187,8 +188,17 @@ end
 function Kit.icon(name: string?, props)
 	props = props or {}
 	local size = props.Size or 48
-	if props.Look == "glaze" and type(size) == "number" then
-		size = Kit.iconSize(size, "glaze")
+	-- In the Glaze look an icon is the sticker-edged one unless asked otherwise (Look = "classic"), or
+	-- tinted (the tint would colour its white edge too), or sized by scale (it could not keep its size).
+	local look = props.Look
+	if look == nil and Theme.look == "glaze" and type(size) == "number" and (props.Color == nil or props.Color == WHITE) then
+		look = "glaze"
+	end
+	if look ~= "glaze" then
+		look = nil
+	end
+	if look == "glaze" and type(size) == "number" then
+		size = Kit.iconSize(size, "glaze", name)
 	end
 	local image = Kit.make("ImageLabel", {
 		Name = props.Name or "Icon",
@@ -203,8 +213,14 @@ function Kit.icon(name: string?, props)
 		LayoutOrder = props.LayoutOrder or 0,
 		Parent = props.Parent,
 	})
-	Icons.apply(image, name, props.Look == "glaze" and "glaze" or nil)
+	image:SetAttribute("IconLook", look)
+	Icons.apply(image, name, look)
 	return image
+end
+
+-- Points an icon Kit.icon made at another icon, in the look it was made in.
+function Kit.applyIcon(image: ImageLabel, name: string?): boolean
+	return Icons.apply(image, name, image:GetAttribute("IconLook"))
 end
 
 function Kit.tween(instance, duration: number, goal, style: Enum.EasingStyle?, direction: Enum.EasingDirection?)

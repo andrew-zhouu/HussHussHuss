@@ -14,7 +14,9 @@ local VenueScene = require(script.Parent.VenueScene)
 local VFX = require(script.Parent.VFX)
 local WorldFX = require(script.Parent.WorldFX)
 local Hud = require(script.Parent.UI.Hud)
+local Panels = require(script.Parent.UI.Panels)
 local Results = require(script.Parent.UI.Results)
+local Theme = require(script.Parent.UI.Theme)
 local VenueUI = require(script.Parent.UI.VenueUI)
 
 local Notifications = {}
@@ -177,6 +179,29 @@ local HOLD = { rank = 2.2, unlock = 2.0, reward = 2.0, zoneUnlocked = 2.8, venue
 local waiting = {} -- { kind, handler, payload, received }
 local announcing = false
 
+-- Banners and open windows, in the Glaze look (the lead's rule, 2026-11-25): a banner or card that only
+-- repeats what the open window is already showing is dropped (the window is the celebration); any other
+-- waits in this queue and plays when the window closes, only the newest WINDOW_KEEP if more wait.
+-- Toasts (one light line) still show, above the window (Hud.toast). The classic look is unchanged.
+local WINDOW_KEEP = 3
+local BANNERS = { rank = true, unlock = true, venueUnlocked = true, zoneUnlocked = true, venueLocked = true, reward = true, venueDiscovered = true, rebirth = true, serverHype = true }
+
+local function windowHolds(): boolean
+	return Theme.look == "glaze" and Panels.current ~= nil
+end
+
+-- True when the open window already shows what this notice says.
+local function repeatsWindow(kind: string, payload): boolean
+	local open = Panels.current
+	if kind == "unlock" then
+		return (payload.kind == "ball" and open == "balls") or (payload.kind == "move" and open == "moves")
+	elseif kind == "reward" then
+		-- REWARDS, SHOP and SETTINGS are the `more` entry: a claim there, or a code redeemed in SETTINGS.
+		return open == "more"
+	end
+	return false
+end
+
 local function announce()
 	announcing = true
 	task.wait(SHOW_GRACE)
@@ -195,6 +220,15 @@ local function announce()
 	local deadline = os.clock() + RESULTS_PATIENCE
 	while Hud.modalOpen() and os.clock() < deadline do
 		task.wait(0.1)
+	end
+	-- Nor over an open Glaze window: until it closes, then only the newest few.
+	if windowHolds() then
+		repeat
+			task.wait(0.1)
+		until not windowHolds()
+		while #waiting > WINDOW_KEEP do
+			table.remove(waiting, 1)
+		end
 	end
 	while #waiting > 0 do
 		local entry = table.remove(waiting, 1)
@@ -227,6 +261,14 @@ function Notifications.init()
 	Net.event("Notify").OnClientEvent:Connect(function(kind, payload)
 		local handler = handlers[kind]
 		if not handler then
+			return
+		end
+		payload = payload or {}
+		if windowHolds() and BANNERS[kind] and (kind ~= "rebirth" or payload.uid == localPlayer.UserId) then
+			if repeatsWindow(kind, payload) then
+				return
+			end
+			afterTheShow(kind, handler, payload)
 			return
 		end
 		if AFTER_THE_SHOW[kind] then

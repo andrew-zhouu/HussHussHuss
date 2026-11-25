@@ -38,7 +38,7 @@ sources:
 The second redesign of the interface, approved by Andrew on 2026-11-25 and worked on the `ui-overhaul-2` branch. It changes how the game looks and how its menus present things; it does not change what they do. The interface as it was before this branch is the **classic look**, described in [[UI System]], [[UI Design System]], [[UI Layout]] and [[HUD and Panels]]; it stays in the game as the fallback.
 
 > [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25: Stages 1, 2, 3A and 3B
-> The look switch and the Glaze HUD (Stage 1, below), approved by the lead with five corrections, all built. The Foil Basketballs collection (Stage 2, below), with the fixes from the review of Stage 1's code. Both checked in Studio at every UI lab device preset ([[Playtest Log]], 2026-11-25); Stage 2 not reviewed by the lead or Andrew yet; nothing on a real device. Stage 3A (Moves and LOCK IN in Foil) is built and checked in Studio, then corrected after the lead's review. Stage 3B (the Glaze everyday windows) is built and checked in Studio, not reviewed yet. Every window of the game now has its Glaze or Foil form; what remains is below, under What is open.
+> The look switch and the Glaze HUD (Stage 1, below), approved by the lead with five corrections, all built. The Foil Basketballs collection (Stage 2, below), with the fixes from the review of Stage 1's code. Both checked in Studio at every UI lab device preset ([[Playtest Log]], 2026-11-25); Stage 2 not reviewed by the lead or Andrew yet; nothing on a real device. Stage 3A (Moves and LOCK IN in Foil) is built and checked in Studio, then corrected after the lead's review. Stage 3B (the Glaze everyday windows) is built, accepted by the lead and committed. The finishing round (below) is built and checked in Studio: the overhaul is complete in code. What waits is outside the code: Andrew's review, the seven uploads, real devices (below, under What is open).
 
 ## The idea: two modes, one game
 
@@ -271,10 +271,22 @@ As for the collection, the lights and glows are the atlas's soft glow, not radia
 
 The engine has no radial masks, clip paths or ellipses: the banners' rays and the today tile's rays are the kit's ray image, the floor is a rounded band, the ribbon's ends are square, the venue multiplier is flat (the board gives it a lip). A ready gift and a claimed day are not drawn on the boards; they follow the nearest drawn state ([[Decision Log]]). The compact daily tiles are a little wider. Sizes otherwise follow `menus.css`.
 
+## The finishing round
+
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25
+> - **The sticker icons, previewed:** `art_preview.py ... icons` puts the Glaze icon atlas into the Studio-only preview; `Icons.override` (written by `icons_module.py`) shows it while the atlas has no id. In the Glaze look every icon `Kit.icon` makes is the sticker one, sized by `Icons.GLAZE_SCALE`, unless it is tinted (the tint would colour its white edge), sized by scale, or listed in `Icons.CLASSIC_ONLY` (the glow, the ray burst, and `hoop`, whose net reads busy with the edge). The tinted `ballwhite` is now only the collection's stand-in when a ball has no picture, so it stays classic.
+> - **Banners and open windows** (the lead's rule, [[Decision Log]]): a banner that repeats what the open window shows is dropped; any other waits in the announcement queue until the window closes, the newest three; toasts still show, above the window. Banners and toasts are stilled by REDUCE EFFECTS under Glaze.
+> - **Upgrades on the compact layout:** all six cards and their BUY buttons without scrolling (no description line; a refusal takes the change's place for a moment; BUY 56 tall). **Settings on the compact layout:** the field, REDEEM and the answer together (no key picture or helper line there).
+> - **No list is capped:** the venue and zone rows scroll sideways when they do not fit (MORE ON THE WAY takes a slot left over, or none); the shop's rows follow the counts.
+> - **The fourth review's fixes:** a slider owns its value while dragged and until the sent value comes back; a finger drags it only after sideways movement (a vertical scroll changes nothing); the switch ignores a drag's end; the drag guard learns which touches begin on the window from the engine's own hit test (an invisible catcher), drops a touch the system took, and expires; a refused claim shows the server's words in the window; after a redraw the gamepad's selection moves to the nearest button with its ring; one ding on a refused code and its own answer when the server cannot be reached; a switch back to classic restores the training pill exactly.
+
+> [!warning] Unverified
+> - The touch paths (the drag guard, the slider's touch gesture) are code read and mouse-tested only: no touch input could be simulated in Studio.
+
 ## What is open
 
 > [!question] Open questions, for Andrew
-> - **Uploads.** Seven images wait in `assets/ui/build/`: the six art atlases (`art_balls_a.png`, `art_balls_b.png`, `art_balls_c.png`, `art_moves_a.png`, `art_moves_b.png` and `art_forms.png`) and `atlas_glaze.png`. Does he upload them, or approve an upload through Studio? Their ids then go in `uploads.json`, and `art_module.py` and `icons_module.py` are run again.
+> - **Uploads (the last step before the look is final).** Seven images wait in `assets/ui/build/`: the six art atlases (`art_balls_a.png`, `art_balls_b.png`, `art_balls_c.png`, `art_moves_a.png`, `art_moves_b.png` and `art_forms.png`) and `atlas_glaze.png`. Does he upload them, or approve an upload through Studio? Their ids then go in `uploads.json`, and `art_module.py` and `icons_module.py` are run again.
 > - **The art itself.** His review of the ball, move and form illustrations, including whether the moves meet *"eight distinct visual identities based on their actual animations"*.
 > - **LOCK IN's wording.** The copy lists what a LOCK IN resets, but the code also resets Energy and Focus, and the player's form does not change at every level (`ShopService.luau`, `Config`; found while drawing the board). Should the copy say so, and what should NOW and NEXT show when the form does not change?
 > - **3D previews.** Whether any screen uses one. LOCK IN's now and next panels are designed to hold the player's own character.

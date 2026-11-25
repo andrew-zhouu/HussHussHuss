@@ -436,9 +436,9 @@ function Rewards.redeem(code: string, show: (string, string?) -> ())
 		return true
 	end)
 	if not ok then
+		-- (Panels.request already played the refusal's ding.)
 		if message then
-			Audio.play("ding", { pitch = 0.6, volume = 0.6 })
-			show(message == USED_MESSAGE and "used" or "bad", message)
+			show(message == Panels.UNREACHABLE and "offline" or (message == USED_MESSAGE and "used" or "bad"), message)
 		end
 		return true
 	end

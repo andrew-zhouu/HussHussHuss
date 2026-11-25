@@ -4,12 +4,14 @@
 -- dev build carries it (dev.project.json: StarterPlayerScripts.DevArt, optional). This decodes each
 -- picture (base64, then deflate) into an EditableImage and hands it to Art.override, a few
 -- milliseconds a frame so nothing hitches. Studio only; without the data it does nothing.
+-- The Glaze icon atlas comes the same way (kind `icons`) and goes to Icons.override.
 -- UI lab: `art preview on|off|status`.
 
 local AssetService = game:GetService("AssetService")
 local RunService = game:GetService("RunService")
 
 local Art = require(script.Parent.UI.Art)
+local Icons = require(script.Parent.UI.Icons)
 
 local DevArtPreview = {}
 
@@ -327,7 +329,14 @@ function DevArtPreview.load(done)
 					images[key] = image
 				end
 				image:WritePixelsBuffer(Vector2.zero, size, pixels)
-				Art.override(picture.kind, picture.index, Content.fromObject(image))
+				if picture.kind == "icons" then
+					-- The Glaze icon atlas (art_preview.py `icons`), while it has no uploaded id.
+					if Icons.GLAZE == "" then
+						Icons.override(Content.fromObject(image))
+					end
+				else
+					Art.override(picture.kind, picture.index, Content.fromObject(image))
+				end
 			end)
 			if ok then
 				count += 1
@@ -349,7 +358,11 @@ end
 function DevArtPreview.unload()
 	for key, image in images do
 		local kind, index = string.match(key, "^(%a+):(%d+)$")
-		Art.override(kind, tonumber(index), nil)
+		if kind == "icons" then
+			Icons.override(nil)
+		else
+			Art.override(kind, tonumber(index), nil)
+		end
 		image:Destroy()
 	end
 	table.clear(images)

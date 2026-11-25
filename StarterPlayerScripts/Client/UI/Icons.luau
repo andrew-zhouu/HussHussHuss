@@ -16,6 +16,14 @@ Icons.GLAZE = "" -- "" until the Glaze atlas is uploaded
 -- a label this many times the classic size shows the drawing at the classic size.
 Icons.GLAZE_SCALE = 1.2188
 
+-- Icons that keep their classic drawing in the Glaze look (glows; any whose sticker reads worse).
+Icons.CLASSIC_ONLY = { fx_glow = true, fx_rays = true, hoop = true }
+
+-- The Studio-only preview of the Glaze atlas before it is uploaded (DevArtPreview: the atlas as an
+-- EditableImage's Content). Never set in a live game. Icons.changed fires when it changes.
+Icons.preview = nil :: Content?
+Icons.changed = Instance.new("BindableEvent")
+
 Icons.rects = {
 	power = { 0, 0, 128, 128 },
 	energy = { 128, 0, 128, 128 },
@@ -167,18 +175,24 @@ function Icons.resolve(name: string?): string?
 	return Icons.EMOJI[trimmed] or Icons.EMOJI[string.gsub(trimmed, "\u{FE0F}", "")]
 end
 
--- True when the Glaze atlas has been uploaded (it has an asset id).
+-- True when the Glaze atlas can be shown: uploaded (it has an asset id), or previewed in Studio.
 function Icons.hasGlaze(): boolean
-	return Icons.GLAZE ~= ""
+	return Icons.GLAZE ~= "" or Icons.preview ~= nil
+end
+
+-- The Studio preview's atlas (nil takes it away). Only used while the Glaze atlas has no id.
+function Icons.override(content: Content?)
+	Icons.preview = content
+	Icons.changed:Fire()
 end
 
 -- The atlas and rect that show icon `key` in `look`: the Glaze atlas when it is asked for, uploaded
 -- and has the icon; otherwise the classic atlas, with a stand-in for an icon it lacks.
 local function locate(key: string, look: Look?): (string?, { number }?)
-	if look == "glaze" and Icons.hasGlaze() then
+	if look == "glaze" and Icons.hasGlaze() and not Icons.CLASSIC_ONLY[key] then
 		local rect = Icons.glazeRects[key]
 		if rect then
-			return Icons.GLAZE, rect
+			return Icons.GLAZE ~= "" and Icons.GLAZE or "preview", rect
 		end
 	end
 	local rect = (Icons.rects :: any)[key] or (Icons.rects :: any)[Icons.FALLBACK[key] or ""]
@@ -199,9 +213,15 @@ function Icons.apply(image: ImageLabel | ImageButton, name: string?, look: Look?
 	end
 	if not atlas or not rect then
 		image.Image = ""
+		image:SetAttribute("GlazeIcon", nil)
 		return false
 	end
-	image.Image = atlas
+	if atlas == "preview" then
+		image.ImageContent = Icons.preview :: Content
+	else
+		image.Image = atlas
+	end
+	image:SetAttribute("GlazeIcon", atlas ~= Icons.ATLAS or nil)
 	image.ImageRectOffset = Vector2.new(rect[1], rect[2])
 	image.ImageRectSize = Vector2.new(rect[3], rect[4])
 	return true
@@ -209,7 +229,7 @@ end
 
 -- True when `image` shows a Glaze icon (Icons.apply with "glaze" found it in the Glaze atlas).
 function Icons.isGlaze(image: ImageLabel | ImageButton): boolean
-	return Icons.hasGlaze() and image.Image == Icons.GLAZE
+	return Icons.hasGlaze() and image:GetAttribute("GlazeIcon") == true
 end
 
 return Icons

@@ -11,6 +11,20 @@ Decisions that shaped the game, newest first, with who made them and why. Entrie
 
 ---
 
+## 2026-11-25: banners and open windows (Glaze)
+
+**By:** the lead (creative director), 2026-11-25. **Status:** built on `ui-overhaul-2`; replaces the Stage 3B choice to draw banners above windows.
+
+Under the Glaze look: a banner or card that only repeats what the open window is already showing is dropped (a ball bought in Basketballs, a move in Moves, a code redeemed in Settings, a claim in Rewards: the window is the celebration); any other banner waits and plays when the window closes, through the announcement queue, and if more than three wait only the newest three play; toasts, one light line, still show above the window. LOCK IN closes its window on success, so its banner plays at once. **Why:** a big banner over a busy window covered it (`banner-above-window.jpg`).
+
+## 2026-11-25: the finishing round, where the brief left a gap
+
+**By:** Claude (the implementation session). **Status:** built on `ui-overhaul-2`, not committed.
+
+- **Which icons stay classic in Glaze:** the glow and the ray burst (effects, not stickers), `hoop` (its net reads busy with the edge, as the tooling engineer warned), and any icon drawn with a tint or a scale size.
+- **The drag guard asks the engine** which touches begin on a window (an invisible, inactive catcher over it) instead of comparing positions across the top-bar inset; a drag counts at most 1.5 s after its last movement if its end never comes.
+- **The venue and zone rows scroll sideways** rather than wrap, so the window keeps its height.
+
 ## 2026-11-25: how UI Overhaul 2.0's Stage 3B (the Glaze everyday windows) was built where the design left a gap
 
 **By:** Claude (the implementation session), within the lead's brief. **Status:** built on `ui-overhaul-2`, not committed; open to review.

@@ -99,10 +99,10 @@ local function setGuide(button, guiding: boolean)
 	Kit.setChunky(button, { Text = guiding and "GUIDING" or "GUIDE ME", Color = guiding and "orange" or "blue" })
 end
 
-local function venueCard(ctx, venue, index: number)
+local function venueCard(ctx, venue, index: number, slot)
 	local S = STYLE.venue
 	local z, size = ctx.z, ctx.size
-	local face, setTint = Glaze.plate({ Name = "Venue_" .. venue.id, Position = UDim2.fromOffset(24 + (index - 1) * S.step, S.top), Size = Vector2.new(S.width, S.height), ZIndex = z + 2, Parent = ctx.face })
+	local face, setTint = Glaze.plate({ Name = "Venue_" .. venue.id, Position = UDim2.fromOffset(24 + (index - 1) * S.step, slot.top), Size = Vector2.new(S.width, S.height), ZIndex = z + 2, Parent = slot.parent })
 	local inner = S.width - 8
 	local _, veil = banner(face, venue, inner - 8, z + 4)
 	local number = Glaze.chip({ Name = "Number", Color = "navy", Text = "VENUE " .. venue.order, TextSize = size(12), Height = 22, Border = 2, PadX = 10, ZIndex = z + 8, Parent = face })
@@ -166,10 +166,10 @@ local function venueCard(ctx, venue, index: number)
 	return card
 end
 
-local function soonCard(ctx, index: number)
+local function soonCard(ctx, index: number, slot)
 	local S = STYLE.venue
 	local z, size = ctx.z, ctx.size
-	local card = Kit.frame({ Name = "ComingSoon", Position = UDim2.fromOffset(24 + (index - 1) * S.step + 4, S.top + 4), Size = UDim2.fromOffset(S.width - 8, S.height - 8), BackgroundColor3 = Color3.fromRGB(10, 20, 90), BackgroundTransparency = 0.72, ZIndex = z + 2, Parent = ctx.face })
+	local card = Kit.frame({ Name = "ComingSoon", Position = UDim2.fromOffset(24 + (index - 1) * S.step + 4, slot.top + 4), Size = UDim2.fromOffset(S.width - 8, S.height - 8), BackgroundColor3 = Color3.fromRGB(10, 20, 90), BackgroundTransparency = 0.72, ZIndex = z + 2, Parent = slot.parent })
 	Kit.corner(card, 18)
 	-- The board's dashed white outline: the engine has none, so short dashes (Glaze.statePlate's way).
 	local dash = Kit.stroke(card, WHITE, 4)
@@ -185,10 +185,10 @@ local function soonCard(ctx, index: number)
 	Kit.text({ Name = "Line", Position = UDim2.fromOffset(24, 192), Size = UDim2.new(1, -48, 0, 60), Font = Theme.fontBody, Text = "More venues and training zones are being built past the roadworks on Buzzer Boulevard.", TextSize = size(13), TextWrapped = true, TextColor3 = Color3.fromHex("#E4ECFF"), TextYAlignment = Enum.TextYAlignment.Top, ZIndex = z + 3, Parent = card })
 end
 
-local function zoneCard(ctx, zone, index: number)
+local function zoneCard(ctx, zone, index: number, slot)
 	local S = STYLE.zone
 	local z, size = ctx.z, ctx.size
-	local face, setTint = Glaze.plate({ Name = "Zone_" .. zone.id, Position = UDim2.fromOffset(24 + (index - 1) * S.step, S.top), Size = Vector2.new(S.width, S.height), ZIndex = z + 2, Parent = ctx.face })
+	local face, setTint = Glaze.plate({ Name = "Zone_" .. zone.id, Position = UDim2.fromOffset(24 + (index - 1) * S.step, slot.top), Size = Vector2.new(S.width, S.height), ZIndex = z + 2, Parent = slot.parent })
 	local inner = S.width - 8
 	Glaze.tile({ Position = UDim2.fromOffset(8, 10), Size = S.tile, Color = STYLE.zoneTile[zone.id] or "blue", Icon = "ball", ZIndex = z + 4, Parent = face })
 	Kit.text({ Name = "Name", Position = UDim2.fromOffset(104, 12), Size = UDim2.fromOffset(280, S.name + 2), Font = Theme.fontDisplay, Text = zone.name, TextSize = S.name, TextColor3 = INK, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = z + 4, Parent = face })
@@ -234,20 +234,44 @@ local function build(ctx)
 	local r = STYLE.rule
 	Kit.label({ Name = "Rule", Position = UDim2.fromOffset(r.x, r.y), Size = UDim2.new(1, -r.x - 70, 0, size(r.text) + 4), Font = Theme.fontBody, Text = "Anyone can watch anywhere. Get on a venue's list once to perform there for good.", TextSize = size(r.text), TextScaled = ctx.compact, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = GW.rule, Stroke = 1.5, ZIndex = z + 2, Parent = ctx.face })
 	local cards = {}
-	local slots = 3
-	for index, venue in Venues.list do
-		if index <= slots then
-			table.insert(cards, venueCard(ctx, venue, index))
+	-- A row of cards: on the window when they fit, else in a row that scrolls sideways (a drag on it is
+	-- never a press: Windows.swiped), so no venue or zone is ever hidden.
+	local function row(name: string, top: number, height: number, count: number, slots: number, step: number)
+		if count <= slots then
+			return { parent = ctx.face, top = top }
 		end
+		local pad = 10 -- room for the plates' outlines and drop shadows
+		local scroller = Kit.make("ScrollingFrame", {
+			Name = name,
+			Position = UDim2.fromOffset(0, top - pad),
+			Size = UDim2.new(1, 0, 0, height + 2 * pad + Glaze.WINDOW.scrollBar),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			CanvasSize = UDim2.fromOffset(24 + count * step + 4, 0),
+			ScrollingDirection = Enum.ScrollingDirection.X,
+			ScrollBarThickness = Glaze.WINDOW.scrollBar,
+			ScrollBarImageColor3 = GW.rim,
+			ElasticBehavior = Enum.ElasticBehavior.Never,
+			ZIndex = z + 2,
+			Parent = ctx.face,
+		})
+		return { parent = scroller, top = pad }
 	end
-	if #Venues.list < slots then
-		soonCard(ctx, #Venues.list + 1)
+	local SLOTS = 3
+	local venueCount = #Venues.list
+	-- MORE ON THE WAY takes the slot left over, or none.
+	local withSoon = venueCount < SLOTS
+	local venueRow = row("VenueRow", STYLE.venue.top, STYLE.venue.height, venueCount, SLOTS, STYLE.venue.step)
+	for index, venue in Venues.list do
+		table.insert(cards, venueCard(ctx, venue, index, venueRow))
+	end
+	if withSoon then
+		soonCard(ctx, venueCount + 1, venueRow)
 	end
 	Glaze.head({ Position = UDim2.fromOffset(30, STYLE.zonesHead.y), Text = "TRAINING ZONES", Note = "HUSS BY HAND INSIDE ONE TO LOCK IN. ANYWHERE ELSE IS x1.", NoteSize = size(11), ZIndex = z + 2, Parent = ctx.face })
+	local zoneRow = row("ZoneRow", STYLE.zone.top, STYLE.zone.height, #TrainingZones.list, 2, STYLE.zone.step)
 	for index, zone in TrainingZones.list do
-		if index <= 2 then
-			table.insert(cards, zoneCard(ctx, zone, index))
-		end
+		table.insert(cards, zoneCard(ctx, zone, index, zoneRow))
 	end
 	local content = {}
 	function content.refresh()

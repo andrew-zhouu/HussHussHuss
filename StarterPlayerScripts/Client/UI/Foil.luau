@@ -742,7 +742,7 @@ function Foil.strip(props)
 		local name = iconName == nil and spec.icon or iconName
 		icon.Visible = name ~= nil and name ~= false and name ~= ""
 		if icon.Visible then
-			Icons.apply(icon, name)
+			Kit.applyIcon(icon, name)
 		end
 	end
 	return strip

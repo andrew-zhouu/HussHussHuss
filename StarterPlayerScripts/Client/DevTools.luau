@@ -613,7 +613,7 @@ function commands.look(name)
 		end
 		LabTheme.setLook(name)
 	end
-	return string.format("look %s (classic, glaze) | glaze atlas %s | reduced motion %s", LabTheme.look, require(script.Parent.UI.Icons).hasGlaze() and "uploaded" or "not uploaded: classic icons stand in", tostring(require(script.Parent.UI.Motion).reduced()))
+	return string.format("look %s (classic, glaze) | glaze atlas %s | reduced motion %s", LabTheme.look, (require(script.Parent.UI.Icons).GLAZE ~= "" and "uploaded") or (require(script.Parent.UI.Icons).hasGlaze() and "not uploaded: the Studio preview stands in") or "not uploaded: classic icons stand in", tostring(require(script.Parent.UI.Motion).reduced()))
 end
 
 -- balls show|grid|select <n>|buy|celebrate|info: drive the Foil collection (the Glaze look's BALLS
@@ -657,6 +657,10 @@ local function previewLoaded()
 	BallCollection.refreshArt()
 	MovesWindow.refreshArt()
 	LockInWindow.refreshArt()
+	-- The Glaze icons may have arrived (or gone): what the look draws is built again in it, at their sizes.
+	if LabTheme.look == "glaze" then
+		LabTheme.lookChanged:Fire("glaze")
+	end
 end
 DevArtPreview.loaded.Event:Connect(previewLoaded)
 function commands.art(action, mode)
@@ -716,6 +720,28 @@ function commands.glaze(action, value, extra)
 	if action == "tab" then
 		require(script.Parent.UI.RewardsWindow).select(tostring(value))
 		task.wait(0.1)
+	elseif action == "fake" then
+		-- `glaze fake venue|zone [n]` adds n stand-in copies of the last venue or zone on this client only
+		-- (to see a longer row); `glaze fake off` takes them away. Nothing is sent to the server.
+		for _, list in { Venues.list, TrainingZones.list } do
+			for i = #list, 1, -1 do
+				if list[i].labFake then
+					table.remove(list, i)
+				end
+			end
+		end
+		local list = value == "venue" and Venues.list or (value == "zone" and TrainingZones.list or nil)
+		if list then
+			for n = 1, math.clamp(tonumber(extra) or 1, 1, 4) do
+				local copy = table.clone(list[#list])
+				copy.labFake = true
+				copy.id = "labfake" .. n
+				copy.name = "TEST " .. (value == "venue" and "VENUE " or "ZONE ") .. n
+				copy.order = #list + 1
+				table.insert(list, copy)
+			end
+		end
+		GlazeScreen.rebuild()
 	elseif action == "shop" and value == "test" then
 		local ShopWindow = require(script.Parent.UI.ShopWindow)
 		table.clear(ShopWindow.testIds)

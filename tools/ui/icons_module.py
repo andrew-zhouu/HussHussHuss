@@ -32,6 +32,10 @@ EMOJI = {
 # Icons only the Glaze atlas has, and the classic icon that stands in for each where it is missing.
 FALLBACK = {"shopbag": "moneybag"}
 
+# Icons that keep their classic drawing in the Glaze look: the soft glow and ray burst (an effect, not a
+# sticker), and any whose sticker version reads worse at the sizes it is used.
+CLASSIC_ONLY = ["fx_glow", "fx_rays", "hoop"]
+
 
 def asset_id(value):
     """'rbxassetid://123', '123' or 123 -> 'rbxassetid://123'; anything else -> ''."""
@@ -84,6 +88,14 @@ def main():
         "-- a label this many times the classic size shows the drawing at the classic size.",
         "Icons.GLAZE_SCALE = %s" % glaze.get("scale", 1),
         "",
+        "-- Icons that keep their classic drawing in the Glaze look (glows; any whose sticker reads worse).",
+        "Icons.CLASSIC_ONLY = { %s }" % ", ".join("%s = true" % n for n in CLASSIC_ONLY),
+        "",
+        "-- The Studio-only preview of the Glaze atlas before it is uploaded (DevArtPreview: the atlas as an",
+        "-- EditableImage's Content). Never set in a live game. Icons.changed fires when it changes.",
+        "Icons.preview = nil :: Content?",
+        "Icons.changed = Instance.new(\"BindableEvent\")",
+        "",
         "Icons.rects = {",
     ]
     lines += rect_lines(rects)
@@ -112,18 +124,24 @@ def main():
         "\treturn Icons.EMOJI[trimmed] or Icons.EMOJI[string.gsub(trimmed, \"\\u{FE0F}\", \"\")]",
         "end",
         "",
-        "-- True when the Glaze atlas has been uploaded (it has an asset id).",
+        "-- True when the Glaze atlas can be shown: uploaded (it has an asset id), or previewed in Studio.",
         "function Icons.hasGlaze(): boolean",
-        "\treturn Icons.GLAZE ~= \"\"",
+        "\treturn Icons.GLAZE ~= \"\" or Icons.preview ~= nil",
+        "end",
+        "",
+        "-- The Studio preview's atlas (nil takes it away). Only used while the Glaze atlas has no id.",
+        "function Icons.override(content: Content?)",
+        "\tIcons.preview = content",
+        "\tIcons.changed:Fire()",
         "end",
         "",
         "-- The atlas and rect that show icon `key` in `look`: the Glaze atlas when it is asked for, uploaded",
         "-- and has the icon; otherwise the classic atlas, with a stand-in for an icon it lacks.",
         "local function locate(key: string, look: Look?): (string?, { number }?)",
-        "\tif look == \"glaze\" and Icons.hasGlaze() then",
+        "\tif look == \"glaze\" and Icons.hasGlaze() and not Icons.CLASSIC_ONLY[key] then",
         "\t\tlocal rect = Icons.glazeRects[key]",
         "\t\tif rect then",
-        "\t\t\treturn Icons.GLAZE, rect",
+        "\t\t\treturn Icons.GLAZE ~= \"\" and Icons.GLAZE or \"preview\", rect",
         "\t\tend",
         "\tend",
         "\tlocal rect = (Icons.rects :: any)[key] or (Icons.rects :: any)[Icons.FALLBACK[key] or \"\"]",
@@ -144,9 +162,15 @@ def main():
         "\tend",
         "\tif not atlas or not rect then",
         "\t\timage.Image = \"\"",
+        "\t\timage:SetAttribute(\"GlazeIcon\", nil)",
         "\t\treturn false",
         "\tend",
-        "\timage.Image = atlas",
+        "\tif atlas == \"preview\" then",
+        "\t\timage.ImageContent = Icons.preview :: Content",
+        "\telse",
+        "\t\timage.Image = atlas",
+        "\tend",
+        "\timage:SetAttribute(\"GlazeIcon\", atlas ~= Icons.ATLAS or nil)",
         "\timage.ImageRectOffset = Vector2.new(rect[1], rect[2])",
         "\timage.ImageRectSize = Vector2.new(rect[3], rect[4])",
         "\treturn true",
@@ -154,7 +178,7 @@ def main():
         "",
         "-- True when `image` shows a Glaze icon (Icons.apply with \"glaze\" found it in the Glaze atlas).",
         "function Icons.isGlaze(image: ImageLabel | ImageButton): boolean",
-        "\treturn Icons.hasGlaze() and image.Image == Icons.GLAZE",
+        "\treturn Icons.hasGlaze() and image:GetAttribute(\"GlazeIcon\") == true",
         "end",
         "",
         "return Icons",

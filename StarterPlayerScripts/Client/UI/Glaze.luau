@@ -305,7 +305,7 @@ function Glaze.statePlate(props)
 		end
 		icon.Visible = iconName ~= nil
 		if iconName then
-			Icons.apply(icon, iconName)
+			Kit.applyIcon(icon, iconName)
 		end
 	end
 	set(props.Kind or "navy", props.Text, props.Icon)
@@ -484,12 +484,30 @@ function Glaze.slider(props)
 		fill.Size = UDim2.fromScale(value, 1)
 		knob.Position = UDim2.new(value, 0, 0, -1)
 	end
+	-- The slider owns its value while a drag is on and while a committed value is on its way to the
+	-- server: a refresh with the old value (any state change refreshes the window) is ignored until the
+	-- new one has come back, or a short while has passed.
+	local dragging = nil -- the input dragging it
+	local pending, pendingUntil = nil, 0
+	Glaze.SLIDER_PENDING = Glaze.SLIDER_PENDING or 3 -- seconds to wait for a committed value to come back
 	function slider.set(value: number)
-		draw(math.clamp(value, 0, 1))
+		value = math.clamp(value, 0, 1)
+		if dragging then
+			return
+		end
+		if pending then
+			if math.abs(value - pending) < 0.001 or os.clock() > pendingUntil then
+				pending = nil
+			else
+				return
+			end
+		end
+		draw(value)
 	end
 	local function commit(value: number)
 		value = math.clamp(math.floor(value * steps + 0.5) / steps, 0, 1)
 		draw(value)
+		pending, pendingUntil = value, os.clock() + Glaze.SLIDER_PENDING
 		if props.OnChange then
 			props.OnChange(value)
 		end
@@ -497,29 +515,71 @@ function Glaze.slider(props)
 	function slider.step(direction: number)
 		commit(slider.value + direction / steps)
 	end
-	-- Pointer: a press anywhere on it starts a drag; the value lands where it is let go.
+	function slider.busy(): boolean
+		return dragging ~= nil or pending ~= nil
+	end
+	-- Pointer. A mouse press anywhere on it jumps there and drags; the value lands where it is let go. A
+	-- finger is a gesture first: it drags the slider only once it has moved sideways past the drag
+	-- threshold (more sideways than up or down), a tap sets it where it landed, and a gesture that
+	-- turns out to be the body scrolling up or down changes nothing.
 	local UserInputService = game:GetService("UserInputService")
-	local dragging = nil
+	local TOUCH_DRAG = 10 -- screen pixels
+	local touch, touchStart, touchMode = nil, nil, nil -- touchMode: nil (undecided), "drag", "scroll"
+	local before = 0
 	local function valueAt(x: number): number
 		local left = trough.AbsolutePosition.X
 		return math.clamp((x - left) / math.max(1, trough.AbsoluteSize.X), 0, 1)
 	end
 	holder.InputBegan:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
 			dragging = input
 			draw(valueAt(input.Position.X))
+		elseif input.UserInputType == Enum.UserInputType.Touch and not touch then
+			touch, touchStart, touchMode = input, Vector2.new(input.Position.X, input.Position.Y), nil
+			before = slider.value
 		end
 	end)
 	slider.connections = {
 		UserInputService.InputChanged:Connect(function(input)
-			if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input == dragging) then
+			if dragging and input.UserInputType == Enum.UserInputType.MouseMovement and dragging.UserInputType == Enum.UserInputType.MouseButton1 then
 				draw(valueAt(input.Position.X))
+			elseif touch and input == touch then
+				local d = Vector2.new(input.Position.X, input.Position.Y) - touchStart
+				if touchMode == nil and d.Magnitude > TOUCH_DRAG then
+					touchMode = math.abs(d.X) > math.abs(d.Y) and "drag" or "scroll"
+					if touchMode == "drag" then
+						dragging = input
+					end
+				end
+				if touchMode == "drag" then
+					draw(valueAt(input.Position.X))
+				end
 			end
 		end),
 		UserInputService.InputEnded:Connect(function(input)
-			if dragging and (input == dragging or input.UserInputType == Enum.UserInputType.MouseButton1) then
+			if touch and input == touch then
+				local mode = touchMode
+				touch, touchStart, touchMode = nil, nil, nil
+				if mode == "drag" then
+					dragging = nil
+					commit(slider.value)
+				elseif mode == nil and not (Kit.blockActivation and Kit.blockActivation()) then
+					commit(valueAt(input.Position.X)) -- a tap
+				else
+					dragging = nil
+					draw(before)
+				end
+			elseif dragging and input.UserInputType == Enum.UserInputType.MouseButton1 then
 				dragging = nil
 				commit(slider.value)
+			end
+		end),
+		-- A finger the system takes away never ends: forget it.
+		UserInputService.WindowFocusReleased:Connect(function()
+			if touch then
+				touch, touchStart, touchMode = nil, nil, nil
+				dragging = nil
+				draw(before)
 			end
 		end),
 	}
@@ -557,6 +617,10 @@ function Glaze.switch(props)
 		word.Position = on and UDim2.fromOffset(12, 0) or UDim2.fromOffset(48, 0)
 	end
 	button.Activated:Connect(function()
+		-- A scroll that ends on the switch is not a press (Windows.swiped).
+		if Kit.blockActivation and Kit.blockActivation() then
+			return
+		end
 		if Kit.clickSound then
 			Kit.clickSound()
 		end

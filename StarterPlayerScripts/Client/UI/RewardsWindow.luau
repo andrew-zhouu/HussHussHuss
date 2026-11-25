@@ -41,7 +41,7 @@ local STYLE = {
 	rule = { y = 92, text = 14 },
 	daily = {
 		top = 160, width = 132, todayWidth = 150, compactWidths = { width = 140, todayWidth = 158, gap = 10 }, height = 216, todayHeight = 262, raise = 16, gap = 14,
-		day = 21, icon = 72, todayIcon = 86, amount = 24, todayAmount = 27, boost = 24, boostText = 12.5,
+		day = 21, icon = 72, todayIcon = 78, amount = 24, todayAmount = 27, boost = 24, boostText = 12.5,
 		seal = 64, tag = 11, claim = { side = 10, bottom = 18, height = 46, lip = 7, text = 22 },
 		streak = { y = 424, height = 30, text = 15, note = 13 },
 	},
@@ -80,8 +80,24 @@ local function raised(holder: GuiObject, radius: number, glow: Color3, z: number
 	return ring
 end
 
+-- A refused claim: the server's own words, shown in the window's line for a moment (as Upgrades does).
+RewardsWindow.REFUSAL_HOLD = 2.5
+local REFUSAL_COLOR = Color3.fromHex("#FFC2CC")
+local refusal = nil -- { text, untilClock }
+local function refusalText(): string?
+	if refusal and os.clock() < refusal.untilClock then
+		return refusal.text
+	end
+	return nil
+end
+local function showLine(label: TextLabel, normal: string, normalColor: Color3)
+	local refused = refusalText()
+	label.Text = refused or normal
+	label.TextColor3 = refused and REFUSAL_COLOR or normalColor
+end
+
 local function rule(ctx, text: string)
-	Kit.label({ Name = "Rule", Position = UDim2.fromOffset(0, STYLE.rule.y), Size = UDim2.new(1, 0, 0, ctx.size(STYLE.rule.text) + 4), Font = Theme.fontBody, Text = text, TextSize = ctx.size(STYLE.rule.text), TextColor3 = GW.rule, Stroke = 1.5, ZIndex = ctx.z + 2, Parent = ctx.face })
+	return Kit.label({ Name = "Rule", Position = UDim2.fromOffset(0, STYLE.rule.y), Size = UDim2.new(1, 0, 0, ctx.size(STYLE.rule.text) + 4), Font = Theme.fontBody, Text = text, TextSize = ctx.size(STYLE.rule.text), TextColor3 = GW.rule, Stroke = 1.5, ZIndex = ctx.z + 2, Parent = ctx.face })
 end
 
 -- ---- DAILY ---------------------------------------------------------------------------------------------
@@ -134,13 +150,13 @@ local function buildDaily(ctx)
 				local rays = Kit.icon("fx_rays", { Name = "Rays", Size = 170, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(inner / 2, 70), Color = WHITE, ZIndex = z + 5, Parent = face })
 				rays.ImageTransparency = 0.6
 			end
-			local dayLabel = Kit.text({ Name = "Day", Position = UDim2.fromOffset(0, today and 12 or 8), Size = UDim2.new(1, 0, 0, S.day + 2), Font = Theme.fontDisplay, Text = "DAY " .. index, TextSize = S.day, TextColor3 = INK, ZIndex = z + 6, Parent = face })
+			local dayLabel = Kit.text({ Name = "Day", Position = UDim2.fromOffset(0, today and 14 or 8), Size = UDim2.new(1, 0, 0, S.day + 2), Font = Theme.fontDisplay, Text = "DAY " .. index, TextSize = S.day, TextColor3 = INK, ZIndex = z + 6, Parent = face })
 			local iconSize = today and S.todayIcon or S.icon
-			local big = Kit.icon(index == count and "crown" or "power", { Name = "Big", Size = iconSize, Look = "glaze", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(inner / 2, (today and 38 or 38) - 4), ZIndex = z + 6, Parent = face })
+			local big = Kit.icon(index == count and "crown" or "power", { Name = "Big", Size = iconSize, Look = "glaze", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(inner / 2, (today and 44 or 38) - 4), ZIndex = z + 6, Parent = face })
 			big.Visible = not done
-			local amount = Kit.text({ Name = "Amount", Position = UDim2.fromOffset(0, (today and 120 or 116) - 4), Size = UDim2.new(1, 0, 0, (today and S.todayAmount or S.amount) + 2), Font = Theme.fontUI, Text = "", TextSize = today and S.todayAmount or S.amount, TextColor3 = GW.good, ZIndex = z + 6, Parent = face })
+			local amount = Kit.text({ Name = "Amount", Position = UDim2.fromOffset(0, (today and 126 or 116) - 4), Size = UDim2.new(1, 0, 0, (today and S.todayAmount or S.amount) + 2), Font = Theme.fontUI, Text = "", TextSize = today and S.todayAmount or S.amount, TextColor3 = GW.good, ZIndex = z + 6, Parent = face })
 			amounts[index] = { label = amount, reward = reward }
-			boostChip(reward.boost, face, (today and 158 or 148) - 4, z + 6, size)
+			boostChip(reward.boost, face, (today and 162 or 148) - 4, z + 6, size)
 			if done then
 				dayLabel.TextTransparency = 0.5
 				amount.TextTransparency = 0.5
@@ -184,7 +200,7 @@ local function buildDaily(ctx)
 		for _, entry in amounts do
 			entry.label.Text = "+" .. Format.number(Rewards.scaled(entry.reward.mult))
 		end
-		headline.Text = claimable and "YOUR DAILY REWARD IS READY!" or "CLAIMED TODAY  ·  BACK TOMORROW"
+		showLine(headline, claimable and "YOUR DAILY REWARD IS READY!" or "CLAIMED TODAY  ·  BACK TOMORROW", GW.headline)
 		streakLabel.Text = string.format("STREAK %d DAY%s", streak, streak == 1 and "" or "S")
 	end
 	function content.info(): string
@@ -204,7 +220,8 @@ end
 local function buildDrills(ctx)
 	local S = STYLE.drills
 	local z, size = ctx.z, ctx.size
-	rule(ctx, "Three new drills every day. Finish them for a pile of HUSS Power.")
+	local RULE = "Three new drills every day. Finish them for a pile of HUSS Power."
+	local ruleLabel = rule(ctx, RULE)
 	local rows = {}
 	local width = ctx.inside.X - 48
 	local faceWidth = width - 8
@@ -229,6 +246,7 @@ local function buildDrills(ctx)
 	end
 	local content = {}
 	function content.refresh()
+		showLine(ruleLabel, RULE, GW.rule)
 		local quests = (State.get("quests") or {}).list or {}
 		for index, row in rows do
 			local quest = quests[index]
@@ -274,7 +292,8 @@ end
 local function buildGifts(ctx)
 	local S = STYLE.gifts
 	local z, size = ctx.z, ctx.size
-	rule(ctx, "Keep playing to open them. They start again every day.")
+	local RULE = "Keep playing to open them. They start again every day."
+	local ruleLabel = rule(ctx, RULE)
 	local gifts = Config.PlaytimeGifts
 	local count = #gifts
 	local total = count * S.width + (count - 1) * S.gap
@@ -344,6 +363,7 @@ local function buildGifts(ctx)
 
 	local content = {}
 	function content.refresh()
+		showLine(ruleLabel, RULE, GW.rule)
 		local state = State.get("gifts") or {}
 		local claimed = state.claimed or 0
 		local seconds = Rewards.giftSeconds()
@@ -472,11 +492,23 @@ end
 
 -- ---- the claims ----------------------------------------------------------------------------------------
 
+local function refused(message: string?)
+	if not message then
+		return -- another request was out: nothing was sent
+	end
+	refusal = { text = message, untilClock = os.clock() + RewardsWindow.REFUSAL_HOLD }
+	GlazeScreen.refresh()
+	task.delay(RewardsWindow.REFUSAL_HOLD + 0.05, GlazeScreen.refresh)
+end
+
 function RewardsWindow.claimDaily()
 	local before = (State.get("daily") or {}).lastDay or 0
-	local ok = Windows.request("claimDaily", {}, function()
+	local ok, message = Windows.request("claimDaily", {}, function()
 		return ((State.get("daily") or {}).lastDay or 0) ~= before
 	end)
+	if not ok then
+		refused(message)
+	end
 	if ok then
 		Audio.play("shimmer")
 		GlazeScreen.refresh()
@@ -487,10 +519,13 @@ function RewardsWindow.claimDaily()
 end
 
 function RewardsWindow.claimDrill(index: number)
-	local ok = Windows.request("claimQuest", { index }, function()
+	local ok, message = Windows.request("claimQuest", { index }, function()
 		local quest = ((State.get("quests") or {}).list or {})[index]
 		return quest ~= nil and quest.claimed == true
 	end)
+	if not ok then
+		refused(message)
+	end
 	if ok then
 		Audio.play("shimmer")
 		GlazeScreen.refresh()
@@ -499,9 +534,12 @@ end
 
 function RewardsWindow.claimGift()
 	local before = (State.get("gifts") or {}).claimed or 0
-	local ok = Windows.request("claimGift", {}, function()
+	local ok, message = Windows.request("claimGift", {}, function()
 		return ((State.get("gifts") or {}).claimed or 0) > before
 	end)
+	if not ok then
+		refused(message)
+	end
 	if ok then
 		Audio.play("shimmer")
 		GlazeScreen.refresh()

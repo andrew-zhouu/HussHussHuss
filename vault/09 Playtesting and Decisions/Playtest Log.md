@@ -11,6 +11,19 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-11-25: UI Overhaul 2.0's finishing round and the final recordings, in Studio
+
+**Build:** `ui-overhaul-2` at 45bf9ef plus the changes (not committed), `dev.ps1 cycle` with the art and icon preview (`art_preview.py ball move form icons`), Studio playtests driven by the dev link and simulated mouse and keyboard. **Evidence:** Studio captures and recordings judged by eye; values read in the client. Files in `review/ui2/icons/` and `review/ui2/final/` (local).
+
+- **Sticker icons:** every window and the HUD at desktop and phone with the previewed Glaze atlas: nothing clipped or misplaced; the shop bag in SHOP. Two fixes on the way: the HUD's menu was not rebuilt when the icons arrived; a window's plate icons kept the classic look.
+- **Banners:** with REWARDS open, a reward notice was dropped and a zone, a hype and a town lock-in waited, then played in order once the window closed (`icons/banners-after-close.mp4`).
+- **Upgrades and Settings, compact:** all six BUY buttons on screen at phone; the codes card's field, REDEEM and answer together.
+- **Venues:** two stand-in venues (a row of four, scrolled to the end) and a stand-in zone, each shown in full; removed after.
+- **Fourth review:** a slider dragged while the lab changed HUSS Power every 0.4 s landed where released (20%); three quick D-pad steps during changes gave +30%; a refused code gave NOT A CODE with one ding; a classic HUD reached by F6 compared instance by instance (472) with one from a session started in classic: only the energy fill's level and two live meters differed (game state, not look).
+- **Final recordings** at the Studio window size, about 30 frames a second: `tour-hud`, `tour-balls`, `tour-moves`, `tour-lockin` (a real LOCK IN with the arming moment), `tour-upgrades`, `tour-rewards`, `tour-settings`; stills `final-<window>-off.jpg` and `-phone.jpg`.
+
+**Result:** the finishing round built and checked in Studio. Not done: a real touch screen, a real gamepad, the uploads.
+
 ## 2026-11-25: UI Overhaul 2.0 Stage 3B (the Glaze everyday windows), LOCK IN's arming moment and the Stage 3A review's fixes, in Studio
 
 **Build:** `ui-overhaul-2` at d1f24b5 plus the changes (not committed), `dev.ps1 cycle`, Studio playtests driven by the dev link, Studio's simulated mouse, keyboard and gamepad buttons. **Evidence:** Studio captures and recordings judged by eye against the boards; state read through the lab; console output. Files in `review/ui2/stage3b/` and `review/ui2/stage3a/` (local).

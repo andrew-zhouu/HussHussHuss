@@ -101,9 +101,7 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 
 **The classic LOCK IN panel has no arming moment.** A fast double tap on its button LOCKS IN, as it always has; the Glaze window ignores presses for a moment after the first ([[LOCK IN]]). Left as it was: the classic look is not changed by the overhaul. *Code reading, 2026-11-25.*
 
-**The Glaze VENUES window lays out three cards in a row:** two venues and MORE ON THE WAY. A third venue would take the last slot and a fourth would not be shown; the window needs a scrolling row or a new layout before more venues ship ([[UI Overhaul 2]]). *Code reading, 2026-11-25.*
-
-**On a short screen the Glaze SHOP shows nothing a gamepad can select** while every product is coming soon: the scrolling body itself takes the selection so the stick can scroll it, but there is no focus ring on it. *Studio, console preset, 2026-11-25.*
+**The Glaze VENUES window's rows scroll sideways when they hold more than fit**, but nothing yet says there is more past the edge besides the scroll bar. *Studio, stand-in venues, 2026-11-25.*
 
 ## In the tooling
 

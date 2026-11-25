@@ -28,6 +28,7 @@ local ANSWERS = {
 	ok = { title = "CODE REDEEMED", icon = "check" },
 	used = { title = "ALREADY USED", icon = "timer" },
 	bad = { title = "NOT A CODE", icon = "close" },
+	offline = { title = "NO CONNECTION", icon = "timer" },
 }
 
 -- The board's geometry (menus.css `.st`, `.codes`), design pixels from the window's inside.
@@ -39,7 +40,10 @@ local function layout(compact: boolean)
 		row = { x = 24, y = 50, width = 600, height = compact and 106 or 98, gap = rowGap, tile = 66, name = 23, line = 12.5, value = Vector2.new(84, 38), valueText = 21 },
 		slider = { x = 96, right = 110, y = compact and 66 or 60, height = 22 },
 		switch = Vector2.new(120, 48),
-		codes = { right = 24, y = 50, width = 388, height = compact and 470 or 434, key = 96, title = 36, sub = 12.5, field = 62, fieldText = 28, button = 62, answer = compact and 330 or 320, foot = 12 },
+		-- Compact (the lead, 2026-11-25): the field, REDEEM and the answer on screen together without
+		-- scrolling: no key picture and no helper line there, everything moved up.
+		codes = compact and { right = 24, y = 50, width = 388, height = 392, title = 34, titleY = 16, field = 62, fieldText = 28, fieldY = 64, button = 62, answer = 222, foot = 12, plain = true }
+			or { right = 24, y = 50, width = 388, height = 434, key = 96, title = 36, titleY = 72, sub = 12.5, field = 62, fieldText = 28, fieldY = 146, button = 62, answer = 320, foot = 12 },
 		credit = 13,
 	}
 end
@@ -117,10 +121,12 @@ local function build(ctx)
 	-- GOT A CODE?
 	local cd = L.codes
 	local codeFace = Glaze.plate({ Name = "Codes", Position = UDim2.new(1, -cd.right - cd.width, 0, cd.y), Size = Vector2.new(cd.width, cd.height), ZIndex = z + 2, Parent = face })
-	Glaze.tile({ Position = UDim2.new(0.5, -cd.key / 2 - 4, 0, -34 - 4), Size = cd.key, Radius = 26, Color = "gold", Icon = "key", ZIndex = z + 4, Parent = codeFace })
-	Kit.text({ Position = UDim2.fromOffset(0, 72), Size = UDim2.new(1, 0, 0, cd.title + 4), Font = Theme.fontDisplay, Text = "GOT A CODE?", TextSize = cd.title, TextColor3 = INK, ZIndex = z + 4, Parent = codeFace })
-	Kit.text({ Position = UDim2.fromOffset(8, 114), Size = UDim2.new(1, -16, 0, size(cd.sub) * 2.4), Font = Theme.fontBody, Text = "Type it in exactly. Big or small letters both work.", TextSize = size(cd.sub), TextWrapped = true, TextColor3 = GW.soft, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = z + 4, Parent = codeFace })
-	local fieldY = ctx.compact and 162 or 146
+	if not cd.plain then
+		Glaze.tile({ Position = UDim2.new(0.5, -cd.key / 2 - 4, 0, -34 - 4), Size = cd.key, Radius = 26, Color = "gold", Icon = "key", ZIndex = z + 4, Parent = codeFace })
+	end
+	Kit.text({ Position = UDim2.fromOffset(0, cd.titleY), Size = UDim2.new(1, 0, 0, cd.title + 4), Font = Theme.fontDisplay, Text = "GOT A CODE?", TextSize = cd.title, TextColor3 = INK, ZIndex = z + 4, Parent = codeFace })
+	Kit.text({ Visible = not cd.plain, Position = UDim2.fromOffset(8, 114), Size = UDim2.new(1, -16, 0, size(cd.sub or 12.5) * 2.4), Font = Theme.fontBody, Text = "Type it in exactly. Big or small letters both work.", TextSize = size(cd.sub or 12.5), TextWrapped = true, TextColor3 = GW.soft, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = z + 4, Parent = codeFace })
+	local fieldY = cd.fieldY
 	local box = Kit.make("TextBox", { Name = "CodeBox", Position = UDim2.fromOffset(26, fieldY), Size = UDim2.new(1, -52, 0, cd.field - 8), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Font = Theme.fontUI, PlaceholderText = "ENTER CODE", PlaceholderColor3 = Color3.fromHex("#B0A7C8"), Text = "", TextColor3 = INK, TextSize = cd.fieldText, ClearTextOnFocus = false, ZIndex = z + 4, Parent = codeFace })
 	Kit.corner(box, 14)
 	Kit.stroke(box, INK, 4)
@@ -158,7 +164,9 @@ local function build(ctx)
 			if math.abs(entry.slider.value - value) > 0.001 then
 				entry.slider.set(value)
 			end
-			entry.value.Text = value <= 0 and "OFF" or string.format("%d%%", math.floor(value * 100 + 0.5))
+			-- What the slider shows (it keeps its own value while a drag or a sent value is on its way).
+			local shown = entry.slider.value
+			entry.value.Text = shown <= 0 and "OFF" or string.format("%d%%", math.floor(shown * 100 + 0.5))
 		end
 		setSwitch((State.get("settings") or {}).reduceEffects == true)
 	end

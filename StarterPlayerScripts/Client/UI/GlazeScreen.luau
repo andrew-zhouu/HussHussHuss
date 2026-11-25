@@ -150,6 +150,12 @@ function selectIn(state, name: string?)
 	if not target and state.ui.win.face:IsA("ScrollingFrame") then
 		target = state.ui.win.face
 		target.Selectable = true
+		-- The same white ring as a button's, drawn just inside the body (it would sit under the frame
+		-- round it outside), so the selection is seen.
+		local ring = focusRing()
+		ring.Size = UDim2.new(1, -2 * GlazeScreen.FOCUS.gap, 1, -2 * GlazeScreen.FOCUS.gap)
+		ring.Position = UDim2.fromOffset(GlazeScreen.FOCUS.gap, GlazeScreen.FOCUS.gap)
+		target.SelectionImageObject = ring
 	end
 	GuiService.SelectedObject = target
 end
@@ -197,6 +203,12 @@ function GlazeScreen.open(view, parent: GuiObject)
 			end
 		end,
 	})
+	table.insert(state.connections, GuiService:GetPropertyChangedSignal("SelectedObject"):Connect(function()
+		local selected = GuiService.SelectedObject
+		if selected and state.ui and selected:IsDescendantOf(state.ui.fit) then
+			state.lastSelected = selected.AbsolutePosition + selected.AbsoluteSize / 2
+		end
+	end))
 	table.insert(state.connections, Hud.elements().root:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		task.defer(function()
 			if current == state then
@@ -212,9 +224,63 @@ function GlazeScreen.open(view, parent: GuiObject)
 	end
 end
 
+-- True when `item` and everything it sits in, up to `top`, is visible.
+local function shown(item: GuiObject, top: Instance): boolean
+	local node: Instance? = item
+	while node and node ~= top do
+		if node:IsA("GuiObject") and not node.Visible then
+			return false
+		end
+		node = node.Parent
+	end
+	return node == top
+end
+
+-- After a redraw: every button gets the focus ring, and if the gamepad's selection has left the window
+-- (its button was rebuilt, or hidden, as BUY at the cap), it moves to the nearest button still shown.
+function GlazeScreen.reselect()
+	local state = current
+	if not state or not state.ui or not Windows.gamepad() then
+		return
+	end
+	local fit = state.ui.fit
+	local candidates = {}
+	for _, item in fit:GetDescendants() do
+		if item:IsA("GuiButton") and item.Selectable then
+			if not item.SelectionImageObject then
+				item.SelectionImageObject = focusRing()
+			end
+			if item.Active and shown(item, fit) then
+				table.insert(candidates, item)
+			end
+		end
+	end
+	local selected = GuiService.SelectedObject
+	if selected and selected:IsDescendantOf(fit) and shown(selected, fit) then
+		return
+	end
+	local from = state.lastSelected
+	local best, bestDistance = nil, math.huge
+	for _, item in candidates do
+		local d = from and (item.AbsolutePosition + item.AbsoluteSize / 2 - from).Magnitude or 0
+		if d < bestDistance then
+			best, bestDistance = item, d
+		end
+		if not from then
+			break
+		end
+	end
+	if best then
+		GuiService.SelectedObject = best
+	else
+		selectIn(state, nil)
+	end
+end
+
 function GlazeScreen.refresh()
 	if current and current.content then
 		current.content.refresh()
+		GlazeScreen.reselect()
 	end
 end
 

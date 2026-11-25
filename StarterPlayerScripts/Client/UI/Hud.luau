@@ -71,7 +71,9 @@ function Hud.modalOpen(): boolean
 end
 
 local gui, root, hudLayer, hudPadding, popLayer, overlayLayer, uiScale, safeProbe, parking
-local aboveLayer -- the Glaze look's banners: over an open window (the backdrop is at 30)
+local aboveLayer -- over an open window (the backdrop is at 30): the Glaze look's toasts while one is open
+local aboveToasts -- the toasts' column there, kept where the HUD's toast group is
+Hud.windowOpen = false -- a window is open (Panels sets it): a Glaze toast then shows above it
 local trainPillColor = "orange" -- the training tray's zone pill's colour (palette name or Color3)
 local regions = {}
 local groups = {}
@@ -1029,7 +1031,13 @@ end
 local function wearLook()
 	if trainStrip then
 		Kit.lookSurface(trainStrip, "navy")
-		Kit.lookSurface(trainPill, trainPillColor)
+		if Theme.look == "classic" and typeof(trainPillColor) == "Color3" then
+			-- Exactly as a classic session colours it: through the pill's own recolouring.
+			Kit.lookSurface(trainPill, trainPillColor)
+			trainPill.BackgroundColor3 = trainPillColor
+		else
+			Kit.lookSurface(trainPill, trainPillColor)
+		end
 	end
 	if hintLabel then
 		Kit.lookSurface(hintLabel, "navy")
@@ -1056,18 +1064,51 @@ function Hud.toast(text: string, tone: string?)
 	local icon, body = leadingIcon(text)
 	local palette = tone == "warn" and "red" or (tone == "good" and "green" or "navy")
 	icon = icon or (tone == "warn" and "locked" or (tone == "good" and "check" or nil))
-	local toast = Kit.chip({ Name = "Toast", Icon = icon, Text = body, Color = palette, TextSize = T.label, Height = 34, Parent = groups.toasts })
+	-- Glaze, with a window open: one light line, shown above the window where the toasts always are
+	-- (a banner waits for the window instead: Notifications).
+	local parent = groups.toasts
+	if Theme.look == "glaze" and Hud.windowOpen and aboveToasts then
+		local scale = math.max(0.01, uiScale.Scale)
+		local at = (groups.toasts.AbsolutePosition - root.AbsolutePosition) / scale
+		aboveToasts.Position = UDim2.fromOffset(at.X + groups.toasts.AbsoluteSize.X / scale / 2, at.Y)
+		parent = aboveToasts
+	end
+	local toast = Kit.chip({ Name = "Toast", Icon = icon, Text = body, Color = palette, TextSize = T.label, Height = 34, Parent = parent })
 	if Theme.look == "glaze" then
 		Kit.lookSurface(toast, palette)
 	end
+	-- Glaze with REDUCE EFFECTS (Kit.still): no pop; it simply appears, and fades.
+	local still = Kit.still()
 	local toastScale = Kit.scaleOf(toast)
-	toastScale.Scale = 0.5
-	Kit.tween(toastScale, 0.28, { Scale = 1 }, Enum.EasingStyle.Back)
+	if not still then
+		toastScale.Scale = 0.5
+		Kit.tween(toastScale, 0.28, { Scale = 1 }, Enum.EasingStyle.Back)
+	end
 	task.delay(3.2, function()
-		Kit.tween(toastScale, 0.22, { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+		if still then
+			Hud.fadeOut(toast, 0.22)
+		else
+			Kit.tween(toastScale, 0.22, { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+		end
 		task.wait(0.24)
 		toast:Destroy()
 	end)
+end
+
+-- Fades a piece and everything in it (REDUCE EFFECTS' way of leaving: no scale).
+function Hud.fadeOut(item: Instance, time: number)
+	for _, d in { item, table.unpack(item:GetDescendants()) } do
+		if d:IsA("GuiObject") and d.BackgroundTransparency < 1 then
+			Kit.tween(d, time, { BackgroundTransparency = 1 })
+		end
+		if d:IsA("TextLabel") or d:IsA("TextButton") then
+			Kit.tween(d, time, { TextTransparency = 1 })
+		elseif d:IsA("ImageLabel") or d:IsA("ImageButton") then
+			Kit.tween(d, time, { ImageTransparency = 1 })
+		elseif d:IsA("UIStroke") then
+			Kit.tween(d, time, { Transparency = 1 })
+		end
+	end
 end
 
 -- Big centre-screen announcement: the title slams in over turning rays of its colour, the
@@ -1077,6 +1118,17 @@ end
 local bannerDismiss = nil
 Hud.onBanner = nil -- called as a banner starts (the payout's receipt makes way)
 function Hud.banner(title: string, subtitle: string?, color: Color3?, duration: number?)
+	-- Glaze: never over an open window. (Server notices wait in Notifications' queue; this catches the
+	-- client's own, such as the tutorial's last banner.)
+	if Theme.look == "glaze" and Hud.windowOpen then
+		task.spawn(function()
+			repeat
+				task.wait(0.1)
+			until not Hud.windowOpen
+			Hud.banner(title, subtitle, color, duration)
+		end)
+		return
+	end
 	if bannerDismiss then
 		bannerDismiss(0.12)
 	end
@@ -1084,7 +1136,7 @@ function Hud.banner(title: string, subtitle: string?, color: Color3?, duration: 
 		Hud.onBanner()
 	end
 	color = color or C.power
-	local holder = Kit.frame({ Name = "Banner", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.33), Size = UDim2.fromOffset(1000, 200), ZIndex = 20, Parent = Theme.look == "glaze" and aboveLayer or overlayLayer })
+	local holder = Kit.frame({ Name = "Banner", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.33), Size = UDim2.fromOffset(1000, 200), ZIndex = 20, Parent = overlayLayer })
 	local glow = Kit.icon("fx_glow", { Name = "Glow", Size = 560, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Color = color, ZIndex = 20, Parent = holder })
 	glow.ImageTransparency = 0.45
 	local rays = Kit.icon("fx_rays", { Name = "Rays", Size = 520, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Color = color, ZIndex = 20, Parent = holder })
@@ -1097,13 +1149,21 @@ function Hud.banner(title: string, subtitle: string?, color: Color3?, duration: 
 		sub.AnchorPoint = Vector2.new(0.5, 0)
 		sub.Position = UDim2.new(0.5, 0, 0, 108)
 	end
+	-- Glaze with REDUCE EFFECTS (Kit.still): no slam and no turning rays: it appears, and fades.
+	local still = Kit.still()
 	local bannerScale = Kit.scaleOf(holder)
-	bannerScale.Scale = 2.2
-	Kit.tween(bannerScale, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
 	local started = os.clock()
-	local spin = RunService.RenderStepped:Connect(function()
-		rays.Rotation = (os.clock() - started) * 24
-	end)
+	local spin
+	if still then
+		bannerScale.Scale = 1
+		spin = { Disconnect = function() end }
+	else
+		bannerScale.Scale = 2.2
+		Kit.tween(bannerScale, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
+		spin = RunService.RenderStepped:Connect(function()
+			rays.Rotation = (os.clock() - started) * 24
+		end)
+	end
 	local gone = false
 	local function dismiss(fade: number)
 		if gone then
@@ -1117,9 +1177,15 @@ function Hud.banner(title: string, subtitle: string?, color: Color3?, duration: 
 		Kit.tween(mainStroke, fade, { Transparency = 1 })
 		Kit.tween(rays, fade, { ImageTransparency = 1 })
 		Kit.tween(glow, fade, { ImageTransparency = 1 })
-		Kit.tween(bannerScale, fade, { Scale = sub and 1.08 or 1.2 })
-		if sub then
-			Kit.tween(Kit.scaleOf(sub), math.min(0.22, fade), { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+		if still then
+			if sub then
+				Hud.fadeOut(sub, fade)
+			end
+		else
+			Kit.tween(bannerScale, fade, { Scale = sub and 1.08 or 1.2 })
+			if sub then
+				Kit.tween(Kit.scaleOf(sub), math.min(0.22, fade), { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+			end
 		end
 		task.delay(fade + 0.02, function()
 			spin:Disconnect()
@@ -1679,6 +1745,7 @@ local function buildMenu(navForm: string?, progForm: string?)
 	local spec = Layout.menu(Hud.arrangement, Theme.look)
 	local key = table.concat({
 		Theme.look,
+		tostring(Icons.hasGlaze()), -- the Glaze icons arriving (the Studio preview) build it again
 		Hud.arrangement,
 		Hud.class,
 		tostring(navForm),
@@ -2184,6 +2251,8 @@ function Hud.init()
 	-- In the Glaze look a banner is drawn over an open window, not behind it (UI Overhaul 2.0: every
 	-- window is now Glaze or Foil; the lead's choice of the two the brief allowed is in the Decision Log).
 	aboveLayer = Kit.frame({ Name = "AboveWindows", Size = UDim2.fromScale(1, 1), ZIndex = 40, Parent = root })
+	aboveToasts = Kit.frame({ Name = "Toasts", AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.fromOffset(0, 0), AutomaticSize = Enum.AutomaticSize.XY, Parent = aboveLayer })
+	Kit.list(aboveToasts, Enum.FillDirection.Vertical, S.xs, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Top)
 
 	-- With a gamepad the selected button wears a gold outline that follows its shape.
 	selectionRect = Kit.make("Frame", { Name = "Selection", BackgroundTransparency = 1, Size = UDim2.new(1, 10, 1, 10), Position = UDim2.fromOffset(-5, -5) })

@@ -18,6 +18,11 @@ local Theme = {}
 export type Look = "classic" | "glaze"
 Theme.look = "glaze" :: Look
 Theme.lookChanged = Signal.new()
+-- The UI lab: a Studio session can start in the classic look (Workspace attribute LabStartLook =
+-- "classic", set in the lab before a playtest and never saved), to compare it with a switch back to it.
+if game:GetService("RunService"):IsStudio() and workspace:GetAttribute("LabStartLook") == "classic" then
+	Theme.look = "classic"
+end
 
 function Theme.setLook(look: string): Look
 	if (look == "classic" or look == "glaze") and look ~= Theme.look then
@@ -333,6 +338,7 @@ Theme.glazeWindow = {
 		ok = { hex("#EAFFDC"), hex("#C9F7AE"), hex("#0F5A20") },
 		used = { hex("#FFF7D8"), hex("#FFE7A0"), hex("#6A4500") },
 		bad = { hex("#FFE6E8"), hex("#FFC4CA"), hex("#8A0F22") },
+		offline = { hex("#E9EDFF"), hex("#C9D2FF"), hex("#1F2766") }, -- the server could not be reached
 	},
 	awning = { hex("#FF4FB5"), hex("#FFF4FA"), hex("#E5278F"), hex("#FFD9EE") },
 	soonPink = hex("#E5278F"),

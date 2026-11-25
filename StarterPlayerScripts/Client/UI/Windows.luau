@@ -33,12 +33,7 @@ local FIT = Windows.FIT
 Windows.SWIPE = 36 -- design pixels a finger must travel to browse
 Windows.DRAG = 14 -- design pixels a touch must move to be a drag, not a press
 
--- What to add to a GUI object's AbsolutePosition to compare it with a touch's or the mouse's Position
--- (Windows.measureInset in the lab measures it; the HUD's ScreenGui ignores the top-bar inset).
-Windows.insetCorrection = Vector2.zero
-function Windows.touchOffset(): Vector2
-	return Windows.insetCorrection
-end
+Windows.DRAG_LIFETIME = 1.5 -- seconds a drag counts after its last movement if its end never arrives
 
 function Windows.gamepad(): boolean
 	local last = UserInputService:GetLastInputType()
@@ -307,7 +302,7 @@ function Windows.action(parent: GuiObject, spec, origin: Vector2, z: number, nam
 			end
 			plateIcon.Visible = info.icon ~= nil
 			if info.icon then
-				Icons.apply(plateIcon, info.icon)
+				Kit.applyIcon(plateIcon, info.icon)
 			end
 			plateText.Text = info.text
 			plateText.Font = info.font == "ui" and Theme.fontUI or Theme.fontDisplay
@@ -482,8 +477,9 @@ local dragging = false -- the tracked touch has moved far enough to be a drag
 -- True while the tracked touch is a drag, and for a moment after it ends: a control's activation that
 -- ends a drag is not a press (whichever of TouchEnded and Activated the engine runs first). Every Kit
 -- button inside a window asks this (Kit.blockActivation) while a window is bound.
+local draggedAt = -math.huge -- the tracked touch's last movement while dragging
 function Windows.swiped(): boolean
-	return dragging or os.clock() - swipedAt < 0.15
+	return (dragging and os.clock() - draggedAt < Windows.DRAG_LIFETIME) or os.clock() - swipedAt < 0.15
 end
 function Windows.bind(handlers)
 	local priority = Enum.ContextActionPriority.High.Value + 50
@@ -554,26 +550,66 @@ function Windows.bind(handlers)
 	end
 	Hud.gamepadCaptured = true
 	if handlers.area then
-		-- Only a touch that begins inside the swipe area (handlers.area(): the stage), and only that
-		-- same touch's end. A swipe that ends on a card also activates it: Windows.swiped() lets the
-		-- card ignore that.
+		-- Only a touch that begins on the swipe area (handlers.area(): the stage, or the window), and only
+		-- that same touch's movement and end. Which touches begin there the engine says itself: an invisible,
+		-- inactive frame over the area (it never takes a press from what is under it) hears InputBegan, so
+		-- no position has to be compared across the top-bar inset. A drag that ends on a button also
+		-- activates it: Windows.swiped() lets every Kit button ignore that.
 		local tracked, touchStart = nil, nil
-		table.insert(connections, UserInputService.TouchStarted:Connect(function(touch)
+		local function drop()
+			tracked, touchStart = nil, nil
+			dragging = false
+		end
+		local catcherOf = nil
+		local catcherConnection = nil
+		local function ensureCatcher()
 			local area = handlers.area and handlers.area()
-			if tracked or not area then
+			if not area or area == catcherOf and area:FindFirstChild("TouchCatcher") then
 				return
 			end
-			local point = Vector2.new(touch.Position.X, touch.Position.Y)
-			local topLeft = area.AbsolutePosition + Windows.touchOffset()
-			local inside = point.X >= topLeft.X and point.Y >= topLeft.Y and point.X <= topLeft.X + area.AbsoluteSize.X and point.Y <= topLeft.Y + area.AbsoluteSize.Y
-			if inside then
-				tracked, touchStart = touch, point
+			if catcherConnection then
+				catcherConnection:Disconnect()
 			end
-		end))
+			catcherOf = area
+			local catcher = area:FindFirstChild("TouchCatcher") or Kit.make("Frame", { Name = "TouchCatcher", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Active = false, ZIndex = 10000, Parent = area })
+			catcherConnection = catcher.InputBegan:Connect(function(input)
+				if input.UserInputType ~= Enum.UserInputType.Touch then
+					return
+				end
+				-- A tracked touch that will never end (the system took it) gives way to the new one.
+				if tracked and tracked.UserInputState ~= Enum.UserInputState.Begin and tracked.UserInputState ~= Enum.UserInputState.Change then
+					drop()
+				end
+				if not tracked then
+					tracked, touchStart = input, Vector2.new(input.Position.X, input.Position.Y)
+				end
+			end)
+		end
+		ensureCatcher()
+		-- The area is built again with its window (a resize, a tab): give the new one its catcher.
+		local alive = true
+		task.spawn(function()
+			while alive do
+				task.wait(0.25)
+				if alive then
+					ensureCatcher()
+				end
+			end
+		end)
+		table.insert(connections, { Disconnect = function()
+			alive = false
+			if catcherConnection then
+				catcherConnection:Disconnect()
+			end
+		end })
+		table.insert(connections, UserInputService.WindowFocusReleased:Connect(drop))
 		table.insert(connections, UserInputService.TouchMoved:Connect(function(touch)
-			if touch == tracked and not dragging then
+			if touch == tracked then
 				local d = (Vector2.new(touch.Position.X, touch.Position.Y) - touchStart).Magnitude / math.max(0.01, handlers.swipeScale())
-				dragging = d > Windows.DRAG
+				if dragging or d > Windows.DRAG then
+					dragging = true
+					draggedAt = os.clock()
+				end
 			end
 		end))
 		table.insert(connections, UserInputService.TouchEnded:Connect(function(touch)
