@@ -233,7 +233,14 @@ end
 -- under way), and today's daily reward ready (1) or taken (0). Nothing is granted.
 function commands.rewards(session, gifts, drills, daily)
 	local profile = session.profile
+	local today = math.floor(os.time() / 86400)
+	-- After a scenario the drills are rolled and the gifts' day set on RetentionService's next tick (once
+	-- a second): wait for it, or that tick would put back what is set here.
+	if profile.quests.day ~= today or #(profile.quests.list or {}) == 0 or profile.gifts.day ~= today then
+		task.wait(1.3)
+	end
 	local ready = math.clamp(math.floor(tonumber(gifts) or 0), 0, #Config.PlaytimeGifts)
+	profile.gifts.day = today
 	profile.gifts.claimed = 0
 	if ready > 0 then
 		profile.gifts.seconds = Config.PlaytimeGifts[ready].minutes * 60 + 1
@@ -245,7 +252,6 @@ function commands.rewards(session, gifts, drills, daily)
 		quest.claimed = false
 		quest.progress = index <= done and quest.goal or math.floor(quest.goal * 0.4)
 	end
-	local today = math.floor(os.time() / 86400)
 	profile.daily.lastDay = (tonumber(daily) or 0) >= 1 and today - 1 or today
 	Profiles.dirty(session, "gifts", "quests", "daily")
 	return string.format("rewards: %d gift(s) ready, %d drill(s) done, daily %s", ready, math.min(done, #(profile.quests.list or {})), profile.daily.lastDay < today and "ready" or "taken")
