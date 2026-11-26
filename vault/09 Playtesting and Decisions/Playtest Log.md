@@ -11,6 +11,20 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-11-25: The mobile pass: three phone designs against the original, then the chosen one, in Studio
+
+**Build:** `ui-overhaul-2` at b3c9832 plus the changes (committed after), five `dev.ps1 cycle` runs. **Evidence:** Studio recordings (624 by 288 from Studio's device emulator, which Andrew had turned on: a 750 by 381 touch screen with Roblox's real thumbstick, jump button and top bar) cut into stills and read as contact sheets; the lab's `overlaps` and `mobile` readouts; one real mouse click. Files: `review/mobile-hud/` (local: `shots/`, `boards/`, `index.html`).
+
+- **Measured in the emulator** (`execute_luau`): Roblox's top bar is a band 58 tall across the top, its buttons ending 164 from the left (`TopbarInset`); the jump button 70 at 25 from the right and 20 from the bottom; the dynamic thumbstick's area the left 40% under the band's first third, its ring 74 resting at 29 from the left and 19 from the bottom. The game is landscape only (`LandscapeSensor`).
+- **The comparison** (same scene and state: the party stage, early game, rewards and LOCK IN bubbles; then the late game with UNGUARDABLE and CERTIFIED BUCKET and four boosts; then the alley and the court off the stage), charging and full, on the emulator's screen and the lab's phone, small phone, large phone and Android presets with Roblox's controls drawn in. Original: the module 40% of the phone's width (49% on the small phone), the bar 360 design pixels (284 on the small phone). A Crest: 30% (36%), bar 499 (328). B Rail: 43% wide but 13% tall, in the top band; on the small phone and in the training zone it runs edge to edge with the goal card and boosts. C Profile: the top centre empty, the menus in one row in the band, which meets the goal card on the small phone. Long titles fit in all three.
+- **The chosen design, refined** ([[Decision Log]]): after the first captures the plate went from 310 to 340 (NEXT MYTHIC HUSSER had shrunk), the tray from one line to two (it cut KEEP HUSSING · UP TO x2.4 short), FULL! from the right end to the middle. Final: the module 30% of the phone's width, 25% of its height (was 28%); the bar 499 on the phone, 446 on the emulator's screen (was 300), 525 on the large phone, 573 on Android, 328 on the small phone (was 284).
+- **Checks:** `overlaps`: none on the four phone presets on the stage with four boosts and in the alley with the tray and the goal card (the right edge's 3 to 6 pixels between the boosts and UPGRADES there are the same in the original: [[Known Issues]]). A real mouse click on the module opened TITLES (its compact layout). Reduced effects: the full state held still. Tablet, desktop and console: the polish pass's HUD, unchanged. The tap target is 245 by 94 points on the emulator's screen.
+- **Seen in the lab only:** at the `phone` preset drawn inside the emulator, SHOW OFF's label reads SHOW (it is drawn 11% small there); on the emulator's own screen it reads SHOW OFF ([[UI Lab]]).
+
+**Result:** the chosen design works as built in Studio, in emulation. Not checked: a real phone, a real finger, Andrew's own judgement of the three designs.
+
+---
+
 ## 2026-11-25: UI 2.0's polish pass (titles, energy, HUSS, badges, REWARDS, LOCK IN), in Studio
 
 **Build:** `ui-overhaul-2` at 0961f6e plus the changes (committed after), four `dev.ps1 cycle` runs, Studio playtests driven by the dev link, the MCP's mouse, and recordings. **Evidence:** Studio captures; 60 fps recordings read as contact sheets; state read through the lab (`client status`, `client titles`, `client lockin double`). Files in `review/ui3/` (local): `before/`, `after/`, `deliver/`.

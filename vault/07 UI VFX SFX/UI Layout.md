@@ -133,6 +133,25 @@ B: the menu reads as substantial without taking over the left side, the tiles st
 
 ![[51-ui-proportions-devices.jpg]]
 
+### Mobile pass (phones, Glaze)
+
+Andrew, 2026-11-25: the phone HUD should be designed for phones, not scaled down from the desktop; the power and title module took too much of the width, the numbers crowded the middle, and the energy bar could reach further left. Desktop stays as it was. Three designs were built as live layouts and compared with the original in one scene and progression state (the party stage, early game, two gifts, a drill and the daily ready), charging and full, then in the late game with the longest titles and four boosts, and in a training zone off the stage. The review set, with every capture and a page to open: `review/mobile-hud/` (local).
+
+**How a phone design is built.** `Layout.PHONE_DESIGNS` holds each design as data over the arrangement's phone placements: groups placed elsewhere (`place`), where the energy numbers go (`readout`) and sizes (`sizes`). `Layout.PHONE_DEFAULT` is the one players get; the [[UI Lab]]'s `mobile <name>` switches. The module's forms are `Theme.glaze.hud.forms` (crest, rail, profile: what each changes of the counter and the plate). Two pieces of layout came with them:
+- **The long bar** (energy form `span`, `Hud.rescale`): from the left thumb's reach to SHOW OFF, both by the clearance, the cloud breaking out of its left end included. The reach is `Layout.ROBLOX.thumb`: Roblox's dynamic thumbstick takes a touch anywhere in the left 40% of the screen under the first third below its top bar, its ring resting at the bottom left (measured in Studio's device emulator).
+- **The top bar band** (region `TopBar`): Roblox's top bar is a band across the whole top (`GuiService.TopbarInset`); its own buttons end partway and the rest of the band is the game's. Rail and Profile put things there; Crest does not.
+
+| | Where the module is | Energy numbers | On the phone (844 by 390) | On a small phone (667 by 375) |
+| --- | --- | --- | --- | --- |
+| Original | Top centre, the counter over a 470-wide plate | In the bar's middle | 40% of the width, 28% of the height; bar 360 | 49%, 28%; bar 284 |
+| **A Crest (built)** | **Top centre, the counter over a 340-wide plate, the per cent in its bar** | **At the bar's right end** | **30%, 25%; bar 499** | **36%, 25%; bar 328** |
+| B Rail | One row in the top bar band, from where Roblox's buttons end | On a tab of their own at the bar's right end | 43%, 13%; bar 502 | 46%, 13%; bar 331 |
+| C Profile | Top-left corner under Roblox's buttons; the menus in one row in the band | Written in the bar with HUSS ENERGY, no tab | 29% (in the corner), 25%; bar 497 | 36%, 25%; bar 326 |
+
+Measured 2026-11-25 in the UI lab (module as a share of the screen; bar length in design pixels; Crest as first built had a 310 plate, the numbers in the middle and a 50 bar). The values live in the code; this is a record of the comparison.
+
+**Why Crest.** Scored against Andrew's nine criteria (the review page has the table): Crest keeps every word at its size and the module where players look for it, gives back a quarter of the width and a third of the area, fits every phone with room to the menus and the goal card, keeps its tap target out of the thumbstick's area, and uses only regions the HUD already had. Rail clears the most of the screen but spans about half the width with smaller words, runs edge to edge with the goal card and boosts on a small phone, and depends on how wide Roblox's own buttons are. Profile clears the top centre completely but moves menus players know into the band, crowds it on a small phone, sits just above where the thumbstick starts, and also depends on Roblox's buttons. From Profile, Crest took the energy numbers' move out of the bar's middle (but keeps the HUSS ENERGY tab). Andrew may choose another; the three stay in the lab.
+
 ## States
 
 ![[35-ui-layout-states.jpg]]
@@ -152,7 +171,8 @@ B: the menu reads as substantial without taking over the left side, the tiles st
 - **A new boost:** an entry in `BOOSTS` (in `Hud.luau`: icon, colour, place in the row) and a `setChip` call. Five fit in one row at full size on every screen checked; if a row would not fit, the right edge's fit makes the badges smaller or moves them beside the goal (`Layout.BOOST_FIT`).
 - **A new HUD element:** put it in an existing group, or build a group with `Layout.group`, add it to `Layout.GROUPS` and give it a placement in every arrangement's `all` table, with per-class overrides where needed.
 - **Sizes and text** come from the tokens. If text does not fit, shorten the copy or move detail elsewhere; do not shrink it below the type scale. A new kind of button lays its insides out from its size, as the menu and progression buttons do.
-- **Keep the obstacles clear:** the top bar, bottom left on touch, the jump button's corner.
+- **Keep the obstacles clear:** the top bar, bottom left on touch, the jump button's corner. On a phone no button goes in the thumbstick's area (the left 40% under the first third below the top bar: a touch there must start moving), and a long piece stops at the thumb's reach (`Layout.ROBLOX.thumb`).
+- **On a phone in the Glaze look** a phone design may place a group elsewhere (`Layout.PHONE_DESIGNS`): a new group needs an entry there only where it should differ.
 - **Check it** with `bash tools/uilab/matrix.sh` (the overlap check for every layout on seven emulated screens: the small 16:9 phone, and a wide, short one like Andrew's Studio window) in a fresh profile and in a late one with `client boosts on`, and look at it with `guides on` in the [[UI Lab]]. The check also prints the room left between the top and the bottom of the right edge.
 
 ![[36-ui-layout-guides.jpg]]
@@ -163,6 +183,7 @@ B: the menu reads as substantial without taking over the left side, the tiles st
 > - TV detection: the research says to use `GuiService.ViewportDisplaySize`; the HUD still uses `IsTenFootInterface`. Not tested on a console either way.
 > - Do the gamepad's selection outlines (`SelectionImageObject`) show as intended? Not seen with a gamepad.
 > - B (Dock) and C (Band) overlap other pieces when five boosts show: their boosts sit mid-right where the actions or the dock are. They are kept as references, not maintained.
+> - Is the left thumb's reach (`Layout.ROBLOX.thumb`) right on real phones, for the long energy bar's left end? Judged from Roblox's thumbstick in Studio, not from thumbs.
 
 ## Related
 

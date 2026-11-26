@@ -313,13 +313,24 @@ The engine has no radial masks, clip paths or ellipses: the banners' rays and th
 > [!warning] Unverified
 > Seen only in Studio: no real phone, tablet, console, finger or gamepad. The status button's gamepad selection was not driven. The hover, the press and the motion were judged from 60 fps recordings and stills, not at full speed by a person. That GIFTS first brings players back more is a hypothesis, not measured.
 
+## The mobile pass: a phone HUD of its own
+
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25
+> Andrew, after looking at the phone HUD: *"Mobile deserves an intentionally designed layout, not a uniformly scaled-down desktop layout."* The power and title module took 40 to 49% of a phone's width, the numbers crowded the middle of the screen, and the energy bar could reach further left. He asked for at least three genuinely different phone designs, compared in the same scene, the strongest chosen and built without waiting for him, and every alternative kept for his review.
+> - **Three designs, built as live layouts** (`Layout.PHONE_DESIGNS`, data over the arrangement's phone placements): **A Crest** (the module stays at the top centre as a phone-sized object, the counter over a narrower title plate with the per cent in its bar), **B Rail** (the module flattened into one row in the band Roblox keeps for its top bar, starting where Roblox's buttons end), **C Profile** (the module as a card in the top-left corner, the occasional menus moved up into the top bar band as one row). Each tried a different place for the energy numbers. How they compared, the scores and the measurements: [[UI Layout]] (the mobile pass).
+> - **Built: A Crest, refined.** The module is about 30% of a phone's width instead of 40% (36% instead of 49% on a small phone), every word at its size. The energy bar runs from the left thumb's reach to SHOW OFF, a little thicker; HUSS ENERGY stays on its tab at the left end, the numbers moved to the right end beside SHOW OFF, and FULL! lands in the middle of the gold bar. From C came the numbers' move out of the middle; after the first captures the plate was widened so long next titles keep their size, and the training tray went back to two lines over the long bar, its words a size up.
+> - **Only phones in the Glaze look change.** Desktop, laptop, tablet and console keep the polish pass's HUD, and the classic look is untouched. The original phone layout, Rail and Profile stay in the [[UI Lab]] (`mobile original|crest|rail|profile`); the screen says LAB PHONE while one of them is on.
+
+> [!warning] Unverified
+> Seen only in Studio: in Andrew's device emulator (a 750 by 381 touch screen with Roblox's own thumbstick, jump button and top bar) and in the UI lab's phone, small phone, large phone and Android presets. Not on a real phone, not with a real finger. The left thumb's reach that the bar keeps clear of (`Layout.ROBLOX.thumb`) is a judgment from Roblox's measured thumbstick, not a measurement of thumbs.
+
 ## What is open
 
 > [!question] Open questions, for Andrew
 > - **The art itself.** His review of the ball, move and form illustrations, including whether the moves meet *"eight distinct visual identities based on their actual animations"*.
 > - **3D previews.** Whether any screen uses one. LOCK IN's now and next panels are designed to hold the player's own character.
 > - **Real devices.** Like the current UI, nothing of this has been seen on a phone, tablet or console, and no real touch or gamepad input could be made in Studio on this PC ([[Verification Status]]).
-> - **How much of a phone's top edge the power and title module may take.** On the small phone preset it is about half the width and a quarter of the height of the screen: right for the game's main progression, or too much? (The polish pass.)
+> - **The phone design.** Answered by the mobile pass for now: A Crest was chosen and built (about 30% of a phone's width), with B Rail and C Profile kept in the lab beside the original. His to confirm or change after comparing them (`review/mobile-hud/index.html`).
 
 > [!question] Open questions, for the design
 > - **References still to draw:** tablet and console boards for the collection (Stage 2 uses the wide layout on a tablet and the compact one on a TV, by the `windows` rule), and the states the boards leave out (HANDOFF.md lists them).

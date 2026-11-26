@@ -44,6 +44,12 @@ An inventory of everything on screen. How it is built is in [[UI System]]; the l
 > - **Tabs and bubbles:** FULL!, GO TO A STAGE and the payout are sized from their button; the bubbles are larger, with a count, and those for something to claim ping now and then.
 > - **REWARDS** opens on what can be claimed, else GIFTS; its tabs run GIFTS, DRILLS, DAILY, each with its own bubble.
 
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25: the mobile pass
+> Phones in the Glaze look have a layout of their own ([[UI Layout]], the mobile pass; [[UI Overhaul 2]]):
+> - **The power and title module** stays at the top centre as a narrower crest: the counter over a title plate with the per cent in its bar, about 30% of a phone's width (was 40%), every word at its size. It still opens TITLES.
+> - **The energy bar** runs from the left thumb's reach to SHOW OFF, a little thicker; HUSS ENERGY on its tab at the left end, the numbers at the right end beside SHOW OFF, FULL! in the middle when full. The training tray stands over it on two lines, as wide as it, its words a size up.
+> - Desktop, laptop, tablet and console, and the classic look, are unchanged. Two other phone designs and the original stay in the [[UI Lab]] for comparison.
+
 ![[37-ui-hybrid-before-after.jpg]]
 
 ## Always on screen
@@ -56,8 +62,8 @@ An inventory of everything on screen. How it is built is in [[UI System]]; the l
 | Boosts | A row of badges right under the goal (in the corner without it) | Same | Timed boosts, venue lock-in or server hype, the LOCK IN multiplier: value on a tab, time under the icon, the full line on hover or tap. Smaller, or beside the goal, if the right edge ever lacks the room ([[UI Layout]]) |
 | UPGRADES, BALLS, MOVES | A stack of large wide green buttons (icon left, name beside it) standing on SHOW OFF and HUSS | A column of green squares at the right edge, over the jump button | Opens each panel; a red bubble when something is affordable (UPGRADES counts them), and now and then a sweep of light |
 | Other menus | A 2 by 3 grid of blue buttons, left edge, smaller and lighter than the green ones | A 3 by 2 grid under the top bar | VENUES, LOCK IN, REWARDS, SHOP, SETTINGS, CODES; SHOP, SETTINGS and CODES open those tabs of the REWARDS panel |
-| HUSS Energy tank | Bottom centre: long and thick, ending before SHOW OFF | Same; on a narrow phone a little left, clear of the thumb's buttons | Energy against capacity, the amount in large type and the capacity smaller; gold and pulsing when full |
-| Training tray | Over the tank, exactly as wide | Same; on two lines on tablets and narrow phones | The zone, the lock-in meter with what to do written in it, what a HUSS is worth now; for a zone not yet earned, what it takes ([[Training Zones]]) |
+| HUSS Energy tank | Bottom centre: long and thick, ending before SHOW OFF | Tablet: the same. Phone (Glaze): from the left thumb's reach to SHOW OFF, the numbers at its right end. Classic phone: on a narrow one a little left, clear of the thumb's buttons | Energy against capacity, the amount in large type and the capacity smaller; gold and pulsing when full |
+| Training tray | Over the tank, exactly as wide | Same; on two lines on tablets, narrow phones and (Glaze) every phone | The zone, the lock-in meter with what to do written in it, what a HUSS is worth now; for a zone not yet earned, what it takes ([[Training Zones]]) |
 | HUSS | Bottom right, the largest control | Bottom right, beside the jump button | Click, tap or hold; key cap F (keyboard) or RT (gamepad); FULL when the tank is |
 | SHOW OFF | Left of HUSS with a gap, always | Same | Away, charging, ready or closed, with a tab: how close you are, the payout, or GUEST LIST ([[UI Layout]]) |
 | Hint line | Bottom centre, over the tray | Same | Tutorial prompts |

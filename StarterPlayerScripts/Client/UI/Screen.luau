@@ -19,6 +19,10 @@ Screen.changed = Signal.new()
 Screen.DEVICES = {
 	phone = { label = "Phone, landscape (iPhone 14 class)", size = Vector2.new(844, 390), insets = { 47, 0, 47, 21 }, touch = true },
 	phoneSmall = { label = "Small phone, landscape (iPhone SE class)", size = Vector2.new(667, 375), insets = { 0, 0, 0, 0 }, touch = true },
+	-- Added for the mobile pass (2026-11-25): a large phone, and the common Android screen (360 points tall, the
+	-- shortest of them; no cut-out modelled).
+	phoneLarge = { label = "Large phone, landscape (iPhone Pro Max class)", size = Vector2.new(932, 430), insets = { 59, 0, 59, 21 }, touch = true },
+	phoneAndroid = { label = "Android phone, landscape (20:9, 800 x 360)", size = Vector2.new(800, 360), insets = { 0, 0, 0, 0 }, touch = true },
 	tablet = { label = "Tablet, landscape (iPad Air class)", size = Vector2.new(1180, 820), insets = { 0, 24, 0, 20 }, touch = true },
 	laptop = { label = "Laptop (1366 x 768)", size = Vector2.new(1366, 768), insets = { 0, 0, 0, 0 }, touch = false },
 	desktop = { label = "Desktop (1920 x 1080)", size = Vector2.new(1920, 1080), insets = { 0, 0, 0, 0 }, touch = false },

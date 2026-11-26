@@ -189,6 +189,34 @@ Theme.glaze.hud = {
 	--   gap: from the counter's lip to the plate; name / next: the two names' largest sizes (they shrink to
 	--   fit, never under nameMin / nextMin); bar: the bar's height and text; knob: the round end's size.
 	title = { width = 470, height = 84, lip = 9, radius = 24, gap = 14, trophy = 66, trophyCentre = Vector2.new(20, 22), trophyTilt = -10, padLeft = 64, padRight = 40, padTop = 7, name = 28, nameMin = 19, percent = 24, bar = 28, barText = 20, nextMin = 15, knob = 44, knobIcon = 28 },
+	-- The module's other forms, for phones (the mobile pass, 2026-11-25; Layout.PHONE_DESIGNS): what each changes
+	-- of power, title and caption above, and how the two plates stand (arrange):
+	--   stack    the counter centred over the plate (the desktop's)
+	--   left     the counter over the plate, both against the left edge
+	--   row      the counter, then the plate, side by side (gap between them)
+	-- percentInBar: the per cent is written in the bar, at its left end, so the title's name has the plate's width.
+	forms = {
+		crest = {
+			arrange = "stack",
+			power = { height = 54, radius = 23, icon = 74, iconCentre = Vector2.new(18, 25), text = 38, padLeft = 64, padRight = 24, minWidth = 170 },
+			-- 340 wide (first built at 310): the next title's longest names keep the bar text at its size.
+			title = { width = 340, height = 78, lip = 8, radius = 22, gap = 10, trophy = 58, trophyCentre = Vector2.new(15, 19), padLeft = 56, padRight = 32, padTop = 6, name = 28, nameMin = 19, bar = 28, barText = 18, nextMin = 13, knob = 40, knobIcon = 26, percentInBar = true },
+			caption = { height = 21, text = 14 },
+		},
+		rail = {
+			arrange = "row",
+			gap = 24,
+			power = { height = 64, radius = 24, icon = 78, iconCentre = Vector2.new(17, 28), text = 38, padLeft = 62, padRight = 22, minWidth = 170 },
+			title = { width = 320, height = 72, lip = 7, radius = 22, trophy = 56, trophyCentre = Vector2.new(13, 19), padLeft = 50, padRight = 30, padTop = 5, name = 26, nameMin = 18, percent = 21, bar = 24, barText = 17, nextMin = 13, knob = 38, knobIcon = 24 },
+			caption = { height = 20, text = 13 },
+		},
+		profile = {
+			arrange = "left",
+			power = { height = 56, radius = 24, icon = 78, iconCentre = Vector2.new(19, 26), text = 40, padLeft = 68, padRight = 26, minWidth = 180 },
+			title = { width = 340, height = 80, lip = 8, radius = 22, gap = 10, trophy = 60, trophyCentre = Vector2.new(16, 20), padLeft = 58, padRight = 34, padTop = 6, name = 27, nameMin = 19, bar = 26, barText = 17, nextMin = 13, knob = 40, knobIcon = 26, percentInBar = true },
+			caption = { height = 21, text = 14 },
+		},
+	},
 	rank = { height = 30, lip = Theme.glaze.lip.badge, icon = 40, iconCentre = Vector2.new(14, 8), padLeft = 38, padRight = 12, text = 15 },
 	-- Boost badges: the value and the timer tabs a size up (2026-11-25: 15 / 11 before).
 	badge = { radius = 14, icon = 38 / 44, gloss = 0.6, tab = 19, tabText = 14, hang = 19 / 2 + 6, timerDrop = 5, tipHeight = 26 },

@@ -94,6 +94,10 @@ local statusButton, titlePlate, titleName, titlePercent, titleNext, titleFill, t
 local shownTitle = nil -- the title index the plate shows (it waits for a payout to land, like the counter)
 local titleFillTween = nil -- the bar's last move (a newer value cancels it, so it never lands an old one)
 local energyTab -- the HUSS ENERGY tab standing on the bar (Glaze)
+local energyReadout, energyDashName -- the numbers on a tab of their own, and HUSS ENERGY written in the bar (phone designs)
+Hud.energyReadout = "inside" -- where the energy numbers are (Layout.PHONE_DESIGNS readout; "inside" elsewhere)
+Hud.phoneDesign = nil -- the UI lab's choice of phone design (Layout.PHONE_DESIGNS), nil for the default
+Hud.labTagHidden = false -- the UI lab's captures: no LAB tag on the screen
 local energyGlass = nil -- "glass" while charging, "solid" when full (Glaze)
 local energyFullSweep = 0
 local huss, show
@@ -156,15 +160,45 @@ local function textWidth(text: string, size: number, font: Enum.Font): number
 	return TextService:GetTextSize(text, size, font, Vector2.new(4000, 400)).X
 end
 
-local function buildStatusGlaze(status: Frame)
-	local spec = GLAZE.power
-	local ts = GLAZE.title
+-- The module's geometry in a form (Theme.glaze.hud.forms; a phone design picks one): the desktop's, with what
+-- the form changes, and how its two plates stand. `width`: the plate's width when the HUD fits it to the room.
+local titleSpec = GLAZE.title -- the plate's geometry in use (buildStatusGlaze), for setTitlePlate
+local statusForm, statusKey = nil, nil -- the form the module was built in, and its key (arrange builds it again on a change)
+local function statusGeometry(form: string?, width: number?)
+	local spec, ts, caption = table.clone(GLAZE.power), table.clone(GLAZE.title), table.clone(GLAZE.caption)
+	local f = form and GLAZE.forms[form]
+	if f then
+		for key, value in f.power or {} do
+			spec[key] = value
+		end
+		for key, value in f.title or {} do
+			ts[key] = value
+		end
+		for key, value in f.caption or {} do
+			caption[key] = value
+		end
+	end
+	if width then
+		ts.width = width
+	end
+	return spec, ts, caption, f and f.arrange or "stack", f and f.gap or 0
+end
+
+local function buildStatusGlaze(status: Frame, form: string?, plateWidth: number?)
+	local spec, ts, caption, arrangeAs, rowGap = statusGeometry(form, plateWidth)
+	titleSpec = ts
+	statusForm = form or "stack"
 	local lip = G.lip.capsule
 	local width = ts.width
-	local plateTop = spec.height + ts.gap
-	-- The knob stands out of the plate's right end: the holder keeps that much room on both sides, so the
-	-- module is centred where the group centres it.
-	local holder = Kit.frame({ Name = "Status", Size = UDim2.fromOffset(width + ts.knob, plateTop + ts.height + 4), LayoutOrder = 1, Parent = status })
+	local row = arrangeAs == "row"
+	local plateTop = row and 0 or spec.height + ts.gap
+	local height = row and math.max(spec.height, ts.height) or plateTop + ts.height
+	-- Room for what breaks out of the left ends: the trophy (stack: the knob on the right, kept on both sides so the
+	-- module is centred where the group centres it; left: the trophy; row: the bolt, then the plate after the counter).
+	local trophyOut = math.max(0, math.ceil(ts.trophy / 2 - ts.trophyCentre.X))
+	local boltOut = math.max(0, math.ceil(spec.icon / 2 - spec.iconCentre.X))
+	local plateX = arrangeAs == "stack" and ts.knob / 2 or (arrangeAs == "left" and trophyOut or 0)
+	local holder = Kit.frame({ Name = "Status", Size = UDim2.fromOffset(arrangeAs == "stack" and width + ts.knob or plateX + width + ts.knob / 2, height + 4), LayoutOrder = 1, Parent = status })
 	-- The button the size of both plates; it scales about its middle (the holder keeps the list still).
 	local button = Kit.make("TextButton", {
 		Name = "StatusButton",
@@ -182,26 +216,44 @@ local function buildStatusGlaze(status: Frame)
 	button.SelectionImageObject = selectionRect
 	statusButton = button
 
-	-- The counter.
-	powerHolder = Kit.capsule({ Name = "Power", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(spec.minWidth, spec.height), Color = "navy", Lip = lip, Radius = spec.radius, Gloss = false, RimLine = false, Ring = { Color = spec.ring, Inset = spec.ringInset }, ZIndex = 3, Parent = button })
+	-- The counter: centred over the plate (stack), over its left end (left), or first in the row (row).
+	local powerAnchor, powerPosition = Vector2.new(0.5, 0), UDim2.fromScale(0.5, 0)
+	if arrangeAs == "left" then
+		powerAnchor, powerPosition = Vector2.new(0, 0), UDim2.fromOffset(plateX, 0)
+	elseif row then
+		powerAnchor, powerPosition = Vector2.new(0, 0.5), UDim2.fromOffset(boltOut, height / 2)
+	end
+	powerHolder = Kit.capsule({ Name = "Power", AnchorPoint = powerAnchor, Position = powerPosition, Size = UDim2.fromOffset(spec.minWidth, spec.height), Color = "navy", Lip = lip, Radius = spec.radius, Gloss = false, RimLine = false, Ring = { Color = spec.ring, Inset = spec.ringInset }, ZIndex = 3, Parent = button })
 	local body = Kit.frame({ Name = "Body", Size = UDim2.new(0, 0, 1, -lip), AutomaticSize = Enum.AutomaticSize.X, ZIndex = 6, Parent = powerHolder })
 	Kit.padding(body, spec.padLeft, 0, spec.padRight, 0)
 	powerLabel = Kit.label({ Name = "Value", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextSize = spec.text, Text = "0", ZIndex = 7, Parent = body })
 	Kit.fitWidth(powerHolder, body, spec.minWidth)
 	Kit.icon("power", { Name = "Glyph", Size = spec.icon, Look = "glaze", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(spec.iconCentre.X, spec.iconCentre.Y), Rotation = spec.iconTilt, ZIndex = 8, Parent = powerHolder })
-	local tab = Kit.tag({ Name = "Caption", Text = "HUSS POWER", Color = "gold", Font = Theme.fontDisplay, TextSize = GLAZE.caption.text, Height = GLAZE.caption.height, PadX = 12, ZIndex = 9, Parent = powerHolder })
+	local tab = Kit.tag({ Name = "Caption", Text = "HUSS POWER", Color = "gold", Font = Theme.fontDisplay, TextSize = caption.text, Height = caption.height, PadX = 12, ZIndex = 9, Parent = powerHolder })
 	tab.AnchorPoint = Vector2.new(0.5, 0.5)
 	tab.Position = UDim2.new(0.5, spec.padLeft / 2 - spec.padRight / 2, 1, -lip + 2)
 
 	-- The title plate.
-	local plate, face = Kit.capsule({ Name = "Title", Position = UDim2.fromOffset(ts.knob / 2, plateTop), Size = UDim2.fromOffset(width, ts.height), Color = "navy", Lip = ts.lip, Radius = ts.radius, Gloss = 0.5, ZIndex = 3, Parent = button })
+	local plate, face = Kit.capsule({ Name = "Title", Position = UDim2.fromOffset(plateX, plateTop), Size = UDim2.fromOffset(width, ts.height), Color = "navy", Lip = ts.lip, Radius = ts.radius, Gloss = 0.5, ZIndex = 3, Parent = button })
+	if row then
+		-- The plate follows the counter, which grows with its number; so does the holder.
+		local function place()
+			local right = powerHolder.Position.X.Offset + powerHolder.Size.X.Offset
+			plate.Position = UDim2.fromOffset(right + rowGap, math.floor((height - ts.height) / 2))
+			holder.Size = UDim2.fromOffset(right + rowGap + width + ts.knob / 2, height + 4)
+		end
+		powerHolder:GetPropertyChangedSignal("Size"):Connect(place)
+		place()
+	end
 	titlePlate = plate
 	local bright = Kit.frame({ Name = "Bright", Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, BackgroundTransparency = 1, ZIndex = 5, Parent = face })
 	Kit.make("UICorner", { CornerRadius = UDim.new(0, ts.radius), Parent = bright })
 	local faceHeight = ts.height - ts.lip
 	local barTop = faceHeight - 6 - ts.bar
 	titleName = Kit.label({ Name = "Name", Position = UDim2.fromOffset(ts.padLeft, ts.padTop), Size = UDim2.fromOffset(width - ts.padLeft - ts.padRight, barTop - ts.padTop - 2), Font = Theme.fontDisplay, Text = "", TextSize = ts.name, TextXAlignment = Enum.TextXAlignment.Left, Stroke = 3, ZIndex = 7, Parent = plate })
-	titlePercent = Kit.label({ Name = "Percent", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -ts.padRight, 0, ts.padTop + 1), Size = UDim2.fromOffset(90, barTop - ts.padTop - 2), Font = Theme.fontDisplay, Text = "", TextSize = ts.percent, TextColor3 = Theme.glazePalette.gold[2], TextXAlignment = Enum.TextXAlignment.Right, Stroke = 3, ZIndex = 7, Parent = plate })
+	if not ts.percentInBar then
+		titlePercent = Kit.label({ Name = "Percent", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -ts.padRight, 0, ts.padTop + 1), Size = UDim2.fromOffset(90, barTop - ts.padTop - 2), Font = Theme.fontDisplay, Text = "", TextSize = ts.percent, TextColor3 = Theme.glazePalette.gold[2], TextXAlignment = Enum.TextXAlignment.Right, Stroke = 3, ZIndex = 7, Parent = plate })
+	end
 	-- The bar to the next title: a dark trough, the fill in gold with the stripes and the gloss, the next
 	-- title's name written in it.
 	local barWidth = width - ts.padLeft - ts.padRight
@@ -216,6 +268,10 @@ local function buildStatusGlaze(status: Frame)
 	local shine = Kit.frame({ Name = "Shine", Position = UDim2.new(0, 6, 0, 2), Size = UDim2.new(1, -12, 0.36, 0), BackgroundColor3 = WHITE, BackgroundTransparency = 0.5, ZIndex = 6, Parent = titleFill })
 	Kit.make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = shine })
 	titleNext = Kit.label({ Name = "Next", Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -24, 1, 0), Font = Theme.fontDisplay, Text = "", TextSize = ts.barText, RichText = true, TextXAlignment = Enum.TextXAlignment.Right, Stroke = 2.5, ZIndex = 7, Parent = trough })
+	if ts.percentInBar then
+		-- A narrow plate: the per cent at the bar's left end, in white like the next title (over the gold fill).
+		titlePercent = Kit.label({ Name = "Percent", Position = UDim2.fromOffset(12, 0), Size = UDim2.new(0, 80, 1, 0), Font = Theme.fontDisplay, Text = "", TextSize = ts.barText, TextXAlignment = Enum.TextXAlignment.Left, Stroke = 2.5, ZIndex = 7, Parent = trough })
+	end
 	titleTrophy = Kit.icon("trophy", { Name = "Trophy", Size = ts.trophy, Look = "glaze", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(ts.trophyCentre.X, ts.trophyCentre.Y), Rotation = ts.trophyTilt, ZIndex = 9, Parent = plate })
 	-- The knob: a gold candy circle on the plate's right end, an arrow on it.
 	titleKnob = Kit.frame({ Name = "Knob", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(width - 4, faceHeight / 2), Size = UDim2.fromOffset(ts.knob, ts.knob), BackgroundColor3 = WHITE, ZIndex = 9, Parent = plate })
@@ -280,20 +336,28 @@ end
 -- The title plate's words, fitted: the title you hold as large as it will go (never under nameMin) beside
 -- how far you are; the next title's name in the bar, after a gold NEXT.
 local function setTitlePlate(index: number, progress: number)
-	local ts = GLAZE.title
+	local ts = titleSpec
 	local rank = Config.Ranks[index]
 	local nextRank = Config.Ranks[index + 1]
 	local name = string.upper(rank.name)
 	titleName.Text = name
 	titleName.TextColor3 = rank.color
 	titlePercent.Text = nextRank and string.format("%d%%", math.floor(progress * 100)) or "MAX!"
-	local room = titleName.Size.X.Offset - math.max(56, textWidth(titlePercent.Text, ts.percent, Theme.fontDisplay)) - 10
+	-- In a narrow plate the per cent is in the bar (and gone at the top title, where the bar says it all).
+	titlePercent.Visible = not ts.percentInBar or nextRank ~= nil
+	local room = titleName.Size.X.Offset - 4
+	if not ts.percentInBar then
+		room = titleName.Size.X.Offset - math.max(56, textWidth(titlePercent.Text, ts.percent, Theme.fontDisplay)) - 10
+	end
 	local size = ts.name
 	while size > ts.nameMin and textWidth(name, size, Theme.fontDisplay) > room do
 		size -= 1
 	end
 	titleName.TextSize = size
 	local barRoom = titleNext.Size.X.Offset + titleNext.Parent.Size.X.Offset
+	if ts.percentInBar and nextRank then
+		barRoom -= textWidth(titlePercent.Text, ts.barText, Theme.fontDisplay) + 12
+	end
 	local nextText, nextName
 	if nextRank then
 		nextName = string.upper(nextRank.name)
@@ -315,7 +379,7 @@ local function setTitlePlate(index: number, progress: number)
 	Kit.applyIcon(titleTrophy, index == #Config.Ranks and "crown" or "trophy")
 end
 
-local function buildStatusContents()
+local function buildStatusContents(form: string?, plateWidth: number?)
 	local status = groups.status
 	for _, child in status:GetChildren() do
 		if child:IsA("GuiObject") then
@@ -325,9 +389,11 @@ local function buildStatusContents()
 	statusButton, titlePlate, titleName, titlePercent, titleNext, titleFill, titleKnob, titleTrophy = nil, nil, nil, nil, nil, nil, nil, nil
 	Kit.registry.StatusButton = nil
 	if Theme.look == "glaze" then
-		buildStatusGlaze(status)
+		buildStatusGlaze(status, form or statusForm, plateWidth)
+		statusKey = tostring(statusForm) .. ":" .. tostring(plateWidth)
 		return
 	end
+	statusForm, statusKey = nil, nil
 
 	powerHolder = Kit.frame({ Name = "Power", Size = UDim2.fromOffset(0, 50), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 1, Parent = status })
 	local body = Kit.frame({ Name = "Body", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = WHITE, ZIndex = 1, Parent = powerHolder })
@@ -450,9 +516,18 @@ local function buildEnergyBar()
 		energyCaption.Position = UDim2.new(0, 60, 0, label.overlap)
 		energyTab = energyCaption
 		energyGlass = nil
+		-- A phone design's other places for the words (arrangeEnergy shows the one it asks for): the numbers on a tab
+		-- of their own on the bar's right end ("float"), or HUSS ENERGY written in the bar's left end ("dash").
+		energyReadout = Kit.tag({ Name = "Readout", Text = "", Color = "cyan", Font = Theme.fontDisplay, TextSize = label.text, Height = label.height, PadX = label.padX, StrokeThickness = 3, ZIndex = 4, Parent = energyBar })
+		energyReadout.AnchorPoint = Vector2.new(1, 1)
+		energyReadout.Position = UDim2.new(1, -18, 0, label.overlap)
+		energyReadout.Label.RichText = true
+		energyReadout.Visible = false
+		energyDashName = Kit.label({ Name = "DashName", Text = "HUSS ENERGY", Font = Theme.fontDisplay, TextSize = 20, TextXAlignment = Enum.TextXAlignment.Left, Stroke = 2.5, ZIndex = 8, Parent = energyBar })
+		energyDashName.Visible = false
 		return
 	end
-	energyTab = nil
+	energyTab, energyReadout, energyDashName = nil, nil, nil
 	energyMeter = Kit.meter({ Name = "EnergyBar", Size = UDim2.fromOffset(440, 34), Color = "cyan", Icon = "energy", IconSize = 70, TextSize = T.body, LayoutOrder = 2, ZIndex = 2, Parent = energy })
 	energyBar, energyFill = energyMeter.frame, energyMeter.fill
 	energyMeter.icon.Position = UDim2.new(0, 4, 0.5, -4)
@@ -1804,6 +1879,30 @@ local function setEnergyGlass(full: boolean, instant: boolean?)
 	end
 end
 
+-- Where the bar's words stand (Glaze): in its middle; or, for a phone design's readout "end", the numbers at its
+-- right end beside SHOW OFF while it charges and FULL! in its middle when full (the whole bar is the news then, and
+-- HUSS wears its own FULL! beside that end); "dash", always the right end (HUSS ENERGY is written at the left).
+-- Off the middle, the words grow out of where they stand when FULL! lands (refreshEnergy's pop).
+local function placeEnergyWords(full: boolean)
+	if not energyMeter or energyBar:GetAttribute("Look") ~= "glaze" then
+		return
+	end
+	local readout = Hud.energyReadout
+	local atEnd = readout == "dash" or (readout == "end" and not full)
+	local h = energyBar.Size.Y.Offset
+	local tube = h - energyMeter.lip
+	local label = energyMeter.label
+	label.TextXAlignment = atEnd and Enum.TextXAlignment.Right or Enum.TextXAlignment.Center
+	energyLabelPadding.PaddingRight = UDim.new(0, atEnd and math.floor(h * 0.45 + 0.5) or 0)
+	if readout == "end" or readout == "dash" then
+		label.AnchorPoint = atEnd and Vector2.new(1, 0.5) or Vector2.new(0.5, 0.5)
+		label.Position = UDim2.new(atEnd and 1 or 0.5, 0, 0, math.floor(tube / 2))
+	else
+		label.AnchorPoint = Vector2.zero
+		label.Position = UDim2.new()
+	end
+end
+
 local function refreshEnergy()
 	local derived = State.derived()
 	if not derived then
@@ -1819,6 +1918,7 @@ local function refreshEnergy()
 	wasFull = full
 	local glaze = energyBar:GetAttribute("Look") == "glaze"
 	if glaze then
+		placeEnergyWords(full)
 		-- Glaze: FULL! in display type, larger than the numbers; the numbers in the UI face.
 		energyMeter.label.Font = full and Theme.fontDisplay or Theme.fontUI
 		energyMeter.label.TextSize = full and math.floor(tokens.energyText * 1.2 + 0.5) or tokens.energyText
@@ -1831,18 +1931,29 @@ local function refreshEnergy()
 			Kit.tween(wordScale, 0.42, { Scale = 1 }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 		end
 	end
+	-- A phone design may put the numbers on a tab of their own (Hud.energyReadout "float"): the bar then says nothing.
+	local float = glaze and Hud.energyReadout == "float" and energyReadout ~= nil
+	-- What you have first and full size; the capacity after it, smaller and paler.
+	local textSize = float and GLAZE.energy.label.text or tokens.energyText
+	local small = math.floor(textSize * 0.72 + 0.5)
+	local numbers = string.format('%s<font size="%d" color="#D2F4FF"> / %s</font>', Format.number(energy), small, Format.number(derived.capacity))
 	if full then
 		if not glaze then
 			Kit.shade(energyFill, P.gold)
 		end
-		energyMeter.set(ratio, "FULL!")
+		energyMeter.set(ratio, float and "" or "FULL!")
 	else
 		if not glaze then
 			Kit.shade(energyFill, P.cyan)
 		end
-		-- What you have first and full size; the capacity after it, smaller and paler.
-		local small = math.floor(tokens.energyText * 0.72 + 0.5)
-		energyMeter.set(ratio, string.format('%s<font size="%d" color="#D2F4FF"> / %s</font>', Format.number(energy), small, Format.number(derived.capacity)))
+		energyMeter.set(ratio, float and "" or numbers)
+	end
+	if float then
+		energyReadout.Label.Text = full and "FULL!" or numbers
+		Kit.setTag(energyReadout, full and "gold" or "cyan")
+		if becameFull then
+			Kit.pop(energyReadout, 0.3, 0.42)
+		end
 	end
 	-- HUSS changes with the tank: its ready state while full, the celebration the moment it fills.
 	huss.full(full, becameFull and not Hud.cinematic)
@@ -1990,6 +2101,12 @@ local function refreshChips()
 	if Hud.sizeOverrides or Hud.gapOverrides then
 		lab = (lab and (lab .. " · ") or "") .. "LAB SIZES"
 	end
+	if Hud.phoneDesign and Hud.phoneDesign ~= Layout.PHONE_DEFAULT and Layout.phone then
+		lab = (lab and (lab .. " · ") or "") .. "LAB PHONE · " .. string.upper(Layout.PHONE_DESIGNS[Hud.phoneDesign].label)
+	end
+	if Hud.labTagHidden then
+		lab = nil -- a UI lab capture that labels its pictures itself
+	end
 	local labTag = groups.tag:FindFirstChild("LabLayout")
 	if lab and not labTag then
 		labTag = Kit.pill({ Name = "LabLayout", Text = lab, Color = "orange", TextSize = T.tag, Height = 20, Parent = groups.tag })
@@ -2081,7 +2198,14 @@ local function buildMenu(navForm: string?, progForm: string?)
 			order += 1
 			table.insert(rows[#rows], { navButton(name, order), 1 })
 		end
-		navGrid = Layout.cellGrid("NavGrid", tokens.navCell, navForm == "grid2" and 2 or 3, tokens.navGap, rows)
+		local columns = navForm == "grid2" and 2 or 3
+		if navForm == "row" then
+			columns = 0
+			for _, item in rows[1] or {} do
+				columns += item[2]
+			end
+		end
+		navGrid = Layout.cellGrid("NavGrid", tokens.navCell, columns, tokens.navGap, rows)
 		navGrid.Parent = groups.nav
 	elseif navForm == "grid2" or navForm == "grid3" then
 		navGrid = Layout.grid("NavGrid", tokens.navCell, navForm == "grid2" and 2 or 3, tokens.navGap)
@@ -2239,6 +2363,21 @@ local function arrangeEnergy(form: string?)
 		energyMeter.icon.Position = UDim2.fromOffset(iconX, math.floor((h - energyMeter.lip) / 2 + 0.5))
 		Kit.resizeTag(energyCaption, spec.label.height, spec.label.text)
 		energyCaption.Position = UDim2.new(0, iconX + math.floor(drawn * 0.42 + 0.5), 0, spec.label.overlap)
+		-- Where the words are (a phone design's readout): the numbers in the bar beside the tab, on a tab of their own
+		-- on the right end, or the bar saying both (HUSS ENERGY after the cloud, the numbers at the right end).
+		local readout = Hud.energyReadout
+		energyCaption.Visible = readout ~= "dash"
+		energyReadout.Visible = readout == "float"
+		energyDashName.Visible = readout == "dash"
+		placeEnergyWords(wasFull == true)
+		if readout == "float" then
+			Kit.resizeTag(energyReadout, spec.label.height, spec.label.text)
+			energyReadout.Position = UDim2.new(1, -math.floor(h * 0.35 + 0.5), 0, spec.label.overlap)
+		elseif readout == "dash" then
+			energyDashName.TextSize = math.floor(tokens.energyText * 0.8 + 0.5)
+			energyDashName.Position = UDim2.fromOffset(math.floor(h * 0.85 + 0.5), 0)
+			energyDashName.Size = UDim2.new(0.5, 0, 0, h - energyMeter.lip)
+		end
 	else
 		local icon = math.floor(h * 2.15 + 0.5)
 		energyMeter.icon.Size = UDim2.fromOffset(icon, icon)
@@ -2249,7 +2388,7 @@ local function arrangeEnergy(form: string?)
 	energyMeter.label.TextSize = tokens.energyText
 	energyLabelPadding.PaddingLeft = UDim.new(0, math.floor(h * (glazeBar and 0.8 or 0.95) + 0.5))
 	-- The group's gap: the tray stands clear of the caption tab (in Glaze, of the tab standing on the bar).
-	local standing = glazeBar and (GLAZE.energy.label.height - GLAZE.energy.label.overlap + S.m) or 0
+	local standing = (glazeBar and Hud.energyReadout ~= "dash") and (GLAZE.energy.label.height - GLAZE.energy.label.overlap + S.m) or 0
 	groups.energy.List.Padding = UDim.new(0, math.max(S.l, math.floor(h * 0.45 + 0.5), standing))
 	-- The training tray: one line (zone, meter, multiplier), or on a narrow screen two (the zone and
 	-- the multiplier over the meter), in the tray's sizes.
@@ -2436,6 +2575,16 @@ local function arrange(screenSize: Vector2, insets)
 		if groupName == "status" then
 			frame.List.FillDirection = form == "bar" and Enum.FillDirection.Horizontal or Enum.FillDirection.Vertical
 			frame.List.VerticalAlignment = form == "bar" and Enum.VerticalAlignment.Center or Enum.VerticalAlignment.Top
+			-- Glaze: the module in the form this place asks for (a phone design's), built again when that changes.
+			if Theme.look == "glaze" then
+				local want = (form and GLAZE.forms[form]) and form or "stack"
+				local width = want == "rail" and Hud.railWidth or nil
+				if tostring(want) .. ":" .. tostring(width) ~= statusKey then
+					buildStatusContents(want, width)
+					powerLabel.Text = Format.number(math.floor(displayedPower))
+					refreshRank()
+				end
+			end
 		elseif groupName == "actions" then
 			arrangeActions(form, screenSize, insets)
 		elseif groupName == "energy" then
@@ -2484,9 +2633,22 @@ function Hud.setSizes(overrides)
 	return tokens
 end
 
+-- For the UI lab: the phone design to use on a phone (Layout.PHONE_DESIGNS), or nil for the default.
+function Hud.setPhoneDesign(name: string?): boolean
+	if name ~= nil and not Layout.PHONE_DESIGNS[name] then
+		return false
+	end
+	Hud.phoneDesign = name
+	if Hud.refreshInputHints then
+		Hud.refreshInputHints()
+	end
+	refreshChips()
+	return true
+end
+
 -- For the UI lab: the regions, the groups, the device class and the sizes in use.
 function Hud.layoutInfo()
-	return { regions = regions, groups = groups, class = Hud.class, arrangement = Hud.arrangement, scale = scale, tokens = tokens }
+	return { regions = regions, groups = groups, class = Hud.class, arrangement = Hud.arrangement, scale = scale, tokens = tokens, phone = Layout.phone, readout = Hud.energyReadout, railWidth = Hud.railWidth, statusForm = statusForm }
 end
 
 -- A new menu button (a new panel): it joins the end of the secondary menu, which makes room.
@@ -2616,6 +2778,10 @@ function Hud.init()
 		Hud.class = class
 		Hud.touchLayout = touch
 		Hud.phoneLayout = class == "phone"
+		-- A phone in the Glaze look uses a phone design (Layout.PHONE_DESIGNS: the UI lab's choice, else the default).
+		Layout.phone = (class == "phone" and Theme.look == "glaze") and (Hud.phoneDesign or Layout.PHONE_DEFAULT) or nil
+		local design = Layout.phone and Layout.PHONE_DESIGNS[Layout.phone]
+		Hud.energyReadout = design and design.readout or "inside"
 		-- The sizes this arrangement uses on this class (and any the UI lab is trying).
 		tokens = Layout.tokens(Hud.arrangement, class, Hud.sizeOverrides, Theme.look)
 		-- 1280 x 720 fitted to the screen, times the class's reading-distance factor.
@@ -2638,7 +2804,26 @@ function Hud.init()
 		-- narrow sizes, then moves left as far as it still must; the thumbstick is further left.
 		bottomShift = 0
 		local _, _, actionsForm = Layout.placement(Hud.arrangement, class, "actions")
-		if actionsForm == "thumb" then
+		local _, _, energyForm = Layout.placement(Hud.arrangement, class, "energy")
+		if actionsForm == "thumb" and energyForm == "span" and Theme.look == "glaze" then
+			-- A phone design's long bar: from the left thumb's reach (Layout.ROBLOX.thumb; the cloud breaking out of the
+			-- bar's left end stays clear of it) to SHOW OFF, both by Layout.CLEARANCE, and centred on that run.
+			local hudWidth = (size.X - insets[1] - insets[3]) / scale - 2 * tokens.margin
+			local jumpWidth = jumpRoom(size, insets, tokens.margin)
+			local showLeft = hudWidth - (jumpWidth + 2 * tokens.pair + tokens.huss + tokens.show) - G.outline
+			local h = tokens.energy.Y
+			local spec = GLAZE.energy
+			local drawn = math.min(spec.iconMax, math.floor(h * spec.icon + 0.5))
+			local cloudOut = math.floor(6 * h / 44 + 0.5) + drawn / 2
+			local left = Layout.ROBLOX.thumb.reach / scale - tokens.margin + Layout.CLEARANCE + cloudOut
+			local right = showLeft - Layout.CLEARANCE - G.outline
+			tokens.energy = Vector2.new(math.max(200, math.floor(right - left)), h)
+			-- The training tray is as wide as the bar, on two lines (the zone and the multiplier over the meter): on
+			-- one line beside a phone's long bar the meter cut its instruction short.
+			tokens.train = "stacked"
+			tokens.meter = math.min(tokens.meter, tokens.energy.X - TRAY_PADDING)
+			bottomShift = hudWidth / 2 - (left + right) / 2
+		elseif actionsForm == "thumb" then
 			local hudWidth = (size.X - insets[1] - insets[3]) / scale - 2 * tokens.margin
 			local function overhang()
 				local jumpWidth = jumpRoom(size, insets, tokens.margin)
@@ -2698,17 +2883,38 @@ function Hud.init()
 		-- Roblox's top bar owns the top-left corner on every device: that region starts under it.
 		-- On a real screen Roblox says where the bar ends (GuiService.TopbarInset).
 		local topbar = Layout.ROBLOX.topbar
-		local barBottom = topbar.top + topbar.height
+		local barBottom = topbar.band or (topbar.top + topbar.height)
+		local barRight = insets[1] + topbar.left + topbar.width
 		if not Screen.device and GuiService.TopbarInset.Height > 0 then
 			barBottom = GuiService.TopbarInset.Max.Y
+			barRight = GuiService.TopbarInset.Min.X
 		end
 		regions.TopLeft.UIPadding.PaddingTop = UDim.new(0, math.max(0, (barBottom + 8 - insets[2]) / scale - margin))
+		-- The rest of the band is the game's (TopBar, a phone design's): it starts where Roblox's buttons end. What
+		-- stands at the top centre (the toasts) then starts under the band.
+		local barX = math.max(0, (barRight - insets[1]) / scale - margin + S.m)
+		regions.TopBar.Position = UDim2.fromOffset(barX, 0)
+		local barUsed = Layout.placement(Hud.arrangement, class, "status") == "TopBar" or Layout.placement(Hud.arrangement, class, "nav") == "TopBar"
+		regions.TopCenter.UIPadding.PaddingTop = UDim.new(0, barUsed and math.max(0, (barBottom - insets[2]) / scale - margin + S.s) or 0)
+		-- The rail (a phone design's module in the band) takes the band's room up to the goal card, at most its own.
+		Hud.railWidth = nil
+		if select(3, Layout.placement(Hud.arrangement, class, "status")) == "rail" then
+			local rail = GLAZE.forms.rail
+			local contentWidth = (size.X - insets[1] - insets[3]) / scale - 2 * margin
+			local goalWidth = 240 -- the venue tracker's card (VenueUI)
+			local boltOut = math.max(0, math.ceil(rail.power.icon / 2 - rail.power.iconCentre.X))
+			local counter = rail.power.minWidth + 24 -- a counter with a few digits more than its least
+			local room = contentWidth - barX - goalWidth - Layout.CLEARANCE - boltOut - counter - rail.gap - rail.title.knob / 2
+			Hud.railWidth = math.clamp(math.floor(room), 250, rail.title.width)
+		end
 		-- The player list (the game has leaderstats) owns the top right where it is open while you
 		-- play: that region starts under it.
 		local list = Layout.ROBLOX.playerList
 		regions.TopRight.UIPadding.PaddingTop = UDim.new(0, list.classes[class] and list.height / scale or 0)
 		arrange(size, insets)
 		refreshKeys()
+		-- The energy's words may have moved (a phone design's readout): write them where they are now.
+		refreshEnergy()
 	end
 	rescale()
 	if workspace.CurrentCamera then

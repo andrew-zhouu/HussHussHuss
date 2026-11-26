@@ -77,8 +77,18 @@ Layout.DEFAULTS = {
 Layout.NARROW = { energy = Vector2.new(300, 34), train = "stacked", meter = 282 }
 
 -- Roblox's own controls, in points (as Roblox lays them out; see the vault's UI Layout note).
+-- Measured again on 2026-11-25 in Studio's device emulator (a 750 x 381 touch screen): Roblox's top bar is
+-- a band 58 tall across the whole top (GuiService.TopbarInset), its buttons end 164 from the left and the
+-- rest of the band is the game's; the jump button is 70 at 25 from the right and 20 from the bottom; the
+-- dynamic thumbstick takes a touch anywhere in the left 40% under the band's first third, its ring (74)
+-- resting at 29 from the left and 19 from the bottom.
 Layout.ROBLOX = {
-	topbar = { left = 8, top = 6, width = 176, height = 46 }, -- the menu, chat and more buttons
+	-- left, top, width, height: the buttons; band: the top bar's height; on a real screen Roblox says both
+	-- (GuiService.TopbarInset: Min.X where its buttons end, Height).
+	topbar = { left = 8, top = 6, width = 156, height = 46, band = 58 },
+	-- The left thumb on a small screen: where the ring rests, and reach, how far right of the safe area's
+	-- left edge the thumb works (the ring's far side, 103, and a thumb), which a long bar keeps clear of.
+	thumb = { share = 0.4, rest = { left = 29, bottom = 19, size = 74 }, reach = 150 },
 	-- Where the player list opens (the game has leaderstats), and the classes on which the HUD keeps
 	-- that corner free for it. None: Andrew put the goal card in the very top-right corner
 	-- (2026-11-24). It is closed in his sessions; a player who opens it sees it over the card.
@@ -177,6 +187,8 @@ Layout.GLAZE_MENU = {
 	rows = {
 		grid2 = { { "venues", "lockin" }, { "rewards" }, { "settings", "shop" } },
 		grid3 = { { "venues", "lockin", "settings" }, { "rewards", "shop" } },
+		-- One row (a phone's top bar band: Layout.PHONE_DESIGNS profile).
+		row = { { "venues", "lockin", "rewards", "settings", "shop" } },
 	},
 	wide = { rewards = 2 },
 }
@@ -382,6 +394,53 @@ Layout.ARRANGEMENTS = {
 
 Layout.DEFAULT = "split"
 
+-- Phones in the Glaze look (the mobile pass, 2026-11-25). Andrew: "Mobile deserves an intentionally designed
+-- layout, not a uniformly scaled-down desktop layout"; the power and title module took about half a small
+-- phone's width, and the numbers crowded the middle of the screen. Several designs were built and compared in
+-- the UI lab before one was chosen (vault: UI Overhaul 2, Decision Log); each is data over the arrangement's
+-- phone placements (Layout.placement) and sizes (Layout.tokens), and only the Glaze look uses them.
+--   place    groups placed elsewhere than the arrangement's phone table says. Forms: the power and title module
+--            (status) "stack" (the desktop's), "crest", "rail", "profile" (Theme.glaze.hud.forms); the menu
+--            (nav) "row"; the energy bar "span": from the left thumb's reach to SHOW OFF (Hud.rescale)
+--   readout  where the energy numbers are: "inside" the bar, in its middle (the HUSS ENERGY tab on its left end);
+--            "end", in the bar at its right end, beside SHOW OFF, while it charges, and FULL! in its middle when full
+--            (the tab on the left end); "float", on a tab of
+--            their own on the bar's right end; "dash", the bar says both, no tab
+--   sizes    tokens over the class's (Layout.tokens)
+-- "TopBar" is a region of its own: Roblox's top bar band, from where its buttons end (Hud.rescale).
+-- Chosen (the lead, 2026-11-25, after comparing the four in the UI lab; vault: Decision Log): A Crest, with the
+-- numbers at the bar's right end and the bar a little thicker. original, rail and profile stay as lab designs
+-- (`mobile <name>`), so the choice can be compared and changed; A as first built was readout "inside", bar 50.
+Layout.PHONE_DESIGNS = {
+	original = { label = "Original" },
+	crest = {
+		label = "A Crest",
+		place = { status = { "TopCenter", 1, "crest" }, energy = { "BottomCenter", 2, "span" } },
+		readout = "end",
+		-- The training tray over the long bar: on two lines as wide as it (one line cut its instruction short), its
+		-- words a size up (the instruction was a 13: about 8 points on a phone).
+		sizes = { energy = Vector2.new(360, 54), trayHeight = 32, trayText = 18 },
+	},
+	rail = {
+		label = "B Rail",
+		place = { status = { "TopBar", 1, "rail" }, energy = { "BottomCenter", 2, "span" } },
+		readout = "float",
+	},
+	profile = {
+		label = "C Profile",
+		place = { status = { "TopLeft", 1, "profile" }, nav = { "TopBar", 1, "row" }, energy = { "BottomCenter", 2, "span" } },
+		readout = "dash",
+		sizes = { energy = Vector2.new(360, 56), energyText = 26 },
+	},
+}
+Layout.PHONE_DEFAULT = "crest"
+-- The phone design in use (a key of PHONE_DESIGNS): Hud sets it for a phone in the Glaze look, nil otherwise.
+Layout.phone = nil :: string?
+
+local function phoneDesign(class: string)
+	return class == "phone" and Layout.phone ~= nil and Layout.PHONE_DESIGNS[Layout.phone] or nil
+end
+
 -- The groups, in the order they are arranged (a group placed inside another comes first).
 Layout.GROUPS = { "status", "toasts", "goal", "boosts", "nav", "prog", "hint", "energy", "actions", "tag" }
 
@@ -389,7 +448,8 @@ Layout.GROUPS = { "status", "toasts", "goal", "boosts", "nav", "prog", "hint", "
 -- starts with "@" names another group to go inside.
 function Layout.placement(arrangement: string, class: string, group: string): (string?, number, string?)
 	local a = Layout.ARRANGEMENTS[arrangement] or Layout.ARRANGEMENTS[Layout.DEFAULT]
-	local entry = (a[class] and a[class][group]) or a.all[group]
+	local design = phoneDesign(class)
+	local entry = (design and design.place and design.place[group]) or (a[class] and a[class][group]) or a.all[group]
 	if not entry then
 		return nil, 0, nil
 	end
@@ -412,6 +472,10 @@ function Layout.tokens(arrangement: string, class: string, overrides: { [string]
 	end
 	if look == "glaze" then
 		for key, value in Layout.GLAZE_SIZES[class] or {} do
+			tokens[key] = value
+		end
+		local design = phoneDesign(class)
+		for key, value in design and design.sizes or {} do
 			tokens[key] = value
 		end
 	end
@@ -470,6 +534,8 @@ local REGIONS = {
 	BottomLeft = Vector2.new(0, 1),
 	BottomCenter = Vector2.new(0.5, 1),
 	BottomRight = Vector2.new(1, 1),
+	-- Roblox's top bar band, from where its buttons end: placed by the HUD (Hud.rescale), anchored top left.
+	TopBar = Vector2.new(0, 0),
 }
 Layout.REGIONS = REGIONS
 

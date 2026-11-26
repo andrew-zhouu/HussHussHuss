@@ -97,6 +97,8 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 
 **On a small phone the full HUSS comes close to SHOW OFF's tab.** While the tank is full HUSS grows a little (`Actions.HUSS_FULL.growTouch`); at the 667 by 375 preset the end of SHOW OFF's GO TO A STAGE tab comes within a few pixels of its edge. Not seen on a real phone. *Studio emulation, 2026-11-25.*
 
+**On a phone in a training zone with the goal card and four boosts, the boosts end 3 to 6 design pixels above UPGRADES,** under the right edge's clearance of 16 (nothing overlaps; the `phone` and `phoneLarge` presets). The mobile pass does not change the right edge: the original phone layout measures the same. *Studio emulation, 2026-11-25.* See [[UI Layout]].
+
 **The Glaze VENUES window's rows scroll sideways when they hold more than fit**, but nothing yet says there is more past the edge besides the scroll bar. *Studio, stand-in venues, 2026-11-25.*
 
 ## In the tooling

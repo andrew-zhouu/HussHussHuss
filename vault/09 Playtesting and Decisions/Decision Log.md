@@ -11,6 +11,16 @@ Decisions that shaped the game, newest first, with who made them and why. Entrie
 
 ---
 
+## 2026-11-25: Phones get a HUD of their own: A Crest, chosen from three designs
+
+**By:** Andrew (the direction, and the choice delegated: *"choose the design you believe is strongest and implement it without waiting for my approval"*); Claude (the three designs, the scores and the choice). **Status:** built on `ui-overhaul-2`, not merged; the alternatives kept for his review.
+
+Andrew, after reviewing the phone HUD: *"Mobile deserves an intentionally designed layout, not a uniformly scaled-down desktop layout."* The power and title module was too wide (40 to 49% of a phone's width), the numbers crowded the middle, the energy bar could reach further left; less clutter, not smaller text; keep the module clickable and TITLES, keep the energy bar's thickness, tab, see-through charging and full state, keep HUSS and SHOW OFF large; desktop stays as it is. He asked for at least three genuinely different designs compared in the same scene, the strongest built, and every alternative kept.
+
+**Claude's choice, which Andrew may change:** A Crest (the module at the top centre as the counter over a narrower title plate, the per cent in its bar; the energy bar from the left thumb's reach to SHOW OFF), over B Rail (one row in Roblox's top bar band) and C Profile (a card in the top-left corner, the menus in the band). Scored against his nine criteria, Crest led on readability, balance, interaction, responsiveness and robustness; Rail and Profile clear more of the screen but span half the width with smaller words (Rail) or move the menus and crowd the band on small phones (Profile), and both depend on the width of Roblox's own buttons. Combined from Profile: the energy numbers leave the bar's middle for its right end (the HUSS ENERGY tab stays). Refined after the captures: the plate 340 wide (was 310) so long next titles keep their size; the bar 54 thick (was 50); the training tray on two lines over the long bar, its words a size up (one line cut its instruction short); FULL! in the middle of the bar when full (beside HUSS's own FULL! it was a pair at one end). The original phone layout, Rail and Profile stay in the UI lab (`mobile <name>`). See [[UI Layout]] and [[UI Overhaul 2]].
+
+---
+
 ## 2026-11-25: UI 2.0's polish pass: exaggerate what matters, titles, the energy bar, HUSS when full, badges and REWARDS
 
 **By:** Andrew (the direction and every requirement below); Claude (how, and the choices listed at the end). **Status:** built on `ui-overhaul-2`, not merged.

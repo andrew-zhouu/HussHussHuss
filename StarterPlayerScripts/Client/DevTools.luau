@@ -458,6 +458,7 @@ end
 
 local labGui, labMask, labOverlay, labSync
 local overlayOn = false
+local overlayGhost = false -- `overlay ghost`: Roblox's controls drawn as they look, not as red zones
 
 local function zone(parent, name: string, position: UDim2, size: UDim2, round: boolean?)
 	local frame = Instance.new("Frame")
@@ -520,6 +521,75 @@ local function robloxZones()
 	return zones
 end
 
+-- Roblox's touch controls drawn as they look, for captures that judge a composition (`overlay ghost`): the top
+-- bar's buttons in a dark pill, the thumbstick's ring at rest, the jump button with its arrow; translucent, at
+-- the sizes measured in Studio's device emulator (Layout.ROBLOX). Stand-ins, not Roblox's own pictures.
+local function ghost(parent: Instance, name: string, x: number, y: number, w: number, h: number, round: boolean?): Frame
+	local frame = Instance.new("Frame")
+	frame.Name = name
+	frame.Position = UDim2.fromOffset(x, y)
+	frame.Size = UDim2.fromOffset(w, h)
+	frame.BackgroundColor3 = Color3.new(0, 0, 0)
+	frame.BackgroundTransparency = 0.5
+	frame.BorderSizePixel = 0
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = round and UDim.new(0.5, 0) or UDim.new(0, math.floor(h / 2))
+	corner.Parent = frame
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.new(1, 1, 1)
+	stroke.Transparency = 0.5
+	stroke.Thickness = 2
+	stroke.Parent = frame
+	frame.Parent = parent
+	return frame
+end
+
+local function drawGhosts(parent: Instance)
+	local _, size, k = Screen.rect()
+	local device = Screen.device
+	if not device then
+		return -- the real screen (Studio's own device emulator draws Roblox's controls itself)
+	end
+	local points = size / k
+	local insets = device.insets
+	local bar = Layout.ROBLOX.topbar
+	local pill = ghost(parent, "GhostTopbar", (insets[1] + bar.left + 4) * k, (bar.top + 2) * k, (bar.width - 10) * k, (bar.height - 2) * k)
+	for i = 0, 1 do
+		local icon = ghost(pill, "Icon" .. i, (10 + i * 50) * k, 8 * k, 28 * k, 28 * k, true)
+		icon.BackgroundColor3 = Color3.new(1, 1, 1)
+		icon.BackgroundTransparency = 0.2
+	end
+	if not device.touch then
+		return
+	end
+	local small = math.min(points.X, points.Y) <= 500
+	local left, top, right, bottom = Layout.jumpRect(points)
+	local jump = ghost(parent, "GhostJump", left * k, top * k, (right - left) * k, (bottom - top) * k, true)
+	for _, side in { -1, 1 } do
+		local arm = Instance.new("Frame")
+		arm.Name = "Arrow"
+		arm.AnchorPoint = Vector2.new(0.5, 0.5)
+		arm.Size = UDim2.new(0.3, 0, 0, math.max(3, math.floor(6 * k)))
+		arm.Position = UDim2.new(0.5 + side * 0.09, 0, 0.47, 0)
+		arm.Rotation = side * 45
+		arm.BackgroundColor3 = Color3.new(1, 1, 1)
+		arm.BackgroundTransparency = 0.15
+		arm.BorderSizePixel = 0
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0.5, 0)
+		corner.Parent = arm
+		arm.Parent = jump
+	end
+	local rest = Layout.ROBLOX.thumb.rest
+	local grow = small and 1 or 2
+	local ringSize = rest.size * grow
+	local ring = ghost(parent, "GhostThumbstick", (insets[1] + rest.left * grow) * k, (points.Y - rest.bottom * grow - ringSize) * k, ringSize * k, ringSize * k, true)
+	ring.BackgroundTransparency = 0.72
+	local knob = ghost(ring, "Knob", (ringSize / 2 - 18 * grow) * k, (ringSize / 2 - 18 * grow) * k, 36 * grow * k, 36 * grow * k, true)
+	knob.BackgroundColor3 = Color3.new(1, 1, 1)
+	knob.BackgroundTransparency = 0.55
+end
+
 local function layoutLab()
 	if not labGui then
 		return
@@ -537,6 +607,10 @@ local function layoutLab()
 	labOverlay.Size = UDim2.fromOffset(size.X, size.Y)
 	labOverlay.Visible = overlayOn
 	if not overlayOn then
+		return
+	end
+	if overlayGhost then
+		drawGhosts(labOverlay)
 		return
 	end
 	for _, z in robloxZones() do
@@ -590,9 +664,31 @@ end
 
 function commands.overlay(mode)
 	ensureLab()
-	overlayOn = mode == "on" or mode == true
+	overlayOn = mode == "on" or mode == "ghost" or mode == true
+	overlayGhost = mode == "ghost"
 	layoutLab()
-	return "overlay " .. (overlayOn and "on" or "off")
+	return "overlay " .. (overlayGhost and "ghost" or (overlayOn and "on" or "off"))
+end
+
+-- mobile [original|crest|rail|profile|default] [clean]: the phone design the Glaze HUD uses on a phone
+-- (Layout.PHONE_DESIGNS; `default` is Layout.PHONE_DEFAULT). The HUD says LAB PHONE while it is not the default,
+-- unless `clean` (a capture that labels its own pictures). Without arguments, which is in use and where things are.
+function commands.mobile(name, option)
+	if name ~= nil then
+		if not Hud.setPhoneDesign(name ~= "default" and name or nil) then
+			return "unknown phone design " .. tostring(name) .. " (original, crest, rail, profile, default)"
+		end
+	end
+	Hud.labTagHidden = option == "clean"
+	Hud.setPhoneDesign(Hud.phoneDesign)
+	local info = Hud.layoutInfo()
+	local energy = info.groups.energy:FindFirstChild("EnergyBar")
+	local status = info.groups.status
+	local f = math.floor
+	return string.format("phone design %s (lab %s, default %s) | class %s | status %s %s at %d,%d size %dx%d px | energy %s %dx%d design, readout %s | rail plate %s",
+		tostring(info.phone), tostring(Hud.phoneDesign), Layout.PHONE_DEFAULT, info.class, tostring(info.statusForm), status.Parent and status.Parent.Name or "-",
+		f(status.AbsolutePosition.X), f(status.AbsolutePosition.Y), f(status.AbsoluteSize.X), f(status.AbsoluteSize.Y),
+		energy and "bar" or "-", energy and f(energy.Size.X.Offset) or 0, energy and f(energy.Size.Y.Offset) or 0, tostring(info.readout), tostring(info.railWidth))
 end
 
 function commands.uisync()
