@@ -80,7 +80,7 @@ To add or change an icon: edit `make_icons.py`, run it, open `atlas.html?save=1`
 ### The Glaze icon atlas
 
 > [!warning] Unverified on a real device
-> Built for UI Overhaul 2.0 on the `ui-overhaul-2` branch (not on `main`). Uploaded through Studio on 2026-11-25; its id is in `assets/ui/build/uploads.json`, and every Glaze surface draws it. Seen only in Studio. See [[UI Overhaul 2]].
+> Built for UI Overhaul 2.0 on the `ui-overhaul-2` branch (merged into `main` on 2026-11-29). Uploaded through Studio on 2026-11-25; its id is in `assets/ui/build/uploads.json`, and every Glaze surface draws it. Seen only in Studio. See [[UI Overhaul 2]].
 
 A second atlas for the Glaze look: every icon with a white sticker edge baked in, under its own short shadow, plus `shopbag`, the shopping bag for SHOP, which only this atlas has. The classic atlas is not touched.
 
@@ -93,7 +93,7 @@ In `Icons.luau`: `Icons.apply(image, name, "glaze")` asks for the Glaze icon; a 
 ## Collection art
 
 > [!warning] Unverified on a real device
-> Built for UI Overhaul 2.0 on the `ui-overhaul-2` branch (not on `main`). The atlases were uploaded through Studio on 2026-11-25 and the Foil windows draw them; seen only in Studio. See [[UI Overhaul 2]].
+> Built for UI Overhaul 2.0 on the `ui-overhaul-2` branch (merged into `main` on 2026-11-29). The atlases were uploaded through Studio on 2026-11-25 and the Foil windows draw them; seen only in Studio. See [[UI Overhaul 2]].
 
 Beside the icons, a second pipeline makes the pictures of the 12 basketballs, the 8 SHOW OFF moves and the 7 LOCK IN forms: original illustrations, one family, each drawn from what the game itself shows (a ball's look in `CharacterFX`, a move's choreography, a form's cosmetics in the server's `Cosmetics`). Unlike the icons they have no sticker edge and no shadow: the interface puts each one on its own stage.
 

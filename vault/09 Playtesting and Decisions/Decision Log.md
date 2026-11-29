@@ -11,6 +11,18 @@ Decisions that shaped the game, newest first, with who made them and why. Entrie
 
 ---
 
+## 2026-11-29: `ui-overhaul-2` merged into `main`, with everything built under it
+
+**By:** Andrew (*"Merge to main"*, after playing B Rail V2). **Status:** done: `main` fast-forwarded to the branch's tip, no force push, no history rewritten.
+
+`ui-overhaul-2` was the top of a stack: each pass since 2026-11-23 was branched from the one before it, and none had been merged. So the merge puts all of it on `main` at once: the knowledge base (this vault), the Blender animation pipeline and the Windmill Dunk, the performed HUSS and moves 1 to 3, the UI overhaul and its layout, hybrid, polish and proportions passes, the sound and feel overhaul with the recorded HUSS voice and the crowd, the venue music and soundscapes, UI Overhaul 2.0 with its polish and mobile passes, and B Rail V2. The branches `visual-overhaul`, `ui-overhaul`, `ui-layout`, `ui-hybrid`, `ui-polish`, `ui-proportions`, `vfx-sfx` and `venue-audio` are all inside it.
+
+**What the merge does not settle.** It puts the work on `main`; it is not a review of each piece. What Andrew has not yet reviewed or heard, and what was never tested on a real device, stays listed in [[Verification Status]]; the release blockers stay in [[Known Issues]] (the recorded HUSS voice's licence among them). Nothing was published.
+
+**To undo:** one new commit on `main` that restores the tree of `2d014eb` (the commit `main` was at), never a force push.
+
+---
+
 ## 2026-11-29: Phones get B Rail V2: the title across the top, HUSS Power above UPGRADES
 
 **By:** Andrew (the choice and the brief); Claude (the geometry and the choices listed at the end). **Status:** built on `ui-overhaul-2`, the default on phones, not merged. Replaces A Crest (the entry of 2026-11-25, below) as the default.

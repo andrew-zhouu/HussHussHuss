@@ -1,7 +1,7 @@
 ---
 area: meta
 status: reference
-updated: 2026-11-25
+updated: 2026-11-29
 ---
 # HUSS HUSS HUSS Simulator
 
@@ -10,6 +10,9 @@ updated: 2026-11-25
 The knowledge base for the first Roblox game from Genko Studios: what the game is, how it works today, what we are building next, and what we actually know. New here? Read [[Game Vision]], then [[Core Loop]], then [[Development Priorities]].
 
 How this vault is organised and the rules for writing in it: [[About This Vault]].
+
+> [!success] On `main` since 2026-11-29
+> Andrew approved merging `ui-overhaul-2` into `main` on 2026-11-29. That branch carried every pass since 2026-11-23, so everything this page describes as being on a branch (`visual-overhaul`, the `ui-...` branches, `vfx-sfx`, `venue-audio`, `ui-overhaul-2`) is on `main` now. Where a note says something waits for his review, that still stands: see [[Verification Status]] and the [[Decision Log]].
 
 ## Now: the visual overhaul
 

@@ -130,7 +130,7 @@ A second icon atlas beside the classic one: every icon with a white sticker edge
 
 > [!todo] Planned
 > The working rules Andrew set for this pass:
-> - **On `ui-overhaul-2`**, created from the latest validated `venue-audio` branch. `main` is untouched. *"Do not merge into `main` without my approval."*
+> - **On `ui-overhaul-2`**, created from the latest validated `venue-audio` branch. `main` is untouched. *"Do not merge into `main` without my approval."* (He approved the merge on 2026-11-29: [[Decision Log]].)
 > - **The current UI is the fallback.** One setting, the **look** (`classic` or `glaze`), chooses between the two, and a [[UI Lab]] command, `look`, flips it live so they can be compared on any device. `classic` is exactly the interface before this branch. The old path stays until the new one is verified in Studio. (The switch is the lead's design; built in Stage 1.)
 > - **One piece at a time**, in three stages ([HANDOFF.md](https://github.com/andrew-zhouu/HussHussHuss/blob/main/assets/ui/reference/ui2/HANDOFF.md)): the look switch and the Glaze HUD; the Foil Basketballs collection; the other windows.
 > - **Roles:** the lead designer session (Fable) does creative direction, artwork and visual review; implementation is delegated to Opus agents, and the lead reviews their renders.

@@ -16,7 +16,7 @@ sources:
 How the interface is built and the pieces it is built from. The look and its rules are in [[UI Design System]]; what is on screen is in [[HUD and Panels]]; where it is looked at is the [[UI Lab]].
 
 > [!warning] Built, not yet accepted
-> The UI overhaul of 2026-11-24 is on the `ui-overhaul` branch, seen in Studio on emulated desktop, tablet and phone screens, and waiting for Andrew's review. It is not on `main`. See [[Verification Status]].
+> The UI overhaul of 2026-11-24 is on the `ui-overhaul` branch, seen in Studio on emulated desktop, tablet and phone screens, and was waiting for Andrew's review. He approved the look on 2026-11-24 ([[Decision Log]]); it is on `main` since 2026-11-29, merged with `ui-overhaul-2`, which was built on it. See [[Verification Status]].
 
 > [!todo] Planned: UI Overhaul 2.0
 > A second redesign (Glaze for gameplay, Foil for collectibles) was approved on 2026-11-25. It is built beside this UI, which stays as the fallback: the **look** chooses between them. See [[UI Overhaul 2]].
