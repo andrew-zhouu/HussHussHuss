@@ -1,13 +1,33 @@
 ---
 area: playtesting
 status: log
-updated: 2026-11-25
+updated: 2026-11-29
 ---
 # Playtest Log
 
 Dated results, newest first. Entries are not rewritten; a correction is a new entry. Each says what was run, on which build, and what kind of evidence it is. Use the [[Playtest Entry]] template.
 
 Numbers here are a record of what was true on the date. The current values live in the code.
+
+---
+
+## 2026-11-29: Moves 5 to 8 as they play today, and the reference tools tried
+
+**Build:** `showoff-advanced` at 692014c (`main` as merged that day; no code changed), the playtest already running. **Evidence:** thirteen Studio recordings in the device emulator (624 by 288, about 15 frames a second with uneven gaps), cut into contact sheets and key-frame boards and read by eye; a read-only audit of the code; a headless Blender run set against an earlier recording; one design canvas published and not seen; two calls to Studio's animation generator in a scratch place. Files: `review/showoff-advanced/` (local: `current/`, `audit/`, `tools/`, `refs/_local/`, `index.html`).
+
+- **The takes:** Tornado Handles, Meteor Dunk, Galaxy Dribble and ASCENSION, each as a real server-driven show-off at the party and at OVERTIME and as a lab preview from a fixed camera in front of the party stage with the HUD hidden; ASCENSION once more at the party with reduced effects. The profile was `scenario max`; every show-off was forced, so the venues' locks were bypassed. A marker drawn for the first 0.3 s of a move gives its start in the recording, late by up to about 0.1 s. No sound (none can be captured here).
+- **Tornado Handles:** at the party the second shot (about 2.1 to 3.1 s) is behind the venue's arch and sign, which cover most of the frame; a bright wash from about 2.9 to 3.3 s. From the fixed camera the head and upper body leave the top of the frame from about 0.4 to 1.0 s and the frame is white from about 2.9 to 3.5 s.
+- **Meteor Dunk:** at the party the camera follows upward: sky and the moon with a streak where the performer is from about 0.5 to 1.9 s, the venue's sign across most of the frame from 2.3 to 2.9 s, the performer not clearly seen until about 3.8 s of 5.2. At OVERTIME the camera looks up at a ring in the ceiling from about 0.5 to 2.3 s, then a wide shot with the performer small. From the fixed camera the performer is out of frame from about 0.5 to 2.9 s and the frame is white from 3.3 to 3.8 s.
+- **Galaxy Dribble:** at the party the sign and arch take most of the frame from about 2.2 to 3.3 s; at OVERTIME a wide shot from 2.2 to 4.2 s with the performer small in the crowd and a purple wash from 3.3 to 3.9 s. From the fixed camera a cyan wash from about 1.1 to 1.7 s and a magenta and white one from 3.1 to 4.0 s.
+- **ASCENSION:** at the party the sign fills the frame from about 2.6 to 4.4 s and the performer is not visible; at OVERTIME a wide shot from 2.7 to 4.6 s, the performer small under a large ball. From the fixed camera the performer is out of the top of the frame from about 1.8 s, the frame white from 3.6 to 4.4 s, the performer back at about 4.5 s. With reduced effects the camera plan and the shots are the same and the key frames look alike.
+- **Blender, headless, on the Windmill Dunk** (the scene built in memory; nothing exported): the build took 0.51 s, eight frames through the clip's own shot cameras at 1248 by 634 took 13.4 s (1.68 s a frame), a ten-tile pose sheet 8.2 s, a strobe of 17 poses 46 s; the whole script 68 s. The first run crashed inside EEVEE with Andrew's Blender open; the same run repeated completed.
+- **Those eight frames against a recording of the Windmill Dunk** (made the same day for the B Rail V2 pass; 30 frames a second): the four cuts give recording time = clip time + 0.762 s, give or take 0.016, and the clip playing at its authored speed (the cuts 2.602 s apart against 2.600). Where the ball is held, the ball and the horizontal positions sit within 0.02 to 0.03 of the frame of Blender's projections (the game's side read by eye on a 10% grid). The avatar stands 1.2 to 1.9 times as tall in the frame as the stand-in rig (head to foot 0.73 of the frame against 0.39 in the last pose); the cause was not found. In the game the bars are inset from the sides and the title hides the head at the top of the flight.
+- **Blender through its add-on:** a request for a set of frames (`look`) timed out after 180 s and Andrew's open Blender did not answer afterwards. The add-on's image and video generators report that they are not in the installed version.
+- **Claude Design:** a canvas with two boards for the Meteor Dunk as it is (a storyboard strip from six recorded frames with a timeline; an interactive timing view driven by the move's own numbers) was published. It was not seen rendered: the Browser pane is not signed in to claude.ai.
+- **Gemini: not tested.** Signed out, its site refused to make an image. A pack of four reference captures and five prompts is in `tools/gemini-pack/`.
+- **Studio's text-to-animation generator,** in a scratch place: a jump prompt timed out on the tool's side and left 0.63 s of crouch; a spin prompt returned in about 46 s with a 9 s clip of about one turn, an unwind and a drift of about five studs. Each is a `KeyframeSequence` baked at 30 keys a second with 22 poses, six of them joints an R15 avatar does not have; readable as data. **The second call uploaded its result to Andrew's Roblox account (`rbxassetid://70983271405345`) without asking, and the first may have.** The test stopped there. The scratch place was closed without saving.
+
+**Result:** observations and tool findings only; the game is unchanged. Not checked: any of the four moves at full speed by a person, or with sound; why the recorder ran at about 15 frames a second here and 30 earlier; Gemini; the canvas as rendered; whether one asset or two were uploaded.
 
 ---
 

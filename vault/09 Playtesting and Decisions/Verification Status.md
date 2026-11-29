@@ -1,7 +1,7 @@
 ---
 area: playtesting
 status: reference
-updated: 2026-11-25
+updated: 2026-11-29
 ---
 # Verification Status
 
@@ -70,6 +70,7 @@ The running answer to "do we actually know that works?". Update it whenever some
 | UI Overhaul 2.0's finishing round ([[UI Overhaul 2]]): the previewed sticker icons on every surface at desktop and phone; banners wait for an open window (or are dropped when they repeat it); compact Upgrades and Settings fit; long venue and zone rows scroll; sliders hold their value through state changes; classic by F6 matches classic from the start | Studio captures and recordings, values read in the client, an instance-by-instance HUD comparison ([[Playtest Log]]) | 2026-11-25 |
 | UI Overhaul 2.0 Stage 3B ([[UI Overhaul 2]]): under Glaze, UPGRADES, SHOP, SETTINGS, REWARDS and VENUES open Glaze windows that fit at all seven presets checked; their states; an upgrade bought (fast presses too), a daily reward, a drill and a gift claimed, codes redeemed with each answer, GUIDE ME; the slider by mouse and D-pad, the tabs by bumpers; REDUCE EFFECTS; classic unchanged. LOCK IN's arming moment: a double tap does not LOCK IN | Studio captures and recordings by eye against the boards, state read through the lab, simulated input ([[Playtest Log]]) | 2026-11-25 |
 | The merge of `ui-overhaul-2` into `main` (2026-11-29): a fast-forward, so `main`'s tree is exactly the branch's; the release project (`default.project.json`) builds from it | `git` (ancestry and tree hashes), `rojo build` to a scratch file; no play session was run for the merge itself ([[Decision Log]]) | 2026-11-29 |
+| A clip's shot cameras and its ball path reach the game where Blender put them, at the authored speed: on the Windmill Dunk, eight frames of a recording against Blender's renders at the same clip times ([[Advanced Show-Offs]]) | A Studio recording aligned on its four cuts, read on a grid against Blender's projections ([[Playtest Log]]) | 2026-11-29 |
 | B Rail V2 on phones ([[UI Layout]]): the title bar in Roblox's top bar band opens TITLES; HUSS Power above UPGRADES with the boosts beside it counts and bursts; nothing overlaps on the phone, small phone, large phone, Android, tablet, desktop and console in the worst case (the goal card, five boosts, a long title, 987T, a full tank); a real show-off's payout at the party and at OVERTIME flies to the counter and lands the right total, the receipt under the counter's row; reduced effects: no sparks | Studio's device emulator and the UI lab's presets inside it; recordings; measurements of drawn pieces; `overlaps`; one real mouse click ([[Playtest Log]]) | 2026-11-29 |
 | UI Overhaul 2.0's mobile pass ([[UI Layout]]): on a phone in the Glaze look the power and title module is the crest (about 30% of the width), the energy bar runs from the left thumb's reach to SHOW OFF with its numbers at the right end and FULL! in the middle, the training tray stands over it on two lines; nothing overlaps on the phone, small phone, large phone and Android presets with four boosts or in a training zone; a click on the module opens TITLES; reduced effects hold the full state still; tablet, desktop and console unchanged; the three designs and the original switch with `mobile` | Studio's device emulator (750 by 381, Roblox's real touch controls) and the UI lab's presets inside it; recordings read as stills; `overlaps`; one real mouse click ([[Playtest Log]]) | 2026-11-25 |
 | UI Overhaul 2.0's polish pass ([[UI Overhaul 2]]): the power and title module shows the title, the per cent and the next title from all-time HUSS Power at the first title, the top title and between, waits for a held payout, lights up for a new title (the early ones' tag, the major ones' banner), grows and tilts under the pointer, squashes and opens TITLES; TITLES shows earned, current, next and mystery cards correctly at titles 1, 5, 7, 8, 9 and 11 and rebuilds when the title changes while open; the energy bar is see-through while charging (the world shows through its empty part) and solid at full, and back after a show-off; HUSS's rings show with each HUSS, its full state (size, colour, glow, rays, FULL!, rattle, SHOW OFF's answer) comes and goes with the tank, and holds still with reduced motion; the bubbles' counts, tones and pings; REWARDS opens on GIFTS when gifts are ready, each tab's bubble counts its claims and every claim clears its count at once, with nothing left over after all were claimed; two ready gifts show OPEN and READY; a 60 ms double press on LOCK IN does nothing in either look and a deliberate second press sends exactly one LOCK IN in each; the HUD at the Studio window and the phone, small phone, tablet, desktop and console presets with nothing overlapping | Studio captures and 60 fps recordings read as contact sheets; state read through the lab (`status`, `titles`, `lockin double`) ([[Playtest Log]]) | 2026-11-25 |
@@ -80,6 +81,16 @@ The running answer to "do we actually know that works?". Update it whenever some
 
 > [!warning] Unverified
 > Nothing below has been confirmed. Do not describe any of it as working.
+
+**The advanced show-offs** (phase one, 2026-11-29, on `showoff-advanced`; [[Advanced Show-Offs]])
+
+- **Nothing is built.** The pipeline, the pilot and the direction for each of moves 5 to 8 are the lead's proposals and wait for Andrew.
+- **Why a real avatar stands taller in the frame than the stand-in rig** in the Windmill Dunk's shots. Until it is found, a Blender film strip under-predicts the performer's size in the game.
+- **Studio's recorder at a steady rate:** the takes of moves 5 to 8 came out at about half the rate of a recording made earlier the same day. Not investigated. A fast beat cannot be checked to a frame from the slower one.
+- **Gemini as a reference tool:** not reached; a manual pack is prepared. **The Claude Design test canvas** was published and never seen rendered.
+- **Moves 5 to 8 at full speed by a person, and their sound against the picture:** the takes are silent and were read as frame sheets.
+- **Whether Studio's animation generator left one asset or two on Andrew's account** (its first call timed out before answering).
+- **Whether Andrew's open Blender answers the add-on again** after the render request that hung it. Headless runs do not depend on it.
 
 **UI Overhaul 2.0** (approved 2026-11-25, on `ui-overhaul-2`; [[UI Overhaul 2]])
 

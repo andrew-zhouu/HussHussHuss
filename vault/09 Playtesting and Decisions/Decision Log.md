@@ -1,13 +1,21 @@
 ---
 area: playtesting
 status: log
-updated: 2026-11-25
+updated: 2026-11-29
 ---
 # Decision Log
 
 Decisions that shaped the game, newest first, with who made them and why. Entries are not rewritten; if a decision is reversed, add a new entry that links back. Use the [[Decision Entry]] template.
 
 "Andrew" means a direction he gave. "Claude" means a call made during development that he may want to change.
+
+---
+
+## 2026-11-29: Advanced show-offs (moves 5 to 8): reference-driven, assumptions first
+
+**By:** Andrew. **Status:** phase one done and waiting for his answers; nothing rebuilt.
+
+Andrew opened the overhaul of moves 5 to 8 with a process rule above any creative one: *"we will not implement animations from vague creative descriptions. Everything consequential should have a concrete visual and temporal reference."* Before any move is built it gets a production package: a pose sheet, a timeline with timing and easing, a camera storyboard, an aura and effects storyboard, and an audio timing sheet, each with stable file names and timestamps; then it is built in the lab and checked by capturing Roblox footage, taking frames at the reference's timestamps and comparing them side by side. He asked for the candidate tools (Claude Design, Gemini, Blender, Studio) to be tested for what they actually produce, a controlled comparison on one pilot move, and a first phase that stops at assumptions, findings, proposed workflows and questions. Fable directs and reviews; Opus builds. Moves 1 to 4, gameplay numbers and unrelated audio stay as they are. A dedicated branch (`showoff-advanced`), no merge without him. **Why:** *"AI animation work often fails when high-level instructions leave too much to interpretation."* The rules and what was found are in [[Advanced Show-Offs]].
 
 ---
 

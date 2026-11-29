@@ -70,6 +70,7 @@ He then asked for a hybrid layout (`ui-hybrid`, H1 Split chosen) and, after play
 - [[Animation Bible]]: every animation, how it is made, where it falls short
 - [[SHOW OFF Moves]] · [[Show-Off Cinematics]] · [[HUSS Animation]]
 - [[Performed Animation]]: how the HUSS and the first moves are animated now · [[Animation Lab]]: where animation is looked at
+- [[Advanced Show-Offs]]: the overhaul of moves 5 to 8, its rules, what they are today, what is proposed
 - [[Animation Quality Standards]]: the bar, in draft
 
 ### 6. Crowd

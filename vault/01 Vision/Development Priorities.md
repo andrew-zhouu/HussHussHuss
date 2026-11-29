@@ -1,7 +1,7 @@
 ---
 area: vision
 status: planned
-updated: 2026-11-25
+updated: 2026-11-29
 ---
 # Development Priorities
 
@@ -39,6 +39,8 @@ He kept H1 Split after playing it and asked for one focused polish pass before t
 After seeing it he asked for one more targeted correction, not a redesign, on `ui-proportions` (from `ui-polish`): a bigger, better-padded menu; UPGRADES, BALLS and MOVES large and horizontal; a longer, thicker, more readable energy bar; spacing and sizes by his order of importance (HUSS and SHOW OFF, then progression, then energy and status, then the menus), judged from screenshots ([[UI Layout]]).
 
 He then settled the proportions (set B, the progression stack a little higher) and closed the UI work: next is the VFX, SFX and cinematic camera overhaul. The UI branches waited for his approval to merge; he gave it on 2026-11-29, for `ui-overhaul-2` and everything built under it ([[Decision Log]]).
+
+**Since 2026-11-29 the current pass is the advanced show-offs:** moves 5 to 8 redone from concrete references, a pilot move first, on the `showoff-advanced` branch. Its rules and where it stands: [[Advanced Show-Offs]].
 
 The VFX and SFX overhaul is worked on `vfx-sfx` (from `ui-proportions`). His order: the core HUSS first (the ball, the breath, a stronger third beat, sustained HUSSing as rhythm, an original vocal HUSS to try), then energy feedback without intrusive messages, SHOW OFF effects with each move's own personality, a crowd that chants together, music that steps back and builds, payout and milestone sound, and settings for volume and Reduce Effects; a lab to audition it all live, since sound cannot be recorded here ([[Sound System]]). Reactive music comes later.
 

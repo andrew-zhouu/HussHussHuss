@@ -1,7 +1,7 @@
 ---
 area: animation
 status: mixed
-updated: 2026-11-23
+updated: 2026-11-29
 sources:
   - StarterPlayerScripts/Client/CharacterFX.luau
   - StarterPlayerScripts/Client/Moves.luau
@@ -84,6 +84,7 @@ The reference for every animation in the game: what exists, how it is made, wher
 
 - One animation at a time, behind a switch, with the procedural version kept until the new one is verified in Studio.
 - Look at it in the [[Animation Lab]], not in the game.
+- Moves 5 to 8 are being redone under their own rules: [[Advanced Show-Offs]].
 - Write an [[Animation Spec]] first: intent, beats, timing, what the crowd and camera do.
 - Judge it against [[Evaluation Criteria]] and record the result in [[Playtest Log]].
 - Add the source `.blend`, the export and a provenance line as described in [[Blender Asset Pipeline]].

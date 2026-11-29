@@ -1,7 +1,7 @@
 ---
 area: playtesting
 status: reference
-updated: 2026-11-25
+updated: 2026-11-29
 ---
 # Known Issues
 
@@ -86,6 +86,10 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 **A performer can still walk during a show-off,** and with the choreographed moves the planted feet would then slide. *From reading the code, 2026-11-24; not seen.* See [[Performed Animation]].
 
 **The Ankle Breaker's floor rings washed over the lens** in the one in-game recording of it. They were made smaller afterwards; that has not been recorded again. *2026-11-24.*
+
+**The Meteor Dunk is off screen for most of its length, and its top is above OVERTIME's ceiling.** At the party the performer is on screen at the start and again for the HUSSes; in between the camera shows a light pillar, the moon, the venue's sign and a wash. The flight's top (`Moves.luau`) is higher than the club (`WorldSpec`). *Captures of real show-offs at both venues, 2026-11-29.* See [[Advanced Show-Offs]].
+
+**ASCENSION's first cue raises an error when effects are switched off in the lab** (`VFX.pillar` returns nothing when `VFX.quiet` is set, and the cue then sets a property on it), **and the Galaxy Dribble's planets collapse at the shared impact fraction, not at a move's own impact time.** Neither shows in the game today. *Read from the code, 2026-11-29.*
 
 **A character in dark clothes is hard to see at night** wherever the HUSS light is not on it: walking, standing, and for other players at a distance. *Seen in a Studio recording, 2026-11-24.*
 
