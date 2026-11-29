@@ -11,6 +11,14 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-11-29: Correction to the entry below: why the takes were at half rate
+
+**Evidence:** the project's own notes; no new measurement. The entry below lists the recorder's rate (about 15 frames a second for the takes of moves 5 to 8, 30 for the earlier recording) as not explained. It was already known: Studio draws, and so records, an unfocused window at about half the rate of a focused one ([[Visual Verification]], [[Animation Clip Pipeline]]). The takes' rate matches an unfocused window; whether Studio was in front during them was not read.
+
+**Result:** not a new limit. Captures that must resolve single frames are taken with Studio's window in front.
+
+---
+
 ## 2026-11-29: Moves 5 to 8 as they play today, and the reference tools tried
 
 **Build:** `showoff-advanced` at 692014c (`main` as merged that day; no code changed), the playtest already running. **Evidence:** thirteen Studio recordings in the device emulator (624 by 288, about 15 frames a second with uneven gaps), cut into contact sheets and key-frame boards and read by eye; a read-only audit of the code; a headless Blender run set against an earlier recording; one design canvas published and not seen; two calls to Studio's animation generator in a scratch place. Files: `review/showoff-advanced/` (local: `current/`, `audit/`, `tools/`, `refs/_local/`, `index.html`).

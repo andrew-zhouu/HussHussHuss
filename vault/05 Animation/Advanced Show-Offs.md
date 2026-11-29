@@ -65,7 +65,7 @@ The overhaul of SHOW OFF moves 5 to 8: Tornado Handles, Meteor Dunk, Galaxy Drib
 - **Claude Design is a review surface, not an animation tool:** a canvas of boards that shows the pictures it is given, text, and timelines driven by numbers, and takes comments. It has no rig and exports nothing to Roblox. The lead cannot see what it renders unless the Browser pane is signed in to claude.ai.
 - **Gemini was not reached** (signed out; the add-on's image generator is not in the installed version, and is paid). A manual pack is prepared. Nothing is claimed about it.
 - **Studio's text-to-animation generator is not usable here:** it ignored the specifics of both prompts, bakes joints an R15 avatar does not have, and uploads its result to the signed-in account without asking. It is not to be called again without Andrew's say.
-- **Studio's recorder does not hold one rate:** two sessions the same day differed by a factor of two. Until that is understood, a fast beat is checked from values the client logs each frame, not from the video alone.
+- **Studio records at half rate when its window is not in front** ([[Visual Verification]]), and the takes of moves 5 to 8 came out at that rate. Captures that must resolve single frames are taken with Studio in front, and a fast beat is also checked from values the client logs each frame.
 
 ## Proposed, waiting for Andrew
 
@@ -83,6 +83,7 @@ The overhaul of SHOW OFF moves 5 to 8: Tornado Handles, Meteor Dunk, Galaxy Drib
 > - Whether a move may differ indoors and outdoors, or one version must fit under OVERTIME's ceiling.
 > - Whether any move's length may change.
 > - Whether Gemini is enabled for the comparison (a sign-in in the Browser pane, or the Blender add-on's update and paid images), or left out.
+> - Whether Studio's window may be brought to the front for captures while he is using the PC, or captures run at the slower rate.
 > - Whether these cinematics need a way to skip them. There is none today; this has not been put to him yet.
 
 ## Related

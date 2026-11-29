@@ -86,7 +86,7 @@ The running answer to "do we actually know that works?". Update it whenever some
 
 - **Nothing is built.** The pipeline, the pilot and the direction for each of moves 5 to 8 are the lead's proposals and wait for Andrew.
 - **Why a real avatar stands taller in the frame than the stand-in rig** in the Windmill Dunk's shots. Until it is found, a Blender film strip under-predicts the performer's size in the game.
-- **Studio's recorder at a steady rate:** the takes of moves 5 to 8 came out at about half the rate of a recording made earlier the same day. Not investigated. A fast beat cannot be checked to a frame from the slower one.
+- **Moves 5 to 8 at the recorder's full rate:** the takes came out at the rate of an unfocused Studio window ([[Visual Verification]]), so nothing faster than about two frames of a clip is resolved in them.
 - **Gemini as a reference tool:** not reached; a manual pack is prepared. **The Claude Design test canvas** was published and never seen rendered.
 - **Moves 5 to 8 at full speed by a person, and their sound against the picture:** the takes are silent and were read as frame sheets.
 - **Whether Studio's animation generator left one asset or two on Andrew's account** (its first call timed out before answering).
