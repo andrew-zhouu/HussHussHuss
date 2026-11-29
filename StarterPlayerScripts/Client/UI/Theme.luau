@@ -210,6 +210,13 @@ Theme.glaze.hud = {
 			title = { width = 320, height = 72, lip = 7, radius = 22, trophy = 56, trophyCentre = Vector2.new(13, 19), padLeft = 50, padRight = 30, padTop = 5, name = 26, nameMin = 18, percent = 21, bar = 24, barText = 17, nextMin = 13, knob = 38, knobIcon = 24 },
 			caption = { height = 20, text = 13 },
 		},
+		-- B Rail V2's title bar: the plate alone (arrange "plate": the counter has a place of its own, Theme.glaze.hud.
+		-- counter), in the top bar band. Without the counter beside it, it is a size up from B Rail's on every line; its
+		-- width is the band's room up to the boosts and the goal card, at most `width` (Hud.rescale: Hud.railWidth).
+		titlebar = {
+			arrange = "plate",
+			title = { width = 400, height = 74, lip = 8, radius = 22, trophy = 62, trophyCentre = Vector2.new(15, 21), padLeft = 58, padRight = 34, padTop = 5, name = 28, nameMin = 19, percent = 23, bar = 26, barText = 18, nextMin = 13, knob = 40, knobIcon = 26 },
+		},
 		profile = {
 			arrange = "left",
 			power = { height = 56, radius = 24, icon = 78, iconCentre = Vector2.new(19, 26), text = 40, padLeft = 68, padRight = 26, minWidth = 180 },
@@ -217,6 +224,10 @@ Theme.glaze.hud = {
 			caption = { height = 21, text = 14 },
 		},
 	},
+	-- The HUSS Power counter on its own (B Rail V2: above UPGRADES on a phone): the capsule of `power` made for the right
+	-- edge, its bolt breaking out of the left end, HUSS POWER on a gold tab across its bottom edge. 46 tall, its number a
+	-- 32 (about 21 points on a phone): what the right edge has room for under the goal card on a phone with a home bar.
+	counter = { height = 46, radius = 20, icon = 60, iconCentre = Vector2.new(12, 22), iconTilt = -8, text = 32, ring = rgb(255, 211, 77), ringInset = 3, padLeft = 52, padRight = 18, minWidth = 140, caption = { height = 19, text = 12 } },
 	rank = { height = 30, lip = Theme.glaze.lip.badge, icon = 40, iconCentre = Vector2.new(14, 8), padLeft = 38, padRight = 12, text = 15 },
 	-- Boost badges: the value and the timer tabs a size up (2026-11-25: 15 / 11 before).
 	badge = { radius = 14, icon = 38 / 44, gloss = 0.6, tab = 19, tabText = 14, hang = 19 / 2 + 6, timerDrop = 5, tipHeight = 26 },

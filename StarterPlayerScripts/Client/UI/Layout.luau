@@ -408,9 +408,9 @@ Layout.DEFAULT = "split"
 --            their own on the bar's right end; "dash", the bar says both, no tab
 --   sizes    tokens over the class's (Layout.tokens)
 -- "TopBar" is a region of its own: Roblox's top bar band, from where its buttons end (Hud.rescale).
--- Chosen (the lead, 2026-11-25, after comparing the four in the UI lab; vault: Decision Log): A Crest, with the
--- numbers at the bar's right end and the bar a little thicker. original, rail and profile stay as lab designs
--- (`mobile <name>`), so the choice can be compared and changed; A as first built was readout "inside", bar 50.
+-- The lead chose A Crest on 2026-11-25 after comparing the first four in the UI lab (with the numbers at the bar's
+-- right end and the bar a little thicker; as first built it was readout "inside", bar 50); Andrew then chose B Rail V2
+-- (below, 2026-11-29; vault: Decision Log). Every design stays in the lab (`mobile <name>`) to compare.
 Layout.PHONE_DESIGNS = {
 	original = { label = "Original" },
 	crest = {
@@ -432,17 +432,44 @@ Layout.PHONE_DESIGNS = {
 		readout = "dash",
 		sizes = { energy = Vector2.new(360, 56), energyText = 26 },
 	},
+	-- B Rail V2 (Andrew, 2026-11-29, after comparing the four: "I actually prefer B Rail", with the HUSS Power counter
+	-- apart from the title): the title alone in Roblox's top bar band (form "titlebar"), the counter on its own on the
+	-- right above UPGRADES (group `power`), the boosts in a row beside the counter (inside its group: they multiply what
+	-- it shows, and the right edge under the goal card has room for one row, not two).
+	--   bandTop   where the band's pieces start, in design pixels from the screen's top (the margin is 16): level with
+	--             Roblox's own buttons, and 8 more for the right edge on a phone with a home bar
+	--   gaps      the right edge a little tighter: between the counter, the progression column and the actions
+	--   boostFit  the boosts' fits (Layout.BOOST_FIT's form): one, their size beside the counter
+	rail2 = {
+		label = "B Rail V2",
+		place = {
+			status = { "TopBar", 1, "titlebar" },
+			power = { "BottomRight", 0, "counter" },
+			boosts = { "@power", 0, "badges" },
+			energy = { "BottomCenter", 2, "span" },
+		},
+		readout = "end",
+		sizes = { energy = Vector2.new(360, 54), trayHeight = 32, trayText = 18, progGap = 8 },
+		gaps = { BottomRight = 12 },
+		bandTop = 8,
+		boostFit = { { badge = 0.8 } },
+	},
 }
-Layout.PHONE_DEFAULT = "crest"
+-- Chosen (Andrew, 2026-11-29): B Rail V2. A Crest (the lead's choice of 2026-11-25), B Rail, C Profile and the original
+-- stay as lab designs.
+Layout.PHONE_DEFAULT = "rail2"
 -- The phone design in use (a key of PHONE_DESIGNS): Hud sets it for a phone in the Glaze look, nil otherwise.
 Layout.phone = nil :: string?
 
 local function phoneDesign(class: string)
 	return class == "phone" and Layout.phone ~= nil and Layout.PHONE_DESIGNS[Layout.phone] or nil
 end
+Layout.phoneDesign = phoneDesign
 
--- The groups, in the order they are arranged (a group placed inside another comes first).
-Layout.GROUPS = { "status", "toasts", "goal", "boosts", "nav", "prog", "hint", "energy", "actions", "tag" }
+-- The groups, in the order they are arranged (a group placed inside another comes first). `power` is the HUSS Power
+-- counter on its own, for a phone design that takes it out of the power and title module (B Rail V2); no arrangement
+-- places it, so elsewhere it waits unseen and the module keeps its counter.
+Layout.GROUPS = { "status", "power", "toasts", "goal", "boosts", "nav", "prog", "hint", "energy", "actions", "tag" }
 
 -- Which region, order and form a group has in an arrangement on a device class. A region that
 -- starts with "@" names another group to go inside.
@@ -502,8 +529,10 @@ end
 function Layout.gap(arrangement: string, region: string, class: string?): number
 	local a = Layout.ARRANGEMENTS[arrangement] or Layout.ARRANGEMENTS[Layout.DEFAULT]
 	local gaps = a.gaps or {}
+	local design = class and phoneDesign(class)
+	local mine = design and design.gaps and design.gaps[region]
 	local own = class and type(gaps[class]) == "table" and gaps[class][region]
-	return own or gaps[region] or Layout.space.m
+	return mine or own or gaps[region] or Layout.space.m
 end
 
 -- size: the screen in points. input: "touch", "gamepad" or "keyboard". tenFoot: a TV.

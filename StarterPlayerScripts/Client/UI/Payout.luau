@@ -56,6 +56,35 @@ local function bezier(a: Vector2, b: Vector2, c: Vector2, t: number): Vector2
 	return a * (u * u) + b * (2 * u * t) + c * (t * t)
 end
 
+local function cubic(a: Vector2, b: Vector2, c: Vector2, d: Vector2, t: number): Vector2
+	local u = 1 - t
+	return a * (u * u * u) + b * (3 * u * u * t) + c * (3 * u * t * t) + d * (t * t * t)
+end
+
+-- The way from where the amount shows to the counter, as a function of 0..1. The counter over the player (the top
+-- centre, the desktop's): one arc over both, bowed by `spread` and lifted by `rise`. The counter off to one side (a
+-- phone's, above UPGRADES: Hud.elements().power wherever it is drawn): out toward it and a little down first, then up
+-- into it from under its open side, so the flight stays under what stands along the top and beside the counter (the
+-- goal card, the boosts) and clear of the buttons under it.
+local function aside(start: Vector2, target: Vector2): boolean
+	return math.abs(target.X - start.X) > 260 and target.Y > start.Y - 220
+end
+
+local function pathTo(start: Vector2, target: Vector2, spread: number, rise: number): (number) -> Vector2
+	if not aside(start, target) then
+		local control = Vector2.new((start.X + target.X) / 2 + spread, math.min(start.Y, target.Y) - rise)
+		return function(t)
+			return bezier(start, control, target, t)
+		end
+	end
+	local toward = target.X > start.X and 1 or -1
+	local out = start + Vector2.new(toward * (120 + spread * 0.3), 40 + math.abs(spread) * 0.15 + rise * 0.1)
+	local into = target + Vector2.new(-toward * (90 + math.abs(spread) * 0.3), 90 + spread * 0.12)
+	return function(t)
+		return cubic(start, out, into, target, t)
+	end
+end
+
 -- The parts worth naming at a glance: a first show on a new stage, a whole crowd locked in (after
 -- the first, which had its card), the crowd (when anyone was inspired), a FULL SEND, a chain.
 -- Everything else (the move, the stage, rank and boosts) is in the breakdown.
@@ -116,7 +145,8 @@ local function showReceipt(result, onDetails, ticking: boolean, hold: number)
 		Size = UDim2.fromOffset(0, 38),
 		AutomaticSize = Enum.AutomaticSize.X,
 		LayoutOrder = -10, -- first under the counter, over any toast
-		Parent = Hud.slot("toasts"),
+		-- Under the counter's row where it stands on its own (a phone's, above UPGRADES), else with the toasts under it.
+		Parent = Hud.receiptPlace() or Hud.slot("toasts"),
 	})
 	receipt = holder
 	Kit.list(holder, Enum.FillDirection.Horizontal, 6, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
@@ -253,6 +283,13 @@ end
 local function fly(result, myToken: number, landed)
 	local layer = Hud.elements().pops
 	local start = startPoint(#parts(result) > 0)
+	if Hud.counterOnTheSide() then
+		-- The counter on the side (a phone's, above UPGRADES): the amount shows well clear of it, left of it and lower,
+		-- whatever angle the show-off's camera left the player at, so its way in can be seen and it covers nothing
+		-- beside the counter while it holds.
+		local counter = Hud.pointOf(Hud.elements().power)
+		start = Vector2.new(math.min(start.X, counter.X - 340), math.max(start.Y, counter.Y + 80))
+	end
 	local group, glow, rays = amountBurst(result, start, 62, layer)
 	grow(group, 0.35, 0.3)
 	Audio.play("ding", { pitch = 1.15, volume = 0.55 })
@@ -272,22 +309,27 @@ local function fly(result, myToken: number, landed)
 	Kit.tween(glow, 0.2, { ImageTransparency = 1 })
 	Kit.tween(rays, 0.2, { ImageTransparency = 1 })
 	Audio.play("whoosh", { pitch = 1.3, volume = 0.3 })
-	local target = Hud.pointOf(Hud.elements().power)
+	-- The counter as it is drawn now (the top centre, or a phone's above UPGRADES), never a fixed place.
 	local power = Hud.elements().power
-	-- Sparks: each on its own arc, landing just after the amount, one tick each.
-	for index = 1, 7 do
+	local target = Hud.pointOf(power)
+	-- Sparks: each on its own way in, landing just after the amount, one tick each; to a counter off to the side they pop
+	-- out to full size first and shrink as they arrive (to the top centre they shrink all the way, as before). None with
+	-- REDUCE EFFECTS: the amount still travels, it carries the news.
+	local sparks = Kit.still() and 0 or 7
+	local popOut = aside(start, target)
+	for index = 1, sparks do
 		task.delay(0.03 * index, function()
 			local side = index % 2 == 0 and 1 or -1
 			local spark = Kit.icon("power", { Name = "Spark", Size = 30, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(start.X, start.Y), ZIndex = 29, Parent = layer })
-			local control = Vector2.new((start.X + target.X) / 2 + side * math.random(50, 150), math.min(start.Y, target.Y) - math.random(10, 110))
+			local along = pathTo(start, target, side * math.random(50, 150), math.random(10, 110))
 			local duration = 0.4 + math.random() * 0.14
 			local began = os.clock()
 			while spark.Parent do
 				local k = math.clamp((os.clock() - began) / duration, 0, 1)
 				local e = k * k
-				local point = bezier(start, control, target, e)
+				local point = along(e)
 				spark.Position = UDim2.fromOffset(point.X, point.Y)
-				local size = 30 - 14 * e
+				local size = popOut and 30 * (k < 0.2 and (0.5 + 3.25 * k) or (1.15 - 0.6 * (k - 0.2) / 0.8)) or (30 - 14 * e)
 				spark.Size = UDim2.fromOffset(size, size)
 				spark.Rotation = side * 200 * k
 				if k >= 1 then
@@ -302,14 +344,14 @@ local function fly(result, myToken: number, landed)
 			end
 		end)
 	end
-	-- The amount itself, on an arc, faster as it goes, shrinking into the counter.
-	local control = Vector2.new((start.X + target.X) / 2, math.min(start.Y, target.Y) - 70)
+	-- The amount itself, on the same way in, faster as it goes, shrinking into the counter.
+	local along = pathTo(start, target, 0, 70)
 	local scale = Kit.scaleOf(group)
 	local began, duration = os.clock(), 0.42
 	while token == myToken do
 		local k = math.clamp((os.clock() - began) / duration, 0, 1)
 		local e = k * k
-		local point = bezier(start, control, target, e)
+		local point = along(e)
 		group.Position = UDim2.fromOffset(point.X, point.Y)
 		scale.Scale = 1 - 0.62 * e
 		if k >= 1 then

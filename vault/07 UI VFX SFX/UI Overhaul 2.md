@@ -324,13 +324,16 @@ The engine has no radial masks, clip paths or ellipses: the banners' rays and th
 > [!warning] Unverified
 > Seen only in Studio: in Andrew's device emulator (a 750 by 381 touch screen with Roblox's own thumbstick, jump button and top bar) and in the UI lab's phone, small phone, large phone and Android presets. Not on a real phone, not with a real finger. The left thumb's reach that the bar keeps clear of (`Layout.ROBLOX.thumb`) is a judgment from Roblox's measured thumbstick, not a measurement of thumbs.
 
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-29: B Rail V2
+> Andrew compared the four and chose B Rail with the HUSS Power counter apart from the title: the title alone across the top in Roblox's top bar band, HUSS Power on its own at the right above UPGRADES with the boosts beside it, the long energy bar kept, and the payout flying to the counter's new place. It is the default on phones now; A Crest, B Rail, C Profile and the original stay in the lab. How it is laid out and measured: [[UI Layout]] (B Rail V2); the payout: [[Reward Feedback]].
+
 ## What is open
 
 > [!question] Open questions, for Andrew
 > - **The art itself.** His review of the ball, move and form illustrations, including whether the moves meet *"eight distinct visual identities based on their actual animations"*.
 > - **3D previews.** Whether any screen uses one. LOCK IN's now and next panels are designed to hold the player's own character.
 > - **Real devices.** Like the current UI, nothing of this has been seen on a phone, tablet or console, and no real touch or gamepad input could be made in Studio on this PC ([[Verification Status]]).
-> - **The phone design.** Answered by the mobile pass for now: A Crest was chosen and built (about 30% of a phone's width), with B Rail and C Profile kept in the lab beside the original. His to confirm or change after comparing them (`review/mobile-hud/index.html`).
+> - **The phone design.** Answered by Andrew on 2026-11-29: B Rail V2 (built); the others stay in the lab.
 
 > [!question] Open questions, for the design
 > - **References still to draw:** tablet and console boards for the collection (Stage 2 uses the wide layout on a tablet and the compact one on a TV, by the `windows` rule), and the states the boards leave out (HANDOFF.md lists them).

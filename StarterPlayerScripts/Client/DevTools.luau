@@ -670,13 +670,13 @@ function commands.overlay(mode)
 	return "overlay " .. (overlayGhost and "ghost" or (overlayOn and "on" or "off"))
 end
 
--- mobile [original|crest|rail|profile|default] [clean]: the phone design the Glaze HUD uses on a phone
+-- mobile [original|crest|rail|rail2|profile|default] [clean]: the phone design the Glaze HUD uses on a phone
 -- (Layout.PHONE_DESIGNS; `default` is Layout.PHONE_DEFAULT). The HUD says LAB PHONE while it is not the default,
 -- unless `clean` (a capture that labels its own pictures). Without arguments, which is in use and where things are.
 function commands.mobile(name, option)
 	if name ~= nil then
 		if not Hud.setPhoneDesign(name ~= "default" and name or nil) then
-			return "unknown phone design " .. tostring(name) .. " (original, crest, rail, profile, default)"
+			return "unknown phone design " .. tostring(name) .. " (original, crest, rail, rail2, profile, default)"
 		end
 	end
 	Hud.labTagHidden = option == "clean"
@@ -685,9 +685,13 @@ function commands.mobile(name, option)
 	local energy = info.groups.energy:FindFirstChild("EnergyBar")
 	local status = info.groups.status
 	local f = math.floor
-	return string.format("phone design %s (lab %s, default %s) | class %s | status %s %s at %d,%d size %dx%d px | energy %s %dx%d design, readout %s | rail plate %s",
+	-- The counter: in the module, or on its own (B Rail V2's, in the bottom right over UPGRADES).
+	local counter = Hud.elements().power
+	local alone = counter and counter:IsDescendantOf(info.groups.power)
+	return string.format("phone design %s (lab %s, default %s) | class %s | status %s %s at %d,%d size %dx%d px | counter %s at %d,%d size %dx%d px | energy %s %dx%d design, readout %s | rail plate %s",
 		tostring(info.phone), tostring(Hud.phoneDesign), Layout.PHONE_DEFAULT, info.class, tostring(info.statusForm), status.Parent and status.Parent.Name or "-",
 		f(status.AbsolutePosition.X), f(status.AbsolutePosition.Y), f(status.AbsoluteSize.X), f(status.AbsoluteSize.Y),
+		alone and "alone" or "in the module", counter and f(counter.AbsolutePosition.X) or 0, counter and f(counter.AbsolutePosition.Y) or 0, counter and f(counter.AbsoluteSize.X) or 0, counter and f(counter.AbsoluteSize.Y) or 0,
 		energy and "bar" or "-", energy and f(energy.Size.X.Offset) or 0, energy and f(energy.Size.Y.Offset) or 0, tostring(info.readout), tostring(info.railWidth))
 end
 

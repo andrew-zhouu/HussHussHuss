@@ -49,6 +49,8 @@ An inventory of everything on screen. How it is built is in [[UI System]]; the l
 > - **The power and title module** stays at the top centre as a narrower crest: the counter over a title plate with the per cent in its bar, about 30% of a phone's width (was 40%), every word at its size. It still opens TITLES.
 > - **The energy bar** runs from the left thumb's reach to SHOW OFF, a little thicker; HUSS ENERGY on its tab at the left end, the numbers at the right end beside SHOW OFF, FULL! in the middle when full. The training tray stands over it on two lines, as wide as it, its words a size up.
 > - Desktop, laptop, tablet and console, and the classic look, are unchanged. Two other phone designs and the original stay in the [[UI Lab]] for comparison.
+>
+> **Since 2026-11-29, B Rail V2** (Andrew's choice): on a phone the title is a bar of its own in Roblox's top bar band, HUSS Power stands on its own at the right edge above UPGRADES with the boosts beside it, and a show-off's payout flies there ([[UI Layout]]).
 
 ![[37-ui-hybrid-before-after.jpg]]
 
@@ -56,10 +58,10 @@ An inventory of everything on screen. How it is built is in [[UI System]]; the l
 
 | Element | Desktop and console | Phone and tablet | Shows |
 | --- | --- | --- | --- |
-| HUSS Power | Top centre | Top centre | Spendable power, counting up; after a show-off it counts up as the payout lands ([[Reward Feedback]]) |
-| Rank | Under HUSS Power | Same | Current rank and progress to the next |
+| HUSS Power | Top centre | Tablet: top centre. Phone (Glaze, B Rail V2): on its own at the right edge, above UPGRADES | Spendable power, counting up; after a show-off it counts up as the payout lands ([[Reward Feedback]]) |
+| Rank | Under HUSS Power | Tablet: the same. Phone (Glaze): the title bar in Roblox's top bar band | Current rank and progress to the next |
 | Next goal | The very top-right corner | Same | The next venue with progress, or the best venue you can play. Opens VENUES. Appears after the tutorial; takes no room until then |
-| Boosts | A row of badges right under the goal (in the corner without it) | Same | Timed boosts, venue lock-in or server hype, the LOCK IN multiplier: value on a tab, time under the icon, the full line on hover or tap. Smaller, or beside the goal, if the right edge ever lacks the room ([[UI Layout]]) |
+| Boosts | A row of badges right under the goal (in the corner without it) | Tablet: the same. Phone (Glaze): a row beside HUSS Power | Timed boosts, venue lock-in or server hype, the LOCK IN multiplier: value on a tab, time under the icon, the full line on hover or tap. Smaller, or beside the goal, if the right edge ever lacks the room ([[UI Layout]]) |
 | UPGRADES, BALLS, MOVES | A stack of large wide green buttons (icon left, name beside it) standing on SHOW OFF and HUSS | A column of green squares at the right edge, over the jump button | Opens each panel; a red bubble when something is affordable (UPGRADES counts them), and now and then a sweep of light |
 | Other menus | A 2 by 3 grid of blue buttons, left edge, smaller and lighter than the green ones | A 3 by 2 grid under the top bar | VENUES, LOCK IN, REWARDS, SHOP, SETTINGS, CODES; SHOP, SETTINGS and CODES open those tabs of the REWARDS panel |
 | HUSS Energy tank | Bottom centre: long and thick, ending before SHOW OFF | Tablet: the same. Phone (Glaze): from the left thumb's reach to SHOW OFF, the numbers at its right end. Classic phone: on a narrow one a little left, clear of the thumb's buttons | Energy against capacity, the amount in large type and the capacity smaller; gold and pulsing when full |

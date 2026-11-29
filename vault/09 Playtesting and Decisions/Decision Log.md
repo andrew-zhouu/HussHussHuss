@@ -11,6 +11,21 @@ Decisions that shaped the game, newest first, with who made them and why. Entrie
 
 ---
 
+## 2026-11-29: Phones get B Rail V2: the title across the top, HUSS Power above UPGRADES
+
+**By:** Andrew (the choice and the brief); Claude (the geometry and the choices listed at the end). **Status:** built on `ui-overhaul-2`, the default on phones, not merged. Replaces A Crest (the entry of 2026-11-25, below) as the default.
+
+Andrew, after reviewing the four phone layouts: *"I actually prefer B Rail over A Crest, with one important modification."* The HUSS Power counter apart from the title: the title's horizontal bar across the top, HUSS Power with its bolt on the right directly above UPGRADES, the long, thick energy bar kept, HUSS and SHOW OFF large; a show-off's payout flying to the counter's new place, from the rendered counter, not a fixed point; no change to Power, thresholds, rewards, choreography, audio or mechanics; desktop, tablet, console and the classic look as they were; every earlier design kept in the lab. **Why:** *"I think separating currency from title progression will give the mobile HUD much better visual balance."*
+
+**Claude's choices, which Andrew may change:**
+- **The boosts beside the counter**, in its row: on the 844 by 390 phone the right edge had 3 pixels to spare under the goal card and five boosts before anything was added, so the counter and the boosts could not both stand there. Beside the goal card in the top band they do not fit either (their timers make each about 52 pixels wide). Beside the counter they read with what they multiply.
+- **The top band's pieces 8 pixels higher** (level with Roblox's own buttons), and the right edge's gaps 12: the room the counter needed on a phone with a home bar, without shrinking UPGRADES, BALLS or MOVES.
+- **The counter 46 tall with a 32 number** (about 21 points on a phone), the bolt breaking out of its left end, HUSS POWER on its gold tab.
+- **The title bar** as wide as the band's room up to the goal card, at most 400, its words a size up from B Rail's.
+- **The payout** shows clear of the counter and goes out and down, then up into it from under its open side; the receipt shows under the counter's row over the HUD, so nothing moves (in the row, the first build pushed the boosts across the screen).
+
+---
+
 ## 2026-11-25: Phones get a HUD of their own: A Crest, chosen from three designs
 
 **By:** Andrew (the direction, and the choice delegated: *"choose the design you believe is strongest and implement it without waiting for my approval"*); Claude (the three designs, the scores and the choice). **Status:** built on `ui-overhaul-2`, not merged; the alternatives kept for his review.

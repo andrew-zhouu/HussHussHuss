@@ -11,6 +11,22 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-11-29: B Rail V2 built and compared with A Crest, in Studio
+
+**Build:** `ui-overhaul-2` at 47ea4b3 plus the changes (committed after), seven `dev.ps1 cycle` runs. **Evidence:** Studio's device emulator (Andrew's, 750 by 381, Roblox's real touch controls) and the UI lab's phone, small phone, large phone and Android presets inside it; recordings read as stills and frame sheets; measurements of the drawn pieces (`execute_luau`); the lab's `overlaps`; one real mouse click. Files: `review/mobile-hud-v2/` (local: `shots/`, `boards/`, `video/`).
+
+- **The first build failed to compile:** `Hud.luau` passed Luau's 200 locals in one function (the file's own body). The phone designs' state and parts now live in one table (`mobile`), 189 locals left.
+- **Measured on the 844 by 390 phone, before:** with the goal card and five boosts, the boosts already ended 3 pixels above UPGRADES (B Rail as compared on 2026-11-25 kept them there).
+- **Iterations:** the counter first stood 9 pixels under the goal card with its bolt over the card's edge, and its group was sized by the bolt and the shadow (fixed: a set height, the counter at its top, a smaller bolt). The boosts first went in the top band beside the goal card: five of them, with their timers about 52 pixels each, ran 18 pixels into the title bar (moved beside the counter). There the last one met the bolt (fixed: room for the bolt). The receipt in the counter's row pushed the boosts across the screen for three seconds (moved under the row, over the HUD).
+- **Final, worst case** (the alley: the goal card, five boosts, CERTIFIED BUCKET, 987T, a full tank) on the phone: the counter 15 under the goal card, its tab 8 above UPGRADES' bubble, 31 between the counter and UPGRADES, the boosts 13 under the card; `overlaps`: none on the phone, small phone, large phone, Android, tablet, desktop and console.
+- **A real click** on the title bar opened TITLES.
+- **Real show-offs** at the party and at OVERTIME: the amount flew to the counter above UPGRADES, the counter burst gold and counted up to the right total (16.4M + 18.8M = 35.2M), the receipt showed under the counter's row. At the first try the show-off's camera left the player on the right and the amount showed beside the counter, over the boosts (fixed: it shows clear of a side counter; re-recorded at the party, not at OVERTIME).
+- **Reduced effects:** the payout flies without sparks.
+
+**Result:** works as built in Studio, in emulation. Not checked: a real phone, a real finger, Andrew's own review.
+
+---
+
 ## 2026-11-25: The mobile pass: three phone designs against the original, then the chosen one, in Studio
 
 **Build:** `ui-overhaul-2` at b3c9832 plus the changes (committed after), five `dev.ps1 cycle` runs. **Evidence:** Studio recordings (624 by 288 from Studio's device emulator, which Andrew had turned on: a 750 by 381 touch screen with Roblox's real thumbstick, jump button and top bar) cut into stills and read as contact sheets; the lab's `overlaps` and `mobile` readouts; one real mouse click. Files: `review/mobile-hud/` (local: `shots/`, `boards/`, `index.html`).
