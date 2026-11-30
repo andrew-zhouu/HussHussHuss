@@ -1,7 +1,7 @@
 ---
 area: animation
 status: mixed
-updated: 2026-11-29
+updated: 2026-11-30
 sources:
   - StarterPlayerScripts/Client/Moves.luau
   - StarterPlayerScripts/Client/ShowOffController.luau
@@ -92,7 +92,7 @@ The overhaul of SHOW OFF moves 5 to 8: Tornado Handles, Meteor Dunk, Galaxy Drib
 ## The Meteor Dunk pilot
 
 > [!tip] Idea (the lead's proposal of 2026-11-29, with Andrew for review)
-> Blocked in Blender and rendered as references. **Nothing in the game is changed, no clip is exported, and it has not been played in Roblox.** The references are local in `review/showoff-advanced/meteor/` (the page `index.html`, frames, full-speed videos) and published privately to him as a page and as a Claude Design canvas.
+> Blocked in Blender and rendered as references. **Nothing in the game is changed, no clip is exported, and it has not been played in Roblox.** The references are local in `review/showoff-advanced/meteor/` (the page `index.html`, frames, full-speed videos, and `gemini-pack/`, paint-over prompts for Gemini that have not been run) and published privately to him as a page and as a Claude Design canvas.
 
 **The idea.** The move travels the line of three circles: he points at the sky, launches up through the ring, hangs in front of the moon, sets the ball alight, and comes back down the same line with the burning ball leading, through the ring, into the stage. Then he puts the fire out with a HUSS and points back at where he came from. Where the Windmill Dunk is a circle, this is a straight line.
 
