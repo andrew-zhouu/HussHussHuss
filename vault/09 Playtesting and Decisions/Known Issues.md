@@ -117,6 +117,8 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 
 ## In the tooling
 
+**`tools/lab/sight.py` can pick the previous frame's camera from a keys file.** A key time rounded to five decimals can fall just after its frame, so that frame is checked with the camera before it. Found by two agents in the concept round of 2026-11-30, who wrote exact frame times in their own keys files; the tool itself is unchanged. *2026-11-30.*
+
 **A Studio recording stops at thirty seconds.** Plan takes to fit. See [[Animation Lab]].
 
 **Dev commands in a Studio session with API access write the real profile.** The data service uses its in-memory stand-in only when DataStores are unavailable; in a place with Studio API access turned on, `scenario`, `lockin`, `power` and the rest change the developer's real saved progress. The lab has always been run without API access. *Code reading, 2026-11-25.*

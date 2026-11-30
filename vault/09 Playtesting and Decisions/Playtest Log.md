@@ -11,6 +11,18 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-11-30: A concept round for moves 5, 7 and 8: key poses checked for sight lines (not the game)
+
+**Build:** none: nothing of this is in the game. **Kind of evidence:** stills. Three agents posed the lead's key poses for Tornado Handles, Galaxy Dribble and ASCENSION on the stand-in in headless Blender (stepped poses, no in-betweens), each through a camera of its own, in sets built from the real venues' dumps, and ran `tools/lab/sight.py` on every key frame at the party and at OVERTIME, at character scales 1.0 and 1.6. The lead read every frame and the agents' reports. Working files (local): `review/showoff-advanced/directions/` (per move: `concept.py`, `frames/`, `plan.json`, `sight/`, `NOTES.md`).
+
+**Result on the final frames** (35 poses: 10, 12 and 13): no key frame fails. Head, torso and ball are in the picture, nothing stands between the lens and him, the party's sign is in no frame, and his body is 0.34 to 0.63 of the frame's height (0.40 to 0.50 for the Tornado, 0.34 to 0.49 for the Galaxy, 0.37 to 0.63 for ASCENSION). A gate pillar or its balloons show at the edge of the widest screen on some frames: up to 8% of the picture for the Tornado at the cap, up to 17% for the Galaxy at the cap; never behind him. Effect stand-ins cover none of him in the Tornado except 0.7% on the pound.
+
+**What it took to get there.** The first frames failed in ways the direction had not foreseen, and the directions were changed ([[Advanced Show-Offs]]): from the crowd's side the backdrop is the gate's pillars and the street; a high frontal camera looks through the party's string of bulbs (the checker reported the ball hidden by a bulb at the cap); a big ball racked in front of the performer hides him; a crouch seen from straight above and a tuck round the ball are blocks; a handstand filmed with a rolled camera reads as a fall. At the cap the cameras behind the stage sit close to the gate's keep-out, with almost no room to spare.
+
+**Not covered:** motion (there is none), the engine's effects, any avatar but the stand-in, the crowd as it stands during a show-off, and every frame between the key poses.
+
+---
+
 ## 2026-11-30: The Meteor Dunk as the default: a focused regression check after switching
 
 **Build:** `showoff-advanced` with the Meteor Dunk promoted (no switch; `DevFlags.meteorDunkLegacy` off), rebuilt and run in the Studio playtest. **Kind of evidence:** real show-offs started through the SHOW OFF button and the dev link in the running playtest, driven by an agent with nobody at the controls; state, output and the camera read back; the lead read the agent's report. Not a person watching at full speed. Asked for by Andrew after his approval ([[Decision Log]]).
