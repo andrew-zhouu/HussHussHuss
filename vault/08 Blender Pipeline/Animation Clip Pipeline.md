@@ -1,7 +1,7 @@
 ---
 area: pipeline
 status: implemented
-updated: 2026-11-23
+updated: 2026-11-29
 sources:
   - tools/blender/make.py
   - tools/blender/huss_rig.py
@@ -9,6 +9,9 @@ sources:
   - tools/blender/huss_export.py
   - tools/blender/huss_review.py
   - tools/blender/huss_scene.py
+  - tools/blender/huss_replay.py
+  - tools/blender/huss_venue.py
+  - tools/blender/huss_fx.py
   - assets/blender/animations/windmill_dunk.py
   - StarterPlayerScripts/Client/ClipPlayer.luau
   - StarterPlayerScripts/Client/Moves.luau
@@ -77,6 +80,9 @@ When a limb goes from FK to IK or back, key everything it depends on first. A ma
 - `film(frames)`: one tile per frame through the move's own cameras, cuts included, with the game's letterbox drawn in. Is the thing that matters in the picture?
 - `trail(bone, start, end)` and `trails(names, start, end)`: positions and speeds as numbers.
 - `stalls(rows)`: frames where something fast all but stops and then carries on the same way. That is what a hitch looks like in numbers.
+- `huss_replay.framing(clip, rig, frames)` and `huss_replay.film(...)`: the frame as the game will show it, on the stand-in or on a measured avatar ([[Visual Verification]]).
+- `huss_venue.party()` and `huss_venue.overtime()`: schematic sets of the venues, so a film frame shows what is behind the performer.
+- `huss_fx`: stand-ins for a move's effects in reference frames, with `covering()` to check by ray that none stands between the lens and the performer. Written for the Meteor Dunk pilot ([[Advanced Show-Offs]]).
 
 ![[26-windmill-dunk-blender-strobe.jpg]]
 

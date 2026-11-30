@@ -1,13 +1,15 @@
 ---
 area: pipeline
 status: mixed
-updated: 2026-11-23
+updated: 2026-11-29
 sources:
   - StarterPlayerScripts/Client/DevTools.luau
   - ServerScriptService/Server/DevService.luau
   - tools/devlink.js
   - tools/studio-mcp.js
   - tools/blender/huss_review.py
+  - tools/blender/huss_replay.py
+  - tools/studio/avatar_dump.luau
 ---
 # Visual Verification
 
@@ -40,6 +42,7 @@ How we check that something looks right, and what those checks can and cannot pr
 - **Sound.** Nothing audio has been verified by ear.
 - **Frame rate.** Studio limits an unfocused window to 15 frames a second, so smoothness and real performance cannot be read from an automated playtest. Script cost can be measured with the `perf` command.
 - **A real device.** Nothing has been seen on a phone.
+- **Size in Studio's device emulator.** The 3D picture is drawn about 5% larger than the emulated screen, and a little higher, because Studio renders it for the whole viewport panel. Measured on 2026-11-29 ([[Playtest Log]]).
 - **More than one player.**
 
 ## Checking an animation
@@ -54,6 +57,8 @@ Stills cannot show motion, so motion is laid out as stills.
 - A **strobe**: every pose in one picture from a camera that does not move. The line a hand or the ball draws through the poses shows the arc; the gaps between poses show the speed. Spread left to right, a jump becomes a graph of itself.
 - A **film**: the move through its own cameras, with the game's letterbox drawn over it. This is the only one of the three that shows what the player will actually be shown.
 - **Numbers**: a move's `check()` reports a held ball below the floor, a planted foot that drifts, anything under the ground, and any frame where something fast stalls for no reason. Speeds, frame by frame, found three faults in the Windmill Dunk that no picture had shown.
+- **A rebuild of the game's frame** ([tools/blender/huss_replay.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/blender/huss_replay.py)): from a clip's data, on the stand-in or on an avatar measured with [tools/studio/avatar_dump.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/studio/avatar_dump.luau), with the camera, the field of view and the letterbox the game will use. It gives each frame's numbers (where the body's box, the head, the feet and the ball fall in the picture) and a render with accessories drawn as boxes. Checked against the game on the Windmill Dunk on 2026-11-29 ([[Playtest Log]]).
+- **Measure the body's outline, not points on the skeleton, and count accessories separately.** Getting both wrong once produced a gap between Blender and the game that was not there.
 
 **In the game**, on a real avatar:
 

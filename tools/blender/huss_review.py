@@ -12,6 +12,7 @@ A sheet tells you whether each pose is good. A strobe tells you whether the moti
 is: even spacing means constant speed, bunching means slow, gaps mean fast, and the line the hand
 or ball draws through the poses should be a clean arc.
 """
+import math
 import os
 import tempfile
 
@@ -19,6 +20,7 @@ import bpy
 import numpy as np
 from mathutils import Vector
 
+import huss_export
 import huss_rig
 
 EYES = {
@@ -217,22 +219,41 @@ def strobe(frames, eye="right", width=1400, name="strobe", rig_name="R15", margi
 
 def film(frames, width=480, cols=4, name="film", aspect=16 / 9, bars=0.09):
     """One tile per frame, seen through the move's own cameras (cuts included), crowd and all.
-    This is the cinematic as the game will frame it, minus the venue. `bars` is the share of the
-    height the game's letterbox hides at the top and again at the bottom (measured 0.09 in a
-    Studio capture): it is drawn here, because a head that looks fine at the edge of the full
-    frame is behind a bar in the game."""
+    This is the cinematic as the game will frame it on the STAND-IN rig, minus the venue (for the
+    player's own avatar, see huss_replay.film). `bars` is the share of the height the game's
+    letterbox hides at the top and again at the bottom: it is drawn here, because a head that looks
+    fine at the edge of the full frame is behind a bar in the game. It depends on the screen (64 px
+    of the 1280 x 720 HUD canvas, fitted to the screen, times the device class's scale): 0.089 on a
+    16:9 desktop, 0.108 measured on a 750 x 381 phone screen (huss_replay.bars_for).
+
+    The vertical field of view is the one the export writes (huss_export.vertical_fov at the
+    scene's own resolution), whatever `aspect` is: the game keeps the vertical angle on every
+    screen. Shot cameras are VERTICAL-fit, so for them this changes nothing; a camera of any other
+    fit is switched to VERTICAL with that angle while it renders."""
     frames = list(frames)
     scene = bpy.context.scene
     os.makedirs(OUT, exist_ok=True)
     height = int(round(width / aspect))
+    r = scene.render
+    export_aspect = (r.resolution_x * r.pixel_aspect_x) / (r.resolution_y * r.pixel_aspect_y)
     settings = _Settings(scene, width, height, False, own_camera=False)
     tiles = []
     try:
         for index, frame in enumerate(frames):
             scene.frame_set(int(frame))
-            scene.camera = huss_rig.camera_at(scene, int(frame))
+            cam = huss_rig.camera_at(scene, int(frame))
+            scene.camera = cam
+            lens_saved = None
+            if cam is not None and cam.data.sensor_fit != "VERTICAL":
+                fov = huss_export.vertical_fov(cam, scene, aspect=export_aspect)
+                data = cam.data
+                lens_saved = (data.sensor_fit, data.sensor_height, data.lens)
+                data.sensor_fit, data.sensor_height = "VERTICAL", 24.0
+                data.lens = 12.0 / math.tan(math.radians(fov) / 2)
             bpy.context.view_layer.update()
             pixels = _render(scene, os.path.join(OUT, "_film.png"))
+            if lens_saved is not None:
+                cam.data.sensor_fit, cam.data.sensor_height, cam.data.lens = lens_saved
             band = int(round(height * bars))
             if band > 0:
                 pixels[:band, :, :3] = 0.0

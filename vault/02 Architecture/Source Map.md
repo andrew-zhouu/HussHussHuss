@@ -1,7 +1,7 @@
 ---
 area: architecture
 status: implemented
-updated: 2026-11-25
+updated: 2026-11-29
 ---
 # Source Map
 
@@ -143,6 +143,12 @@ Required by both the server and the client.
 | [rig_dump.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/studio/rig_dump.luau) | Measures Roblox's R15 rig in a playtest, as JSON. | [[Rigging and Animation Export]] |
 | [windmill_dunk.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/assets/blender/animations/windmill_dunk.py) | The Windmill Dunk's choreography: every key, its cameras and its events, as a script. | [[SHOW OFF Moves]] |
 | [r15_default.json](https://github.com/andrew-zhouu/HussHussHuss/blob/main/assets/blender/rigs/r15_default.json) | The measured default R15 rig the Blender rig is built from. | [[Rigging and Animation Export]] |
+| [avatar_andrew.json](https://github.com/andrew-zhouu/HussHussHuss/blob/main/assets/blender/rigs/avatar_andrew.json) | Andrew's avatar as measured: part sizes, joints and accessory boxes, for reference frames on his proportions. | [[Advanced Show-Offs]] |
+| [avatar_dump.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/studio/avatar_dump.luau) | Measures a player's live character, accessories included, in the rig file's shape. | [[Visual Verification]] |
+| [huss_replay.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/blender/huss_replay.py) | Rebuilds a clip's frames the way the game plays them, on any measured rig: framing numbers and frames that predict the game's. | [[Visual Verification]] |
+| [huss_venue.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/blender/huss_venue.py) | Schematic sets of the party and OVERTIME for reference frames: stage, crowd, ceiling and oculus, gate, moon, rings. | [[Advanced Show-Offs]] |
+| [huss_fx.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/blender/huss_fx.py) | Stand-ins for a move's effects in reference frames, and a ray check of what they cover of the performer. | [[Advanced Show-Offs]] |
+| [meteor_dunk.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/assets/blender/animations/meteor_dunk.py) | The Meteor Dunk pilot's blocking: body, ball, four cameras, events. Not exported to the game. | [[Advanced Show-Offs]] |
 | [lab.project.json](https://github.com/andrew-zhouu/HussHussHuss/blob/main/lab.project.json) | Builds the animation lab place. | [[Animation Lab]] |
 | [LabServer.server.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/lab/LabServer.server.luau) | The lab's room, avatar swaps, data reload and dev link. | [[Animation Lab]] |
 | [Lab.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/lab/client/Lab.luau) | The lab's cameras, triggers and commands. | [[Animation Lab]] |

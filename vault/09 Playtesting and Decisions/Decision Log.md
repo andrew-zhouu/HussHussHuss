@@ -11,6 +11,24 @@ Decisions that shaped the game, newest first, with who made them and why. Entrie
 
 ---
 
+## 2026-11-29: Advanced show-offs: Andrew's answers to phase one; the Meteor Dunk is the pilot
+
+**By:** Andrew. **Status:** in force. The Meteor Dunk's proposal and references are with him for review ([[Advanced Show-Offs]]).
+
+He read phase one and decided:
+
+- **Pipeline:** reference-first and hybrid. Blender is the primary source for animation and camera references, Roblox Studio for the final implementation and for validating effects, Claude Design the review and storyboard surface. Gemini stays optional: *"I don't want the project blocked by Gemini access."*
+- **Pilot:** the Meteor Dunk. *"Don't simply add more particles or change the camera distance. Rebuild the underlying performance around strong key poses, anticipation, acceleration, weight, impact, follow-through, and recovery."*
+- **Height:** he is comfortable reducing the flight, but not to a guessed number: *"Inspect the actual ceiling clearance at OVERTIME and design around the real geometry."* One choreography for every venue; venue-aware camera adjustments and effect placement are acceptable where they prevent occlusion or improve the picture.
+- **Length:** the existing lengths are the starting constraint. A change needs a stated problem and the smallest justified adjustment, and his approval.
+- **The reference must be reproducible:** the gap found in phase one between Blender's frames and the game's is to be resolved before Blender is relied on, and nothing is called frame-accurate until transforms and framing are validated.
+- **A reference package before the move is built:** poses at their timestamps, the whole timeline, camera frames showing how large the avatar is, the ball's path, the effect's build-up, peak, expansion and decay, sound and impact on one clock, interpolation and timing, and the return to play, each consequential choice with its reason.
+- **Production:** the isolated lab, no long progression runs, Opus for routine building, full-speed recordings and not only frames, Roblox compared with the reference at the same timestamps. His order of priorities: visibility and framing; choreography; weight, anticipation, momentum and follow-through; the ball; the effect; sound; the return to play. The other three moves wait until the pilot convinces.
+- **Safeguards:** Studio's animation generator is not called again without asking; no unintended uploads or irreversible changes in experiments; Studio may be brought to the front for a capture when that does not needlessly interrupt him; he handles sign-ins and Blender's live link; `main` is not touched.
+- **Next:** the Meteor Dunk's creative proposal and production references, then stop for his review before the move is replaced.
+
+---
+
 ## 2026-11-29: Advanced show-offs (moves 5 to 8): reference-driven, assumptions first
 
 **By:** Andrew. **Status:** phase one done and waiting for his answers; nothing rebuilt.

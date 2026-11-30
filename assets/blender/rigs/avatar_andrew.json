@@ -1,0 +1,238 @@
+{
+  "name": "avatar_andrew",
+  "about": "Andrew's live R15 avatar in the Studio playtest, measured with tools/studio/avatar_dump.luau on 2026-11-29 (server). Roblox coordinates in studs: +X is the character's right, +Y is up, the character faces -Z. No joint frame was rotated. Accessories: the handle's box (size) and its CFrame in the body part's space (x, y, z, R00..R22); numbers only, no meshes.",
+  "units": "studs",
+  "hipHeight": 2.2347,
+  "rootSize": [1.7, 2.1, 0.92],
+  "scale": 1,
+  "rigType": "R15",
+  "bodyScales": {
+    "bodyType": 0.2,
+    "head": 1,
+    "height": 1.05,
+    "depth": 0.92,
+    "proportion": 1,
+    "width": 0.85
+  },
+  "parts": {
+    "HumanoidRootPart": { "size": [1.7, 2.1, 0.92] },
+    "LowerTorso": { "size": [1.6951, 0.4205, 0.9225] },
+    "UpperTorso": { "size": [1.6678, 1.7486, 0.9225] },
+    "Head": { "size": [1.173, 1.1885, 1.1748] },
+    "RightUpperArm": { "size": [0.8506, 1.2782, 0.9211] },
+    "RightLowerArm": { "size": [0.8506, 1.1504, 0.9211] },
+    "RightHand": { "size": [0.8411, 0.3261, 0.9373] },
+    "LeftUpperArm": { "size": [0.8506, 1.2782, 0.9211] },
+    "LeftLowerArm": { "size": [0.8506, 1.1504, 0.9211] },
+    "LeftHand": { "size": [0.8411, 0.3261, 0.9373] },
+    "RightUpperLeg": { "size": [0.8459, 1.3799, 0.9032] },
+    "RightLowerLeg": { "size": [0.8459, 1.3281, 0.9033] },
+    "RightFoot": { "size": [0.855, 0.3234, 0.9207] },
+    "LeftUpperLeg": { "size": [0.8459, 1.3799, 0.9032] },
+    "LeftLowerLeg": { "size": [0.8459, 1.3281, 0.9033] },
+    "LeftFoot": { "size": [0.855, 0.3234, 0.9207] }
+  },
+  "joints": [
+    {
+      "name": "Root",
+      "parent": "HumanoidRootPart",
+      "child": "LowerTorso",
+      "a0": [0, -1.05, 0],
+      "a1": [0, -0.2102, 0],
+      "a0cf": [0, -1.05, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+      "a1cf": [0, -0.2102, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+      "rotated": false
+    },
+    {
+      "name": "Waist",
+      "parent": "LowerTorso",
+      "child": "UpperTorso",
+      "a0": [0, 0.2102, 0],
+      "a1": [0, -0.8743, 0],
+      "a0cf": [0, 0.2102, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+      "a1cf": [0, -0.8743, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+      "rotated": false
+    },
+    {
+      "name": "Neck",
+      "parent": "UpperTorso",
+      "child": "Head",
+      "a0": [0, 0.8743, 0],
+      "a1": [0, -0.579, -0.0011],
+      "a0cf": [0, 0.8743, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+      "a1cf": [0, -0.579, -0.0011, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+      "rotated": false
+    },
+    {
+      "name": "RightShoulder",
+      "parent": "UpperTorso",
+      "child": "RightUpperArm",
+      "a0": [0.8339, 0.6153, 0],
+      "a1": [-0.4253, 0.4313, 0],
+      "a0cf": [0.8339, 0.6153, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+      "a1cf": [-0.4253, 0.4313, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+      "rotated": false
+    },
+    {
+      "name": "RightElbow",
+      "parent": "RightUpperArm",
+      "child": "RightLowerArm",
+      "a0": [0, -0.3655, 0],
+      "a1": [0, 0.2828, 0],
+      "a0cf": [0, -0.3655, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+      "a1cf": [0, 0.2828, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+      "rotated": false
+    },
+    {
+      "name": "RightWrist",
+      "parent": "RightLowerArm",
+      "child": "RightHand",
+      "a0": [0, -0.5478, 0],
+      "a1": [0, 0.1359, 0],
+      "a0cf": [0, -0.5478, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+      "a1cf": [0, 0.1359, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+      "rotated": false
+    },
+    {
+      "name": "LeftShoulder",
+      "parent": "UpperTorso",
+      "child": "LeftUpperArm",
+      "a0": [-0.8339, 0.6153, 0],
+      "a1": [0.4253, 0.4313, 0],
+      "a0cf": [-0.8339, 0.6153, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+      "a1cf": [0.4253, 0.4313, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+      "rotated": false
+    },
+    {
+      "name": "LeftElbow",
+      "parent": "LeftUpperArm",
+      "child": "LeftLowerArm",
+      "a0": [0.0004, -0.3653, 0],
+      "a1": [0.0004, 0.2829, 0],
+      "a0cf": [0.0004, -0.3653, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+      "a1cf": [0.0004, 0.2829, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+      "rotated": false
+    },
+    {
+      "name": "LeftWrist",
+      "parent": "LeftLowerArm",
+      "child": "LeftHand",
+      "a0": [0.0004, -0.5478, 0],
+      "a1": [0.0004, 0.1359, 0],
+      "a0cf": [0.0004, -0.5478, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+      "a1cf": [0.0004, 0.1359, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+      "rotated": false
+    },
+    {
+      "name": "RightHip",
+      "parent": "LowerTorso",
+      "child": "RightUpperLeg",
+      "a0": [0.4238, -0.2102, 0],
+      "a1": [0, 0.4772, -0.0001],
+      "a0cf": [0.4238, -0.2102, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+      "a1cf": [0, 0.4772, -0.0001, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+      "rotated": false
+    },
+    {
+      "name": "RightKnee",
+      "parent": "RightUpperLeg",
+      "child": "RightLowerLeg",
+      "a0": [0, -0.4548, 0],
+      "a1": [0, 0.4221, 0],
+      "a0cf": [0, -0.4548, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+      "a1cf": [0, 0.4221, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+      "rotated": false
+    },
+    {
+      "name": "RightAnkle",
+      "parent": "RightLowerLeg",
+      "child": "RightFoot",
+      "a0": [0, -0.609, 0.0001],
+      "a1": [0, 0.1099, 0.0001],
+      "a0cf": [0, -0.609, 0.0001, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+      "a1cf": [0, 0.1099, 0.0001, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+      "rotated": false
+    },
+    {
+      "name": "LeftHip",
+      "parent": "LowerTorso",
+      "child": "LeftUpperLeg",
+      "a0": [-0.4238, -0.2102, 0],
+      "a1": [0, 0.4772, 0],
+      "a0cf": [-0.4238, -0.2102, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+      "a1cf": [0, 0.4772, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+      "rotated": false
+    },
+    {
+      "name": "LeftKnee",
+      "parent": "LeftUpperLeg",
+      "child": "LeftLowerLeg",
+      "a0": [0, -0.4549, 0],
+      "a1": [0, 0.4219, 0],
+      "a0cf": [0, -0.4549, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+      "a1cf": [0, 0.4219, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+      "rotated": false
+    },
+    {
+      "name": "LeftAnkle",
+      "parent": "LeftLowerLeg",
+      "child": "LeftFoot",
+      "a0": [0, -0.609, 0],
+      "a1": [0, 0.1099, 0],
+      "a0cf": [0, -0.609, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+      "a1cf": [0, 0.1099, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+      "rotated": false
+    }
+  ],
+  "accessories": [
+    {
+      "name": "CrystalShades",
+      "type": "Face",
+      "part": "Head",
+      "size": [1.2446, 0.2554, 0.9544],
+      "cframe": [0, 0.2241, -0.1521, 1, 0, 0, 0, 1, 0, 0, 0, 1]
+    },
+    {
+      "name": "Dark Crystalline Headphones",
+      "type": "Hat",
+      "part": "Head",
+      "size": [1.4447, 0.9382, 0.6127],
+      "cframe": [-0.0001, 0.2621, -0.001, 1, 0, 0, 0, 1, 0, 0, 0, 1]
+    },
+    {
+      "name": "Le Lantern",
+      "type": "Back",
+      "part": "UpperTorso",
+      "size": [1.7805, 3.1357, 1.089],
+      "cframe": [0.0276, -0.0156, 0.7653, 1, 0, 0, 0, 1, 0, 0, 0, 1]
+    },
+    {
+      "name": "MeshPartAccessory",
+      "type": "Neck",
+      "part": "UpperTorso",
+      "size": [1.2391, 0.9326, 1.2186],
+      "cframe": [0.0187, 0.5665, 0.0301, -1, 0, 0, 0, 1, 0, 0, 0, -1]
+    },
+    {
+      "name": "RedSaber",
+      "type": "Back",
+      "part": "UpperTorso",
+      "size": [0.4843, 5.4644, 0.5358],
+      "cframe": [0, -0.2186, 0.5863, 0, -0.5, -0.866, 0, -0.866, 0.5, -1, 0, 0]
+    },
+    {
+      "name": "SilverthornAntlers",
+      "type": "Hat",
+      "part": "Head",
+      "size": [2.1593, 1.7802, 0.7944],
+      "cframe": [0.005, 1.387, -0.2093, 1, 0, 0, 0, 1, 0, 0, 0, 1]
+    },
+    {
+      "name": "Ultra-Fabulous Hair",
+      "type": "Hair",
+      "part": "Head",
+      "size": [1.7932, 1.6002, 1.4876],
+      "cframe": [0.1617, 0.5196, -0.0226, 1, 0, 0, 0, 1, 0, 0, 0, 1]
+    }
+  ]
+}

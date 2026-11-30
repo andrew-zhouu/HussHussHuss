@@ -11,6 +11,80 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-11-29: The Meteor Dunk's references: blocked in Blender, reviewed in four rounds, not played in Roblox
+
+**Build:** `showoff-advanced`; Blender 5.3 run headless from scripts. **Kind of evidence:** Blender renders read as frames by the lead (pose sheets from the side, the front three-quarter and below; frames through the move's own cameras with schematic sets of both venues; a strobe of the flight; full-speed videos made for Andrew), and the build's own numeric checks. Nothing was exported to the game and nothing was played in Roblox.
+
+**What was made:** `assets/blender/animations/meteor_dunk.py` (body, ball, four cameras, events), `tools/blender/huss_venue.py` (the party and OVERTIME as schematic sets, with the moon and the rings), `tools/blender/huss_fx.py` (stand-ins for the effects, and a ray check of what they cover). Built by Opus agents from the lead's brief and four rounds of notes.
+
+**Checks the build runs on every frame:** a held ball never under the floor, planted feet do not drift, nothing under the ground, no stall in anything fast; the ball's distance from its vertical line during the fall; how much of the body each effect stand-in covers from that frame's camera.
+
+**What the reviews changed:** the first shot became one unbroken shot from the call to the top of the flight; the landing pose was restaged with the other foot forward so nothing crowds the ball arm; the spread pose at the top was swept back; the breath on the ball was stood upright so the face is clear; the fire's head was made smaller and the fall shot's camera was moved off his line of travel after the ray check showed the fire hiding his head there; the moon was moved off the ball so the fire reads.
+
+**Not judged:** motion at full speed (the videos are for Andrew), sound, and anything in Roblox. Effects are stand-ins: shape, size, place and timing only.
+
+---
+
+## 2026-11-29: The picture at the top of the Meteor Dunk's flight, in the engine
+
+**Build:** `showoff-advanced`, the running playtest. **Kind of evidence:** Studio captures of the running game, looked at. Runtime-only changes for the captures (a pinned field of view, the stage's light shaft hidden) were removed afterwards and the profile reset.
+
+**What:** today's Meteor Dunk frozen at its top (`preview 6`, `freeze`), the camera placed on the stage on the line from the performer away from the moon, a long lens. At the party and at OVERTIME.
+
+**Seen:**
+- The moon is behind him at both venues from that line, about 12 degrees across. At OVERTIME the oculus's gold ring sits round the picture when the camera is on the stage floor.
+- **The stage's light shaft stands between the lens and him** when it is on: it fills the lower half of the picture.
+- From 18 studs up at OVERTIME the truss and one of its moving lights cross the picture; from the floor they do not. At the party the string of bulbs is outside the picture at this lens from the floor.
+- Searchlights (party) and the club's moving lights sweep through the sky and can cross him.
+- He is an unlit silhouette: the old procedural moves do not drive the performer's key light.
+- **A side effect:** teleporting to OVERTIME paid the profile its first-visit fee. The profile was reset with `scenario early` afterwards.
+
+**Not shown by this:** the proposed pose, height or lighting. It is today's move, 75 studs up.
+
+---
+
+## 2026-11-29: The space above both stages, measured for the Meteor Dunk
+
+**Kind of evidence:** scripts run on the server of the running playtest (`dev.project.json` build, branch `showoff-advanced`, no code changed), read back as numbers; and the builders' source. No picture was judged.
+
+**Why:** Andrew asked for the Meteor Dunk's height to be designed around OVERTIME's real geometry, not a guessed number ([[Decision Log]]).
+
+**How:** upward raycasts from a polar grid over each stage; then, because decoration is built with `CanQuery` off and raycasts pass through it (`BuildKit.decor`), a geometric test of every visible part in `Workspace.World` (3,049 parts) against the vertical axis through the mark and against the sight lines of the planned cameras.
+
+**Found:**
+- **OVERTIME's ceiling is open over the stage.** `ClubBuilder` leaves a square hole 26 studs across centred on the stage (the oculus), with four corner fillers and a ring of twenty neon segments 13 studs in radius just under the ceiling. Measured from the stage top: ring 44.2 to 44.8 up, ceiling underside 44.7, top 46.7; the corner fillers come within 11.9 studs of the vertical axis, the ring 12.6, the ceiling 13.0. Nothing else is within 14 studs of the axis above 6 studs except one truss: its underside is 38.0 up and it passes 7.0 to 8.4 studs in front of the mark. Rays straight up from the mark hit nothing.
+- **Phase one read this wrongly.** It reported the Meteor Dunk's top as above the club's ceiling, as if the ceiling were a limit. The number was right and the conclusion was not: over the stage there is no ceiling. What does stop at the ceiling is the camera (`WorldSpec.clampCamera` keeps it below 42.7 studs above the stage).
+- **The party** has open sky over the stage. A string of bulbs crosses 9 studs in front of the mark, 16.7 studs up at its lowest and 20.7 at its ends, with two more strings running from its ends to a disco ball 34 studs in front; the gate is 18 studs behind (pillars to 17 studs, beam to 20, sign to 27). Nothing visible is within 8.6 studs of the axis.
+- **The moon is nearly overhead at both venues:** 82.5 degrees up (`Lighting:GetMoonDirection()` with the clock and latitude `WorldBuilder` sets), 13 degrees across. In the performer's own space it is 6 degrees off vertical at OVERTIME and 4.5 at the party, in different directions, because the two stages face different ways.
+- **Both venues have the same light shaft over the stage** (`StageBeam`: starts 16 studs up, 13 studs wide at the bottom, orange, additive). A camera looking up the axis looks through it.
+- **Sight lines:** the Meteor Dunk's camera positions were tested against every visible part at both venues, to the performer at the floor, mid-flight and the top: first the positions of the first plan (one was inside the party's string of bulbs and was moved), then, at the end of the day, the final ones (the call's start, glide and resting points, the fall, the impact, and the three points of the last shot). All clear, and OVERTIME's camera limit moves none of them.
+
+**Not checked:** how any of it looks. These are positions and intersections.
+
+---
+
+## 2026-11-29: Does a Blender frame predict the game? Yes; and a correction to phase one
+
+**Build:** `showoff-advanced`, the running playtest (no game code changed). **Kind of evidence:** numbers read by script from the game with the Windmill Dunk frozen at exact clip times, compared with numbers computed from the clip's data; stills only as illustration. The files are local, in `review/showoff-advanced/validation/`.
+
+**Why:** phase one reported a real avatar 1.2 to 1.9 times taller in the frame than Blender's stand-in, and Andrew asked for that resolved before Blender is relied on ([[Decision Log]]).
+
+**How:** `preview 4 true` with `freeze` at ten clip times across all five shots; on the client, the camera, every body part, every accessory and the ball read as positions and as projected screen boxes. On the Blender side, `tools/blender/huss_replay.py` (new) rebuilds each frame from the clip's data the way the game plays it, on the stand-in rig and on Andrew's avatar as measured by `tools/studio/avatar_dump.luau` (new).
+
+**Result:**
+- **No transform is wrong.** Game against rebuild, worst over the ten frames: body parts and ball 0.001 stud, camera 0.0006 stud and 0.0001 degree, field of view 0.002 degree, screen positions 0.0001 of the frame.
+- **Andrew's body is the stand-in's size in the frame** (0.97 to 0.99 times). His hip height and the stand-in's differ by 2%, and the camera moves out by the same ratio.
+- **Correction to the entry of the same date below ("Moves 5 to 8 as they play today"):** its "1.2 to 1.9 times" was a measurement artefact. The Blender side had measured two skeleton points (inside the head, under the ankle) and not the body's outline, which alone is 1.17 to 1.54 times; the Roblox side was read by eye from a small recording and included his hair, antlers and saber (hair adds 3 to 22% to his height in the frame, every accessory together 13 to 48%).
+- **Studio's device emulator draws the 3D picture larger than the emulated screen:** 5.25% at the 750 by 381 preset, and a little higher. The 3D is rendered for the whole viewport panel and the emulated screen is a rectangle inside it. So framing judged in the emulator reads about 5% large. A real phone was not measured.
+- **`huss_review.film` could disagree with the exported field of view** for a camera whose sensor fit is not vertical. None of the Windmill Dunk's cameras is; the function now renders any camera with the field of view the export writes.
+- **The letterbox on this screen** hides 0.108 of the height top and bottom (0.089 on a 16:9 desktop).
+
+**Cost to Andrew:** the measurement held his playtest's camera twice, about seven minutes in all.
+
+**Not covered:** times inside a clip's blend in and out; the camera limit inside OVERTIME; other avatars; a real phone.
+
+---
+
 ## 2026-11-29: Correction to the entry below: why the takes were at half rate
 
 **Evidence:** the project's own notes; no new measurement. The entry below lists the recorder's rate (about 15 frames a second for the takes of moves 5 to 8, 30 for the earlier recording) as not explained. It was already known: Studio draws, and so records, an unfocused window at about half the rate of a focused one ([[Visual Verification]], [[Animation Clip Pipeline]]). The takes' rate matches an unfocused window; whether Studio was in front during them was not read.

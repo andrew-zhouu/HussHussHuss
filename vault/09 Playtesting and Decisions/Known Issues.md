@@ -87,7 +87,13 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 
 **The Ankle Breaker's floor rings washed over the lens** in the one in-game recording of it. They were made smaller afterwards; that has not been recorded again. *2026-11-24.*
 
-**The Meteor Dunk is off screen for most of its length, and its top is above OVERTIME's ceiling.** At the party the performer is on screen at the start and again for the HUSSes; in between the camera shows a light pillar, the moon, the venue's sign and a wash. The flight's top (`Moves.luau`) is higher than the club (`WorldSpec`). *Captures of real show-offs at both venues, 2026-11-29.* See [[Advanced Show-Offs]].
+**The Meteor Dunk is off screen for most of its length.** At the party the performer is on screen at the start and again for the HUSSes; in between the camera shows a light pillar, the moon, the venue's sign and a wash. At OVERTIME the flight goes up through the oculus and the camera, which the game keeps inside, loses it. *Captures of real show-offs at both venues, 2026-11-29; corrected the same day: the club's ceiling is open over the stage.* A replacement is proposed in [[Advanced Show-Offs]].
+
+**The stage's light shaft stands between a low camera and a performer in the air above it,** at both venues (`StageBeam`). *Studio captures, 2026-11-29.* The Meteor Dunk's proposal fades it for the flight.
+
+**Studio's device emulator draws the 3D picture about 5% larger than the emulated screen,** because the 3D is rendered for the whole viewport panel. Framing judged in the emulator reads large. *Measured 2026-11-29; a real phone was not.* See [[Visual Verification]].
+
+**A dev teleport to a venue pays its first-visit fee** like a real arrival, so a profile used for captures drifts unless it is reset afterwards. *2026-11-29.*
 
 **ASCENSION's first cue raises an error when effects are switched off in the lab** (`VFX.pillar` returns nothing when `VFX.quiet` is set, and the cue then sets a property on it), **and the Galaxy Dribble's planets collapse at the shared impact fraction, not at a move's own impact time.** Neither shows in the game today. *Read from the code, 2026-11-29.*
 

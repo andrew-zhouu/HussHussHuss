@@ -121,10 +121,15 @@ def sample(rig, ball=None, start=None, end=None, name="Clip"):
     return clip
 
 
-def vertical_fov(camera, scene):
-    """Roblox's Camera.FieldOfView is vertical, in degrees."""
+def vertical_fov(camera, scene, aspect=None):
+    """Roblox's Camera.FieldOfView is vertical, in degrees. A camera whose sensor fit is VERTICAL
+    (every Shot_ camera huss_anim makes) has the same vertical field of view at every aspect. Any
+    other fit depends on the picture's aspect: `aspect` (width / height) defaults to the scene's
+    render resolution, which is what the export writes; the game then keeps that VERTICAL angle on
+    every screen, so a review picture of such a camera must use this number (huss_review.film does)."""
     data = camera.data
-    aspect = scene.render.resolution_x / scene.render.resolution_y
+    if aspect is None:
+        aspect = (scene.render.resolution_x * scene.render.pixel_aspect_x) / (scene.render.resolution_y * scene.render.pixel_aspect_y)
     fit = data.sensor_fit
     if fit == "VERTICAL":
         return math.degrees(2 * math.atan(data.sensor_height / (2 * data.lens)))
