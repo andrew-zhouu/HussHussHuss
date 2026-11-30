@@ -297,16 +297,17 @@ function commands.clips(mode)
 	local names = {}
 	for id, definition in Moves.list do
 		if definition.clip then
-			local pilot = definition.pilot and (", pilot " .. (DevFlags[definition.pilot] and "on" or "off")) or ""
-			table.insert(names, string.format("%d = %s (%.2fs, %d frames%s)", id, definition.clip.name, definition.clip.duration, definition.clip.frames, pilot))
+			local rolled = definition.legacy and (DevFlags[definition.legacy] and ", ROLLED BACK" or "") or ""
+			table.insert(names, string.format("%d = %s (%.2fs, %d frames%s)", id, definition.clip.name, definition.clip.duration, definition.clip.frames, rolled))
 		end
 	end
 	return string.format("clips %s | %s", Moves.useClips and "on" or "off", #names > 0 and table.concat(names, ", ") or "none loaded")
 end
 
--- meteor | meteor on|off | meteor camera on|off: the rebuilt Meteor Dunk (move 6), a pilot behind
--- DevFlags.meteorDunkPilot (F8 flips it too), and its camera-only mode (none of its own effects).
--- For this session, on this client: the server and the payout do not know or care.
+-- meteor | meteor old|new | meteor camera on|off: move 6 as the previous procedural move (the
+-- rollback, DevFlags.meteorDunkLegacy; F8 flips it too) or the Meteor Dunk clip (the default), and
+-- the clip's camera-only mode. For this session, on this client: the server and the payout do not
+-- know or care.
 local function meteorStatus(): string
 	local clip = Moves.list[6] and Moves.list[6].clip
 	local venues = {}
@@ -315,8 +316,8 @@ local function meteorStatus(): string
 	end
 	table.sort(venues)
 	return string.format(
-		"meteor pilot %s | camera only %s | clip %s | cameras: %s | move 6 plays %s",
-		DevFlags.meteorDunkPilot and "ON" or "off",
+		"meteor dunk: %s | camera only %s | clip %s | cameras: %s | move 6 plays %s",
+		DevFlags.meteorDunkLegacy and "OLD (rollback on)" or "new (default)",
 		DevFlags.meteorCameraOnly and "on" or "off",
 		clip and string.format("%s (%.2fs, %d frames)", clip.name, clip.duration, clip.frames) or "NOT LOADED",
 		#venues > 0 and table.concat(venues, ", ") or "one for every venue",
@@ -328,7 +329,7 @@ function commands.meteor(a, b)
 	if a == "camera" then
 		DevFlags.meteorCameraOnly = b == "on" or b == true
 	elseif a ~= nil then
-		DevFlags.meteorDunkPilot = a == "on" or a == true
+		DevFlags.meteorDunkLegacy = a == "old" or a == "legacy"
 	end
 	return meteorStatus()
 end
@@ -3159,9 +3160,10 @@ function DevTools.init()
 			local look = LabTheme.setLook(LabTheme.look == "glaze" and "classic" or "glaze")
 			Hud.toast(look == "glaze" and "Look: GLAZE (F6 for classic)" or "Look: CLASSIC (F6 for Glaze)")
 		elseif input.KeyCode == Enum.KeyCode.F8 then
-			-- F8 flips the Meteor Dunk pilot (DevFlags.meteorDunkPilot) for the next show-off.
-			DevFlags.meteorDunkPilot = not DevFlags.meteorDunkPilot
-			Hud.toast(DevFlags.meteorDunkPilot and "Meteor Dunk: NEW (pilot). F8 for the original" or "Meteor Dunk: ORIGINAL. F8 for the pilot")
+			-- F8 flips move 6 between the Meteor Dunk and its previous version (the rollback,
+			-- DevFlags.meteorDunkLegacy) for the next show-off, to compare them.
+			DevFlags.meteorDunkLegacy = not DevFlags.meteorDunkLegacy
+			Hud.toast(DevFlags.meteorDunkLegacy and "Meteor Dunk: OLD version (rollback). F8 for the new one" or "Meteor Dunk: NEW version. F8 for the old one")
 		end
 	end)
 	-- The art preview, when this build carries its data and some atlas is not uploaded yet: in the

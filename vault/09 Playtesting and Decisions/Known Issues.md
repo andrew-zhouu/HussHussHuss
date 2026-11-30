@@ -13,9 +13,13 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 
 **Lock-in spark streaks never appear.** `CharacterFX` builds an emitter meant to follow the lock-in meter, but nothing calls `CharacterFX.setLocalFocus`, so its rate stays at zero. *Found by reading the code while writing this vault, 2026-11-23.*
 
-**The shared impact effect hides the landing** of the seven procedural moves: its smoke fills the screen for most of a second. The Windmill Dunk no longer uses it. Its flash was cut to a low tint of the move's colour, and Ascension's white flash removed, on `vfx-sfx` on 2026-11-24; the smoke is unchanged. *Seen in Studio recordings, 2026-11-23 and 2026-11-24.* See [[VFX]].
+**The shared impact effect hides the landing** of the procedural moves: its smoke fills the screen for most of a second. The Windmill Dunk no longer uses it, nor, on `showoff-advanced` since 2026-11-30, the Meteor Dunk (unless rolled back). Its flash was cut to a low tint of the move's colour, and Ascension's white flash removed, on `vfx-sfx` on 2026-11-24; the smoke is unchanged. *Seen in Studio recordings, 2026-11-23 and 2026-11-24.* See [[VFX]].
 
-**The camera loses the performer in the procedural moves (5 to 8).** It follows them so high into the night sky that they are a dot by the moon, then swings round behind them and frames the venue's sign (THE PARTY fills the screen) while the crowd converts. Effects on the ball (the Meteor Dunk's fire, the trail) cannot be seen from there. *Seen in Studio recordings of the Meteor Dunk and Ascension, 2026-11-24.* See [[Show-Off Cinematics]]. **Measured 2026-11-30 ([[Playtest Log]]):** the second shot of the shared `cameraFor` stands behind the performer at a distance multiplied by the character's scale, and the party's gate is there; from about four rebirths the camera is behind the gate and the sign fills the frame. A two-line change that clears it is tested and waits for Andrew; the Meteor Dunk's rebuilt camera (a pilot behind `DevFlags.meteorDunkPilot`) does not use the shared camera.
+**The shared camera keeps the performer small in its second shot (moves 5, 7 and 8, and moves 1 to 3 after their front view).** Seen from behind and above, he is about a tenth to a third of the frame's height depending on his size and the venue; in move 8 the shared impact still whites out the frame round the impact, in move 5 he sits behind the impact's dome for a moment, and ASCENSION's column still stands round him. On `showoff-advanced` the sign no longer fills that shot: a stopgap of 2026-11-30 keeps the camera on the stage's side of the party's gate and aims it nearer the stage, and the second shot has no gate part and no hidden frame at any size checked ([[Playtest Log]]). It is a temporary safety fix; each move's own camera is to replace it ([[Advanced Show-Offs]]). On `main` the camera still sits behind the gate for grown characters and the sign fills the frame. *First seen in Studio recordings, 2026-11-24; measured 2026-11-30.* The Meteor Dunk no longer uses the shared camera (unless rolled back). See [[Show-Off Cinematics]].
+
+**Move 8 at the largest character size has one hidden frame in its first shot.** Offline at scale 1.6 (the cap), frame 58; it was hidden before the stopgap too. *The stopgap's offline sweep, 2026-11-30.*
+
+**The promoted Meteor Dunk was not checked with two real players in one server.** What other players see was checked by reading the code, a spectator-style preview from the player's own camera, a mid-move respawn and back-to-back show-offs, not by a second client. *2026-11-30, [[Playtest Log]].*
 
 **The sound has not been heard.** Studio recordings on this PC are silent and nothing can record the sound without installing a recording driver, which Andrew has not asked for. Sound can only be judged live in Studio, with the sound lab ([[Sound System]]). *2026-11-24.*
 
@@ -35,7 +39,7 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 
 **A clip's hand contact is exact only on the rig it was drawn on.** The Windmill Dunk's ball is put on the floor at the impact whatever the avatar's arm length, so on other proportions the hand may sit a little off the ball. *From the code; seen only on two body shapes.*
 
-**Show-offs cannot be skipped,** and the Windmill Dunk now cuts four times in under five seconds. Whether that wears thin is untested. See [[Show-Off Cinematics]].
+**Show-offs cannot be skipped,** and the Windmill Dunk now cuts four times in under five seconds. Whether that wears thin is untested. Whether the advanced show-offs should be skippable was put to Andrew on 2026-11-30 and is not answered. See [[Show-Off Cinematics]].
 
 **Other players' HUSSing has no third-beat accent.** Their pump is driven by a rate-limited beat counter that does not say which HUSS was the big one. *From the code.*
 
@@ -87,9 +91,9 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 
 **The Ankle Breaker's floor rings washed over the lens** in the one in-game recording of it. They were made smaller afterwards; that has not been recorded again. *2026-11-24.*
 
-**The Meteor Dunk is off screen for most of its length.** At the party the performer is on screen at the start and again for the HUSSes; in between the camera shows a light pillar, the moon, the venue's sign and a wash. At OVERTIME the flight goes up through the oculus and the camera, which the game keeps inside, loses it. *Captures of real show-offs at both venues, 2026-11-29; corrected the same day: the club's ceiling is open over the stage.* A replacement is proposed in [[Advanced Show-Offs]].
+**The Meteor Dunk is off screen for most of its length, on `main`.** There move 6 is still the procedural move: at the party the performer is on screen at the start and again for the HUSSes, and in between the camera shows a light pillar, the moon, the venue's sign and a wash; at OVERTIME the camera, kept inside the club, loses him as he goes up through the oculus. *Captures of real show-offs at both venues, 2026-11-29.* On `showoff-advanced` the rebuilt Meteor Dunk replaces it as the default since 2026-11-30 (approved by Andrew; [[Advanced Show-Offs]], [[Playtest Log]]); the old move is only the rollback there. Fixed when the branch is merged.
 
-**The stage's light shaft stands between a low camera and a performer in the air above it,** at both venues (`StageBeam`). *Studio captures, 2026-11-29.* The Meteor Dunk's proposal fades it for the flight.
+**The stage's light shaft stands between a low camera and a performer in the air above it,** at both venues (`StageBeam`). *Studio captures, 2026-11-29.* The rebuilt Meteor Dunk fades it for its flight (`WorldFX.showLights`); the shared camera's moves still have it.
 
 **Studio's device emulator draws the 3D picture about 5% larger than the emulated screen,** because the 3D is rendered for the whole viewport panel. Framing judged in the emulator reads large. *Measured 2026-11-29; a real phone was not.* See [[Visual Verification]].
 
@@ -101,7 +105,7 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 
 **Nothing moves a face.** The meme's exhale is a face; ours is a body. See [[HUSS Animation]].
 
-**An asset fails to load at start:** `rbxassetid://203785492`, "Asset type does not match requested type", three times a session in the game and in the lab. Not traced. *Studio output, 2026-11-24.*
+**An asset fails to load at start:** `rbxassetid://203785492`, "Asset type does not match requested type", three times a session in the game and in the lab (*Studio output, 2026-11-24*), and still in the regression check of 2026-11-30. Two observations disagree on its cause: one entry recorded it as not traced; another, undated, attributed the same warning to the test account's avatar, not the game, and called it safe to ignore. Neither was confirmed: the cause is not settled.
 
 **The game's defining sound is a stock effect.** See [[SFX and Music]].
 
@@ -128,8 +132,6 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 **A Studio recording is black behind the HUD if the 3D view is not the active tab,** or if the viewport is showing the server. Opening a script does both, and so does a single click on a source link in the Output window. *Lost several recordings to it on 2026-11-23.* How to check and recover is in [[Visual Verification]].
 
 **Studio's MCP `execute_luau` needs to be told where to run.** It failed in earlier assistant sessions with "datamodel_type is required"; given the Studio instance and the data model (edit, client or server) it works, and was used throughout the animation work. The dev link and `tools/studio-mcp.js` remain the alternatives. *2026-11-23.*
-
-**A repeated asset warning in the console** ("Asset type does not match requested type") comes from the test account's avatar. It is not from the game and can be ignored.
 
 **The local project folder is still named `WaveSurvival`** on the main development PC, from the starter kit. The repository and the place are named `HussHussHuss`. Cosmetic.
 

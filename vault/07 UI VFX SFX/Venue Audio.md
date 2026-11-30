@@ -1,7 +1,7 @@
 ---
 area: ui-vfx-sfx
 status: mixed
-updated: 2026-11-25
+updated: 2026-11-30
 sources:
   - StarterPlayerScripts/Client/VenueMusic.luau
   - StarterPlayerScripts/Client/MusicBank.luau
@@ -23,7 +23,7 @@ Each location identifiable by audio alone, with spatial transitions between them
 
 ## The music engine
 
-> [!success] Implemented on the `venue-audio` branch, 2026-11-25
+> [!success] Implemented on the `venue-audio` branch, 2026-11-25 (merged into `main` on 2026-11-29)
 > Measured in Studio (see [[Playtest Log]]). **Nobody has listened to it yet**: the assistant cannot hear, and Studio cannot record sound on this PC.
 
 [VenueMusic.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/VenueMusic.luau) plays each venue's track through Roblox's audio graph (`AudioPlayer` and effects), in place of the venue music in `Audio.luau`:
@@ -62,7 +62,7 @@ Searched and left out: Monstercat's "Clarity" (Bad Computer), whose beat the ana
 
 ## What the DJs do
 
-> [!success] Implemented on the `venue-audio` branch, 2026-11-25
+> [!success] Implemented on the `venue-audio` branch, 2026-11-25 (merged into `main` on 2026-11-29)
 > Each sequence below was triggered in Studio and traced setting by setting.
 
 **A show-off at the party:** the music dips for the move (as before) and loses its highs. At the impact the DJ grabs the record as it scratches. If a few or more turned, the music stays down for the crowd's reaction, then the chant. (The "clear" crowd mix of 2026-11-25 had lost this hold: it now comes from here.)
@@ -89,7 +89,7 @@ A few bars later (more for a bigger crowd: `MusicBank.breakdownBars`), the DJ bu
 
 ## What each place sounds like
 
-> [!success] Implemented on the `venue-audio` branch, 2026-11-25
+> [!success] Implemented on the `venue-audio` branch, 2026-11-25 (merged into `main` on 2026-11-29)
 > [Soundscape.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/Soundscape.luau). Triggered and measured in Studio; not heard.
 
 | Place | What you hear besides the music |
@@ -103,7 +103,7 @@ A **bed** is a short library recording played as one continuous sound: chunks fr
 
 ## In the sound lab
 
-> [!success] Implemented on the `venue-audio` branch, 2026-11-25
+> [!success] Implemented on the `venue-audio` branch, 2026-11-25 (merged into `main` on 2026-11-29)
 
 F7 now has two pages; **VENUE AUDIO** is the second ([[Sound System]] has the first). Opening it loads every candidate track ahead, so switching between them is quick; its status line counts how many are loaded.
 

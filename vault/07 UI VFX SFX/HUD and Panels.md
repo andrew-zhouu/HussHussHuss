@@ -1,7 +1,7 @@
 ---
 area: ui-vfx-sfx
 status: implemented
-updated: 2026-11-25
+updated: 2026-11-30
 sources:
   - StarterPlayerScripts/Client/UI/BallCollection.luau
   - StarterPlayerScripts/Client/UI/Hud.luau
@@ -18,13 +18,13 @@ sources:
 
 An inventory of everything on screen. How it is built is in [[UI System]]; the look is in [[UI Design System]]; where it goes and why is in [[UI Layout]].
 
-> [!warning] Built, not yet accepted
-> This is the hybrid layout of 2026-11-24, H1 Split, with the polish and proportions passes that followed Andrew's reviews of it (`ui-proportions` branch, on top of `ui-polish`, `ui-hybrid`, the layout pass on `ui-layout` and the UI overhaul on `ui-overhaul`), waiting for his review. The other layouts can be switched on in the [[UI Lab]]; earlier ones are in [[Baseline Screenshots]].
+> [!success] Implemented: on `main` since the merge of 2026-11-29
+> This is the hybrid layout of 2026-11-24, H1 Split, with the polish and proportions passes that followed Andrew's reviews of it (built on `ui-proportions`, on top of `ui-polish`, `ui-hybrid`, the layout pass on `ui-layout` and the UI overhaul on `ui-overhaul`). What has not been seen by him or on a real device is in [[Verification Status]]. The other layouts can be switched on in the [[UI Lab]]; earlier ones are in [[Baseline Screenshots]].
 
-> [!todo] Planned: UI Overhaul 2.0
-> Approved 2026-11-25: the Basketballs panel becomes a Foil showcase (stage 2, built) and the other windows are redrawn (stage 3, not started). See [[UI Overhaul 2]]. The table below is the **classic look**.
+> [!success] UI Overhaul 2.0 (merged into `main` on 2026-11-29)
+> Approved 2026-11-25: the Basketballs panel became a Foil showcase (Stage 2) and the other windows were redrawn (Stages 3A and 3B); all are built. See [[UI Overhaul 2]]. The table below is the **classic look**.
 
-> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25: the Glaze HUD (Stage 1)
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25 (merged into `main` on 2026-11-29): the Glaze HUD (Stage 1)
 > In the Glaze look (the branch's default; the [[UI Lab]]'s `look classic` brings back the table below) the same elements stand in the same places, in the Glaze material ([[UI Design System]]), with these differences:
 > - **Other menus:** five buttons, VENUES, LOCK IN, REWARDS (two cells wide), SETTINGS, SHOP; no CODES button. Desktop: rows of two (REWARDS alone in the middle row); touch: VENUES, LOCK IN, SETTINGS over REWARDS and SHOP. SHOP asks for a shopping-bag icon (the money bag stands in until the Glaze atlas is uploaded).
 > - **REWARDS** carries a gold note under its name: what can be claimed (GIFT READY!, 2 GIFTS READY!, DAILY READY!, DRILL DONE!, or 4 TO CLAIM! for more than one kind), else the countdown to the next playtime gift, else the streak day; nothing during the tutorial.
@@ -36,7 +36,7 @@ An inventory of everything on screen. How it is built is in [[UI System]]; the l
 > - **MOVES** and **LOCK IN** open Foil windows too (stage 3A, 2026-11-25): MOVES a stage for one move and a programme of all eight, LOCK IN the ladder of forms, NOW and NEXT, and the two-step button. See [[UI Overhaul 2]].
 > - **BALLS** opens the Foil collection (stage 2, 2026-11-25): a showcase of one ball on a big card between its neighbours, with the one button that says what you can do with it (BUY with the price, the price still to earn, OWNED, IN YOUR HANDS, or which ball to buy first), and a grid of all twelve behind the key at the top right; a meter of twelve slots over both. Buying is the same action as before. See [[UI Overhaul 2]].
 
-> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25: the polish pass
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25 (merged into `main` on 2026-11-29): the polish pass
 > After Andrew played the Glaze HUD, the important things were made larger and louder ([[UI Overhaul 2]], the polish pass):
 > - **HUSS Power and the title** are one button at the top centre: the counter larger, and under it the title plate (the title you hold in its colour, how far you are, a bar with the next title's name in it, a gold knob with an arrow). It opens **TITLES**: every title on a path, only the next one revealed. Titles are the ranks.
 > - **The energy bar** is thicker, HUSS ENERGY stands on its own tab on the bar's top edge, the numbers and FULL! are larger; charging, the bar's body is a little see-through, and full it is solid.
@@ -44,7 +44,7 @@ An inventory of everything on screen. How it is built is in [[UI System]]; the l
 > - **Tabs and bubbles:** FULL!, GO TO A STAGE and the payout are sized from their button; the bubbles are larger, with a count, and those for something to claim ping now and then.
 > - **REWARDS** opens on what can be claimed, else GIFTS; its tabs run GIFTS, DRILLS, DAILY, each with its own bubble.
 
-> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25: the mobile pass
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25 (merged into `main` on 2026-11-29): the mobile pass
 > Phones in the Glaze look have a layout of their own ([[UI Layout]], the mobile pass; [[UI Overhaul 2]]):
 > - **The power and title module** stays at the top centre as a narrower crest: the counter over a title plate with the per cent in its bar, about 30% of a phone's width (was 40%), every word at its size. It still opens TITLES.
 > - **The energy bar** runs from the left thumb's reach to SHOW OFF, a little thicker; HUSS ENERGY on its tab at the left end, the numbers at the right end beside SHOW OFF, FULL! in the middle when full. The training tray stands over it on two lines, as wide as it, its words a size up.

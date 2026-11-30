@@ -1,7 +1,7 @@
 ---
 area: ui-vfx-sfx
 status: implemented
-updated: 2026-11-25
+updated: 2026-11-30
 sources:
   - StarterPlayerScripts/Client/UI/Layout.luau
   - StarterPlayerScripts/Client/UI/Actions.luau
@@ -12,12 +12,12 @@ sources:
 
 How the HUD is arranged, and the rules for adding to it. The look is [[UI Design System]]; what each piece shows is [[HUD and Panels]]; the research behind the proportions is [[UI Layout Research]].
 
-> [!warning] Built, not yet accepted
-> Four passes, all on 2026-11-24 and all waiting for Andrew's review. The layout pass is on `ui-layout` (from `ui-overhaul`); the hybrid pass, which players now get, is on `ui-hybrid` (from `ui-layout`); the polish pass that follows his review of it (the corner, the boosts, a bigger menu) is on `ui-polish` (from `ui-hybrid`); the proportions pass (sizes and padding of the menu, the progression tiles and the energy bar) is on `ui-proportions` (from `ui-polish`). All were seen in Studio on emulated screens. Nothing has been seen on a real phone, tablet or console. See [[Verification Status]].
+> [!success] Implemented: four passes of 2026-11-24, on `main` since the merge of 2026-11-29
+> The layout pass was built on `ui-layout` (from `ui-overhaul`); the hybrid pass on `ui-hybrid` (from `ui-layout`); the polish pass that followed his review of it (the corner, the boosts, a bigger menu) on `ui-polish` (from `ui-hybrid`); the proportions pass (sizes and padding of the menu, the progression tiles and the energy bar) on `ui-proportions` (from `ui-polish`). He kept H1 Split after playing it and settled the proportions ([[Development Priorities]], [[Decision Log]]). All were seen in Studio on emulated screens. Nothing has been seen on a real phone, tablet or console. See [[Verification Status]].
 
 ![[48-ui-proportions-before-after.jpg]]
 
-> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25: the Glaze look's layout (UI Overhaul 2 Stage 1)
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25 (merged into `main` on 2026-11-29): the Glaze look's layout (UI Overhaul 2 Stage 1)
 > H1 Split and its positions stay. In the Glaze look ([[UI Overhaul 2]]):
 > - **Sizes:** `Layout.GLAZE_SIZES` goes over the arrangement's sizes per device class (`Layout.tokens` takes the look); a lab `sizes` override still wins. HUSS and SHOW OFF are not in it.
 > - **The menu:** `Layout.GLAZE_MENU` (five buttons, REWARDS spanning two cells, the rows each grid form shows). A UIGridLayout has equal cells, so `Layout.cellGrid` places each button by hand; buttons added at run time join the last row and wrap.

@@ -1,7 +1,7 @@
 ---
 area: animation
 status: mixed
-updated: 2026-11-24
+updated: 2026-11-30
 sources:
   - StarterPlayerScripts/Client/CharacterFX.luau
   - StarterPlayerScripts/Client/HussAnim.luau
@@ -16,10 +16,10 @@ What the player's character does when they HUSS. This is priority 3 in [[Develop
 
 ![[02-huss-stance.jpg]]
 
-## The crossover HUSS (on the branch, awaiting review)
+## The crossover HUSS
 
-> [!warning] Built, not yet accepted
-> How it is made is in [[Performed Animation]]. Andrew has not reviewed it. Everything from "What exists" down describes the first version, which is still in the code as the fallback (`style classic`).
+> [!success] Implemented: built on `visual-overhaul`, on `main` since the merge of 2026-11-29
+> How it is made is in [[Performed Animation]]. The merge was not a review: Andrew's eye on it is still listed as needed in [[Verification Status]]. Everything from "What exists" down describes the first version, which is still in the code as the fallback (`style classic`).
 
 Since 2026-11-24 a HUSS is one crossover dribble, the move the meme's character is doing, with the whole body in it:
 

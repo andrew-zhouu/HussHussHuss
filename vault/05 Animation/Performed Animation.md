@@ -1,7 +1,7 @@
 ---
 area: animation
 status: implemented
-updated: 2026-11-24
+updated: 2026-11-30
 sources:
   - StarterPlayerScripts/Client/Body.luau
   - StarterPlayerScripts/Client/HussAnim.luau
@@ -17,8 +17,8 @@ sources:
 
 How the HUSS and the first three show-off moves are animated since 2026-11-24: not as clips, and not as hand-written joint angles, but performed at run time from a description of what the body is doing.
 
-> [!warning] Built, not yet accepted
-> All of this is on the `visual-overhaul` branch and has only been judged by the assistant, from frames of full-speed recordings. Andrew has not reviewed it. The old HUSS and the old versions of the three moves are still in the code and one switch away (see Fallbacks). Evidence is in [[Playtest Log]]; what is unchecked is in [[Verification Status]].
+> [!success] Implemented: built on `visual-overhaul`, on `main` since the merge of 2026-11-29
+> It has only been judged by the assistant, from frames of full-speed recordings. The merge was not a review: Andrew's eye on it is still listed as needed in [[Verification Status]]. The old HUSS and the old versions of the three moves are still in the code and one switch away (see Fallbacks). Evidence is in [[Playtest Log]]; what is unchecked is in [[Verification Status]].
 
 ## Why it changed
 

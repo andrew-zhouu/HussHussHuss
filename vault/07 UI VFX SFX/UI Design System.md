@@ -1,7 +1,7 @@
 ---
 area: ui-vfx-sfx
 status: implemented
-updated: 2026-11-25
+updated: 2026-11-30
 sources:
   - StarterPlayerScripts/Client/UI/Foil.luau
   - StarterPlayerScripts/Client/UI/Theme.luau
@@ -24,10 +24,10 @@ The look every screen is built in since the UI overhaul of 2026-11-24, and the r
 > [!warning] Built and seen in Studio only
 > Not yet reviewed by Andrew, not seen on a real phone, and the uploaded icon atlas has not been checked from a second account (moderation). See [[Verification Status]].
 
-> [!todo] Planned: UI Overhaul 2.0
+> [!success] UI Overhaul 2.0 (merged into `main` on 2026-11-29)
 > On 2026-11-25 Andrew approved a redesign in two modes, Glaze for gameplay and Foil for collectibles, with shared tokens. See [[UI Overhaul 2]]. This note describes the **classic look** (the interface before that branch, kept as the fallback); the Glaze look's parts are under "The Glaze look" below.
 
-> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25: the Glaze look (Stage 1)
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25 (merged into `main` on 2026-11-29): the Glaze look (Stage 1)
 > `Theme.look` chooses the look a component is built in (`"glaze"` on that branch; the [[UI Lab]]'s `look` switches it live). The Glaze material's numbers are `Theme.glaze` (and `Theme.glazePalette`: the design's gold); the motion's are `UI/Motion.luau`.
 > - **`chunky`** in the Glaze look (`glazeChunky` in `Kit.luau`) adds a dark shadow slab under the lip, a dark band along the bottom of the face, a gloss band that fades downwards, and a light rim line inside the top edge; its face gradient reaches the base colour at `Theme.glaze.faceMid`. Its press drops the face onto the lip and squashes the lip and the face; the hover lifts, grows, tilts and brightens it (mouse only); REDUCE EFFECTS or Roblox's Reduce Motion keep only the drop and the brightening. `ManualPress` and `Kit.press` let a caller play the press after its own input (HUSS). `Kit.setRest` moves a piece that rides the face; `Kit.setRadius` rounds every layer.
 > - **New parts:** `capsule` (a Glaze plate with no button: the power capsule, rank pill, goal card, boost badges), `tag` (a small Glaze tab: ink text on light plates, outlined white on the others; `setTag`, `resizeTag`), `tube` (the Glaze energy bar: a tube on its own lip, striped glossy fill; the same controller as `meter`), the Glaze `dot` (white ring, tilted), `fitWidth` (a plate as wide as its content: a plate cannot use AutomaticSize, its layers are sized as a share of it).
@@ -35,7 +35,7 @@ The look every screen is built in since the UI overhaul of 2026-11-24, and the r
 > - The classic drawing is unchanged: every Glaze branch is taken only when the look is `glaze`.
 > - **Stilled motion:** `Kit.still()` is true under Glaze when REDUCE EFFECTS or reduced motion is on; then `Kit.pop` does nothing and the HUSS and SHOW OFF feedback that only moves is left out (since the Stage 1 review, 2026-11-25). The HUD's own proportions are `Theme.glaze.hud`; `capsule` takes a `Ring` (the power capsule's gold ring) and `Kit.boostBadge` is the boost badge.
 
-> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25: the Foil parts (Stage 2)
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25 (merged into `main` on 2026-11-29): the Foil parts (Stage 2)
 > The Foil mode's parts are in [UI/Foil.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Foil.luau), its colours and each ball's card frame in `Theme.foil`. Sizes are written as the reference CSS writes them (a box including its border; `Foil.box` turns one into an engine frame, whose outline is drawn outside it). Parts: `window`, `card` (featured and grid sizes, each with a compact variant; `setState`, `setPicked`, `setFocus`, `refreshArt`), `strip`, `meter`, `key`, `wallet`, `plate`, `ledge`, `floorGlow`, `halo`, `sweep`, `glyph`, `focusRing`, `separator`, `stampSeal`, `confetti`, `lockedColours`. The engine has no radial gradient, blur or blend modes, so the light and the glows are the atlas's `fx_glow` and `fx_rays`, the stripes tile and UIGradients; a card is a CanvasGroup for its brightness and fade (nested groups do not fade together: [[Known Issues]]). Used by the Basketballs collection ([[UI Overhaul 2]], Stage 2).
 
 ![[30-ui-design-system.jpg]]

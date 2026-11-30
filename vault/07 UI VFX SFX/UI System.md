@@ -1,7 +1,7 @@
 ---
 area: ui-vfx-sfx
 status: implemented
-updated: 2026-11-25
+updated: 2026-11-30
 sources:
   - StarterPlayerScripts/Client/UI/BallCollection.luau
   - StarterPlayerScripts/Client/UI/Motion.luau
@@ -15,13 +15,13 @@ sources:
 
 How the interface is built and the pieces it is built from. The look and its rules are in [[UI Design System]]; what is on screen is in [[HUD and Panels]]; where it is looked at is the [[UI Lab]].
 
-> [!warning] Built, not yet accepted
-> The UI overhaul of 2026-11-24 is on the `ui-overhaul` branch, seen in Studio on emulated desktop, tablet and phone screens, and was waiting for Andrew's review. He approved the look on 2026-11-24 ([[Decision Log]]); it is on `main` since 2026-11-29, merged with `ui-overhaul-2`, which was built on it. See [[Verification Status]].
+> [!success] Implemented: on `main` since the merge of 2026-11-29
+> The UI overhaul of 2026-11-24 was built on the `ui-overhaul` branch, seen in Studio on emulated desktop, tablet and phone screens, and was waiting for Andrew's review. He approved the look on 2026-11-24 ([[Decision Log]]); it is on `main` since 2026-11-29, merged with `ui-overhaul-2`, which was built on it. See [[Verification Status]].
 
-> [!todo] Planned: UI Overhaul 2.0
-> A second redesign (Glaze for gameplay, Foil for collectibles) was approved on 2026-11-25. It is built beside this UI, which stays as the fallback: the **look** chooses between them. See [[UI Overhaul 2]].
+> [!success] UI Overhaul 2.0 (merged into `main` on 2026-11-29)
+> A second redesign (Glaze for gameplay, Foil for collectibles) was approved on 2026-11-25. It was built beside this UI, which stays as the fallback: the **look** chooses between them. See [[UI Overhaul 2]].
 
-> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25: the look switch (Stage 1)
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25 (merged into `main` on 2026-11-29): the look switch (Stage 1)
 > - **The look** is `Theme.look` (`"classic"` or `"glaze"`, `"glaze"` on that branch). Components read it when they are built; `Theme.setLook` fires `Theme.lookChanged`, and the HUD (`Hud.luau`), the goal card (`VenueUI.luau`) and the window (`Panels.luau`: built again and reopened on the same panel and tab) build what they draw again in the new look. The [[UI Lab]] switches it with `look`.
 > - **Motion** for the Glaze look has one module, [UI/Motion.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Motion.luau): press, release, hover, window open and close, and the reduced variant (REDUCE EFFECTS, or Roblox's Reduce Motion).
 > - **Panels can be look-aware:** `Panels.registerRewardsTab` takes the looks a tab shows in, and `Panels.registerSettingsSection` adds a card to SETTINGS (the Glaze look's CODES). In the Glaze look the REWARDS panel shows one entry's view (REWARDS, SHOP or SETTINGS, each with its own title and icon); `Panels.request` calls the server and returns its answer without a toast, for a card that answers in place. `Panels.registerWindow(name, controller)` lets a panel open a window of its own in some looks: under Glaze, BALLS opens the Foil collection ([[UI Overhaul 2]], Stage 2), while open, close, the dim, B and the announcement queue stay Panels'.

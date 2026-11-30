@@ -11,6 +11,45 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-11-30: The Meteor Dunk as the default: a focused regression check after switching
+
+**Build:** `showoff-advanced` with the Meteor Dunk promoted (no switch; `DevFlags.meteorDunkLegacy` off), rebuilt and run in the Studio playtest. **Kind of evidence:** real show-offs started through the SHOW OFF button and the dev link in the running playtest, driven by an agent with nobody at the controls; state, output and the camera read back; the lead read the agent's report. Not a person watching at full speed. Asked for by Andrew after his approval ([[Decision Log]]).
+
+**Run, and the result:**
+- A real move 6 show-off on the late-game profile at the party: the new move played with no switch set; the payout landed, the crowd locked in, and the HUD, control and camera came back.
+- A second show-off straight after the cooldown: works. The same at OVERTIME: works.
+- The early profile with move 6 selected, two real show-offs in a row at the party: both work.
+- Moves 1 to 5, 7 and 8 once each at the party on the late-game profile: all played to the end, no errors.
+- Reduce Effects on, then Reduce Motion on, with move 6: plays, no errors.
+- The rollback: `meteor old` plays the procedural move, `meteor new` brings the clip back.
+- Output clean apart from the known `rbxassetid://203785492` lines ([[Known Issues]]).
+
+**Two faults found during the promotion, and fixed.** A move's clock (`ctx.progress` in `CharacterFX.playMove`) never ended if the performer left, reset or respawned in mid-move, so effects and the dimmed stage lights could be left behind; it now ends with the move, its replacement or the performer's rig. Tested by respawning in mid-flight: every `MeteorFX` part gone, both light shafts back. And the fire's tail and the shoulder streaks read as a flat board beside him for about five frames of the dive when the lens looked straight along them; they now stop drawing while seen end-on.
+
+**Not covered:** two real players in one server (a multi-client test could not be started from the agent's tools; checked by reading the code, a spectator-style preview from the player's own camera, the mid-move respawn and back-to-back show-offs); a real phone; the sound, by the lead. The playtest was left as the normal game: rollback off, the early profile.
+
+---
+
+## 2026-11-30: The shared camera's stopgap: an offline sweep at five sizes and live probes
+
+**Build:** `showoff-advanced` with the two-line stopgap in `WorldSpec.clampCamera` and `ShowOffController.cameraFor` ([[Advanced Show-Offs]]). **Kind of evidence:** offline, `tools/lab/sight.py` against the real party and OVERTIME dumps with the measuring agent's rebuilt camera, for moves 1, 2, 3, 5, 7 and 8 at character scales 0.8, 1.0, 1.2, 1.48 and 1.6; live, `tools/studio/sight_probe.luau` from the game's real camera on the late-game profile (scale 1.48); recordings at 30 fps read as contact sheets. By agents from the lead's briefs; the lead read the tables, reports and stills. Working files (local): `review/showoff-advanced/stopgap/` (`sweep_table.txt`, `sweep_aim.txt`, recordings, `stills_aim12/`).
+
+**Before, at the party (offline):** from scale 1.2 up the gate filled 47 to 100% of the frame in the second shot of every one of the six moves (moves 1 to 3 too: nothing hidden there, but the picture was the gate). Head, torso or ball were hidden on frames 64 to 80 (move 5), 72 to 104 (move 7) and 82 to 127 (move 8) at 1.48, a few more at 1.6, and move 8 already from 1.2.
+
+**Choosing the aim.** Eight candidate aim points for the second shot were swept. The first value tried cleared the gate but put frames out of the picture for big characters: the ball on one frame of move 5 at 1.48 and two at 1.6, and five frames of move 8 at 1.6. The value now in the code has no frame out of the picture at any of the five sizes, adds no hidden frame and has no gate in the shot; he is about 3% smaller in that shot offline (1 to 4% in the live medians).
+
+**After (offline):** no gate part in the second shot at any scale; no hidden frame except one, move 8 frame 58 at 1.6 only, which was hidden before as well (in the first shot).
+
+**Live, second shot, late-game profile:** moves 5, 8, 2 and 7 at the party and move 8 at OVERTIME: no hidden frame, no frame out of the picture, no gate part in the picture. His size in that shot: about 0.21 to 0.31 of the frame's height at the party and 0.15 to 0.19 at OVERTIME; offline, for small characters, down to about 0.10.
+
+**Seen in the recordings, which the probe cannot see:** in move 8 the shared impact effect still whites out the frame round the impact; in move 5 he sits behind the impact's translucent dome near the bottom of the picture for a moment. Recordings: moves 5, 7 and 8 at both venues on the late-game profile, and moves 5, 7 and 8 at the party again after the final aim; the move 5 take after the final aim dropped frames because Blender was rendering at the same time (noted in its report file).
+
+**The rule against the clips' cameras** (computed by the lead from the clip's own data, `assets/exports/animations/meteor_dunk.json`; not probed live). `limitClipCamera` passes clip cameras through `clampCamera`, so the party rule applies to them too. The Meteor Dunk's party camera is at most 8.99 studs behind the stage (frame 72, high in the dive), 14.4 at the 1.6 cap and 14.9 at the largest scale checked (1.66): under the limit at every size, so the rule moves no frame of it. Its OVERTIME track is not affected. The Windmill Dunk's camera stays far short of the limit.
+
+**Not covered:** sizes other than 1.48 live; devices (aspect ratios by projection). Not changed by the stopgap: the first shot still has the gate's pillars and beam behind him (not in front of him), and nothing changes at OVERTIME.
+
+---
+
 ## 2026-11-30: The Meteor Dunk pilot in Roblox: both venues, two character sizes, behind a flag
 
 **Build:** `showoff-advanced`, the game rebuilt with `tools\dev.ps1 cycle`, `DevFlags.meteorDunkPilot` on for the session (off by default); the animation lab for the first checks. **Kind of evidence:** the game's real camera, body parts and ball read by script on every frame (`tools/studio/sight_probe.luau`) in the real party venue and in OVERTIME, on Andrew's avatar at the early profile's size and the late-game profile's; frames frozen in the game and compared by script with the clip rebuilt from the Blender data (`tools/blender/huss_replay.py`); Studio recordings at full speed with the window in front; stills. By Opus agents from the lead's briefs; the lead read the numbers, the stills and the recordings' frames. The lead does not judge motion and cannot hear the game. Working files: `review/showoff-advanced/meteor/roblox/` and `review/showoff-advanced/meteor/v4/`.

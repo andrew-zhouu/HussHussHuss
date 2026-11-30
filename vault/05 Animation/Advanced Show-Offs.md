@@ -45,6 +45,7 @@ The overhaul of SHOW OFF moves 5 to 8: Tornado Handles, Meteor Dunk, Galaxy Drib
 
 > [!success] Observed, 2026-11-29
 > Read from the code and from captures of real show-offs at both venues ([[Playtest Log]]). How a procedural move is built is in [[SHOW OFF Moves]]; the shared camera in [[Show-Off Cinematics]].
+> This is the moves as they were before 2026-11-30. Since then, on the branch, move 6 is the rebuilt Meteor Dunk (see The Meteor Dunk) and the shared camera carries a stopgap that keeps it out of the party's gate (see The shared camera's stopgap); the other three moves are otherwise as described.
 
 - **They are pose functions.** Each is a handful of joint angles as functions of time in `Moves.luau`, with cues that fire effects. The body holds one shape (arms out, a tucked leg, a cross-legged sit, a spread) and is carried up, turned or dropped as a whole. There is no anticipation beyond the Meteor's crouch, no foot contact, and the pose switches in one frame at the impact.
 - **The ball is not handled.** In the Tornado and the Galaxy it orbits the mark on its own formula; in ASCENSION it hangs overhead and grows; in the Meteor it stays in the hand.
@@ -66,7 +67,7 @@ The overhaul of SHOW OFF moves 5 to 8: Tornado Handles, Meteor Dunk, Galaxy Drib
 - **The ball's size can only change in a procedural pose.** Clips and shows have no field for it.
 - **Clips are not mirrored** and are stretched to the move's length in `Config`; a move's length is balance ([[Balancing]]).
 - **Some rules are tied to the move's number,** not to what animates it: the camera's lift for flying moves (`Moves.heightAt`), which impact sound plays, when the crowd roars.
-- **The camera is clamped only inside OVERTIME.** At the party nothing keeps a lens out of the scenery, and only crowd figures close to the lens are hidden.
+- **The camera is clamped only inside OVERTIME.** At the party nothing keeps a lens out of the scenery, and only crowd figures close to the lens are hidden. (Since 2026-11-30, on the branch, a show-off camera at the party is also kept on the stage's side of the gate: see The shared camera's stopgap.)
 - **Reduce Effects** scales flashes, shakes, knocks and field-of-view punches and thins `VFX.burst` particles; it does not touch a move's motion, its camera, the colour grade, or the large effect parts.
 
 ## What the reference tools did here
@@ -112,10 +113,12 @@ The overhaul of SHOW OFF moves 5 to 8: Tornado Handles, Meteor Dunk, Galaxy Drib
 
 How it is tested: both venues' real geometry is dumped from the running game (`review/showoff-advanced/venues/`), `tools/lab/sight.py` runs the rules on a clip's data or on a camera idea offline, and `tools/studio/sight_probe.luau` runs them live from the game's real camera and character. The two were compared on the Windmill Dunk ([[Playtest Log]], 2026-11-30).
 
-## The Meteor Dunk pilot
+## The Meteor Dunk
 
-> [!todo] Planned (Andrew approved the direction with changes on 2026-11-30, [[Decision Log]]). Built on `showoff-advanced` behind a flag that is off; not on `main`; waiting for his review of the Roblox footage.
-> The rebuilt move plays only while `DevFlags.meteorDunkPilot` is on, and only in Studio (F8 in a playtest, or `meteor on` on the dev link). Off, move 6 is the procedural move it always was, on its old code path.
+> [!success] Implemented on the `showoff-advanced` branch, 2026-11-30, and approved by Andrew; not on `main`
+> He played the pilot himself (F8) and approved it as the production move: *"It's a huge improvement over the original, and I'm approving it as the new production version."* ([[Decision Log]]). Move 6 now plays the `MeteorDunk` clip, with its camera per venue and `MeteorFX`'s effects and sound, in every game and through ordinary play, with nothing to switch on. The Studio-only pilot switch is gone. A focused regression check in the running playtest passed ([[Playtest Log]]).
+>
+> **The rollback:** `DevFlags.meteorDunkLegacy` in [DevFlags.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ReplicatedStorage/Shared/DevFlags.luau), off by default. On, move 6 is the previous procedural move. It is honoured in every game, so setting it in the file rolls production back. In a Studio playtest F8 or the dev link (`client meteor old|new`) flips it for the session, and the [[Animation Lab]] has the same command and key. `DevFlags.meteorCameraOnly` (the move without its own effects, for camera recordings) is kept, Studio only.
 
 **The idea** (unchanged). The move travels the line of three circles: he points at the sky, launches up through the ring, hangs in front of the moon, sets the ball alight, and comes back down the same line with the burning ball leading, through the ring, into the stage. Then he pounds the burning ball, puts the fire out with a HUSS, and points back at where he came from.
 
@@ -129,28 +132,81 @@ How it is tested: both venues' real geometry is dumped from the running game (`r
 
 **What exists in Blender:** `assets/blender/animations/meteor_dunk.py` (body, ball, two shots per venue, events), `tools/blender/huss_venue.py` (schematic sets, and sets built from the real venues' dumps), `tools/blender/huss_fx.py` (effect stand-ins and the ray check of what they cover).
 
-**What exists in the game, on the branch:** the generated clip `Clips/MeteorDunk.luau`; `MeteorFX.luau` (the move's effects and sound, from the game's existing vocabulary); the pilot's entry in `Moves.luau`; a camera track per venue with aim points in the exporter and `ClipPlayer`; the kept flight altitude (`ClipPlayer:keepAltitude`); limits for these clips' cameras in `WorldSpec` (the room at OVERTIME, a keep-out round the party's gate, a floor), with a moved lens turned back onto him and tightened; the venue's stage lights fading for the flight (`WorldFX.showLights`); the camera of these clips reading the clip time the body was posed at, so the two cannot drift apart at full speed; a camera-only mode (`DevFlags.meteorCameraOnly`); lab commands for the clip's own camera and fixed cameras.
+**What exists in the game, on the branch:** the generated clip `Clips/MeteorDunk.luau`; `MeteorFX.luau` (the move's effects and sound, from the game's existing vocabulary); move 6's entry in `Moves.luau`, which names its rollback switch (`legacy`: `Moves.clipOf` plays the clip unless that switch is on); a camera track per venue with aim points in the exporter and `ClipPlayer`; the kept flight altitude (`ClipPlayer:keepAltitude`); limits for these clips' cameras in `WorldSpec` (the room at OVERTIME, a keep-out round the party's gate, a floor), with a moved lens turned back onto him and tightened; the venue's stage lights fading for the flight (`WorldFX.showLights`); the camera of these clips reading the clip time the body was posed at, so the two cannot drift apart at full speed; a camera-only mode (`DevFlags.meteorCameraOnly`); lab commands for the clip's own camera and fixed cameras.
+
+**Fixed while promoting it (2026-11-30, [[Playtest Log]]):**
+- **A move's clock outlived a performer who left.** `ctx.progress` in `CharacterFX.playMove` never ended if the performer left the game, reset or respawned in mid-move, so `MeteorFX`'s parts and the dimmed stage lights could be left behind. It now ends when the move ends, is replaced, or the performer's rig is gone.
+- **Flat boards in the dive.** The fire's tail and the shoulder streaks read as a flat board beside him for a few frames when the lens looked straight along them. They stop drawing while seen end-on.
+
+**For other players** (from the code): `MeteorFX` runs on every client that sees the performer; whatever has a side facing the lens reads that client's own camera; camera knocks and grading stay with the performer or nearby viewers; every client fades the stage's lights for the flight and brings them back.
+
+**The review page and the canvas** were brought up to date on 2026-11-30: every board shows the move as built (the first proposal's pose, fire and timeline boards were replaced by captures of the game and the clip's own timeline).
 
 > [!warning] Unverified
-> - How it reads in motion, and every sound: the lead reads frames and cannot hear the game. That judgement is Andrew's, from the recordings and the playtest.
-> - How the effects look in the engine has been judged from stills only.
-> - Devices: aspect ratios are checked by projection from the real camera; nothing ran on a phone.
-> - Character sizes: run live at two (a new character and the late-game profile); the cap and other body shapes offline only.
-> - The flag is per player: in a shared playtest others see the old move for a performer who has it on.
+> - **Two real players in one server.** Not run: a multi-client test could not be started from the agent's tools. What other players see was checked only by reading the code, a spectator-style preview from the player's own camera, the mid-move respawn and back-to-back show-offs.
+> - **Sound:** not heard by the lead. Andrew has played it; the lead reads frames and cannot hear the game.
+> - **Devices:** aspect ratios are checked by projection from the real camera; nothing ran on a phone.
+> - **Character sizes:** run live at two (a new character and the late-game profile); the cap and other body shapes offline only.
+> - **The rollback in a live server:** flipped and played in a Studio playtest only.
 
-> [!question] Open questions, for Andrew
-> - Whether the pilot convinces him, from the Roblox footage. The other three moves wait for that.
-> - Whether to make the two-line change that clears the gate for the three moves still on the shared camera ([[Known Issues]], [[Playtest Log]] 2026-11-30). It changes how those production moves look.
-> - Whether these cinematics need a way to skip them. There is none today; this has still not been put to him.
+## The shared camera's stopgap
 
-## Agreed, and proposed for the other three moves
+> [!success] Implemented on the `showoff-advanced` branch, 2026-11-30, as a temporary safety fix; not on `main`
+> Andrew allowed it as a stopgap, *"not the deliverable"* ([[Decision Log]]). Each move's own camera replaces it.
 
-> [!todo] Planned (agreed by Andrew on 2026-11-29, [[Decision Log]])
-> - **Pipeline:** Blender is the source of the motion and the camera, and of the reference frames, all from one file per move. Roblox footage is the judge: the build is compared with the references at the same timestamps and recorded at full speed. A Claude Design canvas is the review surface. Gemini is optional. Roblox's text-to-animation generator is not part of it.
-> - **Pilot:** the Meteor Dunk (above). The other three moves wait until it convinces him.
+The procedural moves (1, 2 and 3 after their front view, and 5, 7 and 8) share `cameraFor` in [ShowOffController.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/ShowOffController.luau). Two changes, the ones measured and proposed earlier the same day:
 
-> [!tip] Idea (the lead's, not yet discussed)
-> A direction for each of the other three, one paragraph each on the phase-one page (`review/showoff-advanced/index.html`): the Tornado stays on the floor and close, built from real handles and a real spin; the Galaxy is the quiet one, a dribble that stops coming down; ASCENSION is the widest picture in the game, once.
+1. **A rule for the party in `WorldSpec.clampCamera`** ([WorldSpec.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ReplicatedStorage/Shared/WorldSpec.luau)): a show-off camera stays on the stage's side of the gate, short of it by `WorldSpec.Party.gateKeepClear`.
+2. **The second shot aims nearer the stage** (its aim point in `cameraFor`). The value was chosen by an offline sweep of candidates: the first one tried cleared the gate but put the ball or the body out of the picture on a few frames for big characters; the one in the code has none out of the picture at any of the sizes checked, adds no hidden frame and keeps the gate out of the shot, at the cost of making him slightly smaller in that shot.
+
+`limitClipCamera` calls `clampCamera`, so the party rule also bounds the cameras of clips (the Windmill Dunk's and the Meteor Dunk's). It moves no frame of either: computed from the clips' own data (not probed live), the Meteor Dunk's party camera stays short of the limit at every character size up to the cap and beyond, and the Windmill Dunk's stays far short of it ([[Playtest Log]]). The Meteor Dunk's OVERTIME track is not affected: the rule is the party's.
+
+**What it fixes** (offline at five character sizes up to the cap, and live on the late-game profile; [[Playtest Log]]): the gate is out of the second shot at every size, and the performer is no longer hidden in it.
+
+**What it does not fix:** he is still small in the second shot, seen from behind and above; the first shot still has the gate's pillars and beam behind him (not in front of him); the shared impact effect still washes the frame (in move 8 it whites out the frame round the impact); in move 5 he sits behind the impact's translucent dome near the bottom of the picture for a moment; ASCENSION's column still stands round him; nothing changes at OVERTIME; the moves themselves are unchanged. Move 8 at the cap size has one hidden frame, in its first shot, as before ([[Known Issues]]).
+
+## Andrew's direction for the other three (2026-11-30)
+
+> [!todo] Planned (Andrew, 2026-11-30, [[Decision Log]])
+> - **Tornado Handles, Galaxy Dribble and ASCENSION are to be upgraded, each in its own way.** *"The moves should not all become variations of Meteor Dunk."* Each gets distinctive choreography and signature poses, anticipation and momentum, its own camera path, better basketball interactions, stronger effects and auras, a satisfying impact and recovery, synced audio, and a clear escalation in spectacle up the tiers. His starting points are *"not prescribed choreography"*.
+> - **A camera per move.** *"Don't return to one shared camera path for all advanced moves."* No sign obstruction in any advanced move, at both venues, at every avatar size up to the cap, at phone, desktop and other aspect ratios, every transition validated.
+> - **The motion first.** *"The best animation should remain visually compelling with the effects temporarily disabled."* The Meteor Dunk is *"our baseline, not our ceiling"*: no move is forced to have an enormous explosion or vertical flight.
+> - **Reference-first, as for the Meteor Dunk:** for each move a concept and rationale, references with specific takeaways, a beat sheet, rendered key poses at their timestamps, interpolation and timing, a camera storyboard with framing measurements, the ball's trajectory, the effects frame by frame, audio and impact sync, a full-speed animatic, and Roblox captures at matching timestamps. At least two meaningfully different directions where appropriate, compared, one recommended, put to him before a major replacement.
+> - **Testing:** the lab for iteration; per move full-speed recordings with low and full effects, both venues, normal and late-game sizes, before and after, camera checks and reference-to-Roblox comparisons. The old and new versions stay comparable until each replacement is approved. Rewards, unlocks and balance unchanged unless he approves a change. No unnecessary uploads; not Studio's animation generator.
+> - **Git:** on `showoff-advanced`, each move implemented and tested on its own; `main` untouched until he approves the next merge.
+
+## Proposed: directions for the other three
+
+> [!tip] Idea (the lead's proposals of 2026-11-30, awaiting Andrew's choice). Nothing of this is built.
+> A concept round (rendered key poses in the real venues, camera plans, sight checks on the key frames) was put to him on the directions review page (30 Nov); he has not answered. After the first concept frames the lead changed the directions (below). The direction document and the references (43 pages read, three more on lifting round stones added afterwards, with what could not be verified) are local: `review/showoff-advanced/directions/DIRECTIONS.md` and `research/REFERENCES.md`.
+
+**The four as a set.** The escalation is in how much of the world answers him (the stage, the sky, space, the whole party), not in how high he goes. No two moves share a climax camera or a signature silhouette; no frame is blank; the body carries each move with the effects off.
+
+**What the first concept frames showed (an observation, 2026-11-30, from the lead's renders in the real party venue).** At the party, a camera on the crowd's side looking back at the performer has the gate's pillars and the street outside the party as its backdrop, and a pillar can stand right behind him. So a view of his front is taken either from high up looking down, with the stage as the backdrop, or from the back of the stage with him turned to face it, with the party as the backdrop. The party's string of bulbs also crosses a high camera in front of the stage. The three directions below were changed for this.
+
+**Tornado Handles.** Recommended, *The Eye*: he builds the storm from a body-circle dribble (ankles, knees, waist, head, faster and faster, each circle leaving a ring of wind, so a funnel stacks up round him), is dragged into a spin, stamps to a stop and stands still in the eye with the ball spinning on a finger. The pound is a wide, low straddle with the arm driven to the floor, and it collapses the storm outward along the floor. After it he rises turning and is left facing the back of the stage: the three swipes that keep the ball spinning for the three HUSS beats, and the weather-presenter pose, are played to a low camera at the back of the stage, with the party behind him as the map; one heel spin back to the crowd ends the move. Camera: one unbroken tilted orbit, then high down the funnel (the pound from a high angle, not from straight above: a crouch seen from above is a block), then a slow spiral down to that low camera. Alternative, *The Twister*: he is the storm, a chain of spin moves on a shrinking spiral.
+
+**Galaxy Dribble.** Recommended, *First Light*: the whole move is played to the back of the stage. On the first beat he turns from the crowd to the lens and turns the lights down with one hand. Every bounce leaves a star where the ball hit; he lopes between bounces like an astronaut on the Moon; the ball stops in mid-air and he goes round it into a one-arm freeze; everything falls into the ball in the dark; one two-handed bounce unrolls a flat spiral of stars; three ordinary bounces leave three stars in a row; he turns back to the crowd in the last frames. Camera: far behind the stage, to one side of the gate, on a long lens, looking at the dimmed party, whose lights read as stars behind him; the ball at the centre of the frame with a slow roll in the middle; then low across the floor. Alternative, *The Orrery*: planets circling a figure on the ground, nearer to today's move.
+
+**ASCENSION.** Recommended, *The Mirror Ball*: he lifts the ball the way a strongman lifts a round stone (grip, into his lap, heaved onto a shoulder, pressed overhead), not a barbell's clean and jerk, which held a big ball in front of him and hid him from the lens; it grows at each stage of the lift. At the lockout it becomes the party's mirror ball, lit by the stage's own light shaft as a pin spot while the venue's other lights go out; it carries him up, he swings round on one arm to face the lens and climbs over the top of the ball toward it, then calls the lights with his hands, jumps, and ball and rider drop into the stage as every light comes back; he rides three bounces for the three HUSS beats and catches the ball without looking. Camera: the lift from high in front of him, arcing onto the centre line for the one symmetric frame of the lockout; the one cut is on the held lockout, not when he stands on top; after it the rise is filmed from the back of the stage, low, and the camera rises with him to the picture of him on top with the whole party beyond. Alternative, *The Conductor*: he stays on the stage and lifts the crowd.
+
+**What the references corrected in the first draft:** the Moon gait is a lope, not a two-footed hop; a finger spin is kept alive by strokes down the ball's side, not slaps; a mirror ball gives no light of its own and turns slowly. For the stone lift, three pages on lifting round stones were added to the research file.
+
+**What the game cannot do yet and these would need:** a ball that changes size inside a clip (clips have no field for it); a performer standing on the ball; dimming the whole venue beyond the stage lights that `WorldFX.showLights` fades today; for *The Conductor*, lifting crowd figures.
+
+**Assumptions stated to him:** lengths, rewards, costs and unlock order unchanged; the dark passages are local for other players; the moves keep their colours; no uploads.
+
+> [!question] Open questions, for Andrew (put to him on 2026-11-30)
+> - Which direction for each of the three moves.
+> - Whether the top move's comedy suits him.
+> - The order of work (proposed: Tornado, Galaxy, ASCENSION).
+> - Whether these cinematics should be skippable. Now asked; until he answers the lead assumes no skip.
+
+## Agreed for the whole pass
+
+> [!todo] Planned (agreed by Andrew on 2026-11-29 and confirmed on 2026-11-30, [[Decision Log]])
+> - **Pipeline:** Blender is the source of the motion and the camera, and of the reference frames, all from one file per move. Roblox footage is the judge: the build is compared with the references at the same timestamps and recorded at full speed. A Claude Design canvas is the review surface. Gemini is optional (*"don't block production on its availability"*). Roblox's text-to-animation generator is not part of it.
+> - **The pilot:** the Meteor Dunk, now approved (above).
 
 ## Related
 

@@ -1,4 +1,7 @@
--- METEOR DUNK, the rebuilt move 6 (a pilot: DevFlags.meteorDunkPilot), its effects and sound.
+-- METEOR DUNK, move 6 (the MeteorDunk clip; DevFlags.meteorDunkLegacy rolls it back), its effects
+-- and sound. They play on every client that sees the move: for the performer through the move's
+-- own camera, for anyone else through their own; whatever has a side facing the lens reads the
+-- camera of the client drawing it.
 -- Everything here hangs off the clip's own timeline (assets/blender/animations/meteor_dunk.py):
 -- its events, its frame times and where the body actually is. What each effect is for and when is
 -- the lead's sheet (review/showoff-advanced/meteor/FX_AUDIO.md) with the ring's accents and the
@@ -1024,7 +1027,10 @@ local function step(show, dt: number)
 			show.streak.trail.Enabled = false
 		end
 		local falling = f >= at.dive and f < at.impact
-		show.tail.trail.Enabled = falling
+		-- Seen end-on (the lens close above or below its root) a trail is a wide flat board beside
+		-- him, even slid aside: it stops drawing there and its last stretch fades out.
+		local endOn = along > 0.8
+		show.tail.trail.Enabled = falling and not endOn
 		if falling and math.floor(f / 2) ~= show.smokeStep then
 			show.smokeStep = math.floor(f / 2)
 			VFX.burst(feet, "smoke", Color3.fromRGB(170, 164, 172), 1, { speed = 0.5, size = 1, grow = 2.5, lifetime = 25 / 30, alpha = 0.6, accel = Vector3.zero })
@@ -1032,8 +1038,8 @@ local function step(show, dt: number)
 		if chest then
 			show.left.part.CFrame = CFrame.new(chest.Position - chest.CFrame.RightVector * 0.9 * s)
 			show.right.part.CFrame = CFrame.new(chest.Position + chest.CFrame.RightVector * 0.9 * s)
-			show.left.trail.Enabled = falling
-			show.right.trail.Enabled = falling
+			show.left.trail.Enabled = falling and not endOn
+			show.right.trail.Enabled = falling and not endOn
 		end
 	end
 

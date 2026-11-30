@@ -1,7 +1,7 @@
 ---
 area: ui-vfx-sfx
 status: mixed
-updated: 2026-11-25
+updated: 2026-11-30
 sources:
   - assets/ui/reference/ui2/tokens.json
   - assets/ui/reference/ui2/HANDOFF.md
@@ -41,7 +41,7 @@ sources:
 
 The second redesign of the interface, approved by Andrew on 2026-11-25 and worked on the `ui-overhaul-2` branch. It changes how the game looks and how its menus present things; it does not change what they do. The interface as it was before this branch is the **classic look**, described in [[UI System]], [[UI Design System]], [[UI Layout]] and [[HUD and Panels]]; it stays in the game as the fallback.
 
-> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25: Stages 1, 2, 3A and 3B
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25 (merged into `main` on 2026-11-29): Stages 1, 2, 3A and 3B
 > The look switch and the Glaze HUD (Stage 1, below), approved by the lead with five corrections, all built. The Foil Basketballs collection (Stage 2, below), with the fixes from the review of Stage 1's code. Both checked in Studio at every UI lab device preset ([[Playtest Log]], 2026-11-25); Stage 2 not reviewed by the lead or Andrew yet; nothing on a real device. Stage 3A (Moves and LOCK IN in Foil) is built and checked in Studio, then corrected after the lead's review. Stage 3B (the Glaze everyday windows) is built, accepted by the lead and committed. The finishing round (below) is built and checked in Studio: the overhaul is complete in code. The seven images are uploaded, and the final round (below) settled LOCK IN's wording and confirmation. After Andrew played it, the polish pass (below) made the power and the title, the energy bar, HUSS's full state, the labels and the badges larger and louder, added TITLES, put GIFTS first in REWARDS and made LOCK IN safe in both looks. What waits is outside the code: Andrew's play-through and review, real devices, and the merge (below, under What is open).
 
 ## The idea: two modes, one game
@@ -139,7 +139,7 @@ A second icon atlas beside the classic one: every icon with a white sticker edge
 
 ## Stage 1: the look switch and the Glaze HUD
 
-> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25 (merged into `main` on 2026-11-29)
 > The nine items of HANDOFF.md Stage 1. Numbers live in the code: the material in `Theme.glaze`, the motion in [UI/Motion.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Motion.luau), the sizes in `Layout.GLAZE_SIZES` and the HUD's own proportions in the `GLAZE` table of `Hud.luau`; `tokens.json` stays as the record of what was asked.
 >
 > | # | Item | Where | State |
@@ -161,7 +161,7 @@ A second icon atlas beside the classic one: every icon with a white sticker edge
 
 ### After the lead's review (2026-11-25)
 
-> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25 (merged into `main` on 2026-11-29)
 > The lead approved the Glaze HUD and asked for five corrections ([[Decision Log]]):
 > - **The TV's progression tiles are shorter** (`Layout.GLAZE_SIZES.console`), so four boosts with their timers fit under the goal card; the bubble is back on the tile's top-right corner on every class; the fit counts it and the timers whether or not they show. Four boosts were running their timers under UPGRADES with the earlier tile.
 > - **The codes card answers in place:** CODE REDEEMED with what the code gave (the line of the server's own notice, which the client already received for the banner), ALREADY USED, or NOT A CODE, each in its colour under the field. The banner is unchanged and is still drawn under the window.
@@ -187,7 +187,7 @@ The lead's or the implementer's calls where the design left a gap; each is in [[
 
 ## Stage 2: the Foil Basketballs collection
 
-> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25 (merged into `main` on 2026-11-29)
 > Under the `glaze` look the BALLS button opens the Foil collection; under `classic` the BASKETBALLS panel is unchanged. The numbers live in the code: colours and each ball's card frame in `Theme.foil`, the parts' sizes in [UI/Foil.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Foil.luau) (written as the board's CSS writes them, a box including its border), the two layouts and the fit rule in [UI/BallCollection.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/BallCollection.luau), the timings in `Motion.luau`.
 >
 > | # | Item | Where | State |
@@ -214,7 +214,7 @@ The light and the glows are built from what the atlas has ([[Decision Log]], 202
 
 ### After the review of Stage 1's code (2026-11-25)
 
-> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25 (merged into `main` on 2026-11-29)
 > A review of the Stage 1 commit found defects; fixed in this stage:
 > - **A look switch during a hold on the HUSS button** left HUSS tapping by itself: the old button was destroyed before its release arrived. A hold now ends when the button is built again (`Hud.luau`).
 > - **The press flag before the HUSS:** the HUSS still comes first on the frame, but the button counts as pressed before it, so the third HUSS no longer pops a pressed button (this had changed the classic look).
@@ -225,7 +225,7 @@ The light and the glows are built from what the atlas has ([[Decision Log]], 202
 
 ### After the creative director's review of Stage 2, and the review of its code (2026-11-25)
 
-> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25 (merged into `main` on 2026-11-29)
 > - **The room's light:** dark bands of the edge colour along each side of the window and a stronger spotlight over the featured card; the gold halo reaches about 30 design pixels in ten fainter steps; a Foil window dims the room more than the others (`Theme.foil.backdrop`).
 > - **Type on the compact layout** is never under 15 (the meter's caption apart); the multipliers on the cards, the stage and the fly-up use the real multiplication sign (display only).
 > - **Cost:** the showcase builds only the cards that can be seen, and only the view on screen keeps its cards (counts in [[Playtest Log]]); the gold ring and the focus ring are built the first time they are needed.
@@ -233,7 +233,7 @@ The light and the glows are built from what the atlas has ([[Decision Log]], 202
 
 ## Stage 3A: SHOW-OFF MOVES and LOCK IN in Foil
 
-> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25 (merged into `main` on 2026-11-29)
 > Under the `glaze` look MOVES and LOCK IN open Foil windows; under `classic` the panels are unchanged. What the three Foil windows share moved into `UI/FoilScreen.luau` (now [UI/Windows.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Windows.luau)) (fit and layouts, shell, the action button's forms, arrows, input, the one-request rule, the moments); the new parts are in `Foil.luau`; the colours in `Theme.foil` (each move's card frame, LOCK IN's red and gold); each move's stage light is the game's own move colour (`Moves.COLORS`).
 >
 > | # | Item | Where | State |
@@ -254,7 +254,7 @@ As for the collection, the lights and glows are the atlas's soft glow, not radia
 
 ## Stage 3B: the everyday windows in Glaze
 
-> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25 (merged into `main` on 2026-11-29)
 > Under the `glaze` look UPGRADES, SHOP, SETTINGS, REWARDS and VENUES open Glaze windows; under `classic` the panels are unchanged. What the Foil and Glaze windows share is in `Windows.luau` (renamed from FoilScreen: fit and layouts, the shell, one request at a time with a parallel form for an action that names its item, input and the swipe guard); a Glaze window's life is `GlazeScreen.luau`; its parts are `Glaze.luau`, its colours `Theme.glazeWindow`.
 >
 > | # | Item | Where | State |
@@ -277,7 +277,7 @@ The engine has no radial masks, clip paths or ellipses: the banners' rays and th
 
 ## The finishing round
 
-> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25 (merged into `main` on 2026-11-29)
 > - **The sticker icons, previewed:** `art_preview.py ... icons` puts the Glaze icon atlas into the Studio-only preview; `Icons.override` (written by `icons_module.py`) shows it while the atlas has no id. In the Glaze look every icon `Kit.icon` makes is the sticker one, sized by `Icons.GLAZE_SCALE`, unless it is tinted (the tint would colour its white edge), sized by scale, or listed in `Icons.CLASSIC_ONLY` (the glow, the ray burst, and `hoop`, whose net reads busy with the edge). The tinted `ballwhite` is now only the collection's stand-in when a ball has no picture, so it stays classic.
 > - **Banners and open windows** (the lead's rule, [[Decision Log]]): a banner that repeats what the open window shows is dropped; any other waits in the announcement queue until the window closes, the newest three; toasts still show, above the window. Banners and toasts are stilled by REDUCE EFFECTS under Glaze.
 > - **Upgrades on the compact layout:** all six cards and their BUY buttons without scrolling (no description line; a refusal takes the change's place for a moment; BUY 56 tall). **Settings on the compact layout:** the field, REDEEM and the answer together (no key picture or helper line there).
@@ -289,7 +289,7 @@ The engine has no radial masks, clip paths or ellipses: the banners' rays and th
 
 ## The final round
 
-> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25 (merged into `main` on 2026-11-29)
 > - **LOCK IN says what it resets** (Andrew: *"explicitly explain that LOCK IN resets HUSS Energy and Lock-In Focus"*, [[Decision Log]]). RESETS and KEEPS, checked against `ShopService`'s `rebirth` ([[LOCK IN]]), are six chips each, three to a row (`Foil.chipPanel`, a grid sized in whole design pixels): HUSS POWER, HUSS ENERGY, BASKETBALLS, UPGRADES, LOCK-IN FOCUS, MOVES; RANK, VENUES, TRAINING ZONES, STATS, GAME PASSES, BOOSTS. The window grew to hold the second row (34 design pixels in the wide layout, 32 in the compact one; the bar and the button moved down). A chip's words are set two spaces apart (FredokaOne's space is narrow, and "TRAINING ZONES" read as one word), and the ladder's names have a thin ink edge.
 > - **The confirmation answers every press.** The first press says TAP AGAIN!, lights RESETS (its rim, a light round it, a small pop) and turns the run's bar red with *TAP AGAIN TO LOCK IN: YOUR RUN STARTS OVER*. The button's bar fills in gold through the arming moment (`Motion.lockInArming`; a press while it fills does nothing), the button flashes, and the bar runs down through `Panels.LOCKIN_CONFIRM`, behind the button's icon. The second press says LOCKING IN! until the server answers, then the window closes as before. `lockin info` names the stage (idle, arming, armed, sending).
 > - **The final visual check** with the uploaded art: the HUD and every window at the Studio window and the phone preset, the pictures crisp, nothing clipped or overlapping; a ball purchase and LOCK IN's two presses recorded ([[Playtest Log]]).
@@ -300,7 +300,7 @@ The engine has no radial masks, clip paths or ellipses: the banners' rays and th
 
 ## The polish pass: progression, exaggeration, energy and rewards
 
-> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25 (merged into `main` on 2026-11-29)
 > Andrew, after playing the Glaze HUD: *"Players should not have to squint to understand our game."* Too many important things were small and quiet, and exaggeration is part of the design language. Built, in the Glaze look:
 > - **Power and title, one button** (`Hud.luau`; `Theme.glaze.hud.power` and `.title`): the counter larger; under it the title plate, with the title you hold in its colour, how far you are in per cent, a bar with the next title's name in it, the trophy breaking out of its left end and a gold knob with an arrow on its right. It lifts and grows under the pointer, squashes when pressed, springs back and opens TITLES. A new title lights it in its colour: the early ones hang NEW TITLE! with the bonus under it, the major ones keep the centre banner, which says NEW TITLE! in this look. While a show-off's payout is held back, the plate waits with the counter.
 > - **TITLES** (`TitlesWindow.luau`, in Foil): YOUR TITLE; the progress to the next (per cent, and all-time HUSS Power out of what it needs); NEXT TITLE fully revealed with what it needs and gives; every title on a path of cards with a track under them: the earned ones in their colours with a check, yours raised with YOU, the next with its gold ring and NEXT, the rest mystery cards with no name and no requirement. The path slides to your card and the cards rise in; its arrows, the wheel, a drag and a gamepad's bumpers move it. The rules are read, not changed: titles are `Config.Ranks`, earned with all-time HUSS Power (spending never lowers it and LOCK IN never resets it), each adding `RANK_POWER_BONUS`; the auras named on the cards are CharacterFX's.
@@ -315,7 +315,7 @@ The engine has no radial masks, clip paths or ellipses: the banners' rays and th
 
 ## The mobile pass: a phone HUD of its own
 
-> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-25 (merged into `main` on 2026-11-29)
 > Andrew, after looking at the phone HUD: *"Mobile deserves an intentionally designed layout, not a uniformly scaled-down desktop layout."* The power and title module took 40 to 49% of a phone's width, the numbers crowded the middle of the screen, and the energy bar could reach further left. He asked for at least three genuinely different phone designs, compared in the same scene, the strongest chosen and built without waiting for him, and every alternative kept for his review.
 > - **Three designs, built as live layouts** (`Layout.PHONE_DESIGNS`, data over the arrangement's phone placements): **A Crest** (the module stays at the top centre as a phone-sized object, the counter over a narrower title plate with the per cent in its bar), **B Rail** (the module flattened into one row in the band Roblox keeps for its top bar, starting where Roblox's buttons end), **C Profile** (the module as a card in the top-left corner, the occasional menus moved up into the top bar band as one row). Each tried a different place for the energy numbers. How they compared, the scores and the measurements: [[UI Layout]] (the mobile pass).
 > - **Built: A Crest, refined.** The module is about 30% of a phone's width instead of 40% (36% instead of 49% on a small phone), every word at its size. The energy bar runs from the left thumb's reach to SHOW OFF, a little thicker; HUSS ENERGY stays on its tab at the left end, the numbers moved to the right end beside SHOW OFF, and FULL! lands in the middle of the gold bar. From C came the numbers' move out of the middle; after the first captures the plate was widened so long next titles keep their size, and the training tray went back to two lines over the long bar, its words a size up.
@@ -324,7 +324,7 @@ The engine has no radial masks, clip paths or ellipses: the banners' rays and th
 > [!warning] Unverified
 > Seen only in Studio: in Andrew's device emulator (a 750 by 381 touch screen with Roblox's own thumbstick, jump button and top bar) and in the UI lab's phone, small phone, large phone and Android presets. Not on a real phone, not with a real finger. The left thumb's reach that the bar keeps clear of (`Layout.ROBLOX.thumb`) is a judgment from Roblox's measured thumbstick, not a measurement of thumbs.
 
-> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-29: B Rail V2
+> [!success] Implemented on the `ui-overhaul-2` branch, 2026-11-29 (merged into `main` on 2026-11-29): B Rail V2
 > Andrew compared the four and chose B Rail with the HUSS Power counter apart from the title: the title alone across the top in Roblox's top bar band, HUSS Power on its own at the right above UPGRADES with the boosts beside it, the long energy bar kept, and the payout flying to the counter's new place. It is the default on phones now; A Crest, B Rail, C Profile and the original stay in the lab. How it is laid out and measured: [[UI Layout]] (B Rail V2); the payout: [[Reward Feedback]].
 
 ## What is open

@@ -1,7 +1,7 @@
 ---
 area: ui-vfx-sfx
 status: implemented
-updated: 2026-11-24
+updated: 2026-11-30
 sources:
   - StarterPlayerScripts/Client/UI/Payout.luau
   - StarterPlayerScripts/Client/UI/Results.luau
@@ -15,8 +15,8 @@ sources:
 
 How the game tells you what you earned: lightly, for what you do all the time, and with a celebration for what happens rarely. Andrew's brief of 2026-11-24: the big payout card after every SHOW OFF interrupted the loop it rewards ([[Decision Log]]). What a show-off pays is the server's (`PartyService.luau`); none of this changes it.
 
-> [!warning] Built, not yet accepted
-> On the `ui-polish` branch (from `ui-hybrid`), waiting for Andrew's review. Seen in Studio with real show-offs on the party stage and with sample payouts, at full speed; not on a real device, and the sounds were not heard (the recordings are silent). See [[Verification Status]].
+> [!success] Implemented: built on `ui-polish` (from `ui-hybrid`), on `main` since the merge of 2026-11-29
+> Andrew saw the polish pass and asked for the proportions pass that followed ([[Development Priorities]]); the merge was not a review of each piece. Seen in Studio with real show-offs on the party stage and with sample payouts, at full speed; not on a real device, and the sounds were not heard (the recordings are silent). See [[Verification Status]].
 
 ![[44-ui-polish-reward-fly.jpg]]
 

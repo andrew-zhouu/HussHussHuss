@@ -1,7 +1,7 @@
 ---
 area: references
 status: reference
-updated: 2026-11-24
+updated: 2026-11-30
 ---
 # UI References
 
@@ -68,7 +68,7 @@ A shop panel over a plain test world, with a HUD around it.
 
 ## Where we stand against them
 
-> [!success] Implemented on the `ui-overhaul` branch, 2026-11-24 (awaiting Andrew's review)
+> [!success] Implemented on the `ui-overhaul` branch, 2026-11-24 (merged into `main` on 2026-11-29; Andrew approved the look on 2026-11-24)
 > Points 1 to 6: ink outlines, lips and gloss, one colour per meaning, our own illustrated icons in place of emoji, heavy rounded type with outlines, prices on their own buttons with the power icon. Point 7 only in the store tab, where game passes are gold and products cream. See [[UI Design System]]; what the Creator Store offers is in [[UI Store Research]].
 
 ## What we are not taking

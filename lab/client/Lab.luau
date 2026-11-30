@@ -3,7 +3,7 @@
 --
 -- By hand:   F or click = one HUSS tap     1-8 = play that show-off move     R = replay the last thing
 --            C = next camera               X = effects on/off                H = hide/show the panel
---            F8 = the Meteor Dunk pilot on/off (move 6 from its new clip)
+--            F8 = move 6 as the old procedural Meteor Dunk (the rollback) or the new clip
 -- By script: node tools/devlink.js send client <command> ...
 --   tap [count] [interval]        that many HUSS taps, `interval` seconds apart (default 0.3)
 --   stream <per second> <seconds> taps at a steady rate
@@ -15,7 +15,7 @@
 --   venue party|overtime          the venue a move is played for: which of a clip's cameras `cam clip`
 --                                 uses and which venue its effects are made for; at overtime the clip's
 --                                 camera is kept inside the club as if this stage were OVERTIME's
---   meteor on|off | meteor camera on|off      the Meteor Dunk pilot (DevFlags), and its camera-only mode
+--   meteor old|new | meteor camera on|off     move 6 old (DevFlags.meteorDunkLegacy) or new, and camera-only
 --   fx on|off                     the effects around the motion (the motion must stand without them)
 --   clips on|off                  moves from their authored clips, or the old procedural way
 --   shows on|off                  moves from their choreography (ShowAnim), or the old procedural way
@@ -435,9 +435,9 @@ function commands.meteor(a, b)
 	if a == "camera" then
 		DevFlags.meteorCameraOnly = b == "on" or b == true
 	elseif a ~= nil then
-		DevFlags.meteorDunkPilot = a == "on" or a == true
+		DevFlags.meteorDunkLegacy = a == "old" or a == "legacy"
 	end
-	return string.format("meteor pilot %s | camera only %s | move 6 plays %s", DevFlags.meteorDunkPilot and "ON" or "off",
+	return string.format("meteor dunk: %s | camera only %s | move 6 plays %s", DevFlags.meteorDunkLegacy and "OLD (rollback on)" or "new",
 		DevFlags.meteorCameraOnly and "on" or "off", Moves.clipOf(6) and "the clip" or "the original")
 end
 
@@ -609,7 +609,7 @@ function Lab.init()
 		elseif key == Enum.KeyCode.H then
 			panel.Visible = not panel.Visible
 		elseif key == Enum.KeyCode.F8 then
-			print("[Lab] " .. commands.meteor(DevFlags.meteorDunkPilot and "off" or "on"))
+			print("[Lab] " .. commands.meteor(DevFlags.meteorDunkLegacy and "new" or "old"))
 		else
 			local digit = key.Value - Enum.KeyCode.One.Value + 1
 			if digit >= 1 and digit <= #Config.Moves then

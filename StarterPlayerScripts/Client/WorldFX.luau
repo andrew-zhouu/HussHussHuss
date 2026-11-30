@@ -594,7 +594,7 @@ function WorldFX.lockedFraction(venueId: string?): number
 	return group and group.lockedSmooth or 0
 end
 
--- A show-off that leaves the stage (the Meteor Dunk pilot, MeteorFX) clears the sky above it:
+-- A show-off that leaves the stage (the Meteor Dunk, MeteorFX) clears the sky above it:
 -- `dim` 0..1 fades the stage's light shaft and the moving lights' beams (spots, lasers, the club's
 -- searchlights) while the performer is up there, and `flare` 0..1 lights the stage's ring white-hot
 -- on the landing. Both 0 is the venue as it always is.

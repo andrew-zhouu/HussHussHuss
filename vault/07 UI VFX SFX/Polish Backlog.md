@@ -1,7 +1,7 @@
 ---
 area: ui-vfx-sfx
 status: idea
-updated: 2026-11-24
+updated: 2026-11-30
 ---
 # Polish Backlog
 
@@ -36,7 +36,7 @@ One line: what, why it would help, and where it came from (a playtest, a referen
 
 ## Priority 4: UI
 
-- Done in the UI overhaul (2026-11-24, awaiting review): the older panels re-skinned, illustrated icons in place of emoji, a currency treatment for HUSS Energy and HUSS Power. See [[UI Design System]].
+- Done in the UI overhaul (2026-11-24, on `main` since 2026-11-29): the older panels re-skinned, illustrated icons in place of emoji, a currency treatment for HUSS Energy and HUSS Power. See [[UI Design System]].
 - A store that looks like a store, with a featured offer, before any pass or product goes live. Source: [[UI References]].
 - The last emoji in UI text replaced with icons. Source: [[Known Issues]].
 - The onboarding arrow, the intro card and the VENUES panel's cards in the new style. Source: [[Known Issues]].
@@ -58,7 +58,7 @@ One line: what, why it would help, and where it came from (a playtest, a referen
 ## Priority 4: camera
 
 - Hit-stop on impact; directional kick. Source: [[Camera Feedback]].
-- Done on `vfx-sfx` (2026-11-24, awaiting review): a comfort setting for shake and flashes, Reduce Effects ([[VFX]]).
+- Done on `vfx-sfx` (2026-11-24, on `main` since 2026-11-29; not yet judged by Andrew, [[Verification Status]]): a comfort setting for shake and flashes, Reduce Effects ([[VFX]]).
 - Keep the performer and the ball in frame in the procedural moves' cinematic (no venue sign filling the screen). Source: [[Known Issues]].
 
 ## Priority 5: environment and models

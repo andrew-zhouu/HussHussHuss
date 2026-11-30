@@ -1,7 +1,7 @@
 ---
 area: animation
 status: mixed
-updated: 2026-11-23
+updated: 2026-11-30
 sources:
   - StarterPlayerScripts/Client/ShowOffController.luau
   - StarterPlayerScripts/Client/CharacterFX.luau
@@ -48,10 +48,13 @@ Three shots in the performer's own space, with hard cuts between them at fixed f
 
 Each shot has its own field of view. Indoors the camera position is clamped to stay inside the club.
 
+> [!todo] Built on `showoff-advanced`, not on `main` (2026-11-30): a stopgap
+> At the party the camera is also kept on the stage's side of the gate (`WorldSpec.clampCamera`), and the second shot aims nearer the stage, so THE PARTY sign no longer fills it for grown characters. A temporary safety fix allowed by Andrew; each advanced move is to get its own camera instead ([[Advanced Show-Offs]]).
+
 ### A move's own camera (clips)
 
-> [!success] Implemented on the `visual-overhaul` branch, 2026-11-23
-> A clip carries a camera animated in Blender alongside the body: position, aim and field of view on every frame, and its cuts. `ShowOffController` plays it in the stage's own space, scaled to the avatar and clamped by `WorldSpec.clampCamera`. Seen in Studio recordings at both venues. The Windmill Dunk is the only move with one.
+> [!success] Implemented on the `visual-overhaul` branch, 2026-11-23 (merged into `main` on 2026-11-29)
+> A clip carries a camera animated in Blender alongside the body: position, aim and field of view on every frame, and its cuts. `ShowOffController` plays it in the stage's own space, scaled to the avatar and clamped by `WorldSpec.clampCamera`. Seen in Studio recordings at both venues. On `main` the Windmill Dunk is the only move with one; on `showoff-advanced` the Meteor Dunk has one too, with a track per venue ([[Advanced Show-Offs]]).
 
 The Windmill Dunk has five shots, each for what that part of the move has to show:
 
@@ -75,7 +78,7 @@ While a clip's camera is running, crowd figures standing close to the lens are h
 
 ### Light on the performer
 
-> [!success] Implemented on the `visual-overhaul` branch, 2026-11-23
+> [!success] Implemented on the `visual-overhaul` branch, 2026-11-23 (merged into `main` on 2026-11-29)
 > In `CharacterFX`, placed for each client's own camera. Seen in Studio recordings.
 
 - **A key light** floats between the performer and whoever is watching while a clip plays, so the side they see is lit even many studs up in a night sky.
@@ -100,7 +103,7 @@ After the performer's own show-off, `Results.luau` shows each multiplier landing
 
 ![[04-payout.jpg]]
 
-> [!success] Implemented on the `visual-overhaul` branch, 2026-11-23
+> [!success] Implemented on the `visual-overhaul` branch, 2026-11-23 (merged into `main` on 2026-11-29)
 > In [StarterPlayerScripts/Client/Notifications.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/Notifications.luau). Seen in a Studio recording: payout card, then RANK UP, then the venue card.
 
 The server pays for a show-off the moment it starts, so everything the payout earns used to be announced while the cinematic was still running: the rank-up banner landed on the move's title, and the "you're on the list" card covered the whole move. Those announcements (a rank, a new move or ball, a venue or training zone, a venue lock-in, a reward) now wait for the player's own cinematic and its payout card, and then play one after another. A player who is not in a cinematic sees them at once.
@@ -109,7 +112,7 @@ The server pays for a show-off the moment it starts, so everything the payout ea
 
 > [!success] Observed
 
-- Seven of the eight moves still share the three-shot plan: a crossover and a dive from orbit are framed alike, and their cuts land at fixed fractions.
+- Seven of the eight moves still share the three-shot plan on `main` (six on `showoff-advanced`, where the Meteor Dunk has its own): a crossover and a flight are framed alike, and their cuts land at fixed fractions.
 - No slow motion. The Windmill Dunk freezes for a single frame on its impact and nothing else slows down.
 - Spectators keep their normal camera; only the performer gets the cinematic.
 - The crowd shot and the tableau assume a stage with clear floor around it. That holds at both venues today.
@@ -127,7 +130,7 @@ The server pays for a show-off the moment it starts, so everything the payout ea
 > - Framing that works for vertical clips.
 
 > [!question] Open questions
-> - Can the cinematic be skipped or shortened after the hundredth time? A session contains well over a hundred show-offs.
+> - Can the cinematic be skipped or shortened after the hundredth time? A session contains well over a hundred show-offs. (Put to Andrew for the advanced show-offs on 2026-11-30; not answered.)
 > - How does a longer or slower sequence affect pacing? See [[Balancing]].
 > - Five shots in under five seconds is fast cutting. Is it exciting or tiring on the hundredth viewing, and on a phone?
 

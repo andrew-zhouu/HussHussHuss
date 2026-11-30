@@ -1,7 +1,7 @@
 ---
 area: animation
 status: mixed
-updated: 2026-11-24
+updated: 2026-11-30
 sources:
   - StarterPlayerScripts/Client/Moves.luau
   - StarterPlayerScripts/Client/ShowAnim.luau
@@ -38,10 +38,13 @@ The basketball moves a player performs on a stage. **Priority 1** in [[Developme
 
 The absurdity escalates on purpose: the first three are things a person could do; the last three leave the ground entirely.
 
-## Moves 1 to 3, performed (on the branch, awaiting review)
+> [!todo] Built on `showoff-advanced`, not on `main` (2026-11-30)
+> Move 6 is no longer the procedural move described in the table: it is the rebuilt Meteor Dunk, an authored clip with a camera per venue and its own effects and sound, approved by Andrew, with the old move kept as a rollback (`DevFlags.meteorDunkLegacy`). The procedural moves' shared camera carries a stopgap that keeps it out of the party's gate. Moves 5, 7 and 8 are otherwise unchanged; their rebuilds are proposed, not built. See [[Advanced Show-Offs]]. The table describes `main`.
 
-> [!warning] Built, not yet accepted
-> How they are made is in [[Performed Animation]]. Andrew has not reviewed them. The old versions are the fallback (`shows off`).
+## Moves 1 to 3, performed
+
+> [!success] Implemented: built on `visual-overhaul`, on `main` since the merge of 2026-11-29
+> How they are made is in [[Performed Animation]]. The merge was not a review: Andrew's eye on them is still listed as needed in [[Verification Status]]. The old versions are the fallback (`shows off`).
 
 Each is choreography in its own file, written from a real move watched frame by frame, played bigger than life, and ending in three real HUSSes. Their lengths are unchanged.
 
@@ -57,8 +60,8 @@ For these moves the shared camera plan holds the front view until the HUSSes and
 
 ## The Windmill Dunk, authored
 
-> [!success] Implemented on the `visual-overhaul` branch, 2026-11-23
-> Animated in Blender and played from a baked clip ([[Animation Clip Pipeline]]). It is the first move made this way and is meant as the standard the others are measured against. Run in Studio at both venues and from a spectator's camera; looked at as recordings cut into frames, never yet by a person at full speed. See [[Playtest Log]] and [[Verification Status]]. Not on `main`: it waits for Andrew's review.
+> [!success] Implemented on the `visual-overhaul` branch, 2026-11-23 (merged into `main` on 2026-11-29)
+> Animated in Blender and played from a baked clip ([[Animation Clip Pipeline]]). It is the first move made this way and is meant as the standard the others are measured against. Run in Studio at both venues and from a spectator's camera; looked at as recordings cut into frames, never yet by a person at full speed. See [[Playtest Log]] and [[Verification Status]]. Andrew reviewed it and asked for a higher standard of motion ([[Decision Log]], 2026-11-23); what is still unjudged is in [[Verification Status]].
 
 ![[21-windmill-dunk-cinematic.jpg]]
 

@@ -1,7 +1,7 @@
 ---
 area: crowd
 status: mixed
-updated: 2026-11-23
+updated: 2026-11-30
 sources:
   - StarterPlayerScripts/Client/Crowd.luau
   - StarterPlayerScripts/Client/CrowdClips.luau
@@ -19,7 +19,7 @@ How the crowd is built and driven is in [[Crowd System]]. This note is about the
 
 ## The arc of one show-off
 
-> [!success] Implemented on the `visual-overhaul` branch, 2026-11-23
+> [!success] Implemented on the `visual-overhaul` branch, 2026-11-23 (merged into `main` on 2026-11-29)
 > Seen in Studio recordings at both venues, from the cinematic's cameras and from a camera placed on the stage looking out. It applies to every move; the Windmill Dunk adds a shockwave of its own. Judged from frames, not yet by a person at full speed.
 
 ![[22-windmill-dunk-crowd.jpg]]
@@ -57,28 +57,28 @@ Limits: stiff six-box figures, small repeating motions, no interaction between n
 
 ### Noticing and watching
 
-> [!success] Implemented on the `visual-overhaul` branch, 2026-11-23
+> [!success] Implemented on the `visual-overhaul` branch, 2026-11-23 (merged into `main` on 2026-11-29)
 > Described above. Four stances, picked per person from their seed, so the same person always watches the same way.
 
 Limits: watching is a blend on top of whatever they were doing, not an animation of deciding to look. Nobody nudges a neighbour.
 
 ### Reactions
 
-> [!success] Implemented on the `visual-overhaul` branch, 2026-11-23
+> [!success] Implemented on the `visual-overhaul` branch, 2026-11-23 (merged into `main` on 2026-11-29)
 > Five reactions for the people a show-off converts, in [StarterPlayerScripts/Client/CrowdClips.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/CrowdClips.luau): knocked back a step with arms wheeling; straight up with both arms; hands to the head, staggering; ducking and coming up; pointing and jumping. Each person has one, mirrored for half of them and played larger near the stage. Plus a flinch for people who are not converted. People who were already HUSSing get the old bigger hop and a "!!".
 
 Limits: everyone still reacts within the same second or so of the wave reaching them. No disbelief that lasts, no phones coming out, no one resisting. Roles do not react in character: the bouncer has the same five reactions as everyone else. Seated people keep the old hop.
 
 ### Shockwaves
 
-> [!success] Implemented on the `visual-overhaul` branch, 2026-11-23
+> [!success] Implemented on the `visual-overhaul` branch, 2026-11-23 (merged into `main` on 2026-11-29)
 > For a move that declares one, the wave on the floor and the crowd's timing are the same thing: one origin, one speed.
 
 Limits: only the Windmill Dunk declares one. The dance floor and the lights do not respond as it passes; the venue's lights still burst once at impact.
 
 ### Transition into HUSSING
 
-> [!success] Implemented on the `visual-overhaul` branch, 2026-11-23
+> [!success] Implemented on the `visual-overhaul` branch, 2026-11-23 (merged into `main` on 2026-11-29)
 > Every converting reaction is drawn to end in the HUSS stance, so there is no blend between two unrelated poses. Then the converted pump on the performer's beats. In a whole-venue lock-in everyone pumps in unison and the extras outside join, as before.
 
 Limits: there is still no moment of decision. Nobody looks at their drink, drops it and locks in.

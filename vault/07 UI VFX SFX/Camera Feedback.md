@@ -1,7 +1,7 @@
 ---
 area: ui-vfx-sfx
 status: mixed
-updated: 2026-11-23
+updated: 2026-11-30
 sources:
   - StarterPlayerScripts/Client/VFX.luau
   - StarterPlayerScripts/Client/ShowOffController.luau
@@ -32,7 +32,7 @@ A knock is felt fully by the performer, at half strength by someone standing clo
 
 ## Comfort
 
-> [!success] Implemented on the `visual-overhaul` branch, 2026-11-23
+> [!success] Implemented on the `visual-overhaul` branch, 2026-11-23 (merged into `main` on 2026-11-29)
 > Roblox has a **Reduce Motion** setting of its own in the player's menu. For anyone who has it on, shake, jolt, the field-of-view punch and the screen flash are cut to a fraction (`VFX.REDUCED_MOTION`). The moves, the camera's cuts and the effects in the world are unchanged. The `calm` dev command forces it on or off for testing.
 
 > [!warning] Unverified

@@ -1,7 +1,7 @@
 ---
 area: meta
 status: reference
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 # HUSS HUSS HUSS Simulator
 
@@ -12,7 +12,7 @@ The knowledge base for the first Roblox game from Genko Studios: what the game i
 How this vault is organised and the rules for writing in it: [[About This Vault]].
 
 > [!success] On `main` since 2026-11-29
-> Andrew approved merging `ui-overhaul-2` into `main` on 2026-11-29. That branch carried every pass since 2026-11-23, so everything this page describes as being on a branch (`visual-overhaul`, the `ui-...` branches, `vfx-sfx`, `venue-audio`, `ui-overhaul-2`) is on `main` now. Where a note says something waits for his review, that still stands: see [[Verification Status]] and the [[Decision Log]].
+> Andrew approved merging `ui-overhaul-2` into `main` on 2026-11-29. That branch carried every pass since 2026-11-23, so `visual-overhaul`, the `ui-...` branches, `vfx-sfx`, `venue-audio` and `ui-overhaul-2` are all on `main` now. Only `showoff-advanced`, the current pass, is not. Where a note says something waits for his review, that still stands: see [[Verification Status]] and the [[Decision Log]].
 
 ## Now: the visual overhaul
 
@@ -28,19 +28,23 @@ Andrew revised this order on 2026-11-23 after reviewing phase 1. Interface and e
 
 The plan and its rules: [[Development Priorities]]. The picture: [[Visual Overhaul Roadmap.canvas]].
 
-> [!todo] Where the phase stands
-> The animation pipeline works: Blender to the running game, proven by measurement ([[Animation Clip Pipeline]]). The first sequence made with it is finished on the `visual-overhaul` branch and waiting for Andrew's review: the Windmill Dunk as an authored move ([[SHOW OFF Moves]]), with its own five-shot camera ([[Show-Off Cinematics]]) and a crowd that watches, reacts as the shockwave reaches it and HUSSes on the performer's beats ([[Crowd Choreography]]). The old version is kept as a fallback. Andrew reviewed that work and asked for a higher standard of motion, starting with the HUSS and the first moves ([[Decision Log]]). In answer, also on the branch and waiting for his review: an animation lab ([[Animation Lab]]), a whole-body HUSS, and moves 1 to 3 rebuilt as choreography performed at run time ([[Performed Animation]]). Moves 5 to 8 are unchanged. What has and has not been checked is in [[Verification Status]].
+> [!todo] Now: the advanced show-offs (on `showoff-advanced`, not merged)
+> Moves 5 to 8 redone from concrete references. The Meteor Dunk is rebuilt, approved by Andrew on 2026-11-30 and the default move 6 on the branch, with the old move as a rollback; a temporary stopgap keeps the shared camera of the other moves out of the party's gate; directions for Tornado Handles, Galaxy Dribble and ASCENSION are proposed and wait for his choice. See [[Advanced Show-Offs]].
 
-## Now: the UI overhaul
+> [!success] Where the phase stands: merged into `main` on 2026-11-29
+> The animation pipeline works: Blender to the running game, proven by measurement ([[Animation Clip Pipeline]]). The first sequence made with it is the Windmill Dunk as an authored move ([[SHOW OFF Moves]]), with its own five-shot camera ([[Show-Off Cinematics]]) and a crowd that watches, reacts as the shockwave reaches it and HUSSes on the performer's beats ([[Crowd Choreography]]); the old version is kept as a fallback. Andrew reviewed that work and asked for a higher standard of motion, starting with the HUSS and the first moves ([[Decision Log]]). In answer: an animation lab ([[Animation Lab]]), a whole-body HUSS, and moves 1 to 3 rebuilt as choreography performed at run time ([[Performed Animation]]). All of it was built on `visual-overhaul` and is on `main` since the merge of 2026-11-29. The merge is not a review of each piece: what Andrew has not yet looked at or heard is listed in [[Verification Status]].
 
-Andrew's brief of 2026-11-24 made a major UI overhaul the current pass ([[Development Priorities]]). On the `ui-overhaul` branch and waiting for his review: a visual identity and component kit ([[UI Design System]]), original icons, a rebuilt HUD for desktop and phone, restyled panels, payout and unlock cards and announcements ([[HUD and Panels]]), and a [[UI Lab]] for looking at any screen in any state on any device. The Creator Store research is in [[UI Store Research]].
+## The UI overhaul (merged into `main` on 2026-11-29)
 
-Andrew approved the look and asked for a layout, responsiveness and interaction pass. On the `ui-layout` branch, also waiting for his review: the HUD laid out as data by importance, three candidate arrangements with one chosen, state-driven HUSS and SHOW OFF buttons, and layout tools in the lab ([[UI Layout]], [[UI Layout Research]]).
+Andrew's brief of 2026-11-24 made a major UI overhaul a pass of its own ([[Development Priorities]]). Built on the `ui-overhaul` branch: a visual identity and component kit ([[UI Design System]]), original icons, a rebuilt HUD for desktop and phone, restyled panels, payout and unlock cards and announcements ([[HUD and Panels]]), and a [[UI Lab]] for looking at any screen in any state on any device. The Creator Store research is in [[UI Store Research]].
 
-He then asked for a hybrid layout (`ui-hybrid`, H1 Split chosen) and, after playing it, a polish pass (`ui-polish`, waiting for his review): an ordinary SHOW OFF now pays out without a card, milestones get a celebration ([[Reward Feedback]]); the goal card has the top-right corner with the boosts under it; the left menu is bigger. A proportions pass (`ui-proportions`) then set the sizes and padding of the menu, the progression tiles and the energy bar ([[UI Layout]]).
+Andrew approved the look and asked for a layout, responsiveness and interaction pass, built on `ui-layout`: the HUD laid out as data by importance, three candidate arrangements with one chosen, state-driven HUSS and SHOW OFF buttons, and layout tools in the lab ([[UI Layout]], [[UI Layout Research]]).
 
-> [!todo] Next: UI Overhaul 2.0
-> On 2026-11-25 Andrew approved a second redesign, worked on `ui-overhaul-2`: **Glaze** for the gameplay HUD and everyday menus, **Foil** for the Basketballs collection, with original art for every ball and move. It is designed, not built; the current UI stays as the fallback. See [[UI Overhaul 2]].
+He then asked for a hybrid layout (`ui-hybrid`, H1 Split chosen) and, after playing it, a polish pass (`ui-polish`): an ordinary SHOW OFF now pays out without a card, milestones get a celebration ([[Reward Feedback]]); the goal card has the top-right corner with the boosts under it; the left menu is bigger. A proportions pass (`ui-proportions`) then set the sizes and padding of the menu, the progression tiles and the energy bar ([[UI Layout]]). The sound passes followed (`vfx-sfx`, `venue-audio`: [[Sound System]], [[Venue Audio]]).
+
+On 2026-11-25 Andrew approved a second redesign, **UI Overhaul 2.0**, built on `ui-overhaul-2`: **Glaze** for the gameplay HUD and everyday menus, **Foil** for the Basketballs collection, with original art for every ball and move, and the earlier look kept as the classic fallback (F6). See [[UI Overhaul 2]].
+
+Every one of these branches is on `main` since Andrew approved merging `ui-overhaul-2` on 2026-11-29 ([[Decision Log]]). What he has and has not reviewed of each is in [[Verification Status]].
 
 ## Map of the vault
 
@@ -70,7 +74,7 @@ He then asked for a hybrid layout (`ui-hybrid`, H1 Split chosen) and, after play
 - [[Animation Bible]]: every animation, how it is made, where it falls short
 - [[SHOW OFF Moves]] · [[Show-Off Cinematics]] · [[HUSS Animation]]
 - [[Performed Animation]]: how the HUSS and the first moves are animated now · [[Animation Lab]]: where animation is looked at
-- [[Advanced Show-Offs]]: the overhaul of moves 5 to 8, its rules, what they are today, what is proposed
+- [[Advanced Show-Offs]]: the overhaul of moves 5 to 8, its rules, the rebuilt Meteor Dunk (approved, on the branch), the shared camera's stopgap, the directions proposed for the other three
 - [[Animation Quality Standards]]: the bar, in draft
 
 ### 6. Crowd

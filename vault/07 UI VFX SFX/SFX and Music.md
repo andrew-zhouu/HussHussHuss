@@ -1,7 +1,7 @@
 ---
 area: ui-vfx-sfx
 status: mixed
-updated: 2026-11-25
+updated: 2026-11-30
 sources:
   - StarterPlayerScripts/Client/Audio.luau
   - StarterPlayerScripts/Client/SoundBank.luau
@@ -34,7 +34,7 @@ Since the overhaul of 2026-11-24 (on the `vfx-sfx` branch) most sounds are **cue
 
 ## Sound effects by job
 
-> [!success] Implemented on the `vfx-sfx` branch, 2026-11-24
+> [!success] Implemented on the `vfx-sfx` branch, 2026-11-24 (merged into `main` on 2026-11-29)
 > Triggered and traced in Studio; **not heard by anyone yet**. Cue names are in `SoundBank.luau`.
 
 | Job | Sounds |
@@ -85,7 +85,7 @@ A clip's sounds are fired by the same timeline markers as its effects ([[Animati
 
 ## Music and places
 
-> [!success] Implemented on the `venue-audio` branch, 2026-11-25
+> [!success] Implemented on the `venue-audio` branch, 2026-11-25 (merged into `main` on 2026-11-29)
 > The venues' music, their DJs and what each place sounds like are now in [[Venue Audio]]: new tracks for both venues (candidates in the sound lab), the club heard through its walls and doors, DJ breakdowns that hand the room to the chant, and ambience for the court, the alley, the party and the club.
 
 ### The previous soundscape

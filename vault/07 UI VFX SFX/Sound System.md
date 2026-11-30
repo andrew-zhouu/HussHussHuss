@@ -1,7 +1,7 @@
 ---
 area: ui-vfx-sfx
 status: mixed
-updated: 2026-11-25
+updated: 2026-11-30
 sources:
   - StarterPlayerScripts/Client/Audio.luau
   - StarterPlayerScripts/Client/SoundBank.luau
@@ -20,7 +20,7 @@ sources:
 
 How the game's sound is put together since the VFX and SFX overhaul of 2026-11-24: the palette, the mixer, the voice, and the two modules that give the HUSS and the crowd their sound and look. What each sound is *for* is in [[SFX and Music]]; the effects in [[VFX]].
 
-> [!success] Implemented on the `vfx-sfx` branch, 2026-11-24
+> [!success] Implemented on the `vfx-sfx` branch, 2026-11-24 (merged into `main` on 2026-11-29)
 > Runs in Studio without script errors, and every piece below was triggered and traced there ([[Playtest Log]]).
 
 > [!warning] Unverified
@@ -65,7 +65,7 @@ Volumes are saved with the player in tenths. The older on/off switches for music
 > [!warning] A temporary reference, for development only
 > Since 2026-11-24 the voice is a take Andrew chose from the vocals-only track of a video (`huss_second_take.wav`). Its source and licence are **not established**. It is for development and testing in Studio only, uploaded to Roblox privately for that, and it **must be replaced before the game is published** ([[Known Issues]], [[Decision Log]]). The file is not in Git: it stays in `assets/audio/_local/`, and `assets/SOURCES.md` records where it came from.
 
-> [!success] Implemented on the `vfx-sfx` branch, 2026-11-24
+> [!success] Implemented on the `vfx-sfx` branch, 2026-11-24 (merged into `main` on 2026-11-29)
 > Replaced the text-to-speech voice in every gameplay path. What was tested in Studio is in [[Playtest Log]].
 
 **The take** is one person saying HUSS HUSS HUSS in 0.68 seconds, the third the strongest. Its words are measured, never cut by the clock. [huss_voice.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/audio/huss_voice.py) finds three things for each word:
@@ -126,7 +126,7 @@ How a crowd uses these voices is in "The chant", below.
 
 ## The HUSS (HussFeel)
 
-> [!success] Implemented on the `vfx-sfx` branch, 2026-11-24
+> [!success] Implemented on the `vfx-sfx` branch, 2026-11-24 (merged into `main` on 2026-11-29)
 
 One HUSS, in time: the tap starts the push and the floating word; the breath goes out (or, voiced, a word of the take, timed to land with the ball); the ball meets the floor (a dribble cue, a ring and a puff of dust where it hit). The **third beat** adds the hard bounce, the body's weight, a gold ring and, as momentum builds, sparks.
 
@@ -146,7 +146,7 @@ All of it is pooled: a handful of emitters that move to where the ball lands, an
 
 ## Show-offs and the crowd (ShowFeel)
 
-> [!success] Implemented on the `vfx-sfx` branch, 2026-11-24
+> [!success] Implemented on the `vfx-sfx` branch, 2026-11-24 (merged into `main` on 2026-11-29)
 
 - **The move gets the room:** the venue's music steps back from the show-off's start until its impact (further for the performer than for anyone watching). Music dips from different sources combine: the deepest one going wins, so a chanting crowd cannot undo a show-off's dip.
 - **The wave:** each guest the move converts throws a few sparks where they stand. The performer hears a run of rising ticks that keeps pace with the INSPIRED counter, never closer together than a sixteenth note, instead of one ding per guest.
@@ -200,7 +200,7 @@ Measured on the same two show-offs:
 
 ### The clear mix: a chant you can recognize
 
-> [!success] Implemented on the `vfx-sfx` branch, 2026-11-25
+> [!success] Implemented on the `vfx-sfx` branch, 2026-11-25 (merged into `main` on 2026-11-29)
 > The default (`ShowFeel.reactions = "clear"`). Measured in Studio; not yet heard by Andrew. The lab's CROWD VERSION row compares it with the last pass ("new") and the one before ("previous").
 
 Andrew, after the audience pass: the celebrations are good, but *"I still can't hear the crowd collectively chanting 'HUSS HUSS HUSS' as clearly as I'd like."*
@@ -257,7 +257,7 @@ Single guests' voices now take any of the loaded crowd voices (8, or 16 with the
 
 ## The audience (CrowdReact)
 
-> [!success] Implemented on the `vfx-sfx` branch, 2026-11-24 (later)
+> [!success] Implemented on the `vfx-sfx` branch, 2026-11-24 (merged into `main` on 2026-11-29) (later)
 > Triggered, measured and recorded in Studio; not yet heard by Andrew. Off with `ShowFeel.reactions = "previous"` or the classic sounds.
 
 Around the chant, [CrowdReact.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/CrowdReact.luau) makes the crowd answer what happens in front of it, in proportion. A crowd that has not turned gives ordinary HUSSing nothing. Big moments get big answers.
@@ -296,7 +296,7 @@ Crowd voices that call out are 3D sounds where their guest stands (`Audio.cueAt`
 
 ## The sound lab
 
-> [!success] Implemented on the `vfx-sfx` branch, 2026-11-24
+> [!success] Implemented on the `vfx-sfx` branch, 2026-11-24 (merged into `main` on 2026-11-29)
 
 **F7** in a Studio playtest shows a panel on the right of the screen, and hides it again (or `client fx panel`; `client fx panel venue` opens it on its VENUE AUDIO page). Studio only, like all the dev tools. The engine marks F7 as already handled in a playtest, so the key is taken whatever that flag says; until 2026-11-25 it was not, and F7 never opened the panel. Its rows:
 

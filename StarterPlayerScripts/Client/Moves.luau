@@ -6,8 +6,8 @@
 -- A move with a show or a clip keeps its procedural version as the fallback: set
 -- Moves.useShows = false or Moves.useClips = false (DevTools: `shows off`, `clips off`) and it
 -- plays the old way. No animation assets are uploaded.
--- A clip that is still a pilot (its entry names a `pilot` switch in DevFlags) plays only while that
--- switch is on, and only in Studio; off, the move is exactly what it was.
+-- A move whose clip replaced a procedural move can be rolled back: its entry names a `legacy`
+-- switch in DevFlags, and while that is on the move plays the old way.
 --
 -- Shared timeline for every move:
 --   u 0.00 - 0.58  the move itself (builds up)
@@ -20,7 +20,6 @@
 -- ballScale, ballSpin (radians/second). No ball field = carried in the right hand.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 
 local DevFlags = require(ReplicatedStorage.Shared.DevFlags)
 local Audio = require(script.Parent.Audio)
@@ -521,8 +520,8 @@ local function felt(ctx): number
 	return ctx.isLocal and 1 or math.clamp(1 - ctx.cameraDistance / 60, 0, 1) * 0.5
 end
 
--- METEOR DUNK (clip, a pilot: DevFlags.meteorDunkPilot). Its effects and sound are MeteorFX's,
--- made with these same helpers.
+-- METEOR DUNK (clip; the previous procedural move is the rollback: DevFlags.meteorDunkLegacy).
+-- Its effects and sound are MeteorFX's, made with these same helpers.
 MeteorFX.use({ sound = sound, signature = signature, felt = felt, floorAt = floorAt })
 local meteorClip = loadClip("MeteorDunk")
 if meteorClip then
@@ -777,10 +776,10 @@ Moves.list = {
 	},
 	{
 		pose = meteorDunk,
-		-- The rebuilt move, while DevFlags.meteorDunkPilot is on (Studio only): the clip with its
-		-- own camera per venue, MeteorFX's effects from its first frame (begin) and events, and the
-		-- shockwave the crowd reacts to. Off, everything below `trail` is the move as it was.
-		pilot = "meteorDunkPilot",
+		-- The clip with its own camera per venue, MeteorFX's effects from its first frame (begin)
+		-- and events, and the shockwave the crowd reacts to. With DevFlags.meteorDunkLegacy on,
+		-- everything below `trail` is the previous move instead (pose and cues).
+		legacy = "meteorDunkLegacy",
 		clip = meteorClip,
 		begin = MeteorFX.begin,
 		events = MeteorFX.events,
@@ -870,16 +869,16 @@ function Moves.get(id: number)
 	return Moves.list[id] or Moves.list[1]
 end
 
--- Whether a move's pilot switch lets its clip play (a move without one always may).
-local function piloted(definition): boolean
-	return definition.pilot == nil or (DevFlags[definition.pilot] == true and RunService:IsStudio())
+-- Whether a move's clip plays: not while its rollback switch (DevFlags, `legacy`) is on.
+local function current(definition): boolean
+	return definition.legacy == nil or DevFlags[definition.legacy] ~= true
 end
 
 -- The Blender clip this move plays, or nil when it is procedural (or clips are switched off, or it
--- is a pilot that is switched off).
+-- is rolled back to its previous version).
 function Moves.clipOf(id: number)
 	local definition = Moves.list[id]
-	return Moves.useClips and definition and definition.clip and piloted(definition) and definition.clip or nil
+	return Moves.useClips and definition and definition.clip and current(definition) and definition.clip or nil
 end
 
 -- The choreography this move is performed from (ShowAnim), or nil when it has none (or shows are

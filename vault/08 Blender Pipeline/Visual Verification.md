@@ -104,17 +104,17 @@ A schematic set in Blender is not the venue. These tools test a camera against t
 > [!warning] What it cannot tell
 > It tests named points on the body, not the whole silhouette, and the effects are not in the dump (the live probe ignores them too). Whether an effect covers the performer is checked in Blender with `huss_fx.covering`, on stand-ins. Moving parts (the crowd, lights) are in a dump where they were at that moment.
 
-## Recording a pilot
+## Recording a rebuilt move against the old one
 
 > [!todo] Built on `showoff-advanced`, not on `main` (2026-11-30)
 
-A move rebuilt behind a switch (the Meteor Dunk pilot, `DevFlags.meteorDunkPilot`) is recorded with the switch on, and the move as it was with the switch off, from the same cameras:
+A rebuilt move is recorded next to the move as it was, from the same cameras. For the Meteor Dunk the new move is the default and the old one is its rollback (`DevFlags.meteorDunkLegacy`); while it was a pilot the switch worked the other way round. Andrew asked that old and new stay comparable until each replacement is approved ([[Decision Log]]).
 
-- **The switch:** `meteor on` and `meteor off` on the dev link (client), or F8 in a Studio playtest, in the game and in the [[Animation Lab]]. `meteor` alone says what is on and which venues the clip has a camera for.
-- **Camera-only mode:** `meteor camera on` plays the pilot with every effect in the game off for the move (its own, the shared impact, the crowd's confetti, the CO2 jets, the ball's trail; the sounds stay), so particles cannot hide a camera problem in a recording.
+- **The switch:** `meteor old` and `meteor new` on the dev link (client), or F8 in a Studio playtest, in the game and in the [[Animation Lab]]. `meteor` alone says which version plays and which venues the clip has a camera for.
+- **Camera-only mode:** `meteor camera on` plays the Meteor Dunk with every effect in the game off for the move (its own, the shared impact, the crowd's confetti, the CO2 jets, the ball's trail; the sounds stay), so particles cannot hide a camera problem in a recording.
 - **In the lab:** `venue party` or `venue overtime` picks which of the clip's cameras and which venue's limits apply; `cam clip` looks through the clip's own camera; `cam ground` and `cam flight` are two fixed cameras for a move that flies, one at the stage's edge and one side-on holding the whole flight.
-- **Before and after:** with the switch off, slowed previews of the old moves are compared frame by frame with recordings made before the change, to show that nothing else moved.
-- **Frame by frame:** `freeze` holds a pilot show-off on a frame, `pose` and the probe give the body and the real camera, and the same frame rebuilt by `huss_replay` from the clip is set against them.
+- **Before and after:** with the new move switched out, slowed previews of the old moves are compared frame by frame with recordings made before the change, to show that nothing else moved.
+- **Frame by frame:** `freeze` holds a show-off on a frame, `pose` and the probe give the body and the real camera, and the same frame rebuilt by `huss_replay` from the clip is set against them.
 - **Studio in front.** Bring Studio's window to the front before a take: an unfocused window records at about half the rate (see above).
 
 ## Recording what was checked

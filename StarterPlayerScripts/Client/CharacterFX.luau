@@ -652,10 +652,11 @@ function CharacterFX.playMove(player: Player, info, originCFrame: CFrame)
 	ctx.venue = info.venue
 	ctx.character = rig.character
 	ctx.ball = rig.ball
-	-- How far into this move the body is (0..1, held where `freeze` holds it), or nil once it is over.
+	-- How far into this move the body is (0..1, held where `freeze` holds it), or nil once it is over:
+	-- ended, replaced by another move, or its performer gone (left the game, reset, respawned).
 	ctx.progress = function(): number?
 		local move = rig.move
-		if not move or move.ctx ~= ctx then
+		if not move or move.ctx ~= ctx or rigs[player] ~= rig or rig.root.Parent == nil then
 			return nil
 		end
 		if CharacterFX.freezeTime then

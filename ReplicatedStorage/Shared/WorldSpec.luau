@@ -50,6 +50,7 @@ WorldSpec.Party = {
 	-- 27.8) that a show-off camera made per venue stays out of (WorldSpec.keepOutOfGate): halfX either
 	-- side of the stage's centre line, `height` up from the stage, halfDepth either side of the gate.
 	gateKeepOut = { halfX = 17.5, height = 29, halfDepth = 4 },
+	gateKeepClear = 3, -- how far short of the gate any show-off camera stays (WorldSpec.clampCamera)
 	floorCenter = Vector3.new(0, 0.45, -138), -- top of the dance floor
 	tilesX = 10,
 	tilesZ = 7,
@@ -247,8 +248,22 @@ function WorldSpec.musicMuffle(id: string, position: Vector3): number
 	return math.clamp(((position - venue.floorCenter).Magnitude - venue.musicNear) / venue.musicFade, 0, 1)
 end
 
--- Keeps a camera position inside the venue's walls (the club is indoors; the party has no walls).
+-- Keeps a camera position inside the venue's walls (the club is indoors), and at the party on the
+-- stage's side of the gate arch (Party.gateKeepClear studs short of it), so a show-off camera never
+-- looks at a performer through THE PARTY sign. (A stopgap for the shared camera of the procedural
+-- moves until each has a camera of its own: vault, Advanced Show-Offs and the Playtest Log of
+-- 2026-11-30. Clip cameras pass through here too (limitClipCamera) and none reaches the limit: the
+-- Meteor Dunk's stays under it at every character size, the Windmill Dunk's far short of it.)
 function WorldSpec.clampCamera(id: string, position: Vector3): Vector3
+	if id == "party" then
+		local party = WorldSpec.Party
+		local side = math.sign(party.gateZ - party.stage.Z) -- which way "behind the stage" runs
+		local limit = party.gateZ - side * party.gateKeepClear
+		if (position.Z - limit) * side > 0 then
+			return Vector3.new(position.X, position.Y, limit)
+		end
+		return position
+	end
 	if id ~= "overtime" then
 		return position
 	end

@@ -76,14 +76,14 @@ When a limb goes from FK to IK or back, key everything it depends on first. A ma
 ### A camera for each venue
 
 > [!todo] Built on `showoff-advanced`, not on `main`
-> Used so far only by the Meteor Dunk pilot ([[Advanced Show-Offs]]), which the game plays only behind `DevFlags.meteorDunkPilot`. Run in Studio at both venues; not reviewed by Andrew.
+> Used so far only by the Meteor Dunk ([[Advanced Show-Offs]]), move 6 on the branch since Andrew approved it on 2026-11-30. Run in Studio at both venues.
 
 A move whose `cameras(take, venue)` takes a `venue` argument gets a camera made for each of the game's venues (`huss_export.VENUES`, or the move's own `VENUES`), so each room gets shots made for its own geometry (at the party, the gate behind the stage; at OVERTIME, the roof). [meteor_dunk.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/assets/blender/animations/meteor_dunk.py) is the example: two shots, `A` and `B`, for each venue. `build()` leaves the scene with the first venue's shots; the exporter rebuilds the shots once per venue and samples each (`huss_export.venue_cameras`). Each track also records its aim point on every frame, so the game can turn a lens that a venue's limit moved back onto what it was looking at. A move whose `cameras()` takes no venue is exported exactly as before.
 
 ### A flight that keeps its height
 
 > [!todo] Built on `showoff-advanced`, not on `main`
-> Used only by the Meteor Dunk pilot.
+> Used only by the Meteor Dunk.
 
 A clip's travel is scaled to the avatar. A move designed against the venue's own heights (through a ring, under a roof) can opt out for its climb: `clip:keepAltitude("takeoff")` in [Moves.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/Moves.luau) keeps the height climbed above the root's height on that event the clip's own, and `ClipPlayer:drop` lowers the body, a ball on its own path, the camera's eye and its aim by the difference on each frame. The camera's distance still scales with the character. `huss_replay.keep_altitude` and `drop` do the same offline.
 
@@ -101,7 +101,7 @@ A clip's travel is scaled to the avatar. A move designed against the venue's own
 - `stalls(rows)`: frames where something fast all but stops and then carries on the same way. That is what a hitch looks like in numbers.
 - `huss_replay.framing(clip, rig, frames)` and `huss_replay.film(...)`: the frame as the game will show it, on the stand-in or on a measured avatar ([[Visual Verification]]). For a clip with a camera per venue, `huss_replay.load_clip(source, venue=)` picks the venue's track.
 - `huss_venue.party()` and `huss_venue.overtime()`: schematic sets of the venues, so a film frame shows what is behind the performer. `huss_venue.real(venue)` builds the venue from its dump instead (every visible part as the game has it), where the dump exists.
-- `huss_fx`: stand-ins for a move's effects in reference frames, with `covering()` to check by ray that none stands between the lens and the performer. Written for the Meteor Dunk pilot ([[Advanced Show-Offs]]).
+- `huss_fx`: stand-ins for a move's effects in reference frames, with `covering()` to check by ray that none stands between the lens and the performer. Written for the Meteor Dunk ([[Advanced Show-Offs]]).
 
 ![[26-windmill-dunk-blender-strobe.jpg]]
 
@@ -116,7 +116,7 @@ The move's own `check()` reports what a picture cannot: a held ball below the fl
 ### Can the camera see him?
 
 > [!todo] Built on `showoff-advanced`, not on `main`
-> Written for the advanced show-offs and run on the Windmill Dunk and the Meteor Dunk pilot. The offline and live checks agreed on the Windmill Dunk ([[Verification Status]]).
+> Written for the advanced show-offs and run on the Windmill Dunk, the Meteor Dunk and the shared camera's stopgap. The offline and live checks agreed on the Windmill Dunk ([[Verification Status]]).
 
 A film frame shows a schematic set; the real venue has more in it. The sight check tests a camera against the venue as the game builds it, from a dump of its parts taken in a running playtest (the working files are in the git-ignored `review/showoff-advanced/venues/`):
 
@@ -146,8 +146,8 @@ An entry may also carry `wave = { right, back, speed }`: a shockwave from that p
 The clip's camera needs nothing here: if the clip has one, `ShowOffController` uses it ([[Show-Off Cinematics]]). A clip with a camera per venue plays the track of the venue the show-off is in.
 
 > [!todo] Built on `showoff-advanced`, not on `main`
-> - An entry may name a `pilot` switch in [DevFlags.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ReplicatedStorage/Shared/DevFlags.luau): `Moves.clipOf` then returns the clip only while that switch is on, and only in Studio. Off, the move is exactly what it was. The Meteor Dunk pilot uses `meteorDunkPilot`.
-> - An entry may carry `begin`: a function started on the clip's first frame, for effects that run all through the move rather than on one event (the pilot's [MeteorFX.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/MeteorFX.luau)).
+> - An entry whose clip replaced a procedural move may name a `legacy` switch in [DevFlags.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ReplicatedStorage/Shared/DevFlags.luau): `Moves.clipOf` plays the clip unless that switch is on, in every game, and with it on the move is the previous procedural one (the rollback). The Meteor Dunk uses `meteorDunkLegacy`. (Until 2026-11-30 the same field was a `pilot` switch that let the clip play only while on, and only in Studio.)
+> - An entry may carry `begin`: a function started on the clip's first frame, for effects that run all through the move rather than on one event (the Meteor Dunk's [MeteorFX.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/MeteorFX.luau)).
 
 The move keeps its old procedural pose as the fallback. `Moves.useClips = false` plays every move the old way.
 
@@ -188,7 +188,7 @@ A clip with a camera per venue (on `showoff-advanced`) has `camera`, the first v
 > - **The performer does not travel.** The avatar's root stays where the show-off started; only the body moves relative to it. A move must end where it began, or the body snaps back when control returns.
 > - **Contacts depend on proportions.** One hand on the ball is exact on every avatar. Two hands, a hand on the floor, or a held ball on the floor are only exact on the rig the move was authored on. The game puts a ball that the clip has on the floor on the floor, and never lets a held ball through it, but it cannot move the hand to match.
 > - **The letterbox hides a tenth of the picture** top and bottom. Frame for the middle three quarters.
-> - **The camera is in the stage's space.** It assumes clear floor around the performer and is clamped to the venue. A shot far from the stage is at the mercy of whatever is built there. On `showoff-advanced`, a clip with a camera per venue is held to more limits (`WorldSpec.limitClipCamera`: the room, a keep-out round the party's gate, a floor above the stage), and a lens a limit moved is turned back onto its aim point with its field of view tightened (`ClipPlayer.aimed`). A lens nothing moved plays exactly as exported. The shared camera and clips with one camera keep `WorldSpec.clampCamera` alone.
+> - **The camera is in the stage's space.** It assumes clear floor around the performer and is clamped to the venue. A shot far from the stage is at the mercy of whatever is built there. On `showoff-advanced`, a clip with a camera per venue is held to more limits (`WorldSpec.limitClipCamera`: the room, a keep-out round the party's gate, a floor above the stage), and a lens a limit moved is turned back onto its aim point with its field of view tightened (`ClipPlayer.aimed`). A lens nothing moved plays exactly as exported. The shared camera and clips with one camera keep `WorldSpec.clampCamera` alone, which on `showoff-advanced` also keeps a camera at the party on the stage's side of the gate ([[Advanced Show-Offs]], the shared camera's stopgap).
 > - **A move has the length the game gives it.** Changing a move's length changes pacing, which is a balance change. See [[Balancing]].
 > - **Clip files are large text files.** A move of this length is tens of kilobytes of numbers. They are generated: never edit one by hand.
 

@@ -124,7 +124,10 @@ local function cameraFor(u: number, origin: CFrame, torso: Vector3, moveId: numb
 		-- Behind and above: the shockwave rolling through the crowd.
 		local k = (u - first) / (second - first)
 		local height = Moves.heightAt(moveId, u, scale)
-		return L(4.5 - k * 2, 8.5 + k * 3 + math.min(height, 14) * 0.35, 17 + k * 5), L(0, 0.5 + math.min(height, 20) * 0.4, -24), 72
+		-- (It looks at the near crowd, 12 in front of him: with the camera kept on the stage's
+		-- side of the party's gate, an aim further out dropped him, or the ball, below the picture
+		-- for big avatars; review/showoff-advanced/stopgap/sweep_aim.txt.)
+		return L(4.5 - k * 2, 8.5 + k * 3 + math.min(height, 14) * 0.35, 17 + k * 5), L(0, 0.5 + math.min(height, 20) * 0.4, -12), 72
 	end
 	-- Over the shoulder: you, HUSSing, and everyone HUSSing back.
 	local k = (u - second) / (1 - second)
@@ -368,7 +371,7 @@ ShowOffController.simulate = onShowOff
 
 function ShowOffController.init()
 	Hud.onShowOffPressed = ShowOffController.request
-	MeteorFX.world = WorldFX -- the Meteor Dunk pilot clears the venue's sky while he is up there
+	MeteorFX.world = WorldFX -- the Meteor Dunk clears the venue's sky while he is up there
 	Net.event("ShowOff").OnClientEvent:Connect(onShowOff)
 
 	UserInputService.InputBegan:Connect(function(input, processed)

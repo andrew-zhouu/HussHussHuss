@@ -1,7 +1,7 @@
 ---
 area: animation
 status: mixed
-updated: 2026-11-29
+updated: 2026-11-30
 sources:
   - StarterPlayerScripts/Client/CharacterFX.luau
   - StarterPlayerScripts/Client/Moves.luau
@@ -19,8 +19,8 @@ The reference for every animation in the game: what exists, how it is made, wher
 
 | Animation | Who | Made by | Note |
 | --- | --- | --- | --- |
-| The crossover HUSS (awaiting review) | Player avatars and the ball | `HussAnim.luau`, `Body.luau` | [[Performed Animation]], [[HUSS Animation]] |
-| Moves 1 to 3 as choreography (awaiting review) | Player avatars and the ball | `ShowAnim.luau`, `Shows/` | [[Performed Animation]], [[SHOW OFF Moves]] |
+| The crossover HUSS (on `main`; not yet reviewed by Andrew) | Player avatars and the ball | `HussAnim.luau`, `Body.luau` | [[Performed Animation]], [[HUSS Animation]] |
+| Moves 1 to 3 as choreography (on `main`; not yet reviewed by Andrew) | Player avatars and the ball | `ShowAnim.luau`, `Shows/` | [[Performed Animation]], [[SHOW OFF Moves]] |
 | HUSS stance and pump | Player avatars | `CharacterFX.luau` | [[HUSS Animation]] |
 | Dribble, one bounce per HUSS | The ball | `CharacterFX.luau` | [[HUSS Animation]] |
 | Eight show-off moves | Player avatars and the ball | `Moves.luau` | [[SHOW OFF Moves]] |

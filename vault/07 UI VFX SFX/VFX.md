@@ -1,7 +1,7 @@
 ---
 area: ui-vfx-sfx
 status: mixed
-updated: 2026-11-24
+updated: 2026-11-30
 sources:
   - StarterPlayerScripts/Client/VFX.luau
   - StarterPlayerScripts/Client/HussFeel.luau
@@ -41,7 +41,7 @@ Visual effects: the one-shot effects around actions, and the lights and motion t
 
 ## The HUSS
 
-> [!success] Implemented on the `vfx-sfx` branch, 2026-11-24
+> [!success] Implemented on the `vfx-sfx` branch, 2026-11-24 (merged into `main` on 2026-11-29)
 > In [StarterPlayerScripts/Client/HussFeel.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/HussFeel.luau). Seen in Studio recordings (`review/vfx-sfx/`), not yet by Andrew.
 
 Where the ball meets the floor: a ring of light flat on the floor, white turning cyan with momentum, and a low puff of dust. On the third beat a wider gold ring (orange once locked in), sparks from charging up, and a blink of a star where it lands once locked in. Around the player a light gathers with momentum and pulses on each beat, cyan to gold to orange. When the tank fills, a gold ring at the feet. Nothing on the floor during a show-off: the move owns the picture.
@@ -54,7 +54,7 @@ Two older layers were thinned **when HUSSing fast** (held, or tapped faster than
 
 Each procedural show-off move lists its own cues and shares one impact routine that scales with the move's number. See [[SHOW OFF Moves]]. A few moves build bespoke effects on the spot: the tornado's dust devil, the meteor's crater, the galaxy's planets.
 
-> [!success] Changed on the `vfx-sfx` branch, 2026-11-24
+> [!success] Changed on the `vfx-sfx` branch, 2026-11-24 (merged into `main` on 2026-11-29)
 > - **The ball's trail is each move's own:** its colour, and a length that grows with the move's family, from a street move's quick snap to the sky moves' long arcs (`trail` on each move in `Moves.luau`). The ball's own look comes back when the move ends.
 > - **The Meteor Dunk's ball catches fire** for the first half of the move.
 > - **The Spin Cycle throws a small ring of air** at its feet as it turns.
@@ -63,7 +63,7 @@ Each procedural show-off move lists its own cues and shares one impact routine t
 >
 > Seen in Studio recordings. The trail and the fire are hard to see at the 15 frames a second Studio records in the background, and on the procedural moves the camera is too far from the ball to show them ([[Known Issues]]).
 
-> [!success] Implemented on the `visual-overhaul` branch, 2026-11-23
+> [!success] Implemented on the `visual-overhaul` branch, 2026-11-23 (merged into `main` on 2026-11-29)
 > A move played from a clip does not use the shared impact. Its effects hang off **named events on its own timeline**, which are markers set in Blender next to the keys ([[Animation Clip Pipeline]]): the Windmill Dunk has dust where the ball is pounded, a ring where he takes off, and at the impact a crater, two tight rings, the wave, sparks that go up and away, a thin pillar along the line the ball leaves on, and a light. Each is placed where the clip puts the ball or the feet, so an effect appears where the contact is. The impact was redesigned around one rule: the landing pose is the picture, so nothing may cover it and nothing may white the frame out. The shared impact did both.
 
 ## The living venues
@@ -87,7 +87,7 @@ The full list of tags and what sets them is in [[World Building System]].
 
 ## Confetti for the big moments
 
-> [!success] Implemented on the `vfx-sfx` branch, 2026-11-24
+> [!success] Implemented on the `vfx-sfx` branch, 2026-11-24 (merged into `main` on 2026-11-29)
 > In [CrowdReact.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/CrowdReact.luau); seen in Studio recordings ([[Playtest Log]]). Not yet judged by Andrew.
 
 The party's confetti above the dance floor only drifts down slowly, so a show-off's impact read as a gentle fall from the ceiling. The audience pass ([[Sound System]]) adds bursts that fly. Each is the engine's square particle in five colours. Each piece flutters (its squash flips back and forth over its life) and has a size of its own.
