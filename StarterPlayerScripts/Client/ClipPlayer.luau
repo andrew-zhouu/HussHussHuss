@@ -13,6 +13,12 @@
 --   ball.pos, camera "root space": X = the performer's right, Y = up from the floor they stand
 --                    on, Z = behind them. The show-off origin CFrame maps it into the world
 --   ball.inRight/inLeft  the ball in that hand's own space, used while the hand holds it
+--
+-- Cameras per venue: a clip may carry its camera for each venue the move is designed for.
+-- `camera` is then the first venue's track (it names its `venue`) and `cameras` holds the others
+-- by venue id; such tracks also have `aim`, the point each frame looks at (root space), so a
+-- camera the venue's walls moved can be turned back onto it (ClipPlayer.aimed). A clip with one
+-- camera plays it everywhere, exactly as exported.
 
 local ClipPlayer = {}
 ClipPlayer.__index = ClipPlayer
@@ -62,17 +68,31 @@ function ClipPlayer.load(data)
 			holdLeft = data.ball.holdLeft,
 		}
 	end
-	if data.camera then
+	local function track(camera)
 		local cut = {}
-		for _, frame in data.camera.cuts do
+		for _, frame in camera.cuts do
 			cut[frame + 1] = true -- this frame starts a new shot: never blend into it
 		end
-		self.camera = {
-			pos = vectors(data.camera.pos, frames),
-			rot = rotations(data.camera.rot, frames),
-			fov = data.camera.fov,
+		return {
+			pos = vectors(camera.pos, frames),
+			rot = rotations(camera.rot, frames),
+			fov = camera.fov,
 			cut = cut,
+			aim = camera.aim and vectors(camera.aim, frames) or nil,
 		}
+	end
+	if data.camera then
+		self.camera = track(data.camera)
+		self.cameras = {}
+		if data.camera.venue then
+			self.cameras[data.camera.venue] = self.camera
+		end
+		for venue, camera in data.cameras or {} do
+			self.cameras[venue] = track(camera)
+		end
+		-- Made per venue (the advanced show-offs' pipeline): the venue's own limits apply to it in
+		-- full (WorldSpec.keepOutOfGate as well as clampCamera).
+		self.venueCameras = data.camera.venue ~= nil
 	end
 	self.events = {}
 	self.eventTimes = {}
@@ -109,19 +129,67 @@ function ClipPlayer:root(i0: number, i1: number, a: number): Vector3
 	return self.rootPos[i0]:Lerp(self.rootPos[i1], a)
 end
 
+-- A clip whose flight keeps its own altitude on every avatar (opt-in, per clip: Moves). Its travel
+-- is scaled to the avatar like any clip's, except the height it climbs above where it stood on
+-- `event` (the takeoff): that is the clip's own, because the venue it was designed against (a ring,
+-- a ceiling) does not grow with him. ClipPlayer:drop says by how much.
+function ClipPlayer:keepAltitude(event: string)
+	local at = self.eventTimes[event]
+	local frame = at and math.clamp(math.floor(at * self.fps + 0.5) + 1, 1, self.frames) or 1
+	self.altitudeBase = self.rootPos[frame].Y
+end
+
+-- How far below where `reach` alone would put them everything the clip places on this frame goes:
+-- the body's root, a ball on its own path, the camera's eye and its aim point. 0 for any clip that
+-- does not keep its altitude.
+function ClipPlayer:drop(i0: number, i1: number, a: number, reach: number): number
+	local base = self.altitudeBase
+	if not base then
+		return 0
+	end
+	local d0 = math.max(0, self.rootPos[i0].Y - base) * (reach - 1)
+	local d1 = math.max(0, self.rootPos[i1].Y - base) * (reach - 1)
+	return d0 + (d1 - d0) * a
+end
+
 -- Time of a named event in seconds, or nil.
 function ClipPlayer:eventTime(name: string): number?
 	return self.eventTimes[name]
 end
 
--- Camera in root space: position, rotation, vertical field of view. Shots cut, so the frame
--- before a cut is held rather than blended into the next shot.
-function ClipPlayer:cameraAt(i0: number, i1: number, a: number): (Vector3, CFrame, number)
-	local camera = self.camera
+-- Camera in root space: position, rotation, vertical field of view, and the point it looks at
+-- (nil when the clip has none). Shots cut, so the frame before a cut is held rather than blended
+-- into the next shot. venueId picks that venue's track when the clip has one per venue.
+function ClipPlayer:cameraAt(i0: number, i1: number, a: number, venueId: string?): (Vector3, CFrame, number, Vector3?)
+	local camera = venueId and self.cameras[venueId] or self.camera
+	local aim = camera.aim
 	if a <= 0 or camera.cut[i1] then
-		return camera.pos[i0], camera.rot[i0], camera.fov[i0]
+		return camera.pos[i0], camera.rot[i0], camera.fov[i0], aim and aim[i0]
 	end
-	return camera.pos[i0]:Lerp(camera.pos[i1], a), camera.rot[i0]:Lerp(camera.rot[i1], a), camera.fov[i0] + (camera.fov[i1] - camera.fov[i0]) * a
+	return camera.pos[i0]:Lerp(camera.pos[i1], a),
+		camera.rot[i0]:Lerp(camera.rot[i1], a),
+		camera.fov[i0] + (camera.fov[i1] - camera.fov[i0]) * a,
+		aim and aim[i0]:Lerp(aim[i1], a)
+end
+
+-- The camera in the world: its CFrame and vertical field of view. `wanted` is where the clip puts
+-- the lens, `position` where it may be (the venue keeps it inside its walls: WorldSpec.clampCamera),
+-- `rotation` and `fov` as exported. Where nothing moved the lens, or the clip has no aim point, both
+-- are used exactly. Where the lens was moved, it is turned to look at `aim` (the aim point in the
+-- world), keeping the exported roll as near as it can, and the lens closes by as much as the aim
+-- point got farther away, so he keeps his size: never under REAIM_MIN_FOV, never wider than exported.
+ClipPlayer.REAIM_MIN_FOV = 20
+function ClipPlayer.aimed(wanted: Vector3, position: Vector3, rotation: CFrame, aim: Vector3?, fov: number): (CFrame, number)
+	if aim and (position - wanted).Magnitude > 1e-3 then
+		local look = aim - position
+		local up = rotation.UpVector
+		if look.Magnitude > 1e-3 and math.abs(look.Unit:Dot(up)) < 0.999 then
+			local ratio = (aim - wanted).Magnitude / look.Magnitude
+			local zoomed = math.deg(2 * math.atan(math.tan(math.rad(fov) / 2) * ratio))
+			return CFrame.lookAt(position, aim, up), math.clamp(zoomed, math.min(ClipPlayer.REAIM_MIN_FOV, fov), fov)
+		end
+	end
+	return CFrame.new(position) * rotation, fov
 end
 
 return ClipPlayer

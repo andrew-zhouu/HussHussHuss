@@ -6,6 +6,8 @@
 -- A move with a show or a clip keeps its procedural version as the fallback: set
 -- Moves.useShows = false or Moves.useClips = false (DevTools: `shows off`, `clips off`) and it
 -- plays the old way. No animation assets are uploaded.
+-- A clip that is still a pilot (its entry names a `pilot` switch in DevFlags) plays only while that
+-- switch is on, and only in Studio; off, the move is exactly what it was.
 --
 -- Shared timeline for every move:
 --   u 0.00 - 0.58  the move itself (builds up)
@@ -17,8 +19,13 @@
 -- ball = Vector3(right, height above ground, back) relative to where the move started,
 -- ballScale, ballSpin (radians/second). No ball field = carried in the right hand.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local DevFlags = require(ReplicatedStorage.Shared.DevFlags)
 local Audio = require(script.Parent.Audio)
 local ClipPlayer = require(script.Parent.ClipPlayer)
+local MeteorFX = require(script.Parent.MeteorFX)
 local VFX = require(script.Parent.VFX)
 
 local Moves = {}
@@ -514,6 +521,16 @@ local function felt(ctx): number
 	return ctx.isLocal and 1 or math.clamp(1 - ctx.cameraDistance / 60, 0, 1) * 0.5
 end
 
+-- METEOR DUNK (clip, a pilot: DevFlags.meteorDunkPilot). Its effects and sound are MeteorFX's,
+-- made with these same helpers.
+MeteorFX.use({ sound = sound, signature = signature, felt = felt, floorAt = floorAt })
+local meteorClip = loadClip("MeteorDunk")
+if meteorClip then
+	-- Its flight is designed against the venues' heights (through the ring, under the roof): it
+	-- keeps the clip's own altitude above the takeoff on every avatar (ClipPlayer:keepAltitude).
+	meteorClip:keepAltitude("takeoff")
+end
+
 -- WINDMILL DUNK (clip). Event names are the markers in assets/blender/animations/windmill_dunk.py,
 -- and the positions are where that file puts the ball and the feet. Everything here hangs off the
 -- move's own timeline, so picture, sound and crowd stay together.
@@ -760,6 +777,14 @@ Moves.list = {
 	},
 	{
 		pose = meteorDunk,
+		-- The rebuilt move, while DevFlags.meteorDunkPilot is on (Studio only): the clip with its
+		-- own camera per venue, MeteorFX's effects from its first frame (begin) and events, and the
+		-- shockwave the crowd reacts to. Off, everything below `trail` is the move as it was.
+		pilot = "meteorDunkPilot",
+		clip = meteorClip,
+		begin = MeteorFX.begin,
+		events = MeteorFX.events,
+		wave = MeteorFX.wave(meteorClip),
 		-- The meteor: the ball catches fire on the way up and comes down burning.
 		trail = 0.5,
 		cues = {
@@ -845,10 +870,16 @@ function Moves.get(id: number)
 	return Moves.list[id] or Moves.list[1]
 end
 
--- The Blender clip this move plays, or nil when it is procedural (or clips are switched off).
+-- Whether a move's pilot switch lets its clip play (a move without one always may).
+local function piloted(definition): boolean
+	return definition.pilot == nil or (DevFlags[definition.pilot] == true and RunService:IsStudio())
+end
+
+-- The Blender clip this move plays, or nil when it is procedural (or clips are switched off, or it
+-- is a pilot that is switched off).
 function Moves.clipOf(id: number)
 	local definition = Moves.list[id]
-	return Moves.useClips and definition and definition.clip or nil
+	return Moves.useClips and definition and definition.clip and piloted(definition) and definition.clip or nil
 end
 
 -- The choreography this move is performed from (ShowAnim), or nil when it has none (or shows are

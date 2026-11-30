@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local Stats = game:GetService("Stats")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local DevFlags = require(ReplicatedStorage.Shared.DevFlags)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Net = require(ReplicatedStorage.Shared.Net)
 local TrainingZones = require(ReplicatedStorage.Shared.TrainingZones)
@@ -296,10 +297,40 @@ function commands.clips(mode)
 	local names = {}
 	for id, definition in Moves.list do
 		if definition.clip then
-			table.insert(names, string.format("%d = %s (%.2fs, %d frames)", id, definition.clip.name, definition.clip.duration, definition.clip.frames))
+			local pilot = definition.pilot and (", pilot " .. (DevFlags[definition.pilot] and "on" or "off")) or ""
+			table.insert(names, string.format("%d = %s (%.2fs, %d frames%s)", id, definition.clip.name, definition.clip.duration, definition.clip.frames, pilot))
 		end
 	end
 	return string.format("clips %s | %s", Moves.useClips and "on" or "off", #names > 0 and table.concat(names, ", ") or "none loaded")
+end
+
+-- meteor | meteor on|off | meteor camera on|off: the rebuilt Meteor Dunk (move 6), a pilot behind
+-- DevFlags.meteorDunkPilot (F8 flips it too), and its camera-only mode (none of its own effects).
+-- For this session, on this client: the server and the payout do not know or care.
+local function meteorStatus(): string
+	local clip = Moves.list[6] and Moves.list[6].clip
+	local venues = {}
+	for venue in clip and clip.cameras or {} do
+		table.insert(venues, venue)
+	end
+	table.sort(venues)
+	return string.format(
+		"meteor pilot %s | camera only %s | clip %s | cameras: %s | move 6 plays %s",
+		DevFlags.meteorDunkPilot and "ON" or "off",
+		DevFlags.meteorCameraOnly and "on" or "off",
+		clip and string.format("%s (%.2fs, %d frames)", clip.name, clip.duration, clip.frames) or "NOT LOADED",
+		#venues > 0 and table.concat(venues, ", ") or "one for every venue",
+		Moves.clipOf(6) and "the clip" or "the original"
+	)
+end
+
+function commands.meteor(a, b)
+	if a == "camera" then
+		DevFlags.meteorCameraOnly = b == "on" or b == true
+	elseif a ~= nil then
+		DevFlags.meteorDunkPilot = a == "on" or a == true
+	end
+	return meteorStatus()
 end
 
 -- shows | shows on | shows off: play moves from their choreography (ShowAnim), or the old way.
@@ -3127,6 +3158,10 @@ function DevTools.init()
 		elseif input.KeyCode == Enum.KeyCode.F6 then
 			local look = LabTheme.setLook(LabTheme.look == "glaze" and "classic" or "glaze")
 			Hud.toast(look == "glaze" and "Look: GLAZE (F6 for classic)" or "Look: CLASSIC (F6 for Glaze)")
+		elseif input.KeyCode == Enum.KeyCode.F8 then
+			-- F8 flips the Meteor Dunk pilot (DevFlags.meteorDunkPilot) for the next show-off.
+			DevFlags.meteorDunkPilot = not DevFlags.meteorDunkPilot
+			Hud.toast(DevFlags.meteorDunkPilot and "Meteor Dunk: NEW (pilot). F8 for the original" or "Meteor Dunk: ORIGINAL. F8 for the pilot")
 		end
 	end)
 	-- The art preview, when this build carries its data and some atlas is not uploaded yet: in the

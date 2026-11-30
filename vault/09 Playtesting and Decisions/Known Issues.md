@@ -1,7 +1,7 @@
 ---
 area: playtesting
 status: reference
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 # Known Issues
 
@@ -15,7 +15,7 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 
 **The shared impact effect hides the landing** of the seven procedural moves: its smoke fills the screen for most of a second. The Windmill Dunk no longer uses it. Its flash was cut to a low tint of the move's colour, and Ascension's white flash removed, on `vfx-sfx` on 2026-11-24; the smoke is unchanged. *Seen in Studio recordings, 2026-11-23 and 2026-11-24.* See [[VFX]].
 
-**The camera loses the performer in the procedural moves (5 to 8).** It follows them so high into the night sky that they are a dot by the moon, then swings round behind them and frames the venue's sign (THE PARTY fills the screen) while the crowd converts. Effects on the ball (the Meteor Dunk's fire, the trail) cannot be seen from there. *Seen in Studio recordings of the Meteor Dunk and Ascension, 2026-11-24.* See [[Show-Off Cinematics]].
+**The camera loses the performer in the procedural moves (5 to 8).** It follows them so high into the night sky that they are a dot by the moon, then swings round behind them and frames the venue's sign (THE PARTY fills the screen) while the crowd converts. Effects on the ball (the Meteor Dunk's fire, the trail) cannot be seen from there. *Seen in Studio recordings of the Meteor Dunk and Ascension, 2026-11-24.* See [[Show-Off Cinematics]]. **Measured 2026-11-30 ([[Playtest Log]]):** the second shot of the shared `cameraFor` stands behind the performer at a distance multiplied by the character's scale, and the party's gate is there; from about four rebirths the camera is behind the gate and the sign fills the frame. A two-line change that clears it is tested and waits for Andrew; the Meteor Dunk's rebuilt camera (a pilot behind `DevFlags.meteorDunkPilot`) does not use the shared camera.
 
 **The sound has not been heard.** Studio recordings on this PC are silent and nothing can record the sound without installing a recording driver, which Andrew has not asked for. Sound can only be judged live in Studio, with the sound lab ([[Sound System]]). *2026-11-24.*
 

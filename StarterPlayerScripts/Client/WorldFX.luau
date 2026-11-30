@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 
 local Venues = require(ReplicatedStorage.Shared.Venues)
 local Crowd = require(script.Parent.Crowd)
+local VFX = require(script.Parent.VFX)
 
 local WorldFX = {}
 
@@ -28,6 +29,7 @@ local PALETTE = {
 local LOCKED_A = Color3.fromRGB(255, 140, 40)
 local LOCKED_B = Color3.fromRGB(255, 236, 200)
 local STAGE_CLOSED = Color3.fromRGB(150, 40, 60)
+local RING_FLARE = Color3.fromRGB(255, 244, 214) -- the stage's ring on a landing that shakes it (showLights)
 local DARK = Color3.fromRGB(26, 22, 40)
 local BLACK = Color3.new(0, 0, 0)
 local TILE_DIM = 0.5 -- neon tiles at full value blow out the whole floor
@@ -70,6 +72,8 @@ local function collect()
 			stageClosed = false,
 			townMode = false,
 			flash = 0, -- 0..1 extra brightness after a show-off
+			dim = 0, -- 0..1: the light shaft and the moving lights taken out of the sky (WorldFX.showLights)
+			ringFlare = 0, -- 0..1: the stage's ring lit white-hot (WorldFX.showLights)
 			lastStep = -1,
 			frame = #groupList,
 			carriedDt = 0,
@@ -327,7 +331,7 @@ local function stepGroup(group, step: number, beat: number, locked: number)
 		end
 	end
 	-- Lasers rest for one phrase in four, and go orange with everything else.
-	local lasersOn = floor(beat / 8) % 4 ~= 3 or locked > 0.5
+	local lasersOn = (floor(beat / 8) % 4 ~= 3 or locked > 0.5) and group.dim < 0.5
 	for _, laser in group.lasers do
 		if laser.ray then
 			laser.ray.Enabled = lasersOn
@@ -377,9 +381,16 @@ local function updateGroup(group, dt: number, now: number, clock: number, camera
 			ring.Color = (active and LOCKED_B or LOCKED_A):Lerp(LOCKED_A, pulse)
 			ring.Transparency = active and 0 or 0.35
 		end
+		if group.ringFlare > 0 then
+			ring.Color = ring.Color:Lerp(RING_FLARE, group.ringFlare)
+			ring.Transparency *= 1 - group.ringFlare
+		end
 	end
 	if group.stageShaft then
 		local base = group.stageClosed and 0.95 or (group.stageActive and (0.55 + 0.1 * sin(clock * 5)) or 0.86)
+		if group.dim > 0 then
+			base += (1 - base) * group.dim
+		end
 		if base ~= group.shaftLevel then
 			group.shaftLevel = base
 			group.stageShaft.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, base), NumberSequenceKeypoint.new(1, 1) })
@@ -433,7 +444,7 @@ local function updateGroup(group, dt: number, now: number, clock: number, camera
 		local color = spot.color or PALETTE[1]
 		if spot.light then
 			spot.light.Color = color
-			spot.light.Brightness = 5 + kick * 3 + flash * 8
+			spot.light.Brightness = (5 + kick * 3 + flash * 8) * (1 - group.dim)
 		end
 		local lens = group.lenses[i]
 		if lens then
@@ -583,6 +594,39 @@ function WorldFX.lockedFraction(venueId: string?): number
 	return group and group.lockedSmooth or 0
 end
 
+-- A show-off that leaves the stage (the Meteor Dunk pilot, MeteorFX) clears the sky above it:
+-- `dim` 0..1 fades the stage's light shaft and the moving lights' beams (spots, lasers, the club's
+-- searchlights) while the performer is up there, and `flare` 0..1 lights the stage's ring white-hot
+-- on the landing. Both 0 is the venue as it always is.
+function WorldFX.showLights(venueId: string, dim: number, flare: number)
+	local group = groups[venueId]
+	if not group then
+		return
+	end
+	group.dim = math.clamp(dim, 0, 1)
+	group.ringFlare = math.clamp(flare, 0, 1)
+	local off = group.dim >= 0.5
+	if off ~= (group.beamsOff == true) then
+		group.beamsOff = off
+		for _, spot in group.spots do
+			if spot.cone then
+				spot.cone.Enabled = not off
+			end
+		end
+		for _, laser in group.lasers do
+			if laser.ray and off then
+				laser.ray.Enabled = false -- (they come back on the venue's next step)
+			end
+		end
+		for _, s in searchlights do
+			local beam = s.part:FindFirstChild("Beam")
+			if beam then
+				beam.Enabled = not off
+			end
+		end
+	end
+end
+
 -- Venue-wide reaction to a show-off's big moment.
 function WorldFX.burst(venueId: string?, strength: number)
 	local group = groups[venueId or "party"]
@@ -590,6 +634,9 @@ function WorldFX.burst(venueId: string?, strength: number)
 		return
 	end
 	group.flash = math.max(group.flash, math.clamp(strength, 0, 1))
+	if VFX.quiet then
+		return -- effects off (the animation lab, a camera-only recording): the lights, no particles
+	end
 	if group.confettiSource then
 		for _, emitter in group.confettiSource:GetChildren() do
 			if emitter:IsA("ParticleEmitter") then

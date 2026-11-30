@@ -1,13 +1,67 @@
 ---
 area: playtesting
 status: log
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 # Playtest Log
 
 Dated results, newest first. Entries are not rewritten; a correction is a new entry. Each says what was run, on which build, and what kind of evidence it is. Use the [[Playtest Entry]] template.
 
 Numbers here are a record of what was true on the date. The current values live in the code.
+
+---
+
+## 2026-11-30: The Meteor Dunk pilot in Roblox: both venues, two character sizes, behind a flag
+
+**Build:** `showoff-advanced`, the game rebuilt with `tools\dev.ps1 cycle`, `DevFlags.meteorDunkPilot` on for the session (off by default); the animation lab for the first checks. **Kind of evidence:** the game's real camera, body parts and ball read by script on every frame (`tools/studio/sight_probe.luau`) in the real party venue and in OVERTIME, on Andrew's avatar at the early profile's size and the late-game profile's; frames frozen in the game and compared by script with the clip rebuilt from the Blender data (`tools/blender/huss_replay.py`); Studio recordings at full speed with the window in front; stills. By Opus agents from the lead's briefs; the lead read the numbers, the stills and the recordings' frames. The lead does not judge motion and cannot hear the game. Working files: `review/showoff-advanced/meteor/roblox/` and `review/showoff-advanced/meteor/v4/`.
+
+**What was run.** The clip exported from `assets/blender/animations/meteor_dunk.py` with a camera track for each venue; the pilot at the party and at OVERTIME at both sizes, with its effects and in the camera-only mode; today's move with the flag off, for comparison.
+
+**Flag off is unchanged.** Slowed previews of move 6 and of the Windmill Dunk, compared frame by frame with recordings made before the pilot's code existed: camera positions agree to a few hundredths of a stud on average and the field of view is identical. The Windmill Dunk's clip re-exports byte for byte.
+
+**Visibility, all 157 frames, from the real camera:**
+- Head, torso or ball hidden behind a part of the venue: no frame, at either venue or size.
+- The party's `GateSign` and `SignFrame`: in no frame. Any other part of the gate: none at the early size; at the late-game size on frames 0 to 2 and 22, under one percent of the picture.
+- Outside the band the letterbox leaves, at six aspect ratios from 4:3 to Studio's own 2.47:1: no frame in the slowed runs, apart from one sample (OVERTIME, late-game size, frame 85) in which the body was read one frame behind the camera; and no frame at real speed after the fix described below.
+- His size (the vertical extent of head, torsos and legs in the picture): 0.34 to 0.61 of the frame's height, 0.44 to 0.52 on the hit. The reference's own figure agrees to 0.01 on average.
+
+**A defect found in the full-speed recordings, and fixed.** The lead went through the first real-speed recordings frame by frame and found the performer at the top edge of the picture for two or three frames of the tuck at OVERTIME. Cause: `CharacterFX` poses the body on `RunService.PreSimulation` and the cinematic sets the camera in a render step, so at full speed the body was one rendered frame behind the lens (over two studs during the fall). A slowed probe cannot see it. For clips that carry a camera per venue the camera now reads the clip time the body was posed at (`move.clipTime`); the shared camera and single-camera clips are untouched. Re-checked at real speed at both venues and both sizes: camera and body agree to the measuring step (0.06 of a clip frame) through the flight and the fall, and no head, torso or ball point leaves the visible band at any of the six aspect ratios. All own-camera takes were recorded again after the fix.
+
+**Against the reference.** Frozen on 18 frames at both venues: body parts and ball within 0.08 of a stud of the rebuilt clip, the camera within 0.09 of a stud and 0.16 of a degree, the lens within 0.18 of a degree; the largest differences on the two fastest frames. The kept flight altitude (`ClipPlayer:keepAltitude`) gives the same top height above the stage at both sizes to about a stud, and the ring's plane is crossed on the same frames.
+
+**Effects.** The Blender stand-ins cover at most 4% of his body's sample points on any frame through the final cameras and never his head (`huss_fx.covering`). The Roblox effects (`MeteorFX`) were stepped through frames 30 to 112 at both venues and sizes and corrected where they stood between lens and performer or read as solid boards; what remains is listed in `review/showoff-advanced/meteor/roblox/`. The stage's lights fade for the flight and come back; the pilot leaves no parts behind.
+
+**Recordings** (`review/showoff-advanced/meteor/roblox/final/`): camera-only and with effects at both venues, with effects at both sizes, a fixed camera in the lab, today's move at the party on the late-game profile, and 16:9 copies made by resizing Studio's window. About 30 frames a second, no black frames. Studio's recorder is silent on this PC.
+
+**Not covered:** motion and sound judged by a person; the look of the effects beyond stills; a real phone; the largest character size the game allows and other body shapes, live; more than one player.
+
+---
+
+## 2026-11-30: Why THE PARTY sign fills the show-off camera, measured in the real venue
+
+**Build:** `showoff-advanced` at its head, the running Studio playtest (party and OVERTIME). **Kind of evidence:** the game's real camera, body parts and ball read by script on every 30 fps frame of a show-off (a slowed preview, and one show-off at full speed that agrees), each line from the lens to head, torsos, hands, feet and ball tested against every visible part's real shape; stills of the worst frames. By an Opus agent from the lead's brief; the lead read the report and the stills. Working files: `review/showoff-advanced/venues/` (`SIGHT_REPORT.md`).
+
+**The cause.** Moves 5 to 8 have no camera of their own and run under `cameraFor` in `ShowOffController`. Its second shot stands behind the performer, and every offset is multiplied by the character's scale. The party's gate stands behind the stage (`WorldSpec.Party.gateZ`), and `WorldSpec.clampCamera` only knows OVERTIME's room, so nothing keeps a camera out of the gate. The character grows with rebirths (`Formulas.characterScale`), so the camera moves back as the player progresses.
+
+**Measured, Meteor Dunk at the party, Andrew's late-game avatar (scale 1.48):**
+- Frames 0 to 17: clear.
+- Frames 18 to 68 (1.7 s): in the picture but 0.02 to 0.07 of its height, 111 studs up; 99 to 100% of the frame is sky.
+- Frames 69 to 86 (0.6 s): above the top of the picture at every aspect ratio; the gate fills 66 to 87% of a 16:9 frame, the sign board alone 45 to 69%.
+- Frames 87 to 90: in the picture and behind the sign or the beam.
+- Frames 91 to 125 (1.2 s): seen through the arch at 0.15 to 0.17 of the frame's height; the gate still covers 62 to 68% of it.
+- Frames 126 to 156: clear, 0.44 to 0.48.
+
+**It depends on the character's size.** Rebuilt for scales 0.8, 1.0, 1.2 and 1.48 with the recorded body scaled: at 0.8 all four moves are clear; at 1.0 the Meteor Dunk's camera passes inside the gate's beam; at 1.2 the Meteor Dunk and ASCENSION are hidden; at 1.48 all four are (the Tornado and the Galaxy by the beam, ASCENSION and the Meteor Dunk by the sign). Roughly from four rebirths on. Every capture of phase one was taken on the late-game profile, which is why they all show it.
+
+**It does not depend on** the field of view (the hidden frames are the same; the out-of-picture frames would need 104 to 161 degrees) or the aspect ratio (the same frames at 4:3, 16:10, 16:9, 19.5:9 and 21:9).
+
+**OVERTIME.** No gate. The first shot looks up through the roof's opening with the ceiling covering up to three quarters of the picture and roof parts crossing him; in the second he is above the roof and so behind the ceiling for about half a second. The DJ booth and the signs never block. No always-on-top interface element covers him during a cinematic.
+
+**A change that would clear the gate for the moves still on the shared camera (tested, not made):** a rule for the party in `clampCamera` that keeps a camera on the stage side of the gate, and the second shot aimed nearer the stage. With both, no head, torso or ball point is hidden in any frame of moves 5 to 8 at the four scales, and the gate is out of the second shot. It is with Andrew as a proposal; it changes how the production moves look.
+
+**Tools this left:** dumps of both venues' real geometry, `tools/lab/sight.py` (the same test offline, for any clip or camera idea) and `tools/studio/sight_probe.luau` (live). On the Windmill Dunk the two agree with each other and with the game: camera within 0.05 stud, 1064 of 1064 hidden-or-not verdicts the same.
+
+**Not covered:** scales other than 1.48 are the recorded body scaled, not a live avatar of that size; the cap, 1.6, was not run; aspect ratios are by projection, not on devices.
 
 ---
 

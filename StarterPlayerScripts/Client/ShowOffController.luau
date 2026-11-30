@@ -14,8 +14,10 @@ local Venues = require(ReplicatedStorage.Shared.Venues)
 local WorldSpec = require(ReplicatedStorage.Shared.WorldSpec)
 local Audio = require(script.Parent.Audio)
 local CharacterFX = require(script.Parent.CharacterFX)
+local ClipPlayer = require(script.Parent.ClipPlayer)
 local Crowd = require(script.Parent.Crowd)
 local HussController = require(script.Parent.HussController)
+local MeteorFX = require(script.Parent.MeteorFX)
 local Moves = require(script.Parent.Moves)
 local State = require(script.Parent.State)
 local VenueScene = require(script.Parent.VenueScene)
@@ -165,11 +167,25 @@ local function runCinematic(info, origin: CFrame, result)
 			u = math.clamp(CharacterFX.freezeTime / move.duration, 0, 0.9999)
 		end
 		if shots then
+			-- This venue's track where the clip has one per venue, held to every limit of the venue
+			-- when it was made per venue (WorldSpec.limitClipCamera), and lowered with a clip that
+			-- keeps its altitude (ClipPlayer:drop). A lens the venue moved looks at the clip's aim
+			-- point and closes to keep his size (ClipPlayer.aimed); otherwise exactly as exported.
 			local i0, i1, a = clip:at(u * clip.duration)
-			local position, rotation, fov = clip:cameraAt(i0, i1, a)
-			local world = WorldSpec.clampCamera(venueId, stage:PointToWorldSpace(position * reach))
-			camera.CFrame = CFrame.new(world) * (stage.Rotation * rotation)
-			VFX.baseFov = fov
+			if clip.venueCameras then
+				-- The instant the body is showing (CharacterFX poses it once a frame, before the
+				-- simulation, so a fresh time here would put the lens a frame ahead of him): camera,
+				-- aim and drop from that same instant.
+				local shown = rig.move
+				if shown and shown.clip == clip and shown.i0 then
+					i0, i1, a = shown.i0, shown.i1, shown.a
+				end
+			end
+			local position, rotation, fov, aim = clip:cameraAt(i0, i1, a, venueId)
+			local down = Vector3.new(0, clip:drop(i0, i1, a, reach), 0)
+			local wanted = stage:PointToWorldSpace(position * reach) - down
+			local world = clip.venueCameras and WorldSpec.limitClipCamera(venueId, wanted, floorY) or WorldSpec.clampCamera(venueId, wanted)
+			camera.CFrame, VFX.baseFov = ClipPlayer.aimed(wanted, world, stage.Rotation * rotation, aim and stage:PointToWorldSpace(aim * reach) - down, fov)
 			return
 		end
 		local torsoPart = character:FindFirstChild("UpperTorso")
@@ -352,6 +368,7 @@ ShowOffController.simulate = onShowOff
 
 function ShowOffController.init()
 	Hud.onShowOffPressed = ShowOffController.request
+	MeteorFX.world = WorldFX -- the Meteor Dunk pilot clears the venue's sky while he is up there
 	Net.event("ShowOff").OnClientEvent:Connect(onShowOff)
 
 	UserInputService.InputBegan:Connect(function(input, processed)

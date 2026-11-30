@@ -10,6 +10,9 @@ NAME and LAST) and writes:
     assets/exports/animations/<name>.fbx                the same motion for Roblox's Animation Editor
     StarterPlayerScripts/Client/Clips/<NAME>.luau       what the game plays
 
+A move whose cameras(take, venue) takes a venue gets a camera track for each of the game's venues
+(huss_export.VENUES, or the move's own VENUES), each with its aim points.
+
 Options after the move's name:
     --no-blend   do not save the .blend (it changes on every save; skip it for a quick re-export)
     --no-fbx     do not write the FBX
@@ -44,6 +47,9 @@ def run(name, save_blend=True, fbx=True, fresh_scene=False):
     take = move.build()
     report = move.check(take) if hasattr(move, "check") else []
     clip = huss_export.sample(take.rig, take.ball, 0, move.LAST, name=move.NAME)
+    if hasattr(move, "cameras") and huss_export.takes_venue(move.cameras):
+        # A camera for each venue: the clip carries every venue's track (huss_export.venue_cameras).
+        huss_export.venue_cameras(clip, move.cameras, take, 0, move.LAST, getattr(move, "VENUES", huss_export.VENUES))
     source = "assets/blender/animations/%s.py" % name
     written = [
         huss_export.write_json(clip, "assets/exports/animations/%s.json" % name),
@@ -59,6 +65,8 @@ def run(name, save_blend=True, fbx=True, fresh_scene=False):
     print("== %s: %d frames, %.3f s, %d joints, joint drift %.6f studs" % (move.NAME, clip["frames"], clip["duration"], len(clip["joints"]), clip["jointDrift"]))
     print("== events: " + ", ".join("%s %.3f" % (e["name"], e["time"]) for e in clip["events"]))
     print("== camera: " + ("%d cuts" % len(clip["camera"]["cuts"]) if clip["camera"] else "none"))
+    for venue, track in ([(clip["camera"]["venue"], clip["camera"])] if clip["camera"] and "venue" in clip["camera"] else []) + list(clip.get("cameras", {}).items()):
+        print("== camera at %s: cuts on %s" % (venue, ", ".join(str(v) for v in track["cuts"]) or "none"))
     for line in report:
         print("== check: " + line)
     for path in written:

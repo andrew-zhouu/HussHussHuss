@@ -16,12 +16,20 @@ What a clip holds, per frame
              frames where the shot cuts.
     events   the timeline's markers, in seconds.
 
+Cameras per venue
+    A move whose cameras(take, venue) builds a different camera for each venue gets one track per
+    venue (venue_cameras): `camera` is the first venue's (it names its `venue`) and `cameras` holds
+    the others by venue id. Such tracks also carry `aim`, the point each frame's camera looks at, in
+    root space, so the game can re-aim a camera that the venue's limits moved (ClipPlayer.luau).
+    A move with one camera is written exactly as before, without `venue`, `aim` or `cameras`.
+
 How a Transform is derived (see huss_rig.py for why the rest pose is Roblox's identity pose)
     A part rests axis-aligned at `centre`. A bone that has moved by D (its matrix now, times its
     rest matrix inverted, converted to Roblox axes) carries its part to  D * T(centre).
     Roblox says  Part1 = Part0 * T(a0) * Transform * T(a1)^-1,  so
         Transform = T(a0)^-1 * Part0^-1 * Part1 * T(a1)
 """
+import inspect
 import json
 import math
 import os
@@ -121,6 +129,100 @@ def sample(rig, ball=None, start=None, end=None, name="Clip"):
     return clip
 
 
+# ---- cameras per venue -----------------------------------------------------------------------------
+VENUES = ("party", "overtime")  # the game's venue ids (WorldSpec.VenueOrder): the first is the default
+AIM_AHEAD = 1.0                 # a shot with no aim target looks at the point of its view nearest the pelvis
+
+
+def takes_venue(cameras):
+    """Whether a move's cameras() builds a camera per venue (it has a `venue` parameter)."""
+    try:
+        return "venue" in inspect.signature(cameras).parameters
+    except (TypeError, ValueError):
+        return False
+
+
+def _aim_target(camera):
+    """The object a shot camera is aimed at: its tracking constraint's target (huss_anim's Aim_)."""
+    for constraint in camera.constraints:
+        target = getattr(constraint, "target", None)
+        if target is not None and constraint.type in ("TRACK_TO", "DAMPED_TRACK", "LOCKED_TRACK") and constraint.influence > 0:
+            return target
+    return bpy.data.objects.get("Aim_" + camera.name[len("Shot_"):])
+
+
+def sample_camera(rig, start, end):
+    """One camera track: position, rotation and lens as sample() reads them, plus the aim point of
+    every frame in root space, from the shot's aim target. A shot without one (a camera keyed by
+    rotation) gets the point on its line of sight nearest his pelvis."""
+    scene = bpy.context.scene
+    track = {"pos": [], "rot": [], "fov": [], "cuts": [], "aim": []}
+    previous_camera = None
+    pelvis_bone = rig.pose.bones.get("LowerTorso")
+    for frame in range(start, end + 1):
+        scene.frame_set(frame)
+        bpy.context.view_layer.update()
+        camera = huss_rig.camera_at(scene, frame)
+        if camera is None or not camera.name.startswith("Shot_"):
+            continue
+        world = K @ camera.matrix_world
+        eye = world.translation.copy()
+        track["pos"].append(list(eye))
+        track["rot"].append(_quat(world))
+        track["fov"].append(vertical_fov(camera, scene))
+        target = _aim_target(camera)
+        if target is not None:
+            aim = (K @ target.matrix_world).translation
+        else:
+            forward = (world.to_3x3() @ Vector((0, 0, -1))).normalized()
+            pelvis = (K @ (rig.matrix_world @ Matrix.Translation(pelvis_bone.head))).translation if pelvis_bone else eye + forward
+            aim = eye + forward * max(AIM_AHEAD, (pelvis - eye).dot(forward))
+        track["aim"].append([aim.x, aim.y, aim.z])
+        if previous_camera is not None and camera.name != previous_camera:
+            track["cuts"].append(frame - start)
+        previous_camera = camera.name
+    return track if track["pos"] else None
+
+
+def clear_shots(take):
+    """Removes the shot cameras, their aim targets and their markers, so cameras() can run again."""
+    scene = bpy.context.scene
+    for marker in list(scene.timeline_markers):
+        if marker.camera is not None:
+            scene.timeline_markers.remove(marker)
+    for obj in list(bpy.data.objects):
+        if obj.name.startswith(("Shot_", "Aim_")):
+            data = obj.data
+            if obj.animation_data is not None and obj.animation_data.action is not None:
+                bpy.data.actions.remove(obj.animation_data.action)
+            bpy.data.objects.remove(obj, do_unlink=True)
+            if data is not None:
+                if data.animation_data is not None and data.animation_data.action is not None:
+                    bpy.data.actions.remove(data.animation_data.action)
+                bpy.data.cameras.remove(data)
+    take.shots.clear()
+    scene.camera = None
+
+
+def venue_cameras(clip, cameras, take, start, end, venues=VENUES):
+    """Builds and samples cameras(take, venue) for each venue into the clip: `camera` becomes the
+    first venue's track and `cameras` the others'. The scene is left with the first venue's shots,
+    as build() made it."""
+    tracks = {}
+    for venue in venues:
+        clear_shots(take)
+        cameras(take, venue)
+        tracks[venue] = sample_camera(take.rig, start, end)
+        if tracks[venue] is None:
+            raise ValueError("cameras(take, %r) made no shot camera" % venue)
+    clear_shots(take)
+    cameras(take, venues[0])
+    bpy.context.scene.frame_set(start)
+    clip["camera"] = dict(tracks[venues[0]], venue=venues[0])
+    clip["cameras"] = {venue: tracks[venue] for venue in venues[1:]}
+    return clip
+
+
 def vertical_fov(camera, scene, aspect=None):
     """Roblox's Camera.FieldOfView is vertical, in degrees. A camera whose sensor fit is VERTICAL
     (every Shot_ camera huss_anim makes) has the same vertical field of view at every aspect. Any
@@ -162,9 +264,18 @@ def write_json(clip, path):
         b = clip["ball"]
         out["ball"] = {"pos": pack(b["pos"], 4), "rot": pack(b["rot"], 5), "inRight": pack(b["inRight"], 4), "inLeft": pack(b["inLeft"], 4),
                        "holdRight": [_round(v, 3) for v in b["holdRight"]], "holdLeft": [_round(v, 3) for v in b["holdLeft"]]}
+    def pack_camera(c):
+        packed = {"pos": pack(c["pos"], 3), "rot": pack(c["rot"], 5), "fov": [_round(v, 2) for v in c["fov"]], "cuts": c["cuts"]}
+        if "aim" in c:
+            packed["aim"] = pack(c["aim"], 3)
+        if "venue" in c:
+            packed = dict({"venue": c["venue"]}, **packed)
+        return packed
+
     if clip["camera"]:
-        c = clip["camera"]
-        out["camera"] = {"pos": pack(c["pos"], 3), "rot": pack(c["rot"], 5), "fov": [_round(v, 2) for v in c["fov"]], "cuts": c["cuts"]}
+        out["camera"] = pack_camera(clip["camera"])
+    if clip.get("cameras"):
+        out["cameras"] = {venue: pack_camera(c) for venue, c in clip["cameras"].items()}
     out["jointDrift"] = _round(clip["jointDrift"], 6)
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(out, f, separators=(",", ":"))
@@ -218,16 +329,27 @@ def write_luau(clip, path, source=""):
             "\t\tholdLeft = { %s }," % ",".join(_number(v, 3) for v in b["holdLeft"]),
             "\t},",
         ]
-    if clip["camera"]:
-        c = clip["camera"]
-        lines += [
-            "\tcamera = {",
-            "\t\tpos = {", _rows(c["pos"], 3, "\t\t\t"), "\t\t},",
-            "\t\trot = {", _rows(c["rot"], 4, "\t\t\t"), "\t\t},",
-            "\t\tfov = { %s }," % ",".join(_number(v, 2) for v in c["fov"]),
-            "\t\tcuts = { %s }," % ",".join(str(v) for v in c["cuts"]),
-            "\t},",
+    def camera_lines(c, indent):
+        inner, rows = indent + "\t", indent + "\t\t"
+        out = ['%svenue = "%s",' % (inner, c["venue"])] if "venue" in c else []
+        out += [
+            inner + "pos = {", _rows(c["pos"], 3, rows), inner + "},",
+            inner + "rot = {", _rows(c["rot"], 4, rows), inner + "},",
+            inner + "fov = { %s }," % ",".join(_number(v, 2) for v in c["fov"]),
+            inner + "cuts = { %s }," % ",".join(str(v) for v in c["cuts"]),
         ]
+        if "aim" in c:
+            out += [inner + "-- frames x (x, y, z): the point this camera looks at, in root space",
+                    inner + "aim = {", _rows(c["aim"], 3, rows), inner + "},"]
+        return out
+
+    if clip["camera"]:
+        lines += ["\tcamera = {"] + camera_lines(clip["camera"], "\t") + ["\t},"]
+    if clip.get("cameras"):
+        lines += ["\t-- the same move's camera at the other venues, by venue id", "\tcameras = {"]
+        for venue, c in clip["cameras"].items():
+            lines += ["\t\t%s = {" % venue] + camera_lines(c, "\t\t") + ["\t\t},"]
+        lines.append("\t},")
     lines.append("\tevents = {")
     for event in clip["events"]:
         lines.append('\t\t{ "%s", %s },' % (event["name"], _number(event["time"], 4)))

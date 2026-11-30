@@ -46,6 +46,10 @@ WorldSpec.Party = {
 	lotBackZ = -236,
 	stage = Vector3.new(0, 0.7, -104), -- top of the show-off stage
 	stageRadius = 12,
+	-- A box round the gate arch (WorldBuilder: pillars 3.4 wide at x +-13.5, the sign's frame up to
+	-- 27.8) that a show-off camera made per venue stays out of (WorldSpec.keepOutOfGate): halfX either
+	-- side of the stage's centre line, `height` up from the stage, halfDepth either side of the gate.
+	gateKeepOut = { halfX = 17.5, height = 29, halfDepth = 4 },
 	floorCenter = Vector3.new(0, 0.45, -138), -- top of the dance floor
 	tilesX = 10,
 	tilesZ = 7,
@@ -259,6 +263,34 @@ function WorldSpec.clampCamera(id: string, position: Vector3): Vector3
 		math.clamp(p.Z, -(club.depth - 2.5), maxZ)
 	)
 	return club.cframe:PointToWorldSpace(clamped)
+end
+
+-- Keeps a show-off camera made per venue (a clip with a camera track for each venue) out of the
+-- party's gate arch, which stands at Party.gateZ, behind the stage: a lens inside the box round it
+-- (Party.gateKeepOut) is moved to the box's face on the stage's side. The shared cameras and clips
+-- with one camera do not use this.
+function WorldSpec.keepOutOfGate(id: string, position: Vector3): Vector3
+	if id ~= "party" then
+		return position
+	end
+	local party = WorldSpec.Party
+	local box = party.gateKeepOut
+	local stage = party.stage
+	local side = math.sign(party.gateZ - stage.Z) -- which way "behind the stage" runs along z
+	local inside = math.abs(position.X - stage.X) <= box.halfX
+		and position.Y >= stage.Y
+		and position.Y <= stage.Y + box.height
+		and math.abs(position.Z - party.gateZ) <= box.halfDepth
+	return inside and Vector3.new(position.X, position.Y, party.gateZ - side * box.halfDepth) or position
+end
+
+-- Every limit on a show-off camera made per venue: the venue's walls (clampCamera), the party's
+-- gate (keepOutOfGate), and never closer to the stage than CLIP_CAMERA_LIFT above its top (stageY).
+WorldSpec.CLIP_CAMERA_LIFT = 0.8
+function WorldSpec.limitClipCamera(id: string, position: Vector3, stageY: number): Vector3
+	local p = WorldSpec.keepOutOfGate(id, WorldSpec.clampCamera(id, position))
+	local lowest = stageY + WorldSpec.CLIP_CAMERA_LIFT
+	return p.Y < lowest and Vector3.new(p.X, lowest, p.Z) or p
 end
 
 -- Playable area -------------------------------------------------------------------------------------

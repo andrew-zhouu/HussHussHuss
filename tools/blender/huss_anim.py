@@ -243,8 +243,12 @@ class Take:
                     curve.update()
 
     # ---- camera ----------------------------------------------------------------------------
-    def shot(self, name, frame):
-        """Starts a new shot on `frame`: a camera of its own, cut to on that frame. Key it with cam()."""
+    def shot(self, name, frame, track=True):
+        """Starts a new shot on `frame`: a camera of its own, cut to on that frame. Key it with cam().
+        track=True: the camera looks at its aim empty through a Track-To constraint (world up).
+        track=False: no constraint; cam() keys the camera's rotation itself, from the eye, the aim and
+        an up direction and roll, so it stays stable looking straight up or down. The aim empty is
+        keyed either way, so the aim of every frame can be read back (aim_of)."""
         collection = huss_rig.collection("HUSS_Stage")
         camera = bpy.data.objects.new("Shot_" + name, bpy.data.cameras.new("Shot_" + name))
         camera.data.sensor_fit = "VERTICAL"            # so the lens means a vertical field of view, as in Roblox
@@ -254,10 +258,12 @@ class Take:
         aim.empty_display_size = 0.5
         for obj in (camera, aim):
             collection.objects.link(obj)
-        track = camera.constraints.new("TRACK_TO")
-        track.target = aim
-        track.track_axis = "TRACK_NEGATIVE_Z"
-        track.up_axis = "UP_Y"
+        if track:
+            constraint = camera.constraints.new("TRACK_TO")
+            constraint.target = aim
+            constraint.track_axis = "TRACK_NEGATIVE_Z"
+            constraint.up_axis = "UP_Y"
+        camera.rotation_mode = "QUATERNION"
         marker = self.scene.timeline_markers.new("shot_" + name, frame=int(frame))
         marker.camera = camera
         self.shots[name] = (camera, aim)
@@ -265,16 +271,33 @@ class Take:
             self.scene.camera = camera
         return camera
 
-    def cam(self, name, frame, eye, aim, fov=None):
-        """Camera at `eye` looking at `aim` (root space), with a vertical field of view in degrees."""
+    def cam(self, name, frame, eye, aim, fov=None, up=None, roll=0.0):
+        """Camera at `eye` looking at `aim` (root space), with a vertical field of view in degrees.
+        For a shot made with track=False the rotation is keyed here: the frame's top leans toward `up`
+        (root space, default straight up) and is then turned `roll` degrees about the line of sight
+        (the camera turned that way about its line of sight). Keys are made the short way round, so a
+        camera keyed on every frame never flips."""
         camera, target = self.shots[name]
         camera.location = huss_rig.to_bl(eye)
         camera.keyframe_insert("location", frame=frame)
         target.location = huss_rig.to_bl(aim)
         target.keyframe_insert("location", frame=frame)
+        if not any(c.type == "TRACK_TO" for c in camera.constraints):
+            q = look_rotation(eye, aim, up, roll)
+            previous = camera.get("_last_q")
+            if previous is not None and Quaternion(previous).dot(q) < 0:
+                q = -q
+            camera.rotation_quaternion = q
+            camera["_last_q"] = list(q)
+            camera.keyframe_insert("rotation_quaternion", frame=frame)
         if fov is not None:
             camera.data.lens = camera.data.sensor_height / (2 * math.tan(math.radians(fov) / 2))
             camera.data.keyframe_insert("lens", frame=frame)
+
+    def aim_of(self, name, frame):
+        """The aim point keyed for a shot on a frame, root space."""
+        self.set_frame(frame)
+        return huss_rig.to_rbx(self.shots[name][1].matrix_world.translation)
 
     # ---- events ----------------------------------------------------------------------------
     def event(self, name, frame):
@@ -325,6 +348,30 @@ class Take:
             for curve in curves.values():
                 curve.update()
         return flipped
+
+
+def look_basis(eye, aim, up=None, roll=0.0):
+    """(forward, right, up) of a camera at `eye` looking at `aim`, root space, the frame's top
+    leaning toward `up` (default straight up) and turned `roll` degrees about the line of sight."""
+    forward = (Vector(aim) - Vector(eye)).normalized()
+    hint = Vector(up if up is not None else (0, 1, 0))
+    right = forward.cross(hint)
+    if right.length < 1e-6:                            # up along the line of sight: any side will do
+        right = forward.cross(Vector((0, 0, -1)))
+    right.normalize()
+    top = right.cross(forward).normalized()
+    if roll:                                           # the camera turned about its line of sight
+        top = (Matrix.Rotation(math.radians(roll), 3, forward) @ top).normalized()
+        right = forward.cross(top).normalized()
+    return forward, right, top
+
+
+def look_rotation(eye, aim, up=None, roll=0.0):
+    """The camera object's quaternion (Blender) for look_basis: a camera looks down its own -Z with
+    +Y up, in Blender's axes."""
+    forward, right, top = look_basis(eye, aim, up, roll)
+    columns = [huss_rig.to_bl(right), huss_rig.to_bl(top), huss_rig.to_bl(-forward)]
+    return Matrix([[columns[c][r] for c in range(3)] for r in range(3)]).to_quaternion()
 
 
 def reset(rig, ball=None):

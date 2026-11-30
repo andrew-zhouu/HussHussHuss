@@ -1,13 +1,32 @@
 ---
 area: playtesting
 status: log
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 # Decision Log
 
 Decisions that shaped the game, newest first, with who made them and why. Entries are not rewritten; if a decision is reversed, add a new entry that links back. Use the [[Decision Entry]] template.
 
 "Andrew" means a direction he gave. "Claude" means a call made during development that he may want to change.
+
+---
+
+## 2026-11-30: Meteor Dunk: Andrew's decisions on the proposal; performer visibility is a hard requirement
+
+**By:** Andrew. **Status:** in force. The pilot is being built behind a flag; today's move stays the game's move ([[Advanced Show-Offs]]).
+
+He reviewed the proposal and approved its direction with changes:
+
+- **The sign is a P0.** *"The giant THE PARTY sign currently blocks the character during a huge portion of the SHOW OFF animation. This is completely unacceptable and must be fixed as a top priority."* The cause is to be found in the real venue, not in Blender previews; the new cameras must avoid it; visibility is checked to the avatar's head, torso and ball against the venue's real geometry, at the party and at OVERTIME, at phone and desktop shapes. *"A camera that technically points at the character but shows only the sign is still a failed shot."* The sign is not to be removed or hidden to work round camera placement; if camera movement cannot solve it, the exact conflict and the least disruptive change to the venue are put to him. *"This requirement applies to all advanced SHOW OFF moves."*
+- **His acceptance criteria:** zero frames where the sign meaningfully blocks the performance; body and ball readable through the important choreography; no extended shots of venue geometry while the player performs out of the picture; cuts must not introduce occlusion; it works in the real party venue, not only the lab; the same at OVERTIME (roof, DJ booth, structure, signage); verified at mobile and desktop aspect ratios; an obstruction found in a test is fixed and the test repeated.
+- **Height:** the 53-stud flight through OVERTIME's roof is approved, *"with much better camerawork"*. *"The camera may travel with the character. It does not need to remain near the stage."*
+- **Approved as proposed:** the ring of fire at the party with OVERTIME's ring flaring (the passage through it gets an accent in animation, camera, effect and sound, and the ring must not hide him); the head-first dive with the ball on its line into a three-point landing (*"Pay particular attention to the intermediate poses so that the landing feels physically coherent rather than abruptly snapping into place"*); the three HUSS beats, pound, blow, point (*"I like the humor of the second beat"*; each readable at full speed with its own silhouette); the real moon; venue-aware camera and lighting; the 5.2 s length with the impact at 3.0 s.
+- **Rejected: the small impact.** *"Meteor Dunk should have an enormous, satisfying impact."* A concentrated flash, a large shockwave, directional fire, crater and ground response, debris, strong sound, a controlled but forceful camera punch, compression and follow-through; the character visible through it. *"Massive impact does not mean obscuring the entire screen. Design the impact's shape, direction, timing, and layering so its visual energy expands away from the performer rather than covering them."*
+- **Rejected: the two moments where he was small or absent.** *"Use cinematography to communicate scale, not disappearance."* During the fall the camera follows him or cuts to another clearly readable shot. *"Don't use camera cuts to conceal weak animation transitions."* The small-character problem is not to be solved by a position that puts the sign between lens and performer.
+- **The flag:** the new move is built behind a feature flag that is off by default; the original stays the production move until he approves.
+- **Required before he is asked for final approval:** a camera-visibility pass that documents each shot (time range, camera position and orientation, field of view, avatar size in the frame, visibility of character and ball, nearby geometry, possible occluders, whether it suits both venues or needs venue-specific changes); a camera-only or low-effects reference recording for each venue; the new sequence captured in the real party venue with the sign present; full-speed playback and frame-by-frame inspection, including the difficult transitions; and *"actual Roblox footage"*.
+- **Order of work:** the sign and reliable visibility; a camera that never leaves him unnecessarily small; the athletic launch, airborne poses, dive, landing and final beats; the ring of fire; the heavy, readable impact; all shots validated in both real venues; the flagged pilot compared with the references.
+- **His principle:** *"The player should be watching their own character do something extraordinary. Not watching a giant sign. Not watching an empty sky. Not watching a distant speck. The camera exists to showcase the choreography."*
 
 ---
 

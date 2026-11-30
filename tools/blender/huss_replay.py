@@ -14,8 +14,10 @@ in the game's code:
              floor where the clip has it on the floor (CharacterFX.updateBalls)
     camera   position x reach, rotation and vertical field of view unchanged; a cut holds the
              frame before it (ClipPlayer.cameraAt, ShowOffController.runCinematic). Not modelled:
-             WorldSpec.clampCamera, which only moves the camera inside the OVERTIME club, and the
-             shake / jolt / FOV kick effects add on top (off with Reduce Motion)
+             WorldSpec.clampCamera, which only moves the camera inside the OVERTIME club (and then
+             re-aims it at the clip's aim point, where the clip has one), and the shake / jolt /
+             FOV kick effects add on top (off with Reduce Motion). A clip with a camera per venue
+             plays that venue's track: load_clip(..., venue=)
     time     clip time = u x clip.duration; frames are blended as the game does (slerp / lerp)
 
 It is exact where the clip has the whole body (blend = 1: from 0.12 s after the start to 0.2 s
@@ -219,9 +221,12 @@ def _rows(flat, width):
     return [list(flat[i:i + width]) for i in range(0, len(flat), width)]
 
 
-def load_clip(source):
+def load_clip(source, venue=None):
     """A clip as the game sees it: a huss_export.sample() dict, or a path to the exported .json or
-    the generated .luau. Always returns rot as frames x joints x (x, y, z, w)."""
+    the generated .luau. Always returns rot as frames x joints x (x, y, z, w).
+    A clip with a camera per venue plays the track of the venue the show-off is in: `venue` picks it
+    ("party", "overtime"; None = the clip's default track, as for a clip with one camera). Every
+    track is also kept in `cameras` by venue id, with its aim points where the clip has them."""
     if isinstance(source, dict):
         data = dict(source)
     else:
@@ -246,10 +251,22 @@ def load_clip(source):
         flat = lambda key, w: _rows([v for row in b[key] for v in (row if isinstance(row, list) else [row])], w)  # noqa: E731
         out["ball"] = {"pos": flat("pos", 3), "rot": flat("rot", 4), "inRight": flat("inRight", 3), "inLeft": flat("inLeft", 3),
                        "holdRight": list(b["holdRight"]), "holdLeft": list(b["holdLeft"])}
-    c = data.get("camera")
-    if c:
+    def track(c):
         flat = lambda key, w: _rows([v for row in c[key] for v in (row if isinstance(row, list) else [row])], w)  # noqa: E731
-        out["camera"] = {"pos": flat("pos", 3), "rot": flat("rot", 4), "fov": list(c["fov"]), "cuts": [int(v) for v in c["cuts"]]}
+        out = {"pos": flat("pos", 3), "rot": flat("rot", 4), "fov": list(c["fov"]), "cuts": [int(v) for v in c["cuts"]]}
+        if c.get("aim"):
+            out["aim"] = flat("aim", 3)
+        return out
+
+    c = data.get("camera")
+    out["cameras"] = {}
+    if c:
+        out["camera"] = track(c)
+        out["cameras"][c.get("venue") or "default"] = out["camera"]
+    for name, other in (data.get("cameras") or {}).items():
+        out["cameras"][name] = track(other)
+    if venue is not None and venue in out["cameras"]:
+        out["camera"] = out["cameras"][venue]
     for event in data.get("events", []):
         if isinstance(event, dict):
             out["events"].append((event["name"], float(event["time"])))
@@ -278,6 +295,26 @@ def load_rig(path):
 
 
 # ---- the game's playback --------------------------------------------------------------------------
+
+def keep_altitude(clip, event="takeoff"):
+    """As the game's ClipPlayer:keepAltitude (the Meteor Dunk opts in, Moves.luau): the clip's climb
+    above its root height on `event` is not scaled by reach. Returns the clip."""
+    t = dict(clip["events"]).get(event)
+    frame = min(clip["frames"] - 1, max(0, int(round(t * clip["fps"])))) if t is not None else 0
+    clip["altitude_base"] = clip["rootPos"][frame][1]
+    return clip
+
+
+def drop(clip, i0, i1, a, reach):
+    """ClipPlayer:drop: how far below reach x the clip's place the root, a ball on its own path, the
+    camera's eye and its aim go on this frame (0 unless keep_altitude)."""
+    base = clip.get("altitude_base")
+    if base is None:
+        return 0.0
+    d0 = max(0.0, clip["rootPos"][i0][1] - base) * (reach - 1)
+    d1 = max(0.0, clip["rootPos"][i1][1] - base) * (reach - 1)
+    return d0 + (d1 - d0) * a
+
 
 def smooth(a, b, x):
     t = min(1.0, max(0.0, (x - a) / (b - a)))
@@ -312,6 +349,7 @@ def pose(clip, rig, t):
     camera (CF, vertical fov) or None, reach, blend, exact."""
     i0, i1, a = at(clip, t)
     reach = rig["hipHeight"] / clip["hipHeight"]
+    down = drop(clip, i0, i1, a, reach)
     blend = min(smooth(0, BLEND_IN, t), 1 - smooth(clip["duration"] - BLEND_OUT, clip["duration"], t))
     names = clip["joints"]
     rs = rig["rootSize"]
@@ -322,7 +360,7 @@ def pose(clip, rig, t):
         transform = CF.of(q)
         if joint["name"] == "Root":
             root = _lerp3(clip["rootPos"][i0], clip["rootPos"][i1], a)
-            transform = CF(p=tuple(v * reach for v in root)) * transform
+            transform = CF(p=(root[0] * reach, root[1] * reach - down, root[2] * reach)) * transform
         parts[joint["child"]] = parts[joint["parent"]] * joint["f0"] * transform * joint["f1inv"]
     accessories = [(acc["name"], acc["type"], parts[acc["part"]] * acc["cf"], acc["size"]) for acc in rig["accessories"]]
     out = {"t": t, "frame": i0 + a, "parts": parts, "sizes": rig["sizes"], "accessories": accessories,
@@ -332,7 +370,7 @@ def pose(clip, rig, t):
     if track:
         radius = BALL_RADIUS * rig["scale"]
         p = _lerp3(track["pos"][i0], track["pos"][i1], a)
-        target = (p[0] * reach, radius + (p[1] - BALL_RADIUS) * reach, p[2] * reach)
+        target = (p[0] * reach, radius + (p[1] - BALL_RADIUS) * reach - down, p[2] * reach)
         hold_r = track["holdRight"][i0] + (track["holdRight"][i1] - track["holdRight"][i0]) * a
         if hold_r > 0:
             hand = parts["RightHand"].point(tuple(v * rig["scale"] for v in _lerp3(track["inRight"][i0], track["inRight"][i1], a)))
@@ -357,7 +395,7 @@ def pose(clip, rig, t):
             pos = _lerp3(cam["pos"][i0], cam["pos"][i1], a)
             q = slerp(cam["rot"][i0], cam["rot"][i1], a)
             fov = cam["fov"][i0] + (cam["fov"][i1] - cam["fov"][i0]) * a
-        out["camera"] = (CF.of(q, tuple(v * reach for v in pos)), float(fov))
+        out["camera"] = (CF.of(q, (pos[0] * reach, pos[1] * reach - down, pos[2] * reach)), float(fov))
     return out
 
 

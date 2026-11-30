@@ -3,13 +3,19 @@
 --
 -- By hand:   F or click = one HUSS tap     1-8 = play that show-off move     R = replay the last thing
 --            C = next camera               X = effects on/off                H = hide/show the panel
+--            F8 = the Meteor Dunk pilot on/off (move 6 from its new clip)
 -- By script: node tools/devlink.js send client <command> ...
 --   tap [count] [interval]        that many HUSS taps, `interval` seconds apart (default 0.3)
 --   stream <per second> <seconds> taps at a steady rate
 --   pattern <gap> <gap> ...       taps with exactly those gaps in seconds: a rhythm
 --   move <id> [slow]              play show-off move <id>; slow 2 = half speed
 --   replay                        do the last tap/stream/pattern/move again
---   cam <name> | cam x y z lx ly lz [fov]     names: game, back, front, side, left, q, qback, top, wide, free
+--   cam <name> | cam x y z lx ly lz [fov]     names: game, back, front, side, left, q, qback, top, wide,
+--                                 ground, flight, free, and clip: the playing clip's own camera
+--   venue party|overtime          the venue a move is played for: which of a clip's cameras `cam clip`
+--                                 uses and which venue its effects are made for; at overtime the clip's
+--                                 camera is kept inside the club as if this stage were OVERTIME's
+--   meteor on|off | meteor camera on|off      the Meteor Dunk pilot (DevFlags), and its camera-only mode
 --   fx on|off                     the effects around the motion (the motion must stand without them)
 --   clips on|off                  moves from their authored clips, or the old procedural way
 --   shows on|off                  moves from their choreography (ShowAnim), or the old procedural way
@@ -33,11 +39,14 @@ local SoundService = game:GetService("SoundService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local DevFlags = require(ReplicatedStorage.Shared.DevFlags)
 local Net = require(ReplicatedStorage.Shared.Net)
+local WorldSpec = require(ReplicatedStorage.Shared.WorldSpec)
 
 local Client = script.Parent.Parent:WaitForChild("Client")
 local Audio = require(Client.Audio)
 local CharacterFX = require(Client.CharacterFX)
+local ClipPlayer = require(Client.ClipPlayer)
 local HussAnim = require(Client.HussAnim)
 local Moves = require(Client.Moves)
 local VFX = require(Client.VFX)
@@ -66,14 +75,27 @@ local CAMERAS = {
 	stageback = { Vector3.new(0, 6, 17), Vector3.new(0, 3.6, 0), 46 },
 	stageside = { Vector3.new(17, 4.6, 0), Vector3.new(0, 3.6, 0), 46 },
 	wide = { Vector3.new(20, 7, -24), Vector3.new(0, 7, 0), 50 },
+	-- Two fixed cameras for a move that flies (the Meteor Dunk's reference videos): at the stage's
+	-- edge, where the body is large, and side-on holding the whole flight, where it is small.
+	ground = { Vector3.new(7.4, 3.2, -10.6), Vector3.new(0.6, 3.5, -1.2), 30 },
+	flight = { Vector3.new(90, 28, -1.5), Vector3.new(0, 28, -1.5), 40 },
 }
 local CAMERA_ORDER = { "game", "back", "qback", "side", "q", "front" }
 local cameraName = "game"
 local cameraLock: CFrame? = nil
 local cameraFov = 70
 
+local labVenue = "party" -- lab command: venue
+
 local function setCamera(name: string, eye: Vector3?, target: Vector3?, fov: number?)
 	local camera = workspace.CurrentCamera
+	if name == "clip" then
+		-- The playing clip's own camera (the render step below), held where it was between moves.
+		cameraLock = nil
+		cameraName = "clip"
+		camera.CameraType = Enum.CameraType.Scriptable
+		return "camera clip (" .. labVenue .. ")"
+	end
 	if name == "free" then
 		cameraLock = nil
 		cameraName = "free"
@@ -296,7 +318,7 @@ local function playMove(moveId: number, slow: number?)
 	CharacterFX.playMove(localPlayer, {
 		uid = -1,
 		name = localPlayer.DisplayName,
-		venue = "party",
+		venue = labVenue,
 		move = moveId,
 		ball = 1,
 		t0 = now,
@@ -399,6 +421,26 @@ function commands.shows(mode)
 	return "shows " .. (Moves.useShows and "on" or "off")
 end
 
+function commands.venue(name)
+	if name ~= nil then
+		if not WorldSpec.Venues[name] then
+			return "no such venue: " .. tostring(name)
+		end
+		labVenue = name
+	end
+	return "venue " .. labVenue
+end
+
+function commands.meteor(a, b)
+	if a == "camera" then
+		DevFlags.meteorCameraOnly = b == "on" or b == true
+	elseif a ~= nil then
+		DevFlags.meteorDunkPilot = a == "on" or a == true
+	end
+	return string.format("meteor pilot %s | camera only %s | move 6 plays %s", DevFlags.meteorDunkPilot and "ON" or "off",
+		DevFlags.meteorCameraOnly and "on" or "off", Moves.clipOf(6) and "the clip" or "the original")
+end
+
 function commands.freeze(seconds)
 	CharacterFX.freezeTime = tonumber(seconds)
 	return CharacterFX.freezeTime and string.format("frozen at %.3fs", CharacterFX.freezeTime) or "running"
@@ -451,6 +493,48 @@ function commands.home()
 		rig.hussAnim.rep = nil
 	end
 	return "home"
+end
+
+-- ---- the clip's own camera ---------------------------------------------------------------------------
+-- The lab's stage is in no venue. The clip's camera is limited as the venue would limit it if this
+-- stage were that venue's (WorldSpec.clampCamera inside OVERTIME; every limit of limitClipCamera for
+-- a clip made per venue), through the real stage's frame, so a camera they move, and its re-aim,
+-- can be seen here.
+local function clampAsVenue(stage: CFrame, point: Vector3, perVenue: boolean): Vector3
+	local venue = WorldSpec.Venues[labVenue]
+	if not venue then
+		return point
+	end
+	local floor = venue.floorCenter
+	local real = CFrame.lookAt(venue.stage, Vector3.new(floor.X, venue.stage.Y, floor.Z))
+	local there = real:PointToWorldSpace(stage:PointToObjectSpace(point))
+	local clamped = perVenue and WorldSpec.limitClipCamera(labVenue, there, venue.stage.Y) or WorldSpec.clampCamera(labVenue, there)
+	return stage:PointToWorldSpace(real:PointToObjectSpace(clamped))
+end
+
+-- As ShowOffController plays a clip's camera, for the performer's move that is playing.
+local function clipCamera()
+	local rig = CharacterFX.getRig(localPlayer)
+	local move = rig and rig.move
+	local clip = move and move.clip
+	if not clip or not clip.camera then
+		return
+	end
+	local u = math.clamp((workspace:GetServerTimeNow() - move.t0) / move.duration, 0, 1)
+	if CharacterFX.freezeTime then
+		u = math.clamp(CharacterFX.freezeTime / Config.Moves[move.id].duration, 0, 0.9999)
+	end
+	local stage = CFrame.new(move.ctx.ground) * move.ctx.origin.Rotation
+	local reach = rig.humanoid.HipHeight / clip.hipHeight
+	local i0, i1, a = clip:at(u * clip.duration)
+	if clip.venueCameras and move.i0 then
+		i0, i1, a = move.i0, move.i1, move.a -- the instant the body is showing (as ShowOffController)
+	end
+	local position, rotation, fov, aim = clip:cameraAt(i0, i1, a, labVenue)
+	local down = Vector3.new(0, clip:drop(i0, i1, a, reach), 0)
+	local wanted = stage:PointToWorldSpace(position * reach) - down
+	local world = clampAsVenue(stage, wanted, clip.venueCameras == true)
+	workspace.CurrentCamera.CFrame, VFX.baseFov = ClipPlayer.aimed(wanted, world, stage.Rotation * rotation, aim and stage:PointToWorldSpace(aim * reach) - down, fov)
 end
 
 -- ---- start --------------------------------------------------------------------------------------------
@@ -524,6 +608,8 @@ function Lab.init()
 			fxButton.Text = "Effects: " .. (VFX.quiet and "off" or "on") .. "  (X)"
 		elseif key == Enum.KeyCode.H then
 			panel.Visible = not panel.Visible
+		elseif key == Enum.KeyCode.F8 then
+			print("[Lab] " .. commands.meteor(DevFlags.meteorDunkPilot and "off" or "on"))
 		else
 			local digit = key.Value - Enum.KeyCode.One.Value + 1
 			if digit >= 1 and digit <= #Config.Moves then
@@ -537,6 +623,8 @@ function Lab.init()
 			local camera = workspace.CurrentCamera
 			camera.CFrame = cameraLock
 			VFX.baseFov = cameraFov
+		elseif cameraName == "clip" then
+			clipCamera()
 		end
 	end)
 

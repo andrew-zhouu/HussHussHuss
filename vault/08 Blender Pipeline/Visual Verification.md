@@ -1,7 +1,7 @@
 ---
 area: pipeline
 status: mixed
-updated: 2026-11-29
+updated: 2026-11-30
 sources:
   - StarterPlayerScripts/Client/DevTools.luau
   - ServerScriptService/Server/DevService.luau
@@ -10,6 +10,11 @@ sources:
   - tools/blender/huss_review.py
   - tools/blender/huss_replay.py
   - tools/studio/avatar_dump.luau
+  - tools/studio/sight_probe.luau
+  - tools/lab/sight.py
+  - tools/blender/huss_venue.py
+  - lab/client/Lab.luau
+  - ReplicatedStorage/Shared/DevFlags.luau
 ---
 # Visual Verification
 
@@ -82,6 +87,35 @@ Stills cannot show motion, so motion is laid out as stills.
 
 > [!question] Open question
 > What is the smallest set of avatars and devices an animation must be seen on before it replaces the old one? A draft is in [[Animation Quality Standards]]. So far a clip has been seen on two body shapes on one PC, and the finished Windmill Dunk on one.
+
+## Checking what the camera can see
+
+> [!todo] Built on `showoff-advanced`, not on `main` (2026-11-30)
+> Written for the advanced show-offs ([[Advanced Show-Offs]]). The offline check and the live probe were compared on the Windmill Dunk and agreed ([[Verification Status]]); the evidence is in the git-ignored `review/showoff-advanced/venues/SIGHT_REPORT.md`.
+
+A schematic set in Blender is not the venue. These tools test a camera against the venue as the running game builds it.
+
+**The venue dumps.** [tools/studio/sight_probe.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/studio/sight_probe.luau) (`dumpVenue`), pasted into the client of a running playtest, writes every part near a stage (server-built, client scenery and the crowd where it stood) with its shape, size, place, colour and whether it is solid, a light or an effect. The dumps are pulled through the dev link and kept as working files in `review/showoff-advanced/venues/` (`party.json`, `overtime.json`, with a `README.md` on their format), which Git ignores. `huss_venue.real(venue)` builds a Blender set from a dump, so reference frames show the real room.
+
+**The offline check.** [tools/lab/sight.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/lab/sight.py) replays a clip on a measured rig as the game plays it (or takes hand-written camera keys, or a live recording) and tests every frame against a dump: which of the head, torso, hands, feet and ball are hidden and by which part, whether each is inside the band the letterbox leaves at several screen shapes, the performer's height in the frame, and whether the lens is inside or brushing a part. It runs in plain Python, so a camera can be tried at every character size without Studio.
+
+**The live probe.** The same probe records the same test from the game's real camera and character during a show-off, without changing anything in the game, and hands the recording out through the dev link. `sight.py --compare` sets a live recording against the offline replay point by point. This is how the offline check earns trust: where the two agree, the offline numbers can stand in for a playtest.
+
+> [!warning] What it cannot tell
+> It tests named points on the body, not the whole silhouette, and the effects are not in the dump (the live probe ignores them too). Whether an effect covers the performer is checked in Blender with `huss_fx.covering`, on stand-ins. Moving parts (the crowd, lights) are in a dump where they were at that moment.
+
+## Recording a pilot
+
+> [!todo] Built on `showoff-advanced`, not on `main` (2026-11-30)
+
+A move rebuilt behind a switch (the Meteor Dunk pilot, `DevFlags.meteorDunkPilot`) is recorded with the switch on, and the move as it was with the switch off, from the same cameras:
+
+- **The switch:** `meteor on` and `meteor off` on the dev link (client), or F8 in a Studio playtest, in the game and in the [[Animation Lab]]. `meteor` alone says what is on and which venues the clip has a camera for.
+- **Camera-only mode:** `meteor camera on` plays the pilot with every effect in the game off for the move (its own, the shared impact, the crowd's confetti, the CO2 jets, the ball's trail; the sounds stay), so particles cannot hide a camera problem in a recording.
+- **In the lab:** `venue party` or `venue overtime` picks which of the clip's cameras and which venue's limits apply; `cam clip` looks through the clip's own camera; `cam ground` and `cam flight` are two fixed cameras for a move that flies, one at the stage's edge and one side-on holding the whole flight.
+- **Before and after:** with the switch off, slowed previews of the old moves are compared frame by frame with recordings made before the change, to show that nothing else moved.
+- **Frame by frame:** `freeze` holds a pilot show-off on a frame, `pose` and the probe give the body and the real camera, and the same frame rebuilt by `huss_replay` from the clip is set against them.
+- **Studio in front.** Bring Studio's window to the front before a take: an unfocused window records at about half the rate (see above).
 
 ## Recording what was checked
 

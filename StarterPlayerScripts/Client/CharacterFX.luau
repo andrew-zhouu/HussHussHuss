@@ -647,6 +647,22 @@ function CharacterFX.playMove(player: Player, info, originCFrame: CFrame)
 	end
 	-- How far this avatar's body travels compared with the rig a clip was authored on.
 	ctx.reach = clip and (rig.humanoid.HipHeight / clip.hipHeight) or rig.scale
+	-- For a clip's own effects (Moves: begin): the clip, the venue, the body and the ball as they are.
+	ctx.clip = clip
+	ctx.venue = info.venue
+	ctx.character = rig.character
+	ctx.ball = rig.ball
+	-- How far into this move the body is (0..1, held where `freeze` holds it), or nil once it is over.
+	ctx.progress = function(): number?
+		local move = rig.move
+		if not move or move.ctx ~= ctx then
+			return nil
+		end
+		if CharacterFX.freezeTime then
+			return math.clamp(CharacterFX.freezeTime / Config.Moves[move.id].duration, 0, 0.9999)
+		end
+		return math.clamp((serverNow() - move.t0) / move.duration, 0, 1)
+	end
 	-- The ball hit the floor at `position` (sound and listeners, as for a HUSS dribble).
 	ctx.bounce = function(position: Vector3)
 		CharacterFX.bounced:Fire(player, position)
@@ -711,6 +727,10 @@ function CharacterFX.playMove(player: Player, info, originCFrame: CFrame)
 		end
 		rig.move.show = show
 		ctx.mirror = show.mirror and -1 or 1
+	end
+	-- A clip's effects that run with it from its first frame (MeteorFX), as well as on its events.
+	if clip and definition.begin then
+		task.spawn(definition.begin, ctx)
 	end
 	-- Each move draws the ball's path its own way: its colour, and a length that grows with the
 	-- move's family (Moves: trail), from a street move's quick snap to the sky moves' long arcs.
@@ -822,7 +842,10 @@ local function animate(dt: number)
 				-- ball are set from them below and in updateBalls.
 				local clip = move.clip
 				local t = u * clip.duration
+				-- The instant the body (and the ball, updateBalls) is posed at: a clip's own camera
+				-- reads it too (ShowOffController), so all of them show one instant on every frame.
 				move.i0, move.i1, move.a = clip:at(t)
+				move.clipTime = t
 				move.blend = math.min(Moves.smooth(0, CLIP_BLEND_IN, t), 1 - Moves.smooth(clip.duration - CLIP_BLEND_OUT, clip.duration, t))
 				wantStance = math.max(wantStance, Moves.smooth(clip.duration - CLIP_BLEND_OUT - 0.15, clip.duration - CLIP_BLEND_OUT, t))
 				local events = clip.events
@@ -939,7 +962,8 @@ local function animate(dt: number)
 			for key, motor in rig.joints do
 				local target = clip:joint(motor.Name, i0, i1, a)
 				if key == "root" then
-					target = CFrame.new(clip:root(i0, i1, a) * reach) * target
+					-- (A clip that keeps its altitude comes down by ClipPlayer:drop; 0 for others.)
+					target = CFrame.new(clip:root(i0, i1, a) * reach - Vector3.new(0, clip:drop(i0, i1, a, reach), 0)) * target
 				end
 				if blend >= 0.999 then
 					motor.Transform = target
@@ -1015,7 +1039,8 @@ local function updateBalls(dt: number)
 			local reach = rig.humanoid.HipHeight / clip.hipHeight
 			local p = track.pos[i0]:Lerp(track.pos[i1], a)
 			local flat = origin:VectorToWorldSpace(Vector3.new(p.X * reach, 0, p.Z * reach))
-			local target = Vector3.new(origin.Position.X + flat.X, move.ctx.ground.Y + radius + (p.Y - CLIP_BALL_RADIUS) * reach, origin.Position.Z + flat.Z)
+			local lift = (p.Y - CLIP_BALL_RADIUS) * reach - clip:drop(i0, i1, a, reach)
+			local target = Vector3.new(origin.Position.X + flat.X, move.ctx.ground.Y + radius + lift, origin.Position.Z + flat.Z)
 			local holdRight = track.holdRight[i0] + (track.holdRight[i1] - track.holdRight[i0]) * a
 			if holdRight > 0 then
 				target = target:Lerp(hand.CFrame:PointToWorldSpace(track.inRight[i0]:Lerp(track.inRight[i1], a) * rig.scale), holdRight)

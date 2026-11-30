@@ -1,7 +1,7 @@
 ---
 area: playtesting
 status: reference
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 # Verification Status
 
@@ -73,6 +73,10 @@ The running answer to "do we actually know that works?". Update it whenever some
 | A clip's shot cameras and its ball path reach the game where Blender put them, at the authored speed: on the Windmill Dunk, eight frames of a recording against Blender's renders at the same clip times ([[Advanced Show-Offs]]) | A Studio recording aligned on its four cuts, read on a grid against Blender's projections ([[Playtest Log]]) | 2026-11-29 |
 | A clip's body, ball and camera in the game are the clip's data: on the Windmill Dunk frozen at ten clip times, every part within a thousandth of a stud and the camera within a thousandth of a degree; a rebuild of each frame from the clip (`huss_replay`) on Andrew's measured avatar puts the body's box where the game does ([[Advanced Show-Offs]]) | Positions and projected boxes read by script in the running game against the same computed from the clip ([[Playtest Log]]) | 2026-11-29 |
 | The space above both stages: OVERTIME's ceiling is open over the stage, nothing but one truss is near the vertical line through the mark, and the Meteor Dunk's final camera positions have clear sight lines at both venues and sit inside OVERTIME's camera limit ([[Advanced Show-Offs]]) | Raycasts, and a geometric test against every visible part, on the running server ([[Playtest Log]]) | 2026-11-29 |
+| The sight check offline (`tools/lab/sight.py` on a clip's data and a venue dump) and the live probe (`tools/studio/sight_probe.luau` from the game's real camera) agree on the Windmill Dunk at the party: the camera within 0.05 stud, and 1064 of 1064 hidden-or-not verdicts the same ([[Visual Verification]]) | Both run on the same show-off and compared point by point; working files in `review/showoff-advanced/venues/` ([[Playtest Log]]) | 2026-11-30 |
+| With `DevFlags.meteorDunkPilot` off (its default), move 6 and the Windmill Dunk play as they did before the branch's changes to the clip player, the camera limits and the venue lights | Slowed previews in Studio compared frame by frame with recordings made before the change | 2026-11-30 |
+| The Meteor Dunk pilot (on `showoff-advanced`, flag on, Studio only; [[Advanced Show-Offs]]) compiles and plays at both venues at two character sizes (a new character and the late-game profile), on its own camera track for each venue. That it runs, not that it is good | Studio playtests driven through the dev link; recordings and frozen frames read by the lead; working files in `review/showoff-advanced/meteor/roblox/` | 2026-11-30 |
+| The pilot's kept altitude (`ClipPlayer:keepAltitude`): the same top height and the same ring-crossing frames at both character sizes | Data read in the running game at both sizes (frozen frames' `pose` against the clip rebuilt by `huss_replay` with and without the kept altitude) | 2026-11-30 |
 | B Rail V2 on phones ([[UI Layout]]): the title bar in Roblox's top bar band opens TITLES; HUSS Power above UPGRADES with the boosts beside it counts and bursts; nothing overlaps on the phone, small phone, large phone, Android, tablet, desktop and console in the worst case (the goal card, five boosts, a long title, 987T, a full tank); a real show-off's payout at the party and at OVERTIME flies to the counter and lands the right total, the receipt under the counter's row; reduced effects: no sparks | Studio's device emulator and the UI lab's presets inside it; recordings; measurements of drawn pieces; `overlaps`; one real mouse click ([[Playtest Log]]) | 2026-11-29 |
 | UI Overhaul 2.0's mobile pass ([[UI Layout]]): on a phone in the Glaze look the power and title module is the crest (about 30% of the width), the energy bar runs from the left thumb's reach to SHOW OFF with its numbers at the right end and FULL! in the middle, the training tray stands over it on two lines; nothing overlaps on the phone, small phone, large phone and Android presets with four boosts or in a training zone; a click on the module opens TITLES; reduced effects hold the full state still; tablet, desktop and console unchanged; the three designs and the original switch with `mobile` | Studio's device emulator (750 by 381, Roblox's real touch controls) and the UI lab's presets inside it; recordings read as stills; `overlaps`; one real mouse click ([[Playtest Log]]) | 2026-11-25 |
 | UI Overhaul 2.0's polish pass ([[UI Overhaul 2]]): the power and title module shows the title, the per cent and the next title from all-time HUSS Power at the first title, the top title and between, waits for a held payout, lights up for a new title (the early ones' tag, the major ones' banner), grows and tilts under the pointer, squashes and opens TITLES; TITLES shows earned, current, next and mystery cards correctly at titles 1, 5, 7, 8, 9 and 11 and rebuilds when the title changes while open; the energy bar is see-through while charging (the world shows through its empty part) and solid at full, and back after a show-off; HUSS's rings show with each HUSS, its full state (size, colour, glow, rays, FULL!, rattle, SHOW OFF's answer) comes and goes with the tank, and holds still with reduced motion; the bubbles' counts, tones and pings; REWARDS opens on GIFTS when gifts are ready, each tab's bubble counts its claims and every claim clears its count at once, with nothing left over after all were claimed; two ready gifts show OPEN and READY; a 60 ms double press on LOCK IN does nothing in either look and a deliberate second press sends exactly one LOCK IN in each; the HUD at the Studio window and the phone, small phone, tablet, desktop and console presets with nothing overlapping | Studio captures and 60 fps recordings read as contact sheets; state read through the lab (`status`, `titles`, `lockin double`) ([[Playtest Log]]) | 2026-11-25 |
@@ -84,12 +88,16 @@ The running answer to "do we actually know that works?". Update it whenever some
 > [!warning] Unverified
 > Nothing below has been confirmed. Do not describe any of it as working.
 
-**The advanced show-offs** (2026-11-29, on `showoff-advanced`; [[Advanced Show-Offs]])
+**The advanced show-offs** (2026-11-29 and 2026-11-30, on `showoff-advanced`; [[Advanced Show-Offs]])
 
-- **Nothing is built in the game.** The Meteor Dunk pilot exists as a Blender blocking and reference frames. No clip is exported and it has not been played in Roblox. Its design waits for Andrew.
-- **The Meteor Dunk's effects:** drawn as stand-ins in Blender (shape, size, place, timing). How Roblox's particles and light will look is not known.
-- **The Meteor Dunk's sound:** a sheet of cues only.
-- **Clip playback inside its blend in and out, and inside OVERTIME's camera limit;** avatars other than Andrew's and the default; a real phone (Studio's emulator draws about 5% large).
+- **The Meteor Dunk pilot is not shipped.** Since 2026-11-30 it is built in the game on the branch, behind `DevFlags.meteorDunkPilot` (off by default, Studio only); it is not on `main` and Andrew has not approved it. What is verified about it is the rows above: that it runs, and that the flag off leaves the game as it was.
+- **The pilot's motion and sound, by a person:** nobody has watched it at full speed or heard it. The lead read frames and cannot hear the game.
+- **The pilot's effects in the engine:** judged from stills only.
+- **Devices:** aspect ratios were checked by projection from the real camera; nothing ran on a phone, tablet or console (Studio's emulator draws about 5% large).
+- **Character sizes and body shapes:** live at two sizes; the largest size the game allows (`Formulas.characterScale`) and other body shapes only offline, on a scaled rig.
+- **More than one player:** the flag is per player, so in a shared playtest others see the old move for a performer who has it on; spectators of the pilot were not looked at.
+- **Clip playback inside its blend in and out:** the game blends its own stance in there, which the offline replay does not model.
+- **The sight check's limits:** it tests named points on the body against a dump of the venue taken at one moment; effects are not in it ([[Visual Verification]]).
 - **Moves 5 to 8 at the recorder's full rate:** the takes came out at the rate of an unfocused Studio window ([[Visual Verification]]), so nothing faster than about two frames of a clip is resolved in them.
 - **Gemini as a reference tool:** not reached; a manual pack is prepared. **The Claude Design test canvas** was published and never seen rendered.
 - **Moves 5 to 8 at full speed by a person, and their sound against the picture:** the takes are silent and were read as frame sheets.
@@ -182,7 +190,7 @@ The running answer to "do we actually know that works?". Update it whenever some
 - A training zone unlocking by itself, apart from its venue.
 - Avatars that are not R15. The code skips them, so they would get no HUSS or show-off animation.
 - Very long sessions and high LOCK IN levels.
-- A clip on an avatar scaled up by LOCK IN, or on body shapes very different from the two measured. The finished Windmill Dunk has been seen on one avatar.
+- A clip on body shapes very different from the two measured. (A clip on an avatar scaled up by rebirths has now been run: the Windmill Dunk and the Meteor Dunk pilot on the late-game profile, 2026-11-30, [[Playtest Log]]; the largest size the game allows has not.)
 - A clip's cinematic with another player standing on the stage or where one of its cameras is.
 - Reduced motion through Roblox's real setting. Only the dev override was run.
 - A venue lock-in, or a second show-off, arriving while the announcements from the first are still queued.

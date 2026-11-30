@@ -330,3 +330,191 @@ def overtime():
         huss_rig.collection(COLLECTION).objects.link(light)
     moon("overtime")
     key_light()
+
+
+# ---- solids: the venue as named boxes, for sight checks ------------------------------------------
+# Root space, (name, centre, size, turn about y in degrees). Without a dump of the real venue these
+# are the numbers above and in review/showoff-advanced/meteor/DESIGN_V4.md section 1 (the gate is
+# placed as that section gives it: pillars to y 18, beam 18 to 20.6, sign board 20.3 to 26.8). When
+# review/showoff-advanced/venues/<venue>.json exists, solids_from_dump() reads it instead.
+def _ring_boxes(name, centre, radius, thickness, segments=32):
+    out = []
+    for i in range(segments):
+        mid = 2 * math.pi * (i + 0.5) / segments
+        chord = 2 * radius * math.sin(math.pi / segments) + thickness * 0.3
+        out.append((name, (centre[0] + radius * math.cos(mid), centre[1], centre[2] + radius * math.sin(mid)),
+                    (thickness, thickness, chord), -math.degrees(mid)))
+    return out
+
+
+def solids_schematic(venue):
+    if venue == "party":
+        gz = 18.0
+        out = [("GatePillar", (-13.5, 9.0, gz), (3.4, 18.0, 3.4), 0.0), ("GatePillar", (13.5, 9.0, gz), (3.4, 18.0, 3.4), 0.0),
+               ("GateBeam", (0.0, 19.3, gz), (31.0, 2.6, 3.0), 0.0),
+               ("GateSign", (0.0, 23.55, gz + 0.4), (24.0, 6.5, 0.6), 0.0),
+               ("SignFrame", (0.0, 27.0, gz + 0.4), (24.8, 0.35, 0.8), 0.0), ("SignFrame", (0.0, 20.2, gz + 0.4), (24.8, 0.35, 0.8), 0.0),
+               ("PalmTrunk", (-40.0, 8.3, 10.0), (1.2, 18.0, 1.2), 0.0), ("PalmTrunk", (40.0, 8.3, 10.0), (1.2, 18.0, 1.2), 0.0),
+               ("DiscoBall", (0.0, 20.8, -34.0), (3.0, 3.0, 3.0), 0.0)]
+        a, b, ball = Vector((-35, 20.7, -9)), Vector((35, 20.7, -9)), Vector((0, 22.3, -34))
+        for p, q, depth in ((a, b, 4.0), (b, ball, 1.5), (a, ball, 1.5)):
+            pts = [p + (q - p) * (i / 12) - Vector((0, depth * 4 * (i / 12) * (1 - i / 12), 0)) for i in range(13)]
+            for u, v in zip(pts, pts[1:]):
+                mid, d = (u + v) / 2, v - u
+                turn = -math.degrees(math.atan2(d.z, d.x))
+                out.append(("BulbString", tuple(mid), (math.hypot(d.x, d.z) + 0.2, abs(d.y) + 0.7, 0.7), turn))
+        return out
+    dy, dz = -1.3, 40.0
+    height, hx, depth, wall, hole = 46.0, 56.0, 125.0, 3.0, 13.0
+    top = height + 4
+    cy = height + 1 + dy
+    out = [("Wall", (0, top / 2 + dy, -depth - wall / 2 + dz), (2 * (hx + wall), top, wall), 0.0),
+           ("Wall", (-(hx + wall / 2), top / 2 + dy, -depth / 2 + dz), (wall, top, depth), 0.0),
+           ("Wall", (hx + wall / 2, top / 2 + dy, -depth / 2 + dz), (wall, top, depth), 0.0),
+           ("Wall", (0, top / 2 + dy, -wall / 2 + dz), (2 * (hx + wall), top, wall), 0.0)]
+    front = -(-40 + hole) - wall
+    back = depth + (-40 - hole)
+    out += [("Ceiling", (0, cy, -wall - front / 2 + dz), (2 * hx, 2, front), 0.0),
+            ("Ceiling", (0, cy, -40 - hole - back / 2 + dz), (2 * hx, 2, back), 0.0)]
+    for side in (-1, 1):
+        out.append(("Ceiling", (side * (hole + (hx - hole) / 2), cy, 0.0), (hx - hole, 2, 2 * hole), 0.0))
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            out.append(("CeilingCorner", (sx * (hole - 1.9), cy, sz * (hole - 1.9)), (7.6, 1.9, 7.6), 45.0))
+    out += _ring_boxes("GoldRing", (0, height - 0.2 + dy, 0), hole, 0.5)
+    truss_y = height - 6 + dy
+    for side in (-1, 1):
+        out.append(("Truss", (side * 22, truss_y, -82 + dz), (1.4, 1.4, 70), 0.0))
+    for z in (-80 + 32.3, -80 - 36.3):
+        out.append(("Truss", (0, truss_y, z + dz), (45.4, 1.4, 1.4), 0.0))
+    return out
+
+
+# The game keeps a show-off camera inside these limits (root space); None = no limit.
+CAMERA_LIMITS = {"party": None, "overtime": ((-53.5, 0.4, -82.5), (53.5, 42.7, 34.5))}
+DUMP = {"party": "review/showoff-advanced/venues/party.json", "overtime": "review/showoff-advanced/venues/overtime.json"}
+
+
+def solids(venue):
+    """The venue's solid boxes for sight checks: from the dump when it exists, else schematic.
+    Returns (boxes, source)."""
+    import os
+    path = os.path.join(huss_rig.REPO, DUMP[venue])
+    if os.path.exists(path):
+        made = solids_from_dump(path)
+        if made:
+            return made, path
+    return solids_schematic(venue), "schematic (DESIGN_V4 section 1 and huss_venue)"
+
+
+def solids_from_dump(path, crowd=False):
+    """The visible parts of a venue dump (format sight-venue/1) as boxes in root space:
+    (name, centre, size, rotation) with rotation the part's 3x3 (rows, Roblox order R00..R22), so
+    world = centre + rotation @ local. Visible = Transparency < 0.95, as tools/lab/sight.py. The crowd
+    (ClientFX.Crowd: where the guests stood at the dump, not during a show-off) is left out unless
+    asked, as sight.py does by default. Balls and cylinders are taken as their boxes (a little
+    conservative)."""
+    import json
+    with open(path, encoding="utf-8") as fh:
+        data = json.load(fh)
+    out = []
+    for part in data["parts"]:
+        if part.get("transparency", 0) >= 0.95 or "invisible" in (part.get("fx") or []):
+            continue
+        if part.get("category") == "crowd" and not crowd:
+            continue
+        cf = part["local_cf"]
+        out.append((part["name"], tuple(cf[:3]), tuple(part["size"]), tuple(cf[3:12])))
+    return out
+
+
+def dump_parts(venue):
+    """The dump's raw part records (for building a Blender set), or None."""
+    import json
+    import os
+    path = os.path.join(huss_rig.REPO, DUMP[venue])
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+# ---- the real venue, from the dump --------------------------------------------------------------
+NAMED = ("GateSign", "SignFrame", "GateBeam", "GatePillar", "GateTrim", "Balloon", "BalloonString", "Ceiling", "OculusRing", "OculusCorner", "Truss")
+
+
+def _hex(color):
+    return tuple(int(color[i:i + 2], 16) / 255 for i in (0, 2, 4)) + (1.0,)
+
+
+def real(venue, crowd=True):
+    """The venue as the game builds it: every visible part of the dump (review/showoff-advanced/
+    venues/<venue>.json, format sight-venue/1) as a box, ball or cylinder in its colour, neon parts
+    glowing; the gate's and roof's parts in objects of their own name (Venue_GateSign ...). Plus
+    the night, the moon, the performer's key light and, at the party, the ring of fire stand-in
+    (shown 48 to 77). Returns False if there is no dump (use party() / overtime())."""
+    data = dump_parts(venue)
+    if data is None:
+        return False
+    clear()
+    _night((0.010, 0.012, 0.030) if venue == "party" else (0.004, 0.005, 0.012))
+    groups = {}
+    for part in data["parts"]:
+        if part.get("transparency", 0) >= 0.95 or "invisible" in (part.get("fx") or []):
+            continue
+        if part.get("category") == "crowd" and not crowd:
+            continue
+        neon = "neon" in (part.get("fx") or [])
+        key = part["name"] if part["name"] in NAMED else ("neon_" if neon else "") + part.get("color", "888888")
+        groups.setdefault(key, []).append(part)
+    for key, parts in groups.items():
+        color = _hex(parts[0].get("color", "888888"))
+
+        def build(bm, parts=parts):
+            for part in parts:
+                cf, size = part["local_cf"], part["size"]
+                rot = Matrix((cf[3:6], cf[6:9], cf[9:12]))
+                centre = Vector(cf[:3])
+                shape = part.get("shape") or "Block"
+                if shape == "Ball":
+                    made = bmesh.ops.create_uvsphere(bm, u_segments=12, v_segments=8, radius=0.5)
+                    local = lambda v: Vector((v.x * size[0], v.z * size[1], v.y * size[2]))      # noqa: E731
+                elif shape == "Cylinder":
+                    made = bmesh.ops.create_cone(bm, cap_ends=True, segments=16, radius1=0.5, radius2=0.5, depth=1.0)
+                    local = lambda v: Vector((v.z * size[0], v.x * size[1], v.y * size[2]))      # noqa: E731
+                else:
+                    made = bmesh.ops.create_cube(bm, size=1.0)
+                    local = lambda v: Vector((v.x * size[0], v.z * size[1], v.y * size[2]))      # noqa: E731
+                for v in made["verts"]:
+                    v.co = huss_rig.to_bl(centre + rot @ local(v.co))
+        neon = key.startswith("neon_") or any("neon" in (p.get("fx") or []) for p in parts)
+        _object("Venue_" + key, build, _material("dump_" + key, color, 3.0 if neon else 0.0), shadow=not neon)
+    if venue == "party":
+        fire = _object("Venue_RingOfFire", lambda bm: _ring(bm, (0, 44.5, 0), 13.0, 0.5), _material("fire", (1.0, 0.42, 0.05, 1), 10.0), shadow=False)
+        for frame, hidden in ((0, True), (48, False), (78, True)):
+            fire.hide_render = hidden
+            fire.keyframe_insert("hide_render", frame=frame)
+        for curve in fire.animation_data.action.layers[0].strips[0].channelbag(fire.animation_data.action_slot).fcurves:
+            for point in curve.keyframe_points:
+                point.interpolation = "CONSTANT"
+    moon(venue)
+    if venue == "overtime":
+        for name, location, energy in (("Venue_RoomA", (0, 30, -20), 30000.0), ("Venue_RoomB", (0, 20, 20), 15000.0)):
+            old = bpy.data.objects.get(name)
+            if old is not None:
+                bpy.data.objects.remove(old, do_unlink=True)
+            light = bpy.data.objects.new(name, bpy.data.lights.new(name, "POINT"))
+            light.data.energy = energy
+            light.location = huss_rig.to_bl(location)
+            huss_rig.collection(COLLECTION).objects.link(light)
+    else:
+        for name, location, energy in (("Venue_PartyFill", (0, 25, -15), 20000.0),):
+            old = bpy.data.objects.get(name)
+            if old is not None:
+                bpy.data.objects.remove(old, do_unlink=True)
+            light = bpy.data.objects.new(name, bpy.data.lights.new(name, "POINT"))
+            light.data.energy = energy
+            light.location = huss_rig.to_bl(location)
+            huss_rig.collection(COLLECTION).objects.link(light)
+    key_light()
+    return True
