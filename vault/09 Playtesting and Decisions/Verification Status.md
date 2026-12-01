@@ -1,7 +1,7 @@
 ---
 area: playtesting
 status: reference
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 # Verification Status
 
@@ -19,6 +19,7 @@ The running answer to "do we actually know that works?". Update it whenever some
 | Degenerate strategies lose to normal play | Simulator, `exploits` mode | 2026-11-23 |
 | On `progression-fixes`: SHOW OFF's minimum on the driven tank leaves the reference timeline unchanged to the second, opens SHOW OFF at once for a tank bought ahead of Lung Power, and makes no strategy built on the minimum or on two-player cheering better than normal play ([[Balancing]]) | Simulator: `trap`, `exploits`, `compare`; the default output compared byte for byte with the one before the change | 2026-11-30 |
 | When each ball and move unlocks, run by run, for the reference player and an assumed casual one, with the current prices and with a proposed set | Simulator, `pacing` mode ([[Playtest Log]]) | 2026-11-30 |
+| On `progression-fixes`, in the game: every script compiles; the trap is there with the rollback on (a show-off refused at 1,200 of a 639K tank) and gone with it off (accepted; SHOW OFF reads ready); a profile whose Lung Capacity is not ahead is refused at 19% and accepted at 20% as before; the in-engine economy simulation gives the reference timeline to the second | A Studio playtest in its own window, driven through the Dev remote; console and interface read back ([[Playtest Log]]) | 2026-12-01 |
 | Whole-venue lock-in at the club: lights, crowd, extras, signs | Studio capture and dev-link | 2026-11-23 |
 | Players cannot leave the playable area at the roadworks and fences | Walked into them in a playtest | 2026-11-23 |
 | Touch layout: menu and HUSS button do not overlap each other | Forced touch layout in Studio | 2026-11-23 |
@@ -96,7 +97,7 @@ The running answer to "do we actually know that works?". Update it whenever some
 
 **SHOW OFF's minimum on the driven tank** (2026-11-30, on `progression-fixes`; [[Balancing]])
 
-- **Not run in Studio yet.** When this was written a playtest was running in the only Studio and was left alone, so the rule is checked in the simulator and by reading the code, not in the game: the refusal and the acceptance of a show-off on either side of the new minimum, the SHOW OFF button's state, the rollback switch, and a compile of every script are still to do.
+- Run in Studio on 2026-12-01 (above). What is left:
 - **Never with two players:** the cheer's refill.
 - **Not judged by a person:** how SHOW OFF reads when it is ready with the energy bar nearly empty (a tank far ahead of Lung Power).
 

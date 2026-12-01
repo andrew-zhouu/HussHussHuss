@@ -1,7 +1,7 @@
 ---
 area: playtesting
 status: reference
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 # Known Issues
 
@@ -152,6 +152,8 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 **Dev commands in a Studio session with API access write the real profile.** The data service uses its in-memory stand-in only when DataStores are unavailable; in a place with Studio API access turned on, `scenario`, `lockin`, `power` and the rest change the developer's real saved progress. The lab has always been run without API access. *Code reading, 2026-11-25.*
 
 **The lab's `late` and `max` presets cannot refill their tank.** Their upgrade levels are far beyond what their HUSS Power could have bought, and a tank gets slower to fill with every level: in `late` a full tank is worth about 160 thousand plain HUSSes and in `max` about 198 million, so after one show-off SHOW OFF cannot be reached again by HUSSing. Use `server energy 1`. They are states for looking at the interface, not for judging how the game plays; the rule for SHOW OFF's minimum on `progression-fixes` does not change them, because their Lung Capacity is not ahead of their Lung Power. *From the simulator's `trap` mode, 2026-11-30.*
+
+**An `execute_luau` call that ends during a show-off breaks that show-off's camera.** Studio's assistant plugin notices that the camera type changed while the call ran (the cinematic made it Scriptable) and sets it back to Custom, with a line in the console saying so. Keep such calls short of a show-off, or let them end before one starts. *Seen in a Studio playtest, 2026-12-01.*
 
 **UI lab stills lose the right edge.** A recording (1408 by 560 for a 1421 by 574 viewport) cut by `tools/uilab/stills.py` lost about 10 pixels on the right with a device rectangle and `--viewport 1421:574`, and full frames of the widest presets lose the edge too: use `screen_capture` for the `wide` and `off` presets. Not traced further. *2026-11-25.* See [[UI Lab]].
 

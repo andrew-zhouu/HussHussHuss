@@ -1,13 +1,32 @@
 ---
 area: playtesting
 status: log
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 # Playtest Log
 
 Dated results, newest first. Entries are not rewritten; a correction is a new entry. Each says what was run, on which build, and what kind of evidence it is. Use the [[Playtest Entry]] template.
 
 Numbers here are a record of what was true on the date. The current values live in the code.
+
+---
+
+## 2026-12-01: SHOW OFF's minimum on the driven tank, in the game
+
+**Build:** `progression-fixes` at 8a2ccdf, built from `default.project.json` into a place file of its own and opened in its own Studio window, so that the playtest left running for Andrew was not touched (that build has no dev link; the commands went through the game's Dev remote from the client data model). **Kind of evidence:** a Studio playtest driven by the assistant, nobody at the controls: the server's answers read from the console, the SHOW OFF button's text read from the client's interface, and the in-engine economy simulation. One slot of three and a half minutes under the Studio lock.
+
+- **Compile:** all 100 scripts of the build compile with no errors.
+- **The formulas in the engine against the simulator** (`Formulas.derive` called in the edit data model): what SHOW OFF asks for, in plain HUSSes, is 6 for a new player, 11.2 at Lung Power and Lung Capacity 10, 130.2 at 49 and 49, and still 11.2 at Lung Power 10 with Lung Capacity 20 or 30 (3% and 1% of the bar); 6 at Lung Power 0 and Lung Capacity 30 or 48. With the rollback on, Lung Power 0 and Lung Capacity 48 after one LOCK IN asks for 127,826 energy, 63,913 plain HUSSes. The `late` and `max` presets' levels ask for 32,189 and 39.5 million, as in the simulator. With the Giant Lungs pass at 10 and 10 the minimum is 10% of the doubled bar.
+- **The trap, with the rollback on.** A fresh profile after one LOCK IN, given 11.25B (the first day's reward after a first run), MAX on Lung Capacity through the real purchase action: Lung Capacity 48, 2.18B left, a tank of 639,132. The server reports a minimum of 127,826 (20% of the bar). 300 HUSSes on the court bank 1,200. A show-off at the party is refused: "You need at least 20% HUSS Energy to show off. Go HUSS!"
+- **The same profile with the rule on:** the minimum is 12 (1% of the bar, 6 plain HUSSes) and a cheer's refill 9; the same show-off is accepted, plays (payout 3.418 s into a 3.4 s move) and empties the tank.
+- **The button.** With 1,200 of 639K energy on the party's stage SHOW OFF reads `+1.74K` (ready, with what the show would pay); with the rollback switched on for the session it reads `0%`; switched off again, `+1.74K`.
+- **A profile whose Lung Capacity is not ahead** (`scenario early`, Lung Power 8 and Lung Capacity 6, Auto-HUSS set to zero for the test): the minimum is 69.2 of a 346 tank, 20% as before. With 65.7 (19%) the show-off is refused with the same words; with 69.2 it is accepted. A first attempt with Auto-HUSS left on was accepted at 19%, because an automatic HUSS landed between the two commands: the test's mistake, not the rule's.
+- **The in-engine economy simulation** on this build gives the reference timeline to the second: Spin Cycle 2:51, Street Ball 5:06, OVERTIME 7:26, 9:56, 13:43, 19:14, 26:13, 34:37, 42:23, LOCK IN available at 48:04 after 134 show-offs.
+- **Console:** no script error. The two asset warnings the game always prints, and Studio's notice that HTTP requests are off (this build has no dev link).
+
+**Not covered:** two players (the cheer's refill was read from the server's report, not earned by cheering); a person judging how SHOW OFF reads when it is ready with the bar nearly empty; a phone; the dev build's extras (the dev link, the art preview), which this build leaves out.
+
+**Result:** passed. The trap is reproduced in the game under the old rule and gone under the new one, and nothing moves for a profile that was not in it. [[Verification Status]] is updated.
 
 ---
 

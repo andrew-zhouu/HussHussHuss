@@ -1,7 +1,7 @@
 ---
 area: progression
 status: implemented
-updated: 2026-11-30
+updated: 2026-12-01
 sources:
   - tools/balance_sim.py
   - ServerScriptService/Server/DevService.luau
@@ -58,7 +58,7 @@ The concrete targets are the `TARGET` table in the simulator.
 ## SHOW OFF's minimum and Lung Capacity
 
 > [!warning] Built on `progression-fixes`, not merged
-> Simulated on 2026-11-30 ([[Playtest Log]]). Whether it was also checked in a Studio playtest is in [[Verification Status]]. Andrew asked for the fix; the rule is Claude's ([[Decision Log]]).
+> Simulated on 2026-11-30 and checked in a Studio playtest on 2026-12-01 ([[Playtest Log]]); what is still unverified (two players, a person's eye) is in [[Verification Status]]. Andrew asked for the fix; the rule is Claude's ([[Decision Log]]).
 
 **The trap, before the fix.** A show-off needed a share (`SHOWOFF_MIN_FRACTION`) of the whole tank, and Lung Capacity grows the tank and nothing else, so every level of it put the next show-off further away. With the levels bought in step that is a second or two. Bought ahead of Lung Power it is not: one press of MAX on Lung Capacity with a reward in hand, at a moment when Lung Power is low (right after a LOCK IN, when every level is back at zero and rewards are still sized by the best show-off ever), left SHOW OFF more than an hour of HUSSing away, with HUSS Power only coming from show-offs.
 
