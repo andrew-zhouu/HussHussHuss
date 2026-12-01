@@ -224,9 +224,9 @@ local function covers(show, point: Vector3, lens: Vector3, margin: number): bool
 end
 
 -- A ring of the funnel: two open arcs of thin segments, the head of each bright, its tail fading.
-local function buildRing(show, index: number)
-	local spec = RINGS[index]
-	local ring = { index = index, spec = spec, segments = {}, phase = show.ballAngle or 0, born = show.f, fallAt = nil }
+-- Every ring's parts are made as the move starts, hidden (nothing is created on a beat).
+local function makeRing(show, index: number)
+	local ring = { index = index, spec = RINGS[index], segments = {} }
 	for arc = 0, 1 do
 		for k = 0, SEGMENTS - 1 do
 			-- The move's colour, pale toward white only at the arc's leading end.
@@ -234,6 +234,12 @@ local function buildRing(show, index: number)
 			table.insert(ring.segments, { part = part, arc = arc, k = k })
 		end
 	end
+	show.spareRings[index] = ring
+end
+
+local function buildRing(show, index: number)
+	local ring = show.spareRings[index]
+	ring.phase, ring.born = show.ballAngle or 0, show.f
 	table.insert(show.rings, ring)
 	return ring
 end
@@ -466,6 +472,9 @@ local function step(show, dt: number)
 	end
 	local f = u * show.clip.duration * show.fps
 	local frameDt = math.max(f - (show.f or f), 0) / show.fps -- clip seconds since the last step
+	if show.log and f >= 50 and f <= 90 then
+		table.insert(show.log, string.format("%6.1f dt %.1f ms", f, dt * 1000))
+	end
 	show.f = f
 	local A = show.at
 	local s = show.s
@@ -659,14 +668,7 @@ local function step(show, dt: number)
 
 	-- The pound: sixteen streaks of dust out from radius 3 with the first front, and one knock.
 	if once(show, "starburst", A.impact) then
-		show.burst = {}
-		for n = 0, 15 do
-			table.insert(show.burst, { part = piece(show, DUST:Lerp(WHITE, 0.45)), angle = n / 16 * TAU + 0.1 })
-		end
-		show.leader = {}
-		for n = 0, 47 do
-			table.insert(show.leader, { part = piece(show, WHITE:Lerp(show.color, 0.25)), angle = n / 48 * TAU })
-		end
+		show.burst, show.leader = show.spareBurst, show.spareLeader
 		if ctx.isLocal then
 			VFX.jolt(Vector3.new(0, 0.28, 0.3), 0.25, 0.8)
 		end
@@ -764,6 +766,17 @@ function TornadoFX.begin(ctx)
 		show.ribbon = trailOn(show, 0.35 * show.s, 0.1, ColorSequence.new(WHITE, show.color), NumberSequence.new({ kp(0, 0.25), kp(1, 1) }))
 		show.streak = trailOn(show, 0.3 * show.s, 0.14, ColorSequence.new(WHITE), NumberSequence.new({ kp(0, 0), kp(1, 1) }))
 		buildBands(show)
+		show.spareRings = {}
+		for index in RINGS do
+			makeRing(show, index)
+		end
+		show.spareBurst, show.spareLeader = {}, {}
+		for n = 0, 15 do
+			table.insert(show.spareBurst, { part = piece(show, DUST:Lerp(WHITE, 0.45)), angle = n / 16 * TAU + 0.1 })
+		end
+		for n = 0, 47 do
+			table.insert(show.spareLeader, { part = piece(show, WHITE:Lerp(show.color, 0.25)), angle = n / 48 * TAU })
+		end
 		if not VFX.reduceEffects then
 			buildConfetti(show)
 		end
@@ -775,6 +788,37 @@ end
 
 -- Everything hangs on the clip's frames (step); the events carry nothing of their own.
 TornadoFX.events = {}
+
+-- Everything the move plays or draws is loaded before anyone performs it, so the first show-off of a
+-- session is the same as the fourth: its sounds (made once through Audio at volume 0, which builds
+-- their voices), the bed's loop and the textures.
+local SOUNDS_PLAYED = { "bounce", "punch", "click", "sub", "boom", "chime" }
+local CUES_PLAYED = { "breath", "whoosh", "squeak", "stomp", "spinWhoosh" }
+if RunService:IsClient() then
+	task.delay(3, function()
+		for _, name in SOUNDS_PLAYED do
+			pcall(Audio.play, name, { volume = 0 })
+		end
+		for _, name in CUES_PLAYED do
+			pcall(Audio.cue, name, { volume = 0 })
+		end
+		local bed = Instance.new("Sound")
+		bed.SoundId = "rbxassetid://9119226861"
+		local assets = { bed, "rbxasset://textures/particles/explosion01_shockwave_main.dds" }
+		for _, texture in VFX.TEXTURES do
+			table.insert(assets, texture)
+		end
+		local SoundService = game:GetService("SoundService")
+		for _, sound in SoundService:GetDescendants() do
+			if sound:IsA("Sound") then
+				table.insert(assets, sound)
+			end
+		end
+		pcall(function()
+			game:GetService("ContentProvider"):PreloadAsync(assets)
+		end)
+	end)
+end
 
 -- The front the crowd reacts to: from the mark, at the fronts' speed.
 function TornadoFX.wave(clip)
