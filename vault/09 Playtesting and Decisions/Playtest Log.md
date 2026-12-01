@@ -11,6 +11,17 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-12-01: The first show-off prompted once it pays for an upgrade (simulator)
+
+**Build:** `progression-fixes` f0344be. **Kind of evidence:** the offline simulator only, by the method of the entry below. The tutorial session proposed to Andrew (not built) that its prompt wait until the show-off would pay for the cheapest upgrade.
+
+- Under the proposed economy that first show-off needs about 10 energy, lands at 0:24, pays 12 and turns 6 of the party's 42 guests; with the party's `thresholdBase` halved it needs about 9, pays 12 and turns 11. In both the full show-off follows at 0:54 and the first ball at 1:24 or 1:25, against 0:57 with a full tank first.
+- The proposed first LOCK IN comes at 9:42, and at 9:18 with the easier crowd, against 9:15.
+
+**Result:** a small first show-off costs about one loop however it is prompted, and the two remedies combine. Put to Andrew with the proposal. Nothing changed.
+
+---
+
 ## 2026-12-01: A first show-off at SHOW OFF's minimum, as the tutorial prototype now prompts it (simulator)
 
 **Build:** `progression-fixes` 185e012. **Kind of evidence:** the offline simulator only (`show_at` and `play()` in `tools/balance_sim.py`, with the ordinary player of `economy`); the tutorial prototype on `tutorial-overhaul` was not run. The tutorial session reported that, on Andrew's direction of 2026-12-01, its prototype guides a new player to the stage as soon as SHOW OFF opens and no longer waits for a full tank.
