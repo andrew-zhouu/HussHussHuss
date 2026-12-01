@@ -11,6 +11,20 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-12-01: The UI polish list, the last checks: a real show-off, the console, Auto HUSS at its fastest, the pad's words
+
+**Build:** `ui-polish-2` at 7829bef plus the pad label's size and a lab-only refresh (the commit after it), in its own Studio window. **Kind of evidence:** one more Studio playtest driven through the dev link; values read from the running client; two stills. It completes the entry below, which had left these out for want of a turn in Studio.
+
+- **It compiles:** 102 scripts, no errors, on this final build.
+- **A real show-off** (early profile, the party, move 2, through the server's own path): the cinematic played and ended, the payout arrived 3.816 seconds after the start of a 3.8 second move, HUSS Power went from 6.4K to 7.63K, the AUTO tab was hidden for the move and Auto HUSS filled the tank again afterwards.
+- **The console** after that session: no script error. Two asset warnings: `rbxassetid://203785492` as always ([[Known Issues]]), and `rbxassetid://114213622974713` (a sound) "not approved for the requester", seen in this branch's own place file; whether the main place shows it too was not checked, and its cause is not traced.
+- **Auto HUSS at its fastest in the lab's scenarios** (the late profile, 4.75 a second): at most two of its numbers on screen at once and about eight shown in four seconds, where they had piled up before the pacing rule; the tab read AUTO +182B/s.
+- **The pad's words:** scaled text stops at 100 pixels, so their size on the stage is set by how many pixels a stud gets. At 15 (it was 22) SHOW OFF on one line is about 16 studs wide in a stage 24 across, at both venues (stills from above the approach side). A first attempt, a scale on the label, changed nothing and was taken out.
+
+**Not covered:** as in the entry below, except the show-off and the console.
+
+---
+
 ## 2026-12-01: The UI polish list on `ui-polish-2`: every device preset in both looks, the windows, Auto HUSS, the pad
 
 **Build:** `ui-polish-2`, working tree (from `showoff-advanced` bb6a879), built to its own place file and played in its own Studio window on its own dev link port ([[UI Lab]]). The "before" pictures are of the running `showoff-advanced` build, late on 2026-11-30. **Kind of evidence:** Studio playtests driven through the dev link and Studio's own tools, nobody at the controls; the UI lab's device presets drawn inside a 1421 by 574 viewport; stills; the lab's overlap check; values read from the running client. One before and one after picture per item: `review/ui-polish-2/` (local).

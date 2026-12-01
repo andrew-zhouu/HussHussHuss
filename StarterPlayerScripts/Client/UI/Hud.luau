@@ -3030,6 +3030,11 @@ function Hud.setPhoneDesign(name: string?): boolean
 	return true
 end
 
+-- For the UI lab: the LAB tag written again (after Hud.labNote changes).
+function Hud.refreshTags()
+	refreshChips()
+end
+
 -- For the UI lab: where the HUSS Power counter stands off a phone (Layout.POWER_PLACES), or nil for the default.
 Hud.powerPlace = nil
 function Hud.setPowerPlace(name: string?): boolean

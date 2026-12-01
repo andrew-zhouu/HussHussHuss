@@ -1,7 +1,7 @@
 ---
 area: world
 status: implemented
-updated: 2026-11-30
+updated: 2026-12-01
 sources:
   - ServerScriptService/Server/WorldBuilder.luau
   - ReplicatedStorage/Shared/WorldSpec.luau
@@ -20,7 +20,7 @@ Venue 1: a house party at a mansion straight across Main Street from the [[Lonel
 Built by `buildParty` in [ServerScriptService/Server/WorldBuilder.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ServerScriptService/Server/WorldBuilder.luau):
 
 - A gate on the street with a low front wall, so the court can always see in, and tall hedges down the sides.
-- **The show-off stage** just inside the gate: a glowing ring facing the dance floor. On `ui-polish-2` (2026-11-30) SHOW OFF is written on it to be read left to right by whoever walks on from the gate, its top towards the crowd (the words lay on their side in two lines), and the orange glow round its base ends under the stage's top instead of level with it: the two surfaces at one height flickered into dark wedges, and a clean orange ring a stud wide now shows round the dark stage.
+- **The show-off stage** just inside the gate: a glowing ring facing the dance floor. On `ui-polish-2` (2026-11-30) SHOW OFF is written on it to be read left to right by whoever walks on from the gate, its top towards the crowd, on one line nearly as wide as the stage's inner disc (the words lay on their side in two lines), and the orange glow round its base ends under the stage's top instead of level with it: the two surfaces at one height flickered into dark wedges, and a clean orange ring a stud wide now shows round the dark stage.
 - A **dance floor** of lit tiles, a **DJ** at the far end in front of the mansion, a **balcony** above.
 - A **juice bar** on the left and a **pool** on the right.
 - Spotlights, disco lights, balloons, string lights and confetti.

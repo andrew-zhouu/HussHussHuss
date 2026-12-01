@@ -1024,6 +1024,7 @@ function commands.sale(action, value)
 		end
 		Store.changed:Fire()
 		Store.refresh()
+		Hud.refreshTags()
 		task.wait(0.2)
 	end
 	return Store.info()

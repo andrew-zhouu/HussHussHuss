@@ -391,11 +391,12 @@ local function buildParty(world)
 	decor(disc(f, "StageInner", 0.1, party.stageRadius * 2 - 4.2, Vector3.new(stage.X, stage.Y + 0.1, stage.Z), Color3.fromRGB(30, 30, 44), M.SmoothPlastic))
 	-- SHOW OFF, written to be read by whoever walks onto the stage from the gate, facing the crowd: left to right,
 	-- its top towards the dance floor. (A part's top face runs its text along the part's own -Z, so the part is
-	-- turned a quarter; unturned, the words lay on their side in two lines: Andrew, 2026-11-30.)
+	-- turned a quarter; unturned, the words lay on their side in two lines: Andrew, 2026-11-30. Scaled text stops
+	-- at 100 pixels, so the words' size is set by the pixels a stud gets: 15 makes the one line about 12 studs wide.)
 	local stageLabel = newPart(f, "StageLabel", Vector3.new(9, 0.02, 17), CFrame.new(stage.X, stage.Y + 0.2, stage.Z) * CFrame.Angles(0, rad(-90), 0), COLORS.black, M.SmoothPlastic)
 	decor(stageLabel)
 	stageLabel.Transparency = 1
-	textSign(stageLabel, Enum.NormalId.Top, "SHOW OFF", COLORS.orange, { font = Enum.Font.Bangers, brightness = 1.6, pps = 22 })
+	textSign(stageLabel, Enum.NormalId.Top, "SHOW OFF", COLORS.orange, { font = Enum.Font.Bangers, brightness = 1.6, pps = 15 })
 	-- Starts above head height so nobody ends up standing (or filming) inside it.
 	local stageBeam = newPart(f, "StageBeam", Vector3.new(1, 1, 1), CFrame.new(stage.X, stage.Y + 16, stage.Z), COLORS.orange, M.SmoothPlastic)
 	decor(stageBeam)

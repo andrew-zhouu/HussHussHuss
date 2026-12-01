@@ -374,7 +374,7 @@ local function buildStage(f)
 	local label = k.newPart(st, "StageLabel", V(9, 0.02, 17), CFrame.new(stage.X, stage.Y + 0.2, stage.Z) * CFrame.Angles(0, rad(-90), 0), C.black, M.SmoothPlastic)
 	decor(label)
 	label.Transparency = 1
-	textSign(label, Enum.NormalId.Top, "SHOW OFF", C.orange, { font = Enum.Font.Bangers, brightness = 1.6, pps = 22 })
+	textSign(label, Enum.NormalId.Top, "SHOW OFF", C.orange, { font = Enum.Font.Bangers, brightness = 1.6, pps = 15 })
 
 	-- Light shaft up through the oculus (starts above head height).
 	local beamPart = hidden(st, "StageBeam", V(stage.X, stage.Y + 16, stage.Z))
