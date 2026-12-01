@@ -732,8 +732,10 @@ local function render()
 			session.endUntil = os.clock() + Onboarding.END_SECONDS
 		end
 		local plate = titlePlate()
-		if plate and os.clock() < session.endUntil then
-			ui.next.set("NEXT GOAL", "gold", nil, 22)
+		-- The next title by name, from the game's data (Config.Ranks, Formulas.rankIndex): none past the last.
+		local nextRank = Config.Ranks[Formulas.rankIndex(State.get("totalPower") or 0) + 1]
+		if plate and nextRank and os.clock() < session.endUntil then
+			ui.next.set("NEXT GOAL: " .. string.upper(nextRank.name), "gold", nil, 22)
 			local r = Guide.rectOf(plate, 2)
 			local size = ui.next.size2()
 			local safe = Guide.safe()
@@ -881,6 +883,30 @@ function Onboarding.lab(action: string?, a, b)
 			replayed = pcall(Intro.replay)
 		end
 		return "a first session again (intro replay " .. tostring(replayed) .. ")"
+	elseif action == "reduce" then
+		-- REDUCE EFFECTS as the player's setting reads it (Motion.forceReduced), for test 9: on | off.
+		Motion.forceReduced = (a == "on") or nil
+		return "reduced " .. tostring(Motion.reduced())
+	elseif action == "motion" then
+		-- Test 9: does anything of the tutorial move? Three samples of each piece's place and size, 0.2 s apart.
+		local samples = {}
+		for i = 1, 3 do
+			local parts = {}
+			for _, item in { ui.hand, ui.ring, ui.words and ui.words.frame, ui.thumb } do
+				if item and item.Visible then
+					table.insert(parts, string.format("%s %d,%d %dx%d", item.Name, item.AbsolutePosition.X, item.AbsolutePosition.Y, item.AbsoluteSize.X, item.AbsoluteSize.Y))
+				end
+			end
+			local g = Guide.state()
+			if g.mode ~= "hidden" then
+				table.insert(parts, string.format("chip %d,%d", g.rect[1], g.rect[2]))
+			end
+			table.insert(samples, table.concat(parts, ", "))
+			if i < 3 then
+				task.wait(0.2)
+			end
+		end
+		return table.concat(samples, " || ") .. " | pad " .. Guide.padState()
 	elseif action == "rejoin" then
 		-- The join path as a later join takes it (begin, not forced first), for the later-join test.
 		begin(false)

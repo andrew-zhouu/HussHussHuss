@@ -495,12 +495,13 @@ local function update()
 		local overBox = boxAt(overCenter, math.pi / 2)
 		local tipFree = front and free({ tip.X - 4, tip.Y - 4, 8, 8 }, obstacles, safe)
 		local raised = nil
-		if front and not tipFree then
-			-- Behind the character only (the pad right in front of the camera's view of him): over his head.
+		if front and not (tipFree and free(overBox, obstacles, safe)) then
+			-- Only the character in the way (the pad behind him, or the chip over the pad would cover him): the chip
+			-- stands over his head instead, its arrow still down toward the pad.
 			local character = Guide.characterRect()
 			local others = Guide.obstacles(nil, false)
 			if character and free({ tip.X - 4, tip.Y - 4, 8, 8 }, others, safe) then
-				local c = Vector2.new(tip.X, character[2] - chip.arrowSize - size.Y / 2 - 4)
+				local c = Vector2.new(tip.X, math.min(overCenter.Y, character[2] - chip.arrowSize - size.Y / 2 - 4))
 				if free(boxAt(c, math.pi / 2), obstacles, safe) then
 					raised = c
 				end

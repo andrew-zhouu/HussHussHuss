@@ -103,7 +103,7 @@ end
 local function layout()
 	local info = Hud.layoutInfo()
 	local scale = math.max(0.01, info.scale)
-	local touch = TutorialSkip.TOUCH / scale
+	local touch = Hud.touchLayout and TutorialSkip.TOUCH / scale or 0 -- (a touch target only where there is touch)
 	local mode = inputMode()
 	ui.glyph.Visible = mode == "gamepad"
 	local width = math.ceil(ui.label.TextBounds.X) + 32 + (mode == "gamepad" and 34 or 0)
