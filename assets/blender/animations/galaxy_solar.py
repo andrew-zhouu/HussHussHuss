@@ -93,7 +93,7 @@ CHEST = {0: STANCE["chest"], 6: (-20, 0, 0), 20: (-20, 0, 0), 26: (-6, 0, 0), 36
          118: (0, 0, 0), 124: (2, 0, 0), 128: (-14, 0, 0), 150: (-22, 0, 0), 152: (-12, 0, 0), 154: (-24, 0, 0), 159: STANCE["chest"]}
 HEAD = {0: STANCE["head"], 6: (-18, 0, 0), 20: (-18, 0, 0), 24: (10, 0, 0), 30: (30, 0, 0), 36: (28, 0, 0),
         44: (34, 0, 0), 50: (40, 0, 0), 54: (35, 15, 0), 62: (35, -15, 0), 65: (30, 0, 0), 67: (12, 0, 0), 69: (32, 0, 0),
-        74: (40, -10, 0), 80: (30, 0, 0), 96: (34, 0, 0), 104: (25, 0, 0), 108: (30, 0, 0), 117: (30, 0, 0),
+        72: (34, -40, 0), 75: (36, -45, 0), 80: (30, 0, 0), 96: (34, 0, 0), 104: (25, 0, 0), 108: (30, 0, 0), 117: (30, 0, 0),
         112: (28, -12, 0), 117: (28, -12, 0), 118: (14, -8, 0), 121: (24, 0, 0), 124: (20, 0, 0), 127: (-10, 0, 0), 128: (-15, 0, 0), 150: (-18, 0, 0), 152: (-10, 0, 0), 154: (-28, 0, 0),
         159: STANCE["head"]}
 WRIST_L = {3: V(-1.5, 2.9, -0.5), 20: V(-1.5, 2.9, -0.5), 26: V(-1.55, 3.3, -0.6), 34: V(-1.4, 3.8, -1.2),
@@ -196,6 +196,7 @@ def pose_at(f):
     else:
         p.wrists["R"] = belt_wrist(f)
         p.hands["R"] = huss_anim.angles(-10, 0, 0)
+    breathe(f, p)
     if f >= 151:
         # the ball on his upturned fingertips at chest height, the bow, then home to the stance
         k = smooth(150, 152.5, f)
@@ -215,6 +216,23 @@ def pose_at(f):
     p.poles["pole_elbow.R"] = Vector((2.4, 3.2, 1.5)).lerp(Vector((3.2, 3.6, 0.2)), smooth(106, 110, f) * (1 - smooth(119, 123, f)))
     p.poles["pole_elbow.L"] = Vector((-2.4, 3.2, 1.5))
     return p
+
+
+def breathe(f, p):
+    """A floating body is never a statue: while he floats, a slow rise and fall of the body, the legs drifting
+    against it, the head and the hands settling a few frames late."""
+    w = smooth(26, 34, f) * (1 - smooth(118, 126, f))
+    if w <= 0:
+        return
+    t = 2 * math.pi * f / 42.0
+    p.pelvis = p.pelvis + Vector((0, 0.05 * math.sin(t), 0)) * w
+    for s, ph in (("R", 1.1), ("L", 1.9)):
+        pos, ang = p.feet[s]
+        p.feet[s] = (pos + Vector((0, 0.04 * math.sin(t + ph), 0.07 * math.sin(t + ph + 0.6))) * w, ang)
+        if s in p.wrists:
+            p.wrists[s] = p.wrists[s] + Vector((0, 0.035 * math.sin(t - 0.9), 0)) * w
+    p.head = (p.head[0] + 2.5 * math.sin(t - 0.7) * w, p.head[1], p.head[2])
+    p.chest = (p.chest[0] + 1.5 * math.sin(t - 0.3) * w, p.chest[1], p.chest[2])
 
 
 # ---- re-entry: the three dribbles of the sun (his space, from his own floor: he sinks as he dribbles) ----
