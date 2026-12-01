@@ -122,8 +122,8 @@ local TUNE = {
 	outline = 0.7, -- the outline glow's transparency (1 = none)
 	outlineColor = Color3.fromRGB(255, 200, 110),
 	-- a pair of pure light (the optional second pair)
-	lightColor = Color3.fromRGB(255, 226, 160),
-	lightTransparency = 0.6,
+	lightColor = Color3.fromRGB(240, 190, 96), -- (Neon: at high quality a pale colour blooms to a white blob over the disc)
+	lightTransparency = 0.84,
 	lightScale = 1.6,
 }
 GloryWings.TUNE = TUNE
