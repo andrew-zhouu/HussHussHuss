@@ -51,6 +51,7 @@ The running answer to "do we actually know that works?". Update it whenever some
 | The same with set C, the largest, as the desktop default; every menu and tile label at its full size | `tools/uilab/matrix.sh`; labels measured in the running client | 2026-11-24 |
 | Set B as the final desktop default, with the progression stack 40 above the actions: no overlaps for Split on seven screens with every boost, 90 design pixels between the boosts and the stack on desktop | `tools/uilab/matrix.sh`; stills | 2026-11-24 |
 | In a new game, refills and ordinary show-offs show no message or card (the bar's cue, the light payout); the tutorial still guides; milestones (venue unlock, major rank, a 1M record, the first whole crowd) still celebrate | The lab's popup recorder through real play in Studio, plus two sample payouts | 2026-11-24 |
+| A new player's first session runs from joining through the first payout to the first upgrade, every tutorial step advancing, on a new profile at the `desktop` and `phone` presets and the real window; its steps timed ([[Playtest Log]]) | Scripted Studio playtests through the dev link, the lab's popup recorder, two recordings and stills. That it runs and how long it takes, not that a new player understands it | 2026-11-30 |
 | The sound pass (`vfx-sfx`) runs without script errors; every layer of the HUSS, the chant and a show-off's sound fires when and as designed, and the voice starts within a frame of the bounce | The `fx` timelines, chant reads and voice-meter measurements in Studio; frame sheets of recordings ([[Sound System]]) | 2026-11-24 |
 | The sound pass's script cost: about 1 to 2 ms per second of play for the HUSS's, under 0.5 for the crowd's | `fx perf`, Studio | 2026-11-24 |
 | The recorded voice: both uploaded files load and play in Studio; each HUSS says the planned word of the take with its beat within a frame of the ball (first tap 1 ms off after the timing fix; held, -15 to +3 ms against the frame the bounce is seen); never two words sounding at once; the phrase-and-rest rule, mashing, interrupting and the tank filling behave as designed; without the files the HUSS stays unvoiced and the chant instrumental, with the reason in the output | `fx huss`, `sustain`, `build`, `mash`, `interrupt`, `fill`, `levels` timelines and readings in Studio at 15 fps ([[Playtest Log]]) | 2026-11-24 |
@@ -94,6 +95,13 @@ The running answer to "do we actually know that works?". Update it whenever some
 
 > [!warning] Unverified
 > Nothing below has been confirmed. Do not describe any of it as working.
+
+**The first session** (2026-11-30; [[First-Time Tutorial]])
+
+- **Whether a new player understands the tutorial:** nobody who has never seen the game has been watched playing it. The timings of 2026-11-30 are a scripted player's, who neither reads nor hesitates.
+- **The tutorial on a real phone or with a gamepad, with sound, and with other players in the server:** not run. The `console` stills were staged, not played through.
+- **A player who returns half-way through the tutorial:** read from the code only; a Studio playtest always starts a new profile.
+- **The redesign in [[First-Time Tutorial]]:** a proposal. None of it is built.
 
 **The advanced show-offs** (2026-11-29 and 2026-11-30, on `showoff-advanced`; [[Advanced Show-Offs]])
 

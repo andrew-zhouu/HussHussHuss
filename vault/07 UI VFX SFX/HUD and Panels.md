@@ -109,6 +109,9 @@ One window whose content is swapped: a striped blue body, a title tab in the pan
 
 `Onboarding.luau` points at one thing at a time: HUSS until full, walk to the party (said for a few seconds, then left to the marker over the party), press SHOW OFF, buy an upgrade. The server owns the step; the client only draws the hand, the hint and the marker. The HUD says where the hand goes (`Hud.actionPointer`, `Hud.menuPointer`): beside a button on the side its group leaves free, or on it when every side is taken.
 
+> [!tip] Idea: a redesign is proposed (2026-11-30), nothing built
+> The first session was timed and looked at step by step on 2026-11-30 ([[Playtest Log]]); what is wrong with it is in [[Known Issues]], and the proposed redesign, with the decisions it needs from Andrew, is in [[First-Time Tutorial]].
+
 ## Known gaps
 
 > [!warning] Unverified

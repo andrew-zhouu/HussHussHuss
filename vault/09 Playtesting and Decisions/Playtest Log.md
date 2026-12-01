@@ -11,6 +11,24 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-11-30: A new player's first session, timed (the tutorial as it is)
+
+**Build:** `showoff-advanced` at bb6a879 (the game place). **Kind of evidence:** Studio playtests on new profiles driven through the dev link with nobody at the controls, using the game's own tap, walk and SHOW OFF calls (five taps a second, a straight walk); the lab's popup recorder for the time of every hint, card and banner; two recordings of one continuous run on the real window (1421 by 574), read as frames and for their cuts; stills at each step on the `desktop` and `phone` presets and two on `console`. A scripted player neither reads nor hesitates: these are the shortest times, not a person's. The recordings are silent.
+
+- **The steps and their lengths:** the opening card 4.65 s (from `Intro.luau`); 18 HUSSes to the first full tank on the court, 4.2 s at five taps a second; the walk to the stage's edge 5.6 s; the Basic Crossover 3.4 s; the first show-off's card 7.8 s on screen when left alone, its count finished after 1.7 s; the closing banner after the first upgrade, once the UPGRADES window is closed. The first payout had finished counting about 20 s after joining and the tutorial's last step was done at about 31 s. Every step advanced as the server intends (HUSS, WALK, SHOW, UPGRADE, DONE), on all three presets.
+- **What is on screen at the first second:** ten buttons and four readouts with the one hint. From the show-off threshold SHOW OFF's tab reads GO TO A STAGE while the hint still reads FILL THE BAR. The walk hint was on screen 6.2 s and gone before the player arrived. On the walk the training tray read LEFT THE ZONE · BACK TO x1.
+- **The marker over the stage:** on the `desktop` preset, from the court with the camera as the game leaves it, its words were behind the HUSS Power and title module and only its distance showed; on the `phone` preset the words fell over the court's sign and the leaderboards. (Stills with the marker's AlwaysOnTop off, since captures do not show it otherwise.)
+- **On the `phone` preset** the hint, the tray and the energy bar stood over the character at the start.
+- **The first show-off's cuts:** the front shot 2.37 s, the far shot 0.55 s, the close shot 0.45 s. The move's three HUSS beats (2.46, 2.68 and 2.90 s) all fall in the far shot, where the performer was about a fifth of the picture's height in the frame measured. It inspired 5 of 42 and paid 43.
+- **After the first upgrade** the banner, the NEXT VENUE card, DAILY READY! on REWARDS and a TRAIN marker arrived together.
+- **Seen once in three runs:** STEP ONTO THE GLOWING STAGE for 0.4 s on arriving at the stage.
+
+**Not covered:** a person who has never seen the game; a real phone or gamepad; the sound; other players in the server; a player returning half-way through (it needs a saved profile). The `console` stills were staged on a reset profile, not played through.
+
+**Result:** the tutorial works as built. What is wrong with it is in [[Known Issues]]; the redesign proposed from it is in [[First-Time Tutorial]]. Afterwards the playtest found running before the test was put back (the late-game profile at the party, the Galaxy Dribble's pilot on).
+
+---
+
 ## 2026-11-30: The Tornado's camera at the party at the size cap, frame 56
 
 **Build:** `showoff-advanced` with the Tornado's fourth export (8408399). **Kind of evidence:** the offline sight check on the exported clip (both venues, character scale 1.0, 1.48 and 1.6, whole frames and half frames 48 to 66) and one live sight probe on a real show-off at the party at 1.6.

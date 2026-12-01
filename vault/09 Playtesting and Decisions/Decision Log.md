@@ -11,6 +11,18 @@ Decisions that shaped the game, newest first, with who made them and why. Entrie
 
 ---
 
+## 2026-11-30: The first-time tutorial gets a design phase before anything is built
+
+**By:** Andrew (the brief, passed on by the session leading the current pass); the proposals are Claude's. **Status:** the design is proposed and waits for his decisions; nothing is built. It takes up the tutorial overhaul named at the end of the entry below.
+
+- **The brief.** *"Fable-led, research-backed tutorial overhaul. Approximately 30 seconds, intuitive and skippable. High-quality first HUSS → SHOW OFF → reward experience. Assumptions-first design approval and carefully justified UX decisions."*
+- **Why a design phase.** For consequential creative and UX decisions he wants the assumptions and the options before anything is built, with references and reasons for each choice.
+- **What was done:** the tutorial as it is was timed and captured on a new profile ([[Playtest Log]]); sources on first-session design were read and kept only where they could be cited; the assumptions about the player were written down; a design was proposed ([[First-Time Tutorial]]).
+
+**Claude's proposals** (his to decide; none is in force): teach by doing with the HUD arriving one piece at a time, rather than blocked steps; no card on the first payout, which would change his rule of 2026-11-24 below ("routine moments never take the screen; fewer, rarer milestones") that the first show-off has one; the shared camera re-timed for a player's first show-off; the opening lines over the live world instead of a black card; a one-press skip with a HOW TO PLAY card in SETTINGS; the rest of the HUD arriving in steps; new words, with a closing line other than LOCKED IN.; and a test with people who have never seen the game before the build is approved. **Why:** in [[First-Time Tutorial]], each with its source.
+
+---
+
 ## 2026-11-30: Ship the animations: implementation first, three moves in parallel, less documentation
 
 **By:** Andrew, about three hours into the production phase; the lead's own choices are marked Claude below. **Status:** in force. It replaces "one move at a time" in the entry below; everything else there stands.
