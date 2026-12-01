@@ -45,14 +45,14 @@ local GloryFX = {}
 
 local TUNE = {
 	-- the ball
-	gold = Color3.fromRGB(255, 192, 76),
-	goldMaterial = Enum.Material.SmoothPlastic,
-	goldReflectance = 0.12,
-	seam = Color3.fromRGB(255, 246, 220),
-	ballLight = 3, -- its own warm light (x ShowDim.boost())
-	ballLightRange = 7, -- x ball diameter
-	ballGlow = 0.7, -- the soft glow behind the disc (transparency at its heart)
-	ballGlowSize = 1.9, -- x ball diameter
+	gold = Color3.fromRGB(204, 154, 52), -- a shaded metal body with a real highlight, not a flat neon disc
+	goldMaterial = Enum.Material.Metal,
+	goldReflectance = 0.22,
+	seam = Color3.fromRGB(255, 232, 178), -- fine bright lines (Neon)
+	ballLight = 1.4, -- its own warm light (x ShowDim.boost()); kept low so the wings never blow out
+	ballLightRange = 4, -- x ball diameter
+	ballGlow = 0.82, -- the soft glow AROUND the disc, drawn behind it (transparency at its heart)
+	ballGlowSize = 2.3, -- x ball diameter
 	floodFrames = 4,
 	shiver = 0.05, -- x diameter
 	-- the wings
@@ -67,6 +67,14 @@ local TUNE = {
 	faceLens = 1, -- how far the wings turn to face this client's lens (0: the crowd's way)
 	faceSmooth = 0.25, -- seconds
 	venueScale = { party = 1, overtime = 1 },
+	-- the room: the wings' span is limited by what is round the ball (strings of bulbs, the gate's sign,
+	-- walls, CO2 jets), eased; they grow to the full span as the ball rises clear
+	roomMargin = 0.5, -- studs x scale kept clear
+	roomDepth = 0.9, -- x diameter: what lies this far in front of or behind the wings' plane counts
+	roomSteep = 72, -- degrees: what lies more steeply above or below the ball than this does not limit the span
+	spanMin = 0.3,
+	spanGrow = 8, -- frames to grow to a larger span
+	spanShrink = 2.5, -- frames to shrink to a smaller one
 	hideRadius = 0.55, -- studs x scale round the line from the lens to his head and chest
 	-- the second pair, of light
 	lightPair = true,
@@ -77,10 +85,10 @@ local TUNE = {
 	columnHeight = 70, -- studs x scale above the stage
 	columnBack = 2.2, -- studs x scale behind him for the lens
 	columnColor = Color3.fromRGB(255, 226, 160),
-	columnAlpha = 0.84, -- the transparency of each of its three nested bands at full
+	columnAlpha = 0.76, -- the transparency of each of its three nested bands at full
 	poolAlpha = 0.72,
 	poolLight = 2.2,
-	motes = 14, -- a second
+	motes = 26, -- a second
 	rimLight = 1.4,
 	-- the rays of the glory
 	rays = 22,
@@ -98,7 +106,15 @@ local TUNE = {
 	waveSpeed = 40,
 	tint = 0.07, -- the warm tint while it lasts (at most 8%)
 	tintColor = Color3.fromRGB(255, 196, 120),
-	dim = 0.4,
+	dim = 0.25,
+	-- the heavenly light from above: it floods the stage and the nearest crowd with gold as he rises
+	heaven = 2.5, -- its brightness at the glory (x ShowDim.boost())
+	heavenHeight = 34, -- studs x scale above the stage
+	heavenAngle = 62,
+	heavenRange = 70,
+	heavenColor = Color3.fromRGB(255, 206, 120),
+	pulse = 14, -- the landing's gold pulse over the whole party
+	pulseRange = 120,
 }
 GloryFX.TUNE = TUNE
 
@@ -233,7 +249,7 @@ end
 -- k: 0 his own ball .. 1 gold
 local function goldLook(show, k: number)
 	k = math.floor(k * 20 + 0.5) / 20
-	if show.goldK == k then
+	if show.goldK == k and k <= 0 then
 		return
 	end
 	show.goldK = k
@@ -366,7 +382,7 @@ local function build(show)
 	show.pool = part(show, "GloryPool", Enum.PartType.Cylinder, TUNE.columnColor)
 	local poolLight = Instance.new("SpotLight")
 	poolLight.Face = Enum.NormalId.Bottom
-	poolLight.Angle = 40
+	poolLight.Angle = 85
 	poolLight.Brightness = 0
 	poolLight.Color = TUNE.columnColor
 	poolLight.Shadows = false
@@ -391,6 +407,22 @@ local function build(show)
 	motes.ZOffset = -2.5 * s -- drawn behind him (never over his body)
 	motes.Parent = show.moteBox
 	show.motes = motes
+	-- the heavenly light from above, and the landing's pulse
+	show.heavenHolder = part(show, "GloryHeaven", nil, Color3.new(), Enum.Material.SmoothPlastic)
+	local heaven = Instance.new("SpotLight")
+	heaven.Face = Enum.NormalId.Front
+	heaven.Angle = TUNE.heavenAngle
+	heaven.Brightness = 0
+	heaven.Color = TUNE.heavenColor
+	heaven.Shadows = false
+	heaven.Parent = show.heavenHolder
+	show.heaven = heaven
+	local pulseLight = Instance.new("PointLight")
+	pulseLight.Brightness = 0
+	pulseLight.Color = TUNE.heavenColor
+	pulseLight.Shadows = false
+	pulseLight.Parent = show.heavenHolder
+	show.pulseLight = pulseLight
 	-- his rim light
 	show.rim = part(show, "GloryRim", nil, Color3.new(), Enum.Material.SmoothPlastic)
 	local rim = Instance.new("PointLight")
@@ -425,7 +457,11 @@ local function wingPose(show, f: number)
 	}
 	local st = GloryWings.strokes(f, starts, T.wingRest)
 	local pose = { stroke = st.stroke, wrist = st.wrist, part = st.part, fan = 1 }
-	pose.size = smooth(at.unfurl - 2, at.unfurl + 2, f) * (1 - smooth(at.fold + 5, at.fold + 9, f))
+	-- the folded wings come out of the ball's flanks on the shiver (a ruffle of coverts), then unfurl
+	pose.size = (0.55 + 0.45 * smooth(at.shiver, at.unfurl + 2, f)) * smooth(at.shiver - 1, at.shiver + 1, f) * (1 - smooth(at.fold + 5, at.fold + 9, f))
+	pose.ruffle = smooth(at.shiver - 1, at.shiver + 1, f) * (1 - smooth(at.unfurl, at.unfurl + 4, f))
+	-- the slow swell of a held spread: the glory
+	pose.breathe = smooth(at.glory - 2, at.glory + 2, f) * (1 - smooth(at.take - 2, at.take, f))
 	pose.open = smooth(at.unfurl, at.spread, f) * (1 - smooth(at.fold, at.fold + 6, f))
 	-- under them while he hangs: their faces turned a little to the floor
 	pose.tilt = T.hangTilt * smooth(at.beat1 - 6, at.beat1, f) * (1 - smooth(at.letgo, at.rise, f))
@@ -446,6 +482,67 @@ local function wingPose(show, f: number)
 	return pose
 end
 
+-- The room ------------------------------------------------------------------------------------------
+-- What stands round the stage above its floor (the venue's own parts, queryable or not), as boxes.
+local function gatherRoom(show)
+	local ctx = show.ctx
+	local venueName = ctx.venue == "overtime" and "Overtime" or "Party"
+	local world = workspace:FindFirstChild("World")
+	local root = world and world:FindFirstChild(venueName)
+	show.room = {}
+	if not root then
+		return
+	end
+	local centre = ctx.ground
+	local reach = 80 * show.s
+	for _, item in root:GetDescendants() do
+		if item:IsA("BasePart") and item.Transparency < 0.95 then
+			local cf, size = item.CFrame, item.Size
+			local half = Vector3.new(
+				math.abs(cf.RightVector.X) * size.X + math.abs(cf.UpVector.X) * size.Y + math.abs(cf.LookVector.X) * size.Z,
+				math.abs(cf.RightVector.Y) * size.X + math.abs(cf.UpVector.Y) * size.Y + math.abs(cf.LookVector.Y) * size.Z,
+				math.abs(cf.RightVector.Z) * size.X + math.abs(cf.UpVector.Z) * size.Y + math.abs(cf.LookVector.Z) * size.Z) / 2
+			local top = cf.Position.Y + half.Y
+			local flat = Vector3.new(cf.Position.X - centre.X, 0, cf.Position.Z - centre.Z)
+			if top > show.floorY + 1.2 * show.s and flat.Magnitude - math.max(half.X, half.Z) < reach then
+				table.insert(show.room, { cf = cf, half = size / 2 })
+			end
+		end
+	end
+end
+
+-- The share of the full span the room allows round the ball this frame (0..1).
+local function roomFor(show, base: CFrame, D: number): number
+	local T = TUNE
+	local c = base.Position
+	local n = base.LookVector
+	local full = GloryWings.TUNE.reach * D
+	local root = 0.4 * D
+	local margin = T.roomMargin * show.s
+	local steep = math.sin(math.rad(T.roomSteep))
+	local allowed = 1
+	for _, o in show.room do
+		-- the box's closest point to the ball's centre
+		local p = o.cf:PointToObjectSpace(c)
+		local h = o.half
+		local q = o.cf:PointToWorldSpace(Vector3.new(math.clamp(p.X, -h.X, h.X), math.clamp(p.Y, -h.Y, h.Y), math.clamp(p.Z, -h.Z, h.Z)))
+		local v = q - c
+		local d = v.Magnitude
+		if d < full + margin then
+			local across = math.abs(v:Dot(n))
+			if across < T.roomDepth * D then
+				local inPlane = v - n * v:Dot(n)
+				local dist = inPlane.Magnitude
+				local up = dist > 1e-3 and math.abs(inPlane.Y) / dist or 1
+				if up < steep or dist < 0.9 * D then
+					allowed = math.min(allowed, (dist - margin - root) / (full - root))
+				end
+			end
+		end
+	end
+	return math.clamp(allowed, T.spanMin, 1)
+end
+
 -- Light, column, rays ---------------------------------------------------------------------------------
 local function stepLight(show, f: number, lens: Vector3)
 	local at = show.at
@@ -462,7 +559,16 @@ local function stepLight(show, f: number, lens: Vector3)
 	show.ballLight.Range = TUNE.ballLightRange * D
 	show.ballLight.Brightness = TUNE.ballLight * gold * boost
 	show.glow.Size = NumberSequence.new(TUNE.ballGlowSize * D)
-	show.glow.Rate = gold > 0.3 and 6 or 0
+	show.glow.ZOffset = -(D * 0.5 + 0.6 * s) -- behind the disc, never over it
+	show.glow.Rate = gold > 0.3 and 4 or 0
+	-- the heavenly light: from the shaft, full by the glory, through the descent; the landing's pulse
+	local heaven = smooth(at.beat1, at.glory, f) * (1 - smooth(at.impact, at.impact + 3, f))
+	local pulse = f >= at.impact and math.exp(-(f - at.impact) / 7) or 0
+	show.heavenHolder.CFrame = CFrame.lookAt(Vector3.new(him.X, show.floorY + TUNE.heavenHeight * s, him.Z), Vector3.new(him.X, show.floorY, him.Z))
+	show.heaven.Range = TUNE.heavenRange * s
+	show.heaven.Brightness = (TUNE.heaven * heaven * (show.visual and 1 or 0)) * boost
+	show.pulseLight.Range = TUNE.pulseRange * s
+	show.pulseLight.Brightness = TUNE.pulse * pulse * (show.visual and 1 or 0) * boost
 	-- the flood
 	local fk = (f - at.gold) / TUNE.floodFrames
 	if fk >= 0 and fk <= 1 then
@@ -471,7 +577,7 @@ local function stepLight(show, f: number, lens: Vector3)
 		local d = 2 * math.sqrt(math.max(0, r * r - y * y)) * 1.03 + 0.02
 		show.flood.Size = Vector3.new(0.08 * s, d, d)
 		show.flood.CFrame = CFrame.new(centre + Vector3.new(0, y, 0)) * CFrame.Angles(0, 0, math.rad(90))
-		show.flood.Transparency = 0.1
+		show.flood.Transparency = 0.35
 	else
 		show.flood.Transparency = 1
 	end
@@ -507,8 +613,8 @@ local function stepLight(show, f: number, lens: Vector3)
 		show.pool.Size = Vector3.new(0.05 * s, width * 1.3, width * 1.3)
 		show.pool.CFrame = CFrame.new(Vector3.new(him.X, show.floorY + 0.06, him.Z)) * CFrame.Angles(0, 0, math.rad(90))
 		show.pool.Transparency = 1 - (1 - TUNE.poolAlpha) * pool * (1 + flare)
-		show.poolHolder.CFrame = CFrame.new(Vector3.new(him.X, show.floorY + 16 * s, him.Z))
-		show.poolLight.Range = 24 * s
+		show.poolHolder.CFrame = CFrame.new(Vector3.new(him.X, show.floorY + 1.6 * s, him.Z)) -- low: it lights the floor, not the ball or the wings
+		show.poolLight.Range = 6 * s
 		show.poolLight.Brightness = TUNE.poolLight * pool * (1 + 2 * flare) * boost
 		show.moteBox.Size = Vector3.new(width * 0.8, 0.2, width * 0.8)
 		show.moteBox.CFrame = CFrame.new(Vector3.new(axis.X, foot + 0.3, axis.Z))
@@ -588,13 +694,28 @@ local function step(show, dt: number)
 		local base = CFrame.lookAt(show.ballPos, show.ballPos + facing)
 		local D = ball.Size.X * (TUNE.venueScale[ctx.venue or "party"] or 1)
 		local pose = wingPose(show, f)
+		local want = roomFor(show, base, D)
+		local frames = dt * show.fps
+		local span = show.span or want
+		if want > span then
+			span = math.min(want, span + (1 - TUNE.spanMin) * frames / TUNE.spanGrow)
+		else
+			span = math.max(want, span - (1 - TUNE.spanMin) * frames / TUNE.spanShrink)
+		end
+		show.span = span
+		pose.span = span
+		for _, name in { "spread", "glory", "impact", "huss1", "huss2", "huss3" } do
+			if not show.spans[name] and f >= at[name] then
+				show.spans[name] = math.floor(span * 100 + 0.5) / 100
+			end
+		end
 		show.wings:occlude(lens, points, TUNE.hideRadius * show.s)
 		show.wings:step(show.t, pose, base, D)
 		if show.lightWings then
 			local lp = smooth(at.rise, at.glory, f)
 			local fade = 1 - smooth(at.glory + 2, at.take + 2, f)
 			show.lightWings:occlude(lens, points, TUNE.hideRadius * show.s)
-			show.lightWings:step(show.t, { open = lp, size = lp > 0 and 1 or 0, alpha = smooth(at.rise, at.rise + 4, f) * fade, stroke = 0.18, fan = 1 },
+			show.lightWings:step(show.t, { open = lp, size = lp > 0 and 1 or 0, alpha = smooth(at.rise, at.rise + 4, f) * fade, stroke = 0.18, fan = 1, span = span, breathe = 1 },
 				base * CFrame.new(0, 0, TUNE.lightBack * D), D)
 		end
 		stepLight(show, f, lens)
@@ -639,6 +760,14 @@ local function finish(show)
 	end
 	show.finished = true
 	RunService:UnbindFromRenderStep(show.bind)
+	if show.ctx.isLocal and show.spans and RunService:IsStudio() then
+		-- the span the room allowed at the beats (Studio only: for the venue checks)
+		local parts = {}
+		for _, name in { "spread", "glory", "impact", "huss1", "huss2", "huss3" } do
+			table.insert(parts, name .. " " .. tostring(show.spans[name]))
+		end
+		print(string.format("[GloryFX] span at scale %.2f %s: %s", show.s, tostring(show.ctx.venue), table.concat(parts, ", ")))
+	end
 	if show.goldK and show.goldK > 0 and show.ctx.ball and show.ctx.ball.Parent then
 		goldLook(show, 0)
 	end
@@ -694,7 +823,12 @@ function GloryFX.begin(ctx)
 		show.body[name] = ctx.character and ctx.character:FindFirstChild(name)
 	end
 	show.ballPos = ctx.ball.Position
+	show.spans = { scale = show.s, venue = ctx.venue }
+	GloryFX.lastSpans = show.spans
 	keepLook(show)
+	if show.visual then
+		gatherRoom(show)
+	end
 	if show.visual then
 		build(show)
 	end

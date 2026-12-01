@@ -36,6 +36,8 @@
 --   part   0 .. 1 the primaries parted      sweep  0 .. 1 swept up-and-back (the dive's V uses it)
 --   tilt  -1 .. 1 the wing's surface turned about its long axis (-1: its face toward the floor)
 --   flex   0 .. 1 the strongman's flex     size   0 .. 1 grown out of the ball   alpha 0 .. 1 seen
+--   span   0 .. 1 the wing's length as the room allows (GloryFX limits it by the venue)
+--   breathe 0 .. 1 the slow swell of a held spread   ruffle 0 .. 1 the coverts stir as it wakes
 -- GloryWings.strokes(f, starts, rest) gives { stroke, wrist, part } for downstrokes starting at the
 -- frames in `starts` (numbers, or { at, amp }).
 --
@@ -45,43 +47,48 @@ local GloryWings = {}
 GloryWings.__index = GloryWings
 
 local TUNE = {
-	-- proportions in ball diameters
-	root = Vector3.new(0.34, 0.1, 0.16), -- the root on the ball's side, a little up and behind its centre
-	humerus = 0.42,
-	forearm = 0.6,
-	hand = 0.5,
-	edgeWidth = 0.1, -- the leading edge along the bones
-	edgeThick = 0.07,
+	-- proportions in ball diameters (each wing about 2.3 long from the ball's side, 1.0-1.1 deep)
+	root = Vector3.new(0.36, 0.08, 0.14), -- the root, spread: on the ball's side, a little up and behind
+	rootFolded = Vector3.new(0.47, 0.06, 0.08), -- folded: on the sphere's flank, so the closed wing hugs it
+	humerus = 0.5,
+	forearm = 0.75,
+	hand = 0.55,
+	reach = 2.65, -- the half-span from the ball's centre at full spread (for the room check)
+	edgeWidth = 0.11, -- the leading edge along the arm (a firm, brighter line)
+	edgeThick = 0.08,
 	thick = 0.035, -- a feather's thickness
-	secondaryScale = 1.25, -- lengths of each group (x its table) and widths
-	primaryScale = 1.22,
-	covertScale = 1.2,
-	-- in-plane joint angles (degrees, + is up/inward for the right wing)
-	shoulderSpread = 14,
-	shoulderFolded = -84,
+	-- in-plane joint angles (degrees, + is up/inward for the right wing): the spread rises from the root
+	-- to the wrist and falls gently to the tip
+	shoulderSpread = 17,
+	shoulderFolded = -25,
 	elbowSpread = -5,
 	elbowFolded = 162,
-	wristSpread = -12,
+	wristSpread = -27,
 	wristFolded = -172,
-	foldSweep = 62, -- a folded wing tucks this far back behind the disc
-	foldTilt = 0,
+	foldSweep = 86, -- a folded wing lies along the ball's flank in a Z, tips down and back
+	unfurlRaise = 34, -- the arm pushes out and UP before the hand opens
 	strokeUp = 50, -- stroke = 1
 	strokeDown = 36, -- stroke = -1
-	sweepMax = 52,
-	sweepRaise = 34, -- the V: swept back AND raised
+	sweepPitch = 42, -- the V: the wing's plane leans back (its broad face to a lens below and in front) ...
+	sweepYaw = 12, -- ... swings a little back ...
+	sweepRaise = 28, -- ... and rises
 	tiltMax = 70,
 	wristFoldElbow = 16, -- the upstroke's M: the elbow opens a little ...
 	wristFoldWrist = -66, -- ... and the hand folds down
-	flexShoulder = 4,
-	flexElbow = 96,
-	flexWrist = 92,
+	flexShoulder = -17, -- the double biceps: the upper wing level out from the ball ...
+	flexElbow = 94, -- ... the forearm straight up ...
+	flexWrist = 172, -- ... the hand curled in and down toward the ball like a fist
+	flexFan = 0.95, -- the primaries close into the fist
 	partTwist = 64, -- degrees the outermost primary turns about its shaft when parted
 	partSpread = 5, -- and how much further apart the tips go
+	ruffle = 14, -- degrees of the coverts' ruffle as the wing wakes (pose.ruffle)
+	breathe = 0.025, -- the slow swell of a held spread (pose.breathe)
+	breathePeriod = 2.4,
 	-- the stagger of the unfurl: each joint's share of `open`
-	openShoulder = { 0, 0.55 },
-	openElbow = { 0.15, 0.78 },
-	openWrist = { 0.35, 0.92 },
-	openFan = { 0.6, 1 },
+	openShoulder = { 0, 0.5 },
+	openElbow = { 0.2, 0.75 },
+	openWrist = { 0.4, 0.9 },
+	openFan = { 0.62, 1 },
 	-- lags, in frames (30 a second) behind the driving values
 	lagElbow = 1.5,
 	lagWrist = 3,
@@ -99,25 +106,31 @@ local TUNE = {
 	up = 11,
 	archWrist = 0.12, -- the downstroke's shallow arch
 	upWrist = 0.85,
-	-- look
-	pearl = Color3.fromRGB(252, 248, 238),
-	champagne = Color3.fromRGB(240, 212, 150),
-	gold = Color3.fromRGB(226, 158, 56),
+	-- look: three banded tiers, shaded (SmoothPlastic), never white: they must read as feathers under
+	-- the venue's bloom and in its dark
+	marginal = Color3.fromRGB(232, 230, 220), -- short pearl coverts along the top edge
+	greater = Color3.fromRGB(222, 214, 188), -- cream
+	secondary = Color3.fromRGB(220, 204, 150), -- pale gold
+	primaryIn = Color3.fromRGB(208, 184, 112), -- deepening to
+	primaryOut = Color3.fromRGB(160, 136, 66), -- an antique gold at the very tips (never orange: fire is the Meteor's)
+	alternate = 0.88, -- every other feather a touch darker, so single feathers and the bands still read
+	edgeColor = Color3.fromRGB(236, 226, 204), -- the arm: a firm, brighter line
+	tipColor = Color3.fromRGB(140, 124, 64), -- the outer primaries' tips glow (Neon, a dark gold so it is not white)
+	tipCount = 4,
 	material = Enum.Material.SmoothPlastic,
-	reflectance = 0.06,
-	tipNeon = 0, -- how many of the outermost primaries are drawn in Neon
-	edge = 0.55, -- the outline glow's transparency (1 = none)
-	edgeColor = Color3.fromRGB(255, 214, 140),
+	reflectance = 0,
+	outline = 0.7, -- the outline glow's transparency (1 = none)
+	outlineColor = Color3.fromRGB(255, 200, 110),
 	-- a pair of pure light (the optional second pair)
-	lightColor = Color3.fromRGB(255, 232, 170),
-	lightTransparency = 0.55,
+	lightColor = Color3.fromRGB(255, 226, 160),
+	lightTransparency = 0.6,
 	lightScale = 1.6,
 }
 GloryWings.TUNE = TUNE
 
-local DEFAULT = { open = 1, stroke = 0, wrist = 0, fan = 1, part = 0, sweep = 0, tilt = 0, flex = 0, size = 1, alpha = 1 }
+local DEFAULT = { open = 1, stroke = 0, wrist = 0, fan = 1, part = 0, sweep = 0, tilt = 0, flex = 0, ruffle = 0, size = 1, span = 1, alpha = 1, breathe = 0 }
 GloryWings.DEFAULT = DEFAULT
-local FIELDS = { "open", "stroke", "wrist", "fan", "part", "sweep", "tilt", "flex" }
+local FIELDS = { "open", "stroke", "wrist", "fan", "part", "sweep", "tilt", "flex", "ruffle" }
 
 local FPS = 30
 local rad = math.rad
@@ -138,10 +151,9 @@ local function mirror(cf: CFrame): CFrame
 	return CFrame.fromMatrix(Vector3.new(-p.X, p.Y, p.Z), Vector3.new(r.X, -r.Y, -r.Z), Vector3.new(-u.X, u.Y, u.Z), Vector3.new(-b.X, b.Y, b.Z))
 end
 
--- The elements of one wing, root to tip. bone: 1 upper arm, 2 forearm, 3 hand, 0 the bone itself.
--- spread / folded: the in-plane angle relative to the bone (degrees); u: where along the bone;
--- length / width in ball diameters; z: stacking toward the back (- is toward the lens); w: root
--- (0) to tip (1) for the colour; lag in frames.
+-- The elements of one wing, root to tip. bone: 1 upper arm, 2 forearm, 3 hand. spread / folded: the
+-- in-plane angle relative to the bone (degrees); u: where along the bone; length / width in ball
+-- diameters; z: stacking toward the back (- is toward the lens); color; lag in frames.
 local function layout()
 	local T = TUNE
 	local list = {}
@@ -149,61 +161,56 @@ local function layout()
 		table.insert(list, e)
 		return e
 	end
-	-- the leading edge along the three bones
+	local function tone(c: Color3, i: number): Color3
+		return i % 2 == 0 and c or Color3.new(c.R * T.alternate, c.G * T.alternate, c.B * T.alternate)
+	end
+	-- the leading edge along the arm: a firm, brighter line
 	for bone = 1, 2 do
-		add({ kind = "edge", bone = bone, u = 0, spread = 0, folded = 0, z = -0.035, w = (bone - 1) * 0.25 })
+		add({ kind = "edge", bone = bone, u = 0, spread = 0, folded = 0, z = -0.04, color = T.edgeColor })
 	end
-	-- tertials on the upper arm, secondaries along the forearm: the long feathers below
-	for i, u in { 0.5, 0.88 } do
-		add({ kind = "secondary", bone = 1, u = u, spread = -104 + 6 * (i - 1), folded = -12, length = 0.5 + 0.08 * (i - 1), width = 0.17,
-			z = 0.02 - 0.002 * i, w = 0.08 + 0.04 * i, lag = T.lagSecondary - 0.8 })
+	-- tertials on the upper arm and secondaries along the forearm: the long feathers below (the depth)
+	for i, u in { 0.45, 0.85 } do
+		add({ kind = "secondary", bone = 1, u = u, spread = -104 + 3 * i, folded = -12, length = 0.82 + 0.1 * (i - 1), width = 0.22,
+			z = 0.022 - 0.002 * i, color = tone(T.secondary, i), lag = T.lagSecondary - 0.8 })
 	end
-	local nS = 8
+	local nS = 9
 	for i = 1, nS do
 		local x = (i - 1) / (nS - 1)
-		add({ kind = "secondary", bone = 2, u = 0.04 + 0.94 * x, spread = -96 + 13 * x, folded = -171 + 2 * x, length = 0.72 - 0.08 * x,
-			width = 0.17, z = 0.016 - 0.0015 * i, w = 0.25 + 0.3 * x, lag = T.lagSecondary + T.lagSecondaryStep * (i - 1) })
+		local scallop = (i % 2 == 0) and 1.03 or 0.97
+		add({ kind = "secondary", bone = 2, u = 0.03 + 0.94 * x, spread = -103 + 6 * x, folded = -171 + 2 * x, length = (1.02 - 0.06 * x) * scallop,
+			width = 0.22, z = 0.018 - 0.0015 * i, color = tone(T.secondary, i + 1), lag = T.lagSecondary + T.lagSecondaryStep * (i - 1) })
 	end
-	-- primaries from the hand: P1 innermost .. P10 outermost (the long fingers of the tip)
-	local lengths = { 0.52, 0.55, 0.58, 0.61, 0.64, 0.66, 0.68, 0.68, 0.65, 0.58 }
+	-- primaries fanning RADIALLY from the hand: P1 innermost (hanging) .. P10 outermost (the tip)
+	local lengths = { 1.0, 0.99, 0.98, 0.97, 0.96, 0.95, 0.94, 0.93, 0.89, 0.8 }
 	for i = 1, 10 do
 		local x = (i - 1) / 9
-		add({ kind = "primary", index = i, bone = 3, u = 0.1 + 0.9 * x, spread = -80 + 74 * x, closed = -11 + 7 * x, folded = -8 + 4 * x,
-			length = lengths[i], width = 0.15 - 0.02 * x, z = 0.008 + 0.0025 * i, w = 0.6 + 0.4 * x,
-			lag = T.lagPrimary + T.lagPrimaryStep * (i - 1), neon = i > 10 - T.tipNeon })
-	end
-	-- greater coverts (row two) over the secondaries' roots
-	for i, spec in { { 1, 0.35 }, { 1, 0.8 }, { 2, 0.1 }, { 2, 0.28 }, { 2, 0.46 }, { 2, 0.64 }, { 2, 0.82 }, { 2, 0.98 } } do
-		local bone, u = spec[1], spec[2]
-		add({ kind = "covert", bone = bone, u = u, spread = -64 + 2 * i, folded = bone == 1 and -14 or -168, length = 0.33, width = 0.13,
-			z = -0.012 - 0.001 * i, w = 0.12 + 0.03 * i, lag = bone == 1 and T.lagCovertsArm or T.lagCovertsForearm })
-	end
-	-- marginal coverts (row one): the short scales along the top edge
-	for i, spec in { { 1, 0.15 }, { 1, 0.5 }, { 1, 0.85 }, { 2, 0.05 }, { 2, 0.22 }, { 2, 0.39 }, { 2, 0.56 }, { 2, 0.73 }, { 2, 0.9 } } do
-		local bone, u = spec[1], spec[2]
-		add({ kind = "covert", bone = bone, u = u, spread = -30 + i, folded = bone == 1 and -8 or -172, length = 0.21, width = 0.095,
-			z = -0.026 - 0.001 * i, w = 0.04 + 0.03 * i, lag = bone == 1 and T.lagCovertsArm or T.lagCovertsForearm })
-	end
-	-- the hand's coverts over the primaries' roots
-	for i, u in { 0.12, 0.45, 0.78 } do
-		add({ kind = "covert", bone = 3, u = u, spread = -36 + 8 * i, folded = -6, length = 0.24, width = 0.1, z = -0.02 - 0.001 * i,
-			w = 0.5 + 0.1 * i, lag = T.lagHandCoverts })
-	end
-	for _, e in list do
-		local k = e.kind == "secondary" and T.secondaryScale or e.kind == "primary" and T.primaryScale or e.kind == "covert" and T.covertScale or nil
-		if k then
-			e.length *= k
-			e.width *= 1 + (k - 1) * 0.6
+		local scallop = (i % 2 == 0) and 1.025 or 0.975
+		local e = add({ kind = "primary", index = i, bone = 3, u = 0.04 + 0.66 * x, spread = -96 + 99 * x, closed = -10 + 7 * x, folded = -8 + 4 * x,
+			length = lengths[i] * scallop, width = 0.22 - 0.05 * x, z = 0.008 + 0.0025 * i, color = tone(T.primaryIn:Lerp(T.primaryOut, x ^ 1.3), i),
+			lag = T.lagPrimary + T.lagPrimaryStep * (i - 1) })
+		if i > 10 - T.tipCount then
+			-- its glowing tip: the outer third of the vane, a little in front
+			add({ kind = "tip", of = e, index = i, bone = 3, u = e.u, z = e.z - 0.004, color = T.tipColor, neon = true, lag = e.lag })
 		end
 	end
-	return list
-end
-
-local function colorOf(w: number): Color3
-	if w < 0.45 then
-		return TUNE.pearl:Lerp(TUNE.champagne, w / 0.45)
+	-- greater coverts (row two) over the secondaries' roots
+	for i, spec in { { 1, 0.3 }, { 1, 0.75 }, { 2, 0.06 }, { 2, 0.24 }, { 2, 0.42 }, { 2, 0.6 }, { 2, 0.78 }, { 2, 0.96 } } do
+		local bone, u = spec[1], spec[2]
+		add({ kind = "covert", bone = bone, u = u, spread = -74 + 2 * i, folded = bone == 1 and -14 or -168, length = 0.44, width = 0.17,
+			z = -0.012 - 0.001 * i, color = tone(T.greater, i), lag = bone == 1 and T.lagCovertsArm or T.lagCovertsForearm })
 	end
-	return TUNE.champagne:Lerp(TUNE.gold, math.clamp((w - 0.45) / 0.55, 0, 1) ^ 1.2)
+	-- marginal coverts (row one): the short pearl scales along the top edge
+	for i, spec in { { 1, 0.12 }, { 1, 0.45 }, { 1, 0.78 }, { 2, 0.04 }, { 2, 0.2 }, { 2, 0.36 }, { 2, 0.52 }, { 2, 0.68 }, { 2, 0.84 }, { 2, 0.98 } } do
+		local bone, u = spec[1], spec[2]
+		add({ kind = "covert", bone = bone, u = u, spread = -34 + i, folded = bone == 1 and -8 or -172, length = 0.26, width = 0.12,
+			z = -0.026 - 0.001 * i, color = tone(T.marginal, i), lag = bone == 1 and T.lagCovertsArm or T.lagCovertsForearm })
+	end
+	-- the hand's coverts over the primaries' roots
+	for i, u in { 0.08, 0.36, 0.64 } do
+		add({ kind = "covert", bone = 3, u = u, spread = -48 + 10 * i, folded = -6, length = 0.32, width = 0.13, z = -0.02 - 0.001 * i,
+			color = tone(T.greater:Lerp(T.secondary, 0.5), i), lag = T.lagHandCoverts })
+	end
+	return list
 end
 
 local function newPart(model: Model, light: boolean, neon: boolean): BasePart
@@ -234,19 +241,18 @@ function GloryWings.new(options)
 	for side = 1, 2 do
 		for i, e in self.elements do
 			local p = newPart(model, self.light, e.neon == true)
-			p.Color = self.light and TUNE.lightColor or (e.kind == "edge" and TUNE.pearl or colorOf(e.w))
+			p.Color = self.light and TUNE.lightColor or e.color
 			p.Transparency = 1
 			table.insert(self.parts, p)
-			table.insert(self.base, self.light and TUNE.lightTransparency or 0)
-			e.side = side
+			table.insert(self.base, self.light and (e.kind == "tip" and 1 or TUNE.lightTransparency) or 0)
 			self.parts[#self.parts].Name = (side == 1 and "R" or "L") .. e.kind .. i
 		end
 	end
-	if not self.light and TUNE.edge < 1 then
+	if not self.light and TUNE.outline < 1 then
 		local h = Instance.new("Highlight")
 		h.FillTransparency = 1
-		h.OutlineTransparency = TUNE.edge
-		h.OutlineColor = TUNE.edgeColor
+		h.OutlineTransparency = TUNE.outline
+		h.OutlineColor = TUNE.outlineColor
 		h.DepthMode = Enum.HighlightDepthMode.Occluded
 		h.Adornee = model
 		h.Parent = model
@@ -330,39 +336,52 @@ local function joints(self, D: number, p0, p1, p2, dt: number?)
 	local o2 = smooth(T.openWrist[1], T.openWrist[2], p2.open)
 	local stroke = p0.stroke >= 0 and p0.stroke * T.strokeUp or p0.stroke * T.strokeDown
 	local shoulder = lerp(T.shoulderFolded, T.shoulderSpread, o0) + stroke * o0 + p0.flex * T.flexShoulder + p0.sweep * T.sweepRaise
-	local sweep = p0.sweep * T.sweepMax + (1 - o0) * T.foldSweep
-	local tilt = p0.tilt * T.tiltMax + (1 - o0) * T.foldTilt
+		+ T.unfurlRaise * math.max(0, o0 - o2)
+	local yaw = p0.sweep * T.sweepYaw + (1 - o0) * T.foldSweep
+	local pitch = p0.sweep * T.sweepPitch
+	local tilt = p0.tilt * T.tiltMax
 	local elbow = lerp(T.elbowFolded, T.elbowSpread, o1) + p1.wrist * T.wristFoldElbow * o1 + p1.flex * T.flexElbow
 	local wrist = lerp(T.wristFolded, T.wristSpread, o2) + p2.wrist * T.wristFoldWrist * o2 + p2.flex * T.flexWrist
 	elbow = spring(self, "elbow", elbow, dt)
 	wrist = spring(self, "wrist", wrist, dt)
-	local c0 = CFrame.new(T.root * D) * CFrame.Angles(0, -rad(sweep), 0) * CFrame.Angles(0, 0, rad(shoulder)) * CFrame.Angles(rad(tilt), 0, 0)
+	local root = T.rootFolded:Lerp(T.root, o0)
+	local c0 = CFrame.new(root * D) * CFrame.Angles(rad(pitch), 0, 0) * CFrame.Angles(0, -rad(yaw), 0) * CFrame.Angles(0, 0, rad(shoulder))
+		* CFrame.Angles(rad(tilt), 0, 0)
 	local c1 = c0 * CFrame.new(T.humerus * D, 0, 0) * CFrame.Angles(0, 0, rad(elbow))
 	local c2 = c1 * CFrame.new(T.forearm * D, 0, 0) * CFrame.Angles(0, 0, rad(wrist))
-	return { c0, c1, c2 }, { T.humerus * D, T.forearm * D, T.hand * D }, { o0, o1, o2 }
+	return { c0, c1, c2 }, { T.humerus * D, T.forearm * D, T.hand * D }, root
 end
 
 local function compute(self, t: number, base: CFrame, diameter: number, now, dt: number?)
 	local T = TUNE
 	local size = math.clamp(now.size, 0, 1)
 	local D = diameter * (self.light and T.lightScale or 1)
-	local G = D * (0.05 + 0.95 * size) -- the wing's own scale as it grows out of the ball
+	-- the wing's own scale: grown out of the ball (size), limited by the room (span), breathing in a hold
+	local G = D * (0.05 + 0.95 * size) * math.clamp(now.span, 0.05, 1)
+	G *= 1 + T.breathe * now.breathe * math.sin(t * 2 * math.pi / T.breathePeriod)
 	local p0 = sample(self, t, 0)
 	local p1 = sample(self, t, T.lagElbow)
 	local p2 = sample(self, t, T.lagWrist)
 	-- the joints at the wing's own scale, rooted at full scale on the ball's side
-	local bones, lengths = joints(self, G, p0, p1, p2, dt)
-	local shift = T.root * (D - G)
+	local bones, lengths, root = joints(self, G, p0, p1, p2, dt)
+	local shift = root * (D - G)
 	local n = #self.elements
 	local cframes = self.cframes
 	local sizes = {}
+	local feathers = {}
 	for i, e in self.elements do
 		local bone = bones[e.bone]
 		local cf
 		if e.kind == "edge" then
 			local L = lengths[e.bone]
 			cf = bone * CFrame.new(L / 2, 0, e.z * G)
-			sizes[i] = Vector3.new(L * 1.08, T.edgeWidth * G, T.edgeThick * G)
+			sizes[i] = Vector3.new(L * 1.1, T.edgeWidth * G, T.edgeThick * G)
+		elseif e.kind == "tip" then
+			-- the outer third of its primary's vane
+			local host = feathers[e.of]
+			local L = e.of.length * G
+			cf = host * CFrame.new(L * 0.28, 0, -0.004 * G)
+			sizes[i] = Vector3.new(L * 0.4, e.of.width * G * 0.75, T.thick * G * 1.2)
 		else
 			local p = sample(self, t, e.lag)
 			local open = e.bone == 1 and smooth(T.openShoulder[1], T.openShoulder[2], p.open)
@@ -370,15 +389,18 @@ local function compute(self, t: number, base: CFrame, diameter: number, now, dt:
 				or smooth(T.openWrist[1], T.openWrist[2], p.open)
 			local angle, twist = lerp(e.folded, e.spread, open), 0
 			if e.kind == "primary" then
-				local fanOpen = smooth(T.openFan[1], T.openFan[2], p.open) * math.clamp(p.fan, 0, 1) * (1 - 0.6 * p.flex)
+				local fanOpen = smooth(T.openFan[1], T.openFan[2], p.open) * math.clamp(p.fan, 0, 1) * (1 - T.flexFan * p.flex)
 				local x = (e.index - 1) / 9
 				angle = lerp(lerp(e.folded, e.closed, open), e.spread, fanOpen) - p.part * T.partSpread * x * fanOpen
 				angle = spring(self, "p" .. e.index, angle, dt)
 				twist = p.part * T.partTwist * (0.3 + 0.7 * x) * fanOpen
+			elseif e.kind == "covert" and p.ruffle > 0 then
+				angle += T.ruffle * p.ruffle * math.sin(t * 37 + i * 2.3)
 			end
 			local L = e.length * G
 			cf = bone * CFrame.new(e.u * lengths[e.bone], 0, e.z * G) * CFrame.Angles(0, 0, rad(angle)) * CFrame.Angles(rad(twist), 0, 0)
 				* CFrame.new(L * 0.46, 0, 0)
+			feathers[e] = cf
 			sizes[i] = Vector3.new(L, e.width * G, T.thick * G)
 		end
 		cf = cf + shift
@@ -386,7 +408,7 @@ local function compute(self, t: number, base: CFrame, diameter: number, now, dt:
 		cframes[i + n] = base * mirror(cf)
 	end
 	-- sizes only when the scale changes
-	local key = math.floor(G * 200 + 0.5)
+	local key = math.floor(G * 400 + 0.5)
 	if key ~= self.sizeKey then
 		self.sizeKey = key
 		for i = 1, n do
@@ -409,7 +431,7 @@ local function compute(self, t: number, base: CFrame, diameter: number, now, dt:
 	end
 	if self.highlight then
 		self.highlight.Enabled = alpha > 0.05
-		self.highlight.OutlineTransparency = 1 - (1 - TUNE.edge) * alpha
+		self.highlight.OutlineTransparency = 1 - (1 - TUNE.outline) * alpha
 	end
 	workspace:BulkMoveTo(self.parts, cframes, Enum.BulkMoveMode.FireCFrameChanged)
 end
