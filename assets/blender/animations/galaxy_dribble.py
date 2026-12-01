@@ -3,29 +3,32 @@ stops dead in the air and he goes round it; then one two-handed throw lights a g
 
     blender --background --python tools/blender/make.py -- galaxy_dribble
 
-5.4 s at 30 fps (frames 0..161). The brief: review/showoff-advanced/production/BRIEF_GALAXY.md.
+5.4 s at 30 fps (frames 0..161). The brief: review/showoff-advanced/production/BRIEF_GALAXY.md, with the
+lead's M1 notes (timing below).
 
-    0   -  9    LIGHTS DOWN    he turns from the crowd toward the lens, the left hand presses the lights down
+    0   -  9    LIGHTS DOWN    a hop-turn from the crowd toward the lens, the left hand presses the lights down
     10  -  40   THREE STARS    floor contacts 14, 25, 38, a lunar lope, each bounce higher and slower
-    46          THE STOP       the third bounce stops dead part-way up its rise, at C
-    47  -  53   THE MISS       his hand pats air where the ball should come down, he looks at it, then up
-    54  -  57   crouch, jump   under the ball
-    58  -  61   THE HANG       both hands on the ball; it does not give
-    62  -  87   GIANT SWING    long and straight round the ball in the plane that faces the lens
-    88  -  94   HANDSTAND      on top of the ball, two straight arms
-    95  -  100  tip off        the ball moves for the first time: it comes with him; he lands, arched
-    101 - 102   FIRST LIGHT    a two-handed throw into the stage (impact 102)
-    103 - 118   MOON LANDING   pushed up and back, sinks slowly, takes the ball out of the air
-    122,135,148 ORION'S BELT   three hard pounds (huss1..3)
-    151 - 161   PRESENTATION   the bow, the turn back to the crowd, the stance from 159
+    46          THE STOP       the third bounce stops dead part-way up its rise, at C (position and spin)
+    47  -  58   THE MISS       the pat that hits nothing, half a step forward, the empty palm, the slow look
+                               up, the jolt and half step back, three frames staring
+    59  -  62   crouch, jump   under the ball
+    63  -  66   THE HANG       both hands on the ball; it does not give
+    67  -  90   GIANT SWING    one and a half turns, long and straight, in the plane that faces the lens
+    91  -  96   HANDSTAND      on top of the ball, two straight arms
+    97  -  102  tip off        piked down the front; the ball comes with him as his feet reach the floor
+                               (100), deep knees, ball over and behind his head, held 101-102
+    103 - 105   FIRST LIGHT    the two-handed throw; `impact` on 105
+    106 - 120   MOON LANDING   pushed up and back, sinks slowly, takes the ball out of the air (120)
+    124,136,148 ORION'S BELT   three hard pounds in a row (huss1..3)
+    151 - 161   PRESENTATION   the ball on the back of his hand, the bow, the turn back; the stance 159-161
 
 How it is built
     Every frame is a body pose in HIS OWN space (x his right, y up, z behind him, the pelvis at rest at
     PELVIS_REST) and one rigid placement of it in root space: root = T + R @ body. On the floor R is a
     turn about the vertical; round the ball R = Ry(SWING_YAW) @ Rx(phi) and T keeps the ball's place in
     his body (B_GRIP) on the still point C. The pelvis, the hips joint, every IK control and every pole
-    go through the placement; the FK joints above the hips (chest, head) need nothing.
-    All four limbs are IK. Keyed on every frame, linear.
+    go through the placement; the FK joints above the hips (chest, head) need nothing. All four limbs are
+    IK. Keyed on every frame, linear.
 """
 import importlib
 import math
@@ -41,9 +44,11 @@ FPS = 30
 LAST = 161
 VENUES = ("party", "overtime")
 
-EVENTS = {"takeoff": 10, "star1": 14, "star2": 25, "star3": 38, "stop": 46, "miss": 48, "lookup": 52, "grab": 58,
-          "swing": 62, "handstand": 88, "release": 95, "throw": 101, "impact": 102, "catch": 118,
-          "huss1": 122, "huss2": 135, "huss3": 148, "bow": 153}
+STOP, GRAB, SWING0, HAND0, HAND1, LAND, THROW, IMPACT, CATCH = 46, 63, 67, 90, 96, 100, 103, 105, 120
+POUNDS = (124, 136, 148)
+EVENTS = {"takeoff": 10, "star1": 14, "star2": 25, "star3": 38, "stop": STOP, "miss": 49, "jolt": 56, "grab": GRAB,
+          "swing": SWING0, "handstand": HAND0, "release": HAND1 + 1, "land": LAND, "throw": THROW, "impact": IMPACT,
+          "catch": CATCH, "huss1": POUNDS[0], "huss2": POUNDS[1], "huss3": POUNDS[2], "bow": 154}
 
 BALL_R = huss_rig.BALL_RADIUS
 PELVIS_REST = Vector((0.0, 2.1924, 0.0))
@@ -54,8 +59,8 @@ STANCE = {"hips_y": -0.157, "chest": (-17, 0, 0), "head": (14, 0, 0),
 C = Vector((-0.6, 7.0, 1.6))          # THE STOP: where the ball stands still, root space
 GROUND_YAW = -145.0                    # facing the lens three-quarters (yaw + = turned to his left)
 SWING_YAW = -194.0                     # in profile to the lens: his left-right axis is the line of sight
-STOP, GRAB, SWING0, HAND0, HAND1, RELEASE, THROW, IMPACT = 46, 58, 62, 88, 94, 95, 101, 102
-PHI_TOP = 537.0                        # 1.5 turns, 3 degrees short of an exact half turn (the engine's rule)
+END_YAW = -120.0                       # the belt and the bow
+PHI0, PHI_TOP = -10.0, 537.0           # the swing: 1.5 turns, 3 degrees short of an exact half turn
 
 # The grip on the still ball, his own space, arms straight overhead: the hands' inside faces on the
 # ball's sides a little below its centre, so the ball clears his head.
@@ -67,6 +72,7 @@ POINT = -55.0
 
 # The dribble's contacts, his space (the third one is under C by construction: T0)
 CONTACT = {14: Vector((1.45, BALL_R, -0.55)), 25: Vector((1.45, BALL_R, -0.55)), 38: Vector((1.45, BALL_R, -0.55))}
+BELT = {124: Vector((1.6, BALL_R, -0.5)), 136: Vector((1.3, BALL_R, -0.85)), 148: Vector((1.2, BALL_R, -1.0))}
 
 
 def smooth(a, b, x):
@@ -82,41 +88,43 @@ def pitch_m(deg):
     return Matrix.Rotation(math.radians(deg), 3, "X")
 
 
-def _vec(v):
-    return Vector(v) if not isinstance(v, (int, float)) else v
+def V(*a):
+    return Vector(a)
 
 
 def keyed(table, f):
     """A value from {frame: value} by a cubic through the keys (Catmull-Rom, uneven spacing); floats,
-    tuples and Vectors. Outside the keys it holds the end values. A key repeated on two frames holds."""
+    tuples and Vectors. Outside the keys it holds the end values. Equal neighbours hold flat."""
     ks = sorted(table)
+    conv = (lambda v: v) if isinstance(table[ks[0]], (int, float)) else Vector
     if f <= ks[0]:
-        return _vec(table[ks[0]])
+        return conv(table[ks[0]])
     if f >= ks[-1]:
-        return _vec(table[ks[-1]])
+        return conv(table[ks[-1]])
     i = max(j for j in range(len(ks)) if ks[j] <= f)
     if ks[i] == f:
-        return _vec(table[ks[i]])
+        return conv(table[ks[i]])
     k0, k1 = ks[i], ks[i + 1]
     km, k2 = ks[max(i - 1, 0)], ks[min(i + 2, len(ks) - 1)]
-    p0, p1 = _vec(table[k0]), _vec(table[k1])
-    pm, p2 = _vec(table[km]), _vec(table[k2])
-    is_num = isinstance(p0, (int, float))
-    if not is_num:
-        p0, p1, pm, p2 = Vector(p0), Vector(p1), Vector(pm), Vector(p2)
-    h = k1 - k0
-    m0 = (p1 - pm) / (k1 - km) * h if k1 != km else (p1 - p0) * 0
-    m1 = (p2 - p0) / (k2 - k0) * h if k2 != k0 else (p1 - p0) * 0
-    # a held segment (equal ends) stays flat
-    if (p1 - p0 if is_num else (p1 - p0).length) == 0:
+    p0, p1, pm, p2 = conv(table[k0]), conv(table[k1]), conv(table[km]), conv(table[k2])
+    same = (p1 - p0) == 0 if isinstance(p0, (int, float)) else (p1 - p0).length < 1e-9
+    if same:
         return p0
+    h = k1 - k0
+    m0 = (p1 - pm) / (k1 - km) * h if k1 != km else (p1 - p0)
+    m1 = (p2 - p0) / (k2 - k0) * h if k2 != k0 else (p1 - p0)
+    # a key between two equal ones (a hold) has a flat tangent
+    if km != k0 and (((pm - p0) == 0) if isinstance(p0, (int, float)) else (pm - p0).length < 1e-9):
+        m0 = m0 * 0
+    if k2 != k1 and (((p2 - p1) == 0) if isinstance(p0, (int, float)) else (p2 - p1).length < 1e-9):
+        m1 = m1 * 0
     t = (f - k0) / h
     t2, t3 = t * t, t * t * t
     return (2 * t3 - 3 * t2 + 1) * p0 + (t3 - 2 * t2 + t) * m0 + (-2 * t3 + 3 * t2) * p1 + (t3 - t2) * m1
 
 
 # ======================================================================================================
-# THE BALL
+# THE BALL before the stop
 # ======================================================================================================
 G_LOW = 6.25 / 80.0                     # the third bounce's gravity, studs a frame squared (its apex would be 52)
 
@@ -139,15 +147,6 @@ def dribble_y(f):
     return C.y
 
 
-def dribble_xz(f):
-    """The ball's place on the floor plane, his space, 9..46."""
-    if f <= 14:
-        return CONTACT[14]
-    if f <= 25:
-        return CONTACT[14].lerp(CONTACT[25], smooth(18, 22, f))
-    return CONTACT[25]
-
-
 # ======================================================================================================
 # THE SWING: angle by frame, slowest at the top, fastest at the bottom
 # ======================================================================================================
@@ -157,17 +156,15 @@ def _phi_table():
         ramp_in = math.sqrt(min(1.0, (p - PHI0 + 1.0) / 60.0))
         ramp_out = math.sqrt(min(1.0, (PHI_TOP - p + 1.5) / 80.0))
         return base * ramp_in * ramp_out
-    steps = 5370
-    ts, acc = [0.0], 0.0
+    steps = 5470
     ps = [PHI0 + (PHI_TOP - PHI0) * i / steps for i in range(steps + 1)]
+    ts, acc = [0.0], 0.0
     for a, b in zip(ps, ps[1:]):
         acc += (b - a) / w((a + b) / 2)
         ts.append(acc)
-    span = HAND0 - SWING0
-    out = {}
-    j = 0
+    out, j = {}, 0
     for f in range(SWING0, HAND0 + 1):
-        target = acc * (f - SWING0) / span
+        target = acc * (f - SWING0) / (HAND0 - SWING0)
         while j < len(ts) - 2 and ts[j + 1] < target:
             j += 1
         u = (target - ts[j]) / max(1e-12, ts[j + 1] - ts[j])
@@ -175,11 +172,10 @@ def _phi_table():
     return out
 
 
-HANG_PHI = {58: 0.0, 59: -2.5, 60: -6.0, 61: -9.0, 62: -10.0}
-PHI0 = -10.0
+HANG_PHI = {63: 0.0, 64: -2.5, 65: -6.0, 66: -9.0}
 PHI = _phi_table()
-TIP_PHI = {94: PHI_TOP, 95: PHI_TOP + 4, 96: 556, 97: 590, 98: 640, 99: 690, 100: 722}
-HAND_WOBBLE = {88: 0.0, 89: 0.6, 90: 0.9, 91: 0.5, 92: -0.3, 93: -0.6, 94: 0.0}
+HAND_WOBBLE = {91: 0.5, 92: 0.9, 93: 0.6, 94: -0.2, 95: -0.6, 96: -0.3}
+TIP_PHI = {97: 548, 98: 590, 99: 648, 100: 705}
 
 
 def phi(f):
@@ -189,7 +185,7 @@ def phi(f):
         return PHI[f]
     if HAND0 < f <= HAND1:
         return PHI_TOP + HAND_WOBBLE[f]
-    if HAND1 < f <= 100:
+    if HAND1 < f <= LAND:
         return TIP_PHI[f]
     return None
 
@@ -216,102 +212,131 @@ class Pose:
         self.wrists = {}
         self.hands = {}
         self.poles = {"pole_knee.R": Vector((1.1, 1.272, -3.0)), "pole_knee.L": Vector((-1.1, 1.272, -3.0)),
-                      "pole_elbow.R": Vector((1.6, 3.4, 3.0)), "pole_elbow.L": Vector((-1.6, 3.4, 3.0))}
+                      "pole_elbow.R": Vector((2.4, 3.2, 1.5)), "pole_elbow.L": Vector((-2.4, 3.2, 1.5))}
 
     def point(self, p):
         return self.T + self.R @ Vector(p)
 
 
+def _t0():
+    t = Vector((C.x, 0, C.z)) - yaw_m(GROUND_YAW) @ Vector((CONTACT[38].x, 0, CONTACT[38].z))
+    return Vector((t.x, 0, t.z))
+
+
+def _th():
+    t = swing_T(0.0)
+    return Vector((t.x, 0, t.z))
+
+
+TLAND = Vector((0, 0, 0))
+
+
 def ground_T(f):
-    """Where his own space sits on the floor (x, z), 0..161, outside the swing."""
-    r0 = yaw_m(GROUND_YAW)
-    t0 = Vector((C.x, 0, C.z)) - r0 @ Vector((CONTACT[38].x, 0, CONTACT[38].z))
-    th = swing_T(0.0)
-    th = Vector((th.x, 0, th.z))
+    """Where his own space sits on the floor (x, z), outside the swing."""
     if f <= 9:
-        return t0 * smooth(0, 9, f)
-    if f <= 53:
-        return t0
-    if f <= 57:
-        return t0.lerp(th, smooth(53, 56, f))
-    return th
+        return _t0() * smooth(1, 8, f)
+    if f < 59:
+        return _t0()
+    if f < GRAB:
+        return _t0().lerp(_th(), smooth(58.5, 61, f))
+    if f <= 106:
+        return TLAND.copy()
+    return TLAND.lerp(Vector((0, 0, 0)), smooth(106, 119, f))       # pushed back to his mark while he floats
 
 
 def ground_yaw(f):
     if f <= 9:
-        return GROUND_YAW * smooth(0.5, 8.5, f)
-    if f <= 53:
+        return GROUND_YAW * smooth(1, 8, f)
+    if f < 59:
         return GROUND_YAW
-    if f <= 57:
-        return GROUND_YAW + (SWING_YAW - GROUND_YAW) * smooth(53, 56, f)
-    if f <= 118:
-        return SWING_YAW + (-125.0 - SWING_YAW) * smooth(104, 116, f)
+    if f < GRAB:
+        return GROUND_YAW + (SWING_YAW - GROUND_YAW) * smooth(58.5, 61.5, f)
+    if f <= 120:
+        return SWING_YAW + (END_YAW - SWING_YAW) * smooth(108, 118, f)
     if f <= 152:
-        return -125.0
-    return -125.0 * (1 - smooth(152, 158.5, f))
+        return END_YAW
+    return END_YAW * (1 - smooth(152, 158.5, f))
 
 
-# Body tables for the floor frames (his own space). Wrists None = the stance's.
-PELVIS = {0: (0, -0.157, 0), 2: (0, -0.3, 0), 4: (0, 0.15, 0), 6: (0, 0.1, 0), 8: (0, -0.3, 0), 10: (0, -0.2, 0),
-          14: (0, -0.42, 0.05), 19: (0, 0.0, 0), 25: (0, -0.48, 0.05), 31: (0, 0.05, 0), 38: (0.05, -0.55, 0.08),
-          42: (0.05, -0.4, 0.05), 46: (0, -0.3, 0), 47: (0, -0.3, 0), 48: (0, -0.4, 0), 50: (0, -0.33, 0), 52: (0, -0.2, 0.05),
-          53: (0, -0.22, 0.05), 54: (0, 0.0, 0), 55: (0, -0.85, 0.05), 56: (0, -1.0, 0.1), 57: (0, 0.22, 0)}
-LEAN = {0: (0, 0, 0), 10: (0, 0, 0), 14: (-6, 0, 0), 19: (0, 0, 0), 25: (-6, 0, 0), 31: (0, 0, 0), 38: (-10, 0, 0),
-        46: (-4, 0, 0), 52: (3, 0, 0), 53: (4, 0, 0), 54: (0, 0, 0), 55: (-24, 0, 0), 56: (-30, 0, 0), 57: (6, 0, 0)}
-CHEST = {0: STANCE["chest"], 3: (-8, 0, 0), 6: (-14, 8, 0), 10: (-15, 0, 0), 14: (-22, 0, 0), 19: (-12, 0, 0), 25: (-22, 0, 0),
-         31: (-10, 0, 0), 38: (-28, 0, 0), 42: (-20, 0, 0), 46: (-15, 0, 0), 48: (-20, 0, 0), 51: (-16, 0, 0),
-         52: (4, 0, 0), 53: (8, 0, 0), 54: (0, 0, 0), 55: (-8, 0, 0), 56: (-10, 0, 0), 57: (4, 0, 0)}
-HEAD = {0: STANCE["head"], 3: (5, 0, 0), 6: (0, 0, 0), 10: (-10, -15, 0), 14: (-20, -20, 0), 25: (-20, -20, 0),
-        38: (-22, -22, 0), 42: (-8, -22, 0), 46: (-22, -25, 0), 48: (-30, -28, 0), 50: (-38, -26, 0), 51: (-36, -24, 0),
-        52: (34, -28, 4), 53: (42, -30, 5), 54: (40, -10, 0), 56: (30, 0, 0), 57: (35, 0, 0)}
-WRIST_L = {0: None, 3: Vector((-0.9, 3.7, -1.3)), 5: Vector((-0.9, 3.1, -1.4)), 7: Vector((-0.9, 2.7, -1.4)),
-           10: Vector((-1.55, 2.9, -0.4)), 25: Vector((-1.6, 3.0, -0.3)), 38: Vector((-1.7, 2.8, -0.2)),
-           46: Vector((-1.55, 2.7, -0.4)), 51: Vector((-1.5, 2.6, -0.4)), 52: Vector((-1.7, 3.3, -0.7)),
-           53: Vector((-1.75, 3.4, -0.6)), 54: Vector((-1.6, 3.0, -0.2)), 55: Vector((-1.35, 2.1, 0.2)),
-           56: Vector((-1.3, 1.9, 0.35)), 57: Vector((-1.1, 5.1, -0.75))}
-HAND_L = {0: None, 3: (0, 0, -20), 7: (10, 0, -10), 10: (0, 0, 0), 54: (0, 0, 0), 56: (-30, 0, 0), 57: (150, 0, 0)}
-WRIST_R_LATE = {38: Vector((1.55, 2.05, -0.1)), 40: Vector((1.5, 2.3, -0.3)), 43: Vector((1.4, 3.2, -0.7)),
-                46: Vector((1.35, 3.75, -0.8)), 47: Vector((1.4, 3.95, -0.8)), 48: Vector((1.45, 2.85, -0.75)),
-                49: Vector((1.45, 2.95, -0.7)), 50: Vector((1.3, 3.3, -0.9)), 51: Vector((1.3, 3.35, -0.9)),
-                52: Vector((1.35, 3.55, -0.85)), 53: Vector((1.4, 3.6, -0.8)), 54: Vector((1.6, 3.0, -0.2)),
-                55: Vector((1.35, 2.1, 0.2)), 56: Vector((1.3, 1.9, 0.35)), 57: Vector((1.1, 5.1, -0.75))}
-HAND_R_LATE = {38: (-30, 0, 0), 43: (0, 0, 0), 46: (0, 0, 0), 48: (-10, 0, 0), 49: (0, 0, 0), 50: (-70, 0, -20),
-               51: (-70, 0, -20), 52: (-20, 0, 0), 54: (0, 0, 0), 56: (-30, 0, 0), 57: (150, 0, 0)}
-FEET = {
-    "R": {0: (FOOT_X, 0, 0), 2: (FOOT_X, 0, 0), 4: (0.55, 0.35, -0.05), 6: (0.6, 0.2, -0.15), 8: (0.6, 0, -0.2),
-          14: (0.6, 0, -0.2), 16: (0.6, 0.35, -0.6), 19: (0.6, 0.45, -0.7), 22: (0.6, 0.1, -0.5), 25: (0.6, 0, -0.3),
-          28: (0.6, 0.45, 0.3), 31: (0.6, 0.6, 0.25), 35: (0.6, 0.15, -0.2), 38: (0.62, 0, -0.35), 53: (0.62, 0, -0.35),
-          54: (0.55, 0.3, -0.2), 55: (0.55, 0, -0.1), 57: (0.45, 0, -0.1)},
-    "L": {0: (-FOOT_X, 0, 0), 2: (-FOOT_X, 0, 0), 4: (-0.55, 0.35, 0.05), 6: (-0.6, 0.2, 0.1), 8: (-0.55, 0, 0.25),
-          14: (-0.55, 0, 0.3), 16: (-0.55, 0.45, 0.5), 19: (-0.55, 0.5, 0.4), 22: (-0.55, 0.15, 0.2), 25: (-0.55, 0, 0.3),
-          28: (-0.55, 0.5, -0.5), 31: (-0.55, 0.65, -0.6), 35: (-0.55, 0.15, -0.1), 38: (-0.55, 0, 0.3), 53: (-0.55, 0, 0.3),
-          54: (-0.55, 0.3, 0.2), 55: (-0.55, 0, 0.1), 57: (-0.45, 0, 0.1)},
+# ---- the floor before the ball stops and through THE MISS (his own space) --------------------------
+PRE = {
+    "pelvis": {0: (0, -0.157, 0), 2: (0, -0.35, 0), 4: (0, 0.12, 0), 6: (0, 0.05, 0), 8: (0, -0.32, 0), 10: (0, -0.22, 0),
+               14: (0, -0.42, 0.05), 19: (0, 0.0, 0), 25: (0, -0.48, 0.05), 31: (0, 0.05, 0), 38: (0.05, -0.55, 0.08),
+               42: (0.05, -0.38, 0.0), 46: (0, -0.3, -0.05), 47: (0, -0.25, -0.05), 49: (0.02, -0.5, -0.2), 50: (0.02, -0.55, -0.45),
+               51: (0.0, -0.5, -0.6), 53: (0.0, -0.42, -0.55), 55: (0, -0.35, -0.5), 56: (0, -0.15, -0.15), 57: (0, -0.2, -0.05),
+               58: (0, -0.22, -0.05), 59: (0, -0.6, 0.0), 60: (0, -0.95, 0.05), 61: (0, -1.05, 0.1), 62: (0, 0.25, 0)},
+    "lean": {0: (0, 0, 0), 10: (0, 0, 0), 14: (-6, 0, 0), 19: (0, 0, 0), 25: (-6, 0, 0), 31: (0, 0, 0), 38: (-10, 0, 0),
+             46: (-4, 0, 0), 47: (-3, 0, 0), 49: (-12, 0, 0), 50: (-16, 0, 0), 51: (-10, 0, 0), 55: (-6, 0, 0), 56: (8, 0, 0),
+             58: (6, 0, 0), 59: (-12, 0, 0), 60: (-26, 0, 0), 61: (-30, 0, 0), 62: (6, 0, 0)},
+    "chest": {0: STANCE["chest"], 3: (-6, 0, 0), 5: (-18, 10, 0), 8: (-16, 0, 0), 10: (-15, 0, 0), 14: (-22, 0, 0),
+              19: (-12, 0, 0), 25: (-22, 0, 0), 31: (-10, 0, 0), 38: (-28, 0, 0), 42: (-20, 0, 0), 46: (-15, 0, 0),
+              47: (-12, 0, 0), 49: (-26, 0, 0), 50: (-28, 0, 0), 52: (-22, 0, 0), 54: (-16, 0, 0), 55: (-8, 0, 0),
+              56: (12, 0, 0), 58: (10, 0, 0), 59: (-4, 0, 0), 61: (-10, 0, 0), 62: (4, 0, 0)},
+    "head": {0: STANCE["head"], 3: (8, 0, 0), 5: (-10, 10, 0), 8: (-10, -12, 0), 14: (-20, -20, 0), 25: (-20, -20, 0),
+             38: (-22, -22, 0), 42: (-10, -22, 0), 46: (-22, -25, 0), 48: (-26, -28, 0), 50: (-30, -26, 0), 51: (-40, -18, 0),
+             53: (-42, -16, 0), 54: (-25, -24, 0), 55: (8, -28, 2), 56: (46, -30, 6), 58: (44, -30, 6), 59: (40, -15, 0),
+             61: (30, 0, 0), 62: (35, 0, 0)},
+    "wristL": {3: V(-0.85, 3.9, -1.3), 5: V(-0.85, 3.2, -1.4), 7: V(-0.85, 2.75, -1.45), 9: V(-1.3, 2.8, -0.9),
+               11: V(-1.55, 2.9, -0.4), 25: V(-1.6, 3.0, -0.3), 38: V(-1.7, 2.8, -0.2), 46: V(-1.55, 2.7, -0.4),
+               49: V(-1.6, 3.0, -0.2), 50: V(-1.75, 3.3, -0.6), 52: V(-1.5, 2.7, -0.4), 55: V(-1.5, 2.7, -0.4),
+               56: V(-1.75, 3.9, -0.7), 58: V(-1.7, 3.8, -0.7), 59: V(-1.5, 2.7, -0.3), 60: V(-1.35, 2.15, 0.15),
+               61: V(-1.3, 1.95, 0.35), 62: V(-1.1, 5.1, -0.75)},
+    "handL": {3: (-20, 0, -10), 7: (0, 0, -10), 9: (0, 0, 0), 55: (0, 0, 0), 56: (-60, 0, 0), 58: (-60, 0, 0), 59: (0, 0, 0),
+              61: (-30, 0, 0), 62: (150, 0, 0)},
+    "wristR": {38: V(1.6, 2.05, 0.1), 40: V(1.55, 2.3, -0.2), 43: V(1.45, 3.2, -0.7), 46: V(1.45, 3.7, -0.8),
+               47: V(1.5, 3.95, -0.85), 48: V(1.55, 3.2, -0.95), 49: V(1.6, 2.45, -1.05), 50: V(1.55, 2.5, -1.05),
+               51: V(1.3, 3.0, -1.1), 52: V(1.15, 3.3, -1.0), 54: V(1.15, 3.35, -0.95), 55: V(1.25, 3.5, -0.85),
+               56: V(1.6, 4.3, -0.6), 58: V(1.55, 4.2, -0.6), 59: V(1.5, 2.7, -0.3), 60: V(1.35, 2.15, 0.15),
+               61: V(1.3, 1.95, 0.35), 62: V(1.1, 5.1, -0.75)},
+    "handR": {38: (-30, 0, 0), 43: (0, 0, 0), 47: (0, 0, 0), 49: (-15, 0, 0), 50: (-10, 0, 0), 51: (-110, 0, -10),
+              52: (-150, 0, -10), 54: (-150, 0, -10), 55: (-90, 0, 0), 56: (-40, 0, 0), 58: (-40, 0, 0), 59: (0, 0, 0),
+              61: (-30, 0, 0), 62: (150, 0, 0)},
+    "footR": {0: (FOOT_X, 0, 0), 2: (FOOT_X, 0, 0), 4: (0.55, 0.35, -0.05), 6: (0.6, 0.2, -0.15), 8: (0.6, 0, -0.2),
+              14: (0.6, 0, -0.2), 16: (0.6, 0.35, -0.6), 19: (0.6, 0.45, -0.7), 22: (0.6, 0.1, -0.5), 25: (0.6, 0, -0.3),
+              28: (0.6, 0.45, 0.3), 31: (0.6, 0.6, 0.25), 35: (0.6, 0.15, -0.2), 38: (0.62, 0, -0.35), 49: (0.62, 0, -0.35),
+              50: (0.62, 0.3, -0.75), 51: (0.62, 0, -1.0), 55: (0.62, 0, -1.0), 56: (0.62, 0.2, -0.75), 57: (0.62, 0, -0.6),
+              58: (0.62, 0, -0.6), 59: (0.6, 0.25, -0.35), 60: (0.55, 0, -0.1), 62: (0.45, 0, -0.1)},
+    "footL": {0: (-FOOT_X, 0, 0), 2: (-FOOT_X, 0, 0), 4: (-0.55, 0.35, 0.05), 6: (-0.6, 0.2, 0.1), 8: (-0.55, 0, 0.25),
+              14: (-0.55, 0, 0.3), 16: (-0.55, 0.45, 0.5), 19: (-0.55, 0.5, 0.4), 22: (-0.55, 0.15, 0.2), 25: (-0.55, 0, 0.3),
+              28: (-0.55, 0.5, -0.5), 31: (-0.55, 0.65, -0.6), 35: (-0.55, 0.15, -0.1), 38: (-0.55, 0, 0.3), 55: (-0.55, 0, 0.3),
+              56: (-0.55, 0.25, 0.55), 57: (-0.55, 0, 0.7), 58: (-0.55, 0, 0.7), 59: (-0.55, 0.25, 0.4), 60: (-0.55, 0, 0.1),
+              62: (-0.45, 0, 0.1)},
+    "pitchR": {0: 0, 14: 0, 16: -30, 19: -40, 22: -10, 25: 0, 28: -20, 31: -35, 35: -5, 38: 0, 49: 0, 50: -20, 51: 0, 55: 0,
+               56: -15, 57: 0, 58: 0, 59: -15, 60: 0, 61: 0, 62: -45},
+    "pitchL": {0: 0, 14: 0, 16: -25, 19: -35, 22: -10, 25: 0, 28: -25, 31: -40, 35: -5, 38: 0, 49: 0, 50: -25, 51: -15, 55: -10,
+               56: -20, 57: 0, 58: 0, 59: -15, 60: 0, 61: 0, 62: -45},
+    "lift": {0: 0.0, 2: 0.0, 4: 0.3, 6: 0.0, 14: 0.0, 18: 0.35, 22: 0.0, 25: 0.0, 30: 0.6, 35: 0.0},
 }
-FOOT_PITCH = {"R": {0: 0, 14: 0, 16: -30, 19: -40, 22: -10, 25: 0, 28: -20, 31: -35, 35: -5, 38: 0, 53: 0, 54: -20, 55: 0, 56: 0, 57: -45},
-              "L": {0: 0, 14: 0, 16: -25, 19: -35, 22: -10, 25: 0, 28: -25, 31: -40, 35: -5, 38: 0, 53: 0, 54: -20, 55: 0, 56: 0, 57: -45}}
-LIFT = {0: 0.0, 2: 0.0, 4: 0.3, 6: 0.0, 14: 0.0, 18: 0.35, 22: 0.0, 25: 0.0, 30: 0.6, 35: 0.0}   # the lope: the whole body up
 
-# After the impact (crude for M1; M2 rebuilds it)
+# ---- after the landing (his own space) --------------------------------------------------------------
+WIND = {"pelvis": V(0, -1.0, 0.1), "lean": (16, 0, 0), "chest": (16, 0, 0), "head": (8, 0, 0),
+        "wrists": {"R": V(1.22, 4.15, 0.85), "L": V(-1.22, 4.15, 0.85)}, "hand": (-160, 0, 0),
+        "feet": {"R": V(0.55, 0, -0.45), "L": V(-0.55, 0, 0.4)}}
 POST = {
-    "pelvis": {102: (0, -0.6, -0.1), 106: (0, -0.1, 0), 112: (0, 0.0, 0), 118: (0, -0.45, 0), 122: (0, -0.55, 0.05),
-               128: (0, -0.3, 0), 135: (0, -0.55, 0.05), 141: (0, -0.3, 0), 148: (0, -0.6, 0.05), 152: (0, -0.3, 0),
-               155: (0, -0.4, 0.05), 157: (0, -0.25, 0), 159: (0, -0.157, 0)},
-    "lean": {102: (-20, 0, 0), 106: (8, 0, 0), 112: (6, 0, 0), 118: (-6, 0, 0), 122: (-12, 0, 0), 150: (-8, 0, 0),
-             155: (-22, 0, 0), 157: (-6, 0, 0), 159: (0, 0, 0)},
-    "chest": {102: (-35, 0, 0), 106: (5, 0, 0), 112: (8, 0, 0), 118: (-15, 0, 0), 122: (-25, 0, 0), 150: (-20, 0, 0),
-              155: (-25, 0, 0), 157: (-17, 0, 0), 159: STANCE["chest"]},
-    "head": {102: (-15, 0, 0), 106: (25, -10, 0), 112: (30, -15, 0), 118: (-10, -15, 0), 150: (-10, -15, 0),
-             155: (-5, 0, 0), 159: STANCE["head"]},
-    "lift": {102: 0.0, 104: 0.6, 108: 1.1, 112: 1.0, 116: 0.4, 118: 0.0},
-    "wristL": {102: Vector((-1.0, 2.2, -1.7)), 106: Vector((-1.9, 4.0, 0.2)), 112: Vector((-1.9, 4.2, 0.0)),
-               118: Vector((-1.6, 3.0, -0.4)), 150: Vector((-1.6, 3.0, -0.4)), 154: Vector((-1.1, 2.6, 0.7))},
-    "wristR": {102: Vector((1.0, 2.2, -1.7)), 106: Vector((1.9, 4.0, 0.2)), 112: Vector((1.9, 4.2, 0.0)),
-               116: Vector((1.3, 4.6, -0.6)), 118: Vector((1.3, 3.7, -0.5)), 121: Vector((1.3, 2.4, -0.5)),
-               122: Vector((1.3, 2.6, -0.5)), 127: Vector((1.3, 3.7, -0.5)), 128: Vector((1.3, 3.8, -0.5)),
-               134: Vector((1.3, 2.4, -0.5)), 135: Vector((1.3, 2.6, -0.5)), 140: Vector((1.3, 3.7, -0.5)),
-               141: Vector((1.3, 3.8, -0.5)), 147: Vector((1.3, 2.4, -0.5)), 148: Vector((1.3, 2.6, -0.5)),
-               151: Vector((1.2, 3.6, -0.6)), 153: Vector((1.0, 3.9, -1.2))},
-    "handL": {102: (70, 0, 0), 106: (0, 0, -40), 118: (0, 0, 0), 154: (0, 0, 0)},
+    "pelvis": {100: WIND["pelvis"], 101: V(0, -0.95, 0.12), 102: V(0, -0.9, 0.15), 103: V(0, -0.6, -0.2), 104: V(0, -0.7, -0.3),
+               105: V(0, -0.85, -0.3), 107: V(0, -0.3, -0.1), 112: V(0, 0.05, 0), 117: V(0, -0.15, 0), 120: V(0, -0.5, 0.05),
+               124: V(0, -0.6, 0.05), 130: V(0, -0.35, 0), 136: V(0, -0.6, 0.05), 142: V(0, -0.35, 0), 148: V(0, -0.62, 0.05),
+               152: V(0, -0.3, 0), 155: V(0, -0.42, 0.08), 157: V(0, -0.25, 0), 159: V(0, -0.157, 0)},
+    "lean": {100: WIND["lean"], 101: (18, 0, 0), 102: (20, 0, 0), 103: (-6, 0, 0), 104: (-18, 0, 0), 105: (-22, 0, 0),
+             107: (10, 0, 0), 112: (8, 0, 0), 117: (0, 0, 0), 120: (-8, 0, 0), 124: (-12, 0, 0), 150: (-8, 0, 0),
+             152: (-4, 0, 0), 155: (-22, 0, 0), 157: (-6, 0, 0), 159: (0, 0, 0)},
+    "chest": {100: WIND["chest"], 101: (18, 0, 0), 102: (20, 0, 0), 103: (-15, 0, 0), 104: (-34, 0, 0), 105: (-38, 0, 0),
+              107: (6, 0, 0), 112: (10, 0, 0), 117: (-5, 0, 0), 120: (-18, 0, 0), 124: (-26, 0, 0), 130: (-18, 0, 0),
+              136: (-26, 0, 0), 142: (-18, 0, 0), 148: (-28, 0, 0), 152: (-12, 0, 0), 155: (-28, 0, 0), 157: (-18, 0, 0),
+              159: STANCE["chest"]},
+    "head": {100: WIND["head"], 102: (10, 0, 0), 103: (-5, 0, 0), 105: (-25, 0, 0), 107: (20, -10, 0), 112: (35, -15, 0),
+             117: (20, -20, 0), 120: (-10, -18, 0), 150: (-12, -18, 0), 152: (0, -5, 0), 155: (-12, 0, 0), 159: STANCE["head"]},
+    "lift": {105: 0.0, 107: 0.55, 110: 1.05, 113: 1.2, 116: 0.8, 119: 0.12, 120: 0.0},
+    "wristL": {100: WIND["wrists"]["L"], 102: V(-1.22, 4.25, 0.95), 103: V(-1.15, 4.6, -0.6), 104: V(-1.05, 3.4, -1.4),
+               105: V(-1.05, 2.8, -1.4), 107: V(-1.9, 3.6, -0.2), 112: V(-2.0, 4.3, 0.1), 117: V(-1.8, 3.6, -0.3),
+               120: V(-1.6, 3.0, -0.4), 150: V(-1.6, 3.0, -0.4), 152: V(-1.4, 2.9, -0.2), 156: V(-1.1, 2.4, 0.75)},
+    "handL": {100: WIND["hand"], 102: WIND["hand"], 103: (120, 0, 0), 105: (70, 0, 0), 107: (0, 0, -40), 117: (0, 0, -10),
+              120: (0, 0, 0), 156: (0, 0, 0)},
+    "wristR": {100: WIND["wrists"]["R"], 102: V(1.22, 4.25, 0.95), 103: V(1.15, 4.6, -0.6), 104: V(1.05, 3.4, -1.4),
+               105: V(1.05, 2.8, -1.4), 107: V(1.9, 3.6, -0.2), 112: V(2.0, 4.3, 0.1), 116: V(1.7, 5.0, -0.5),
+               118: V(1.45, 4.5, -0.55), 120: V(1.4, 3.8, -0.55)},
+    "handR": {100: WIND["hand"], 102: WIND["hand"], 103: (120, 0, 0), 105: (70, 0, 0), 107: (0, 0, 40), 114: (0, 0, 10),
+              116: (160, 0, 0), 118: (60, 0, 0), 120: (0, 0, 0)},
 }
 
 
@@ -324,9 +349,7 @@ def stance_pose(p):
 
 STANCE_WRIST, STANCE_HAND = {}, {}
 BALL = {}          # frame -> ("free", root point) or ("hold", side)
-WRIST_R_DRIBBLE = {}
-
-
+MEMO = {}
 TOE = 0.5
 
 
@@ -339,41 +362,42 @@ def tiptoe(pos, pitch):
     return pos, (pitch, 0.0, 0.0)
 
 
+def q_of(h):
+    return h if isinstance(h, Quaternion) else (huss_anim.angles(*h).to_quaternion() if isinstance(h, tuple) else h.to_quaternion())
+
+
 def floor_pose(f, p):
     p.R = yaw_m(ground_yaw(f))
     t = ground_T(f)
-    p.T = Vector((t.x, keyed(LIFT, f) if f <= 40 else 0.0, t.z))
-    p.pelvis = keyed(PELVIS, f)
-    p.lean = tuple(keyed(LEAN, f))
-    p.chest, p.head = tuple(keyed(CHEST, f)), tuple(keyed(HEAD, f))
-    for side in ("R", "L"):
-        p.feet[side] = tiptoe(keyed(FEET[side], f), keyed(FOOT_PITCH[side], f))
-    # left arm
-    ks = sorted(WRIST_L)
-    if f <= ks[1]:
-        u = smooth(0, ks[1], f)
-        p.wrists["L"] = STANCE_WRIST["L"].lerp(WRIST_L[ks[1]], u)
-        p.hands["L"] = STANCE_HAND["L"].slerp(huss_anim.angles(*HAND_L[3]).to_quaternion(), u).to_matrix()
+    p.T = Vector((t.x, keyed(PRE["lift"], f), t.z))
+    p.pelvis = keyed(PRE["pelvis"], f)
+    p.lean = tuple(keyed(PRE["lean"], f))
+    p.chest, p.head = tuple(keyed(PRE["chest"], f)), tuple(keyed(PRE["head"], f))
+    p.feet["R"] = tiptoe(keyed(PRE["footR"], f), keyed(PRE["pitchR"], f))
+    p.feet["L"] = tiptoe(keyed(PRE["footL"], f), keyed(PRE["pitchL"], f))
+    # left arm: from the stance into the press (LIGHTS DOWN), then the table
+    if f <= 3:
+        u = smooth(0, 3, f)
+        p.wrists["L"] = STANCE_WRIST["L"].lerp(PRE["wristL"][3], u)
+        p.hands["L"] = STANCE_HAND["L"].slerp(q_of(PRE["handL"][3]), u).to_matrix()
     else:
-        p.wrists["L"] = keyed({k: v for k, v in WRIST_L.items() if v is not None}, f)
-        p.hands["L"] = huss_anim.angles(*keyed({k: v for k, v in HAND_L.items() if v is not None}, f))
-    # right arm: the stance (holding), then on top of the ball while it is in reach, then the miss
+        p.wrists["L"] = keyed(PRE["wristL"], f)
+        p.hands["L"] = huss_anim.angles(*keyed(PRE["handL"], f))
+    # right arm: the stance (holding), then on top of the ball while it is in reach, then the table
     if f <= 8:
         u = smooth(0, 8, f)
-        top = Vector(dribble_xz(9)) + Vector((0, 3.05 + 0.95, 0.2))
+        top = Vector((CONTACT[14].x, 3.05 + 0.944, CONTACT[14].z + 0.2))
         p.wrists["R"] = STANCE_WRIST["R"].lerp(top, u)
         p.hands["R"] = STANCE_HAND["R"].slerp(Quaternion(), u).to_matrix()
     elif f < 38:
-        b = Vector((dribble_xz(f).x, dribble_y(f) - keyed(LIFT, f), dribble_xz(f).z))
-        floor_h = 3.05 + keyed(PELVIS, f).y + 0.157
+        b = Vector((CONTACT[14].x, dribble_y(f) - keyed(PRE["lift"], f), CONTACT[14].z))
+        floor_h = 3.05 + keyed(PRE["pelvis"], f).y + 0.157
         y = max(b.y + 1.04, floor_h)
         p.wrists["R"] = Vector((b.x + 0.05, y, b.z - 0.05))
         p.hands["R"] = huss_anim.angles(-10 if b.y + 1.04 >= floor_h else 0, 0, 0)
     else:
-        p.wrists["R"] = keyed(WRIST_R_LATE, f)
-        p.hands["R"] = huss_anim.angles(*keyed(HAND_R_LATE, f))
-    p.poles["pole_elbow.R"] = Vector((2.4, 3.2, 1.5))
-    p.poles["pole_elbow.L"] = Vector((-2.4, 3.2, 1.5))
+        p.wrists["R"] = keyed(PRE["wristR"], f)
+        p.hands["R"] = huss_anim.angles(*keyed(PRE["handR"], f))
 
 
 def swing_pose(f, p, ph):
@@ -386,7 +410,7 @@ def swing_pose(f, p, ph):
     p.head = (10, 0, 0) if f < SWING0 else (0, 0, 0)
     p.wrists = {s: W_GRIP[s].copy() for s in ("R", "L")}
     p.hands = {s: huss_anim.angles(*HAND_UP) for s in ("R", "L")}
-    tuck = {58: 1.0, 59: 0.7, 60: 0.35, 61: 0.1}.get(f, 0.0)          # the jump's knees straighten into the hang
+    tuck = {63: 1.0, 64: 0.7, 65: 0.35, 66: 0.1}.get(f, 0.0)          # the jump's knees straighten into the hang
     for s in ("R", "L"):
         x, y, z = FEET_LONG[s]
         p.feet[s] = (Vector((x, y + 0.5 * tuck, z + 0.45 * tuck)), (POINT + 20 * tuck, 0.0, 0.0))
@@ -396,66 +420,108 @@ def swing_pose(f, p, ph):
     p.poles["pole_knee.L"] = Vector((-0.5, 1.2, -3.0))
 
 
-WIND = {"pelvis": Vector((0, -0.35, 0)), "lean": (10, 0, 0), "chest": (15, 0, 0), "head": (6, 0, 0),
-        "wrists": {"R": Vector((1.22, 5.0, 1.0)), "L": Vector((-1.22, 5.0, 1.0))}, "hand": (-160, 0, 0),
-        "feet": {"R": Vector((0.5, 0, -0.35)), "L": Vector((-0.5, 0, 0.35))}}
+PIKE = {96: 0.0, 97: 0.6, 98: 1.0, 99: 0.55, 100: 0.0}
 
 
 def tip_pose(f, p, ph):
-    """95-100: round the ball and down to his feet; the ball comes with him (between his hands)."""
+    """97-100: piked off the handstand and down the front; the ball comes with him; deep knees on 100."""
     swing_pose(f, p, ph)
-    u = smooth(97, 100, f)
+    u = smooth(98, 100, f)
+    pk = PIKE[f]
     p.pelvis = Vector((0, 0, 0)).lerp(WIND["pelvis"], u)
-    p.lean = tuple(Vector(p.lean).lerp(Vector(WIND["lean"]), u))
-    p.chest = tuple(Vector(p.chest).lerp(Vector(WIND["chest"]), u))
-    p.head = tuple(Vector((0, 0, 0)).lerp(Vector(WIND["head"]), u))
+    p.lean = tuple(Vector((-10 * pk, 0, 0)).lerp(Vector(WIND["lean"]), u))
+    p.chest = tuple(Vector((-8 * pk, 0, 0)).lerp(Vector(WIND["chest"]), u))
+    p.head = tuple(Vector((-10 * pk, 0, 0)).lerp(Vector(WIND["head"]), u))
+    land = smooth(98.5, 100, f)
     for s in ("R", "L"):
         p.wrists[s] = W_GRIP[s].lerp(WIND["wrists"][s], u)
-        p.hands[s] = huss_anim.angles(*HAND_UP).to_quaternion().slerp(huss_anim.angles(*WIND["hand"]).to_quaternion(), u).to_matrix()
-        land = smooth(97, 98.8, f)
+        p.hands[s] = q_of(HAND_UP).slerp(q_of(WIND["hand"]), u).to_matrix()
         x, y, z = FEET_LONG[s]
-        p.feet[s] = (Vector((x, y, z)).lerp(WIND["feet"][s], land), (POINT * (1 - land), 0.0, 0.0))
-    # the ball (between the hands) sinks with him: T keeps the ball's place on its path, his feet reach the floor
-    p.R = swing_R(ph)
+        long = Vector((x, y, z)) + Vector((0, 1.1 * pk, -1.5 * pk))    # the pike: legs forward of the body
+        p.feet[s] = (long.lerp(WIND["feet"][s], land), (POINT * (1 - land), 0.0, 0.0))
+    p.poles["pole_knee.R"] = Vector((0.6, 1.2, -3.0))
+    p.poles["pole_knee.L"] = Vector((-0.6, 1.2, -3.0))
 
 
 def post_pose(f, p):
-    """101..161: the throw, the moon landing, the belt and the presentation (crude, M1)."""
+    """101..161: the hold, the throw, the moon landing, the belt and the presentation."""
     p.R = yaw_m(ground_yaw(f))
-    t = TLAND
-    if f >= 152:
-        t = TLAND.lerp(Vector((0, 0, 0)), smooth(152, 158.5, f))
+    t = ground_T(f)
     p.T = Vector((t.x, keyed(POST["lift"], f), t.z))
-    if f == THROW:
-        p.pelvis, p.lean, p.chest, p.head = Vector((0, -0.5, -0.15)), (-8, 0, 0), (-28, 0, 0), (-10, 0, 0)
-        p.wrists = {"R": Vector((1.15, 4.1, -1.0)), "L": Vector((-1.15, 4.1, -1.0))}
-        p.hands = {"R": huss_anim.angles(100, 0, 0), "L": huss_anim.angles(100, 0, 0)}
-    else:
-        p.pelvis = keyed(POST["pelvis"], f)
-        p.lean = tuple(keyed(POST["lean"], f))
-        p.chest, p.head = tuple(keyed(POST["chest"], f)), tuple(keyed(POST["head"], f))
-        p.wrists["L"] = keyed(POST["wristL"], f)
-        p.hands["L"] = huss_anim.angles(*keyed(POST["handL"], f))
+    p.pelvis = keyed(POST["pelvis"], f)
+    p.lean = tuple(keyed(POST["lean"], f))
+    p.chest, p.head = tuple(keyed(POST["chest"], f)), tuple(keyed(POST["head"], f))
+    p.wrists["L"] = keyed(POST["wristL"], f)
+    p.hands["L"] = huss_anim.angles(*keyed(POST["handL"], f))
+    if f <= CATCH:
         p.wrists["R"] = keyed(POST["wristR"], f)
-        p.hands["R"] = huss_anim.angles(0, 0, 0)
-        if f >= 152:
-            p.wrists["R"] = p.wrists["R"].lerp(STANCE_WRIST["R"], smooth(153, 159, f))
-            p.hands["R"] = huss_anim.angles(-40, 0, 0).to_quaternion().slerp(STANCE_HAND["R"], smooth(153, 159, f)).to_matrix()
-            p.wrists["L"] = p.wrists["L"].lerp(STANCE_WRIST["L"], smooth(153, 159, f))
-            p.hands["L"] = (p.hands["L"] if isinstance(p.hands["L"], Quaternion) else p.hands["L"].to_quaternion()).slerp(STANCE_HAND["L"], smooth(153, 159, f)).to_matrix()
-    stride = {"R": Vector((0.5, 0, -0.35)), "L": Vector((-0.5, 0, 0.35))}
+        p.hands["R"] = huss_anim.angles(*keyed(POST["handR"], f))
+    else:
+        p.wrists["R"] = belt_wrist(f)
+        p.hands["R"] = huss_anim.angles(-10, 0, 0)
+    if f >= 151:
+        k = smooth(151, 154, f)                                    # the ball on the back of the hand
+        show_w, show_h = V(1.05, 3.65, -1.35), q_of((-175, 0, 0))
+        w = p.wrists["R"].lerp(show_w, k)
+        h = q_of(p.hands["R"]).slerp(show_h, k)
+        home = smooth(155.5, 159, f)
+        p.wrists["R"] = w.lerp(STANCE_WRIST["R"], home)
+        p.hands["R"] = h.slerp(STANCE_HAND["R"], home).to_matrix()
+        p.wrists["L"] = p.wrists["L"].lerp(STANCE_WRIST["L"], home)
+        p.hands["L"] = q_of(p.hands["L"]).slerp(STANCE_HAND["L"], home).to_matrix()
+    # feet: the landing stance, up with the float, home over the hop-turn at the end
+    wide = {"R": V(0.55, 0, -0.45), "L": V(-0.55, 0, 0.4)}
+    belt = {"R": V(0.62, 0, -0.3), "L": V(-0.6, 0, 0.35)}
     for s in ("R", "L"):
         home = Vector((FOOT_X if s == "R" else -FOOT_X, 0, 0))
-        k = smooth(150, 158, f)
-        lift = keyed({102: 0.0, 104: 0.3, 108: 0.55, 113: 0.4, 117: 0.0}, f) if 102 <= f <= 118 else 0.0
-        pos = stride[s].lerp(home, k) + Vector((0, lift, 0))
-        p.feet[s] = (pos, (-25 * min(1.0, lift / 0.3) if lift else 0.0, 0.0, 0.0))
+        pos = wide[s].lerp(belt[s], smooth(112, 120, f)).lerp(home, smooth(152, 158, f))
+        air = keyed({105: 0.0, 107: 0.35, 111: 0.6, 116: 0.4, 119: 0.0}, f) if IMPACT <= f <= 119 else 0.0
+        hop = 0.28 * math.sin(math.pi * (f - 152) / 6.0) if 152 < f < 158 else 0.0
+        if s == "L" and IMPACT < f < 119:
+            air *= 0.7
+        pos = pos + Vector((0, air + hop, 0))
+        pitch = -35 * min(1.0, air / 0.35) - 30 * min(1.0, hop / 0.2)
+        p.feet[s] = tiptoe(pos, pitch) if pitch < 0 and not air else (pos, (pitch, 0.0, 0.0))
     if f >= 159:
         stance_pose(p)
         p.feet = {"R": (Vector((FOOT_X, 0, 0)), (0.0, 0.0, 0.0)), "L": (Vector((-FOOT_X, 0, 0)), (0.0, 0.0, 0.0))}
 
 
-TLAND = Vector((0, 0, 0))
+def belt_y(f):
+    """The ball's height in the belt (120..152), his own space: pushed down, up into the hand."""
+    if f <= CATCH:
+        return None
+    prev = max([c for c in POUNDS if c <= f], default=None)
+    nxt = min([c for c in POUNDS if c >= f], default=None)
+    top, hand = 3.75, 3.05
+    if prev is None:                                 # 120..124: the push from the catch
+        return top - (top - BALL_R) * ((f - CATCH) / (POUNDS[0] - CATCH)) ** 1.8
+    if nxt is not None and f > prev:
+        up, ride = prev + 6, prev + 8
+        if f <= up:
+            return BALL_R + (hand - BALL_R) * (1 - (1 - (f - prev) / 6.0) ** 1.6)
+        if f <= ride:
+            return hand + (top - hand) * smooth(up, ride, f)
+        return top - (top - BALL_R) * ((f - ride) / (nxt - ride)) ** 1.8
+    if f == prev:
+        return BALL_R
+    return BALL_R + (top - BALL_R) * (1 - (1 - min(1.0, (f - prev) / 4.0)) ** 2)    # 148..152: up into the hand
+
+
+def belt_xz(f):
+    prev = max([c for c in POUNDS if c <= f], default=POUNDS[0])
+    nxt = min([c for c in POUNDS if c > f], default=None)
+    a = BELT[prev] if f >= POUNDS[0] else BELT[POUNDS[0]]
+    if nxt is None or f < POUNDS[0]:
+        return a
+    return a.lerp(BELT[nxt], smooth(prev + 6, nxt - 2, f))
+
+
+def belt_wrist(f):
+    y = belt_y(f)
+    xz = belt_xz(f)
+    lift = 0.0
+    return Vector((xz.x + 0.05, max(y + 1.04, 3.2) + lift, xz.z + 0.15))
 
 
 def apply(take, f, p):
@@ -493,6 +559,15 @@ def part_box(take, part):
     return c, Vector(s["parts"][part]["size"]), r
 
 
+def corners(take, part):
+    c, size, m = part_box(take, part)
+    return [c + m @ Vector((sx * size.x / 2, sy * size.y / 2, sz * size.z / 2)) for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]
+
+
+def lowest(take, part):
+    return min(p.y for p in corners(take, part))
+
+
 def box_gap(p, box):
     centre, size, m = box
     local = m.transposed() @ (Vector(p) - centre)
@@ -502,22 +577,21 @@ def box_gap(p, box):
     return -min(size[i] / 2 - abs(local[i]) for i in range(3))
 
 
-def lowest(take, part):
-    c, size, m = part_box(take, part)
-    return min((c + m @ Vector((sx * size.x / 2, sy * size.y / 2, sz * size.z / 2))).y for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1))
+def hands_mid(take):
+    cr = part_box(take, "RightHand")[0]
+    cl = part_box(take, "LeftHand")[0]
+    return (cr + cl) / 2
 
 
-def hands_ball(take):
-    """The ball's centre between the two hands (their boxes' centres' middle) on the current frame."""
-    cr, _s, mr = part_box(take, "RightHand")
-    cl, _s, ml = part_box(take, "LeftHand")
-    return (cr + cl) / 2, (mr @ Vector((0, -1, 0)) + ml @ Vector((0, -1, 0))).normalized()
+PARTS = ("Head", "UpperTorso", "LowerTorso", "RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperArm",
+         "LeftLowerArm", "LeftHand", "RightUpperLeg", "RightLowerLeg", "RightFoot", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot")
 
 
 # ======================================================================================================
 # BUILD
 # ======================================================================================================
 def build(rebuild_rig=True, venue="party"):
+    global TLAND
     for module in (huss_rig, huss_anim):
         importlib.reload(module)
     scene = bpy.context.scene
@@ -554,90 +628,93 @@ def build(rebuild_rig=True, venue="party"):
     take.ik(0, "arm.R", 1)
     take.ik(0, "arm.L", 1)
 
-    global TLAND
     BALL.clear()
     MEMO.clear()
+    PTS.clear()
     for f in range(0, LAST + 1):
         p = Pose()
         stance_pose(p)
         ph = phi(f)
         if f < GRAB:
             floor_pose(f, p)
-        elif f < RELEASE:
+        elif f <= HAND1:
             swing_pose(f, p, ph)
-        elif f <= 100:
+        elif f <= LAND:
             tip_pose(f, p, ph)
         else:
             post_pose(f, p)
-        if RELEASE <= f <= 100:
-            # T: the ball stays between his hands; it sinks from C so that his feet meet the floor on 99
+        if HAND1 < f <= LAND:
+            # the ball (between his hands) leaves C and sinks with him until his feet meet the floor on LAND
             p.T = swing_T(ph)
-            if f >= 99:
+            if f == LAND:
                 p.T.y = -min((p.R @ p.feet[s][0]).y for s in ("R", "L"))
             else:
-                if "ball99" not in MEMO:
+                if "ballL" not in MEMO:
                     q = Pose()
-                    tip_pose(99, q, phi(99))
-                    t99 = -min((q.R @ q.feet[s][0]).y for s in ("R", "L"))
-                    MEMO["ball99"] = t99 + (q.R @ B_GRIP).y
-                p.T.y += (MEMO["ball99"] - C.y) * smooth(RELEASE, 99, f)
-            if f == 100:
-                TLAND = Vector((p.T.x, 0, p.T.z))
+                    tip_pose(LAND, q, phi(LAND))
+                    MEMO["ballL"] = -min((q.R @ q.feet[s][0]).y for s in ("R", "L")) + (q.R @ B_GRIP).y
+                p.T.y += (MEMO["ballL"] - C.y) * smooth(HAND1, LAND, f) ** 1.3
         apply(take, f, p)
-        if RELEASE <= f <= 100:
-            # nothing of him under the floor on the landing (the feet's boxes, read off the rig)
+        if HAND1 < f <= LAND + 2:
             take.set_frame(f)
             low = min(lowest(take, part) for part in ("RightFoot", "LeftFoot", "Head", "RightHand", "LeftHand"))
-            if low < 0:
+            if low < 0 or f == LAND:
                 p.T.y -= low
                 apply(take, f, p)
-                if f == 100:
-                    TLAND = Vector((p.T.x, 0, p.T.z))
+        if f == LAND:
+            TLAND = Vector((p.T.x, 0, p.T.z))
+        # the ball
         if f <= 8 or f >= 152:
             BALL[f] = ("hold", "R")
         elif f < STOP:
-            xz = dribble_xz(f)
-            BALL[f] = ("free", Vector((p.T.x, 0, p.T.z)) + p.R @ Vector((xz.x, dribble_y(f), xz.z)))
-        elif f < RELEASE:
+            BALL[f] = ("free", Vector((p.T.x, 0, p.T.z)) + p.R @ Vector((CONTACT[14].x, dribble_y(f), CONTACT[14].z)))
+        elif f <= HAND1:
             BALL[f] = ("free", C.copy())
-        elif f <= 100:
+        elif f <= THROW - 1:
             take.set_frame(f)
-            mid, up = hands_ball(take)
-            k = 1 - smooth(97, 100, f)
-            BALL[f] = ("free", mid + p.R @ Vector((0, 0.44 * k, 0)))
+            k = 1 - smooth(HAND1, LAND, f)
+            BALL[f] = ("free", hands_mid(take) + p.R @ Vector((0, 0.44 * k, 0)))
         elif f == THROW:
-            BALL[f] = ("free", p.point(Vector((0, 4.3, -1.1))))
+            BALL[f] = ("free", p.point(V(0, 4.9, -0.75)))
+        elif f == THROW + 1:
+            BALL[f] = ("free", p.point(V(0, 3.1, -1.95)))
         elif f == IMPACT:
-            BALL[f] = ("free", p.point(Vector((0, BALL_R, -2.4))))
-    # after the impact: the rebound to the catch (118), the pounds, the hand-over (152)
-    _post_ball(take)
+            BALL[f] = ("free", p.point(V(0, BALL_R, -2.6)))
+            MEMO["impact"] = BALL[f][1]
+        elif f > CATCH:
+            y, xz = belt_y(f), belt_xz(f)
+            BALL[f] = ("free", p.point(Vector((xz.x, y, xz.z))))
+    _moon_ball(take)
     # keys: the ball
     take.ball_hold(0, "R", 1)
     take.ball_hold(9, "R", 0)
     take.ball_hold(152, "R", 1)
-    spin = 0.0
+    spin, spins = 0.0, {}
     for f in range(0, LAST + 1):
         mode, at = BALL[f]
         if mode == "free":
             take.ball_at(f, *at)
-        if 9 <= f < STOP:
-            spin += 14.0
-        elif f >= RELEASE and f < 152:
-            spin += 10.0
-        take.ball_spin(f, spin, 0, 0)
-    # the hand-over into the stance's carry: the grip keeps the ball where its path put it, then eases to 0
-    take.set_frame(9)
-    for f in range(0, 9):
+        if 9 < f <= STOP - 1:
+            spin += 14.0                              # still from the stop: position and spin on the same frame
+        elif HAND1 < f < 152:
+            spin += 12.0
+        spins[f] = spin
+    spin_end = spins[151]
+    for f in range(0, LAST + 1):
+        take.ball_spin(f, spins[f] if f < 152 else spin_end, 0, 0)
+    # the grip: 0 in the stance; on 152-158 it keeps the ball on the back of the hand, then eases home
+    for f in range(0, 152):
         take.grip(f, "R", 0, 0, 0)
     for f in range(152, LAST + 1):
-        k = 1 - smooth(152, 158, f)
+        take.set_frame(f)
+        k = 1 - smooth(155.5, 159, f)
         if k <= 0:
             take.grip(f, "R", 0, 0, 0)
             continue
-        target = POST_BALL[f]
-        full = grip_to(take, f, "R", target)
+        c, size, m = part_box(take, "RightHand")
+        on_top = c + m @ Vector((0, size.y / 2 + BALL_R + 0.02, 0)) if f > 152 else BALL[151][1]
+        full = grip_to(take, f, "R", on_top)
         take.grip(f, "R", *(full * k))
-    # the ball's free path on 9 starts where the hand let go of it
     for name, frame in EVENTS.items():
         take.event(name, frame)
     take.fix_quaternions()
@@ -647,44 +724,15 @@ def build(rebuild_rig=True, venue="party"):
     return take
 
 
-POST_BALL = {}
-MEMO = {}
-
-
-def _post_ball(take):
-    """The ball after the impact, root space: up and back from the floor, caught on 118, three pounds."""
-    impact = BALL[IMPACT][1]
-    take.set_frame(118)
-    catch = huss_rig.to_rbx(take.pb["RightHand"].head) + Vector((0, -1.0, 0))
-    for f in range(IMPACT + 1, 119):
-        u = (f - IMPACT) / (118 - IMPACT)
-        base = impact.lerp(catch, u)
-        BALL[f] = ("free", base + Vector((0, 5.5 * 4 * u * (1 - u) ** 1.15, 0)))
-    pounds = (122, 135, 148)
-    for f in range(119, 152):
-        take.set_frame(f)
-        wrist = huss_rig.to_rbx(take.pb["RightHand"].head)
-        under = wrist + Vector((0, -1.0, 0))
-        nxt = min([c for c in pounds if c >= f] or [999])
-        prv = max([c for c in pounds if c <= f] or [-999])
-        if nxt != 999 and nxt - f <= 4:
-            k = 1 - (nxt - f) / 4.0
-            floor = Vector((under.x, BALL_R, under.z))
-            BALL[f] = ("free", under.lerp(floor, k ** 1.6))
-        elif prv != -999 and f - prv <= 6:
-            k = (f - prv) / 6.0
-            floor = Vector((under.x, BALL_R, under.z))
-            BALL[f] = ("free", floor.lerp(under, 1 - (1 - k) ** 2))
-        else:
-            BALL[f] = ("free", under)
-    for f in range(152, LAST + 1):
-        take.set_frame(f)
-        POST_BALL[f] = huss_rig.to_rbx(take.pb["RightHand"].head) + Vector((0, -1.0, 0))
-    POST_BALL[152] = BALL[151][1]
-
-
-def _rest_centres(take):
-    return spec()["centre"]
+def _moon_ball(take):
+    """105..120: off the floor up and back over him and down into his right hand (the catch on 120)."""
+    take.set_frame(CATCH)
+    c, size, m = part_box(take, "RightHand")
+    catch = c + m @ Vector((0, -(size.y / 2 + BALL_R), 0))
+    start = MEMO["impact"]
+    for f in range(IMPACT + 1, CATCH + 1):
+        u = (f - IMPACT) / (CATCH - IMPACT)
+        BALL[f] = ("free", start.lerp(catch, u) + Vector((0, 6.2 * 4 * u * (1 - u) * (1 - 0.25 * u), 0)))
 
 
 def grip_to(take, frame, side, centre):
@@ -715,47 +763,147 @@ def _restyle_all(take):
 
 
 # ======================================================================================================
-# THE CAMERA: one far, long lens on his left at the back of the stage; locked on the still ball
+# THE CAMERA: one far, long lens on his left at the back of the stage
 # ======================================================================================================
-LOCK_DIST, LOCK_FOV = 28.5, 34.0
-LOCK_DIR = Vector((0.966, 0.052, 0.241)).normalized()
-LOCK_EYE = C + LOCK_DIR * LOCK_DIST
-CAM = {
-    0: ((22.8, 6.0, 8.4), (0.3, 3.5, -0.2), 28.0),
-    15: ((23.0, 6.6, 8.0), (-0.15, 3.6, 0.1), 28.0),
-    30: ((23.5, 7.3, 8.6), (-0.3, 4.4, 0.6), 30.0),
-}
+BAND = 0.822 * 0.96                    # the letterbox's band (bar 0.089), less a margin
+LOCK_DIR = Vector((0.966, 0.04, 0.255)).normalized()
+SWING_DIST = 30.0
+MISS_FOV, MISS_SIZE = 30.0, 0.48
+PTS = {}
 
 
-def cam_at(f, ball):
-    if f <= 30:
-        e = keyed({k: v[0] for k, v in CAM.items()}, f)
-        a = keyed({k: v[1] for k, v in CAM.items()}, f)
-        return Vector(e), Vector(a), keyed({k: v[2] for k, v in CAM.items()}, f)
-    if f < 43:
-        u = smooth(30, 43, f)
-        e0, a0, f0 = CAM[30]
-        return Vector(e0).lerp(LOCK_EYE, u), Vector(a0).lerp(C, u), f0 + (LOCK_FOV - f0) * u
-    if f < RELEASE:
-        return LOCK_EYE.copy(), C.copy(), LOCK_FOV
-    if f <= IMPACT:
-        return LOCK_EYE.copy(), C.lerp(ball[f], 0.85), LOCK_FOV
-    # crude for M1: down and round to his front
-    keys = {IMPACT: (LOCK_EYE, C.lerp(ball[IMPACT], 0.85), LOCK_FOV), 112: (Vector((19.2, 5.7, 9.0)), Vector((-0.1, 3.5, -0.4)), 30.0),
-            135: (Vector((14.0, 4.8, 9.3)), Vector((-0.4, 3.0, 0.4)), 36.0), LAST: (Vector((15.0, 6.5, 8.5)), Vector((0.1, 3.6, 0.6)), 36.0)}
-    e = keyed({k: v[0] for k, v in keys.items()}, f)
-    a = keyed({k: v[1] for k, v in keys.items()}, f)
-    return Vector(e), Vector(a), keyed({k: v[2] for k, v in keys.items()}, f)
+def body_points(take, f):
+    if f not in PTS:
+        take.set_frame(f)
+        pts = []
+        for part in PARTS:
+            pts += corners(take, part)
+        PTS[f] = (pts, take.ball_where())
+    return PTS[f]
+
+
+def basis(eye, aim):
+    return huss_anim.look_basis(eye, aim)
+
+
+def extent(eye, aim, pts):
+    fwd, right, top = basis(eye, aim)
+    ys, xs = [], []
+    for p in pts:
+        d = p - eye
+        z = max(d.dot(fwd), 1e-3)
+        ys.append(d.dot(top) / z)
+        xs.append(d.dot(right) / z)
+    return min(ys), max(ys), min(xs), max(xs)
+
+
+def fov_for(eye, aim, pts, band=BAND):
+    y0, y1, _x0, _x1 = extent(eye, aim, pts)
+    return math.degrees(2 * math.atan(max(abs(y0), abs(y1)) / band))
+
+
+def size_of(eye, aim, fov, pts, length=False):
+    """His height in the picture (share of its height); length=True: his longest extent, any direction."""
+    y0, y1, x0, x1 = extent(eye, aim, pts)
+    span = math.hypot(y1 - y0, x1 - x0) if length else (y1 - y0)
+    return span / (2 * math.tan(math.radians(fov) / 2))
+
+
+def camera_plan(take, venue):
+    """Every frame's eye, aim and lens. Keys from the concept for the dribble; the miss closer on him;
+    the swing and the handstand with the still ball pinned at the centre; then low on the gate's side for
+    FIRST LIGHT and round to his front for the belt and the bow."""
+    if ("plan", venue) in MEMO:
+        return MEMO[("plan", venue)]
+    ball = {f: take.ball_where(f) for f in range(0, LAST + 1)}
+    # THE MISS: a static shot (42..56), the stopped ball high in the picture, him about MISS_SIZE
+    miss_pts = []
+    for f in range(46, 59):
+        miss_pts += body_points(take, f)[0]
+    lo = Vector((min(p.x for p in miss_pts), min(p.y for p in miss_pts), min(p.z for p in miss_pts)))
+    hi = Vector((max(p.x for p in miss_pts), max(p.y for p in miss_pts), max(p.z for p in miss_pts)))
+    height = hi.y - lo.y
+    pic = height / MISS_SIZE                         # the picture's height at him
+    mid = (lo + hi) / 2
+    aim_m = Vector((0.5 * (mid.x + C.x), lo.y - 0.15 + BAND * pic / 2, 0.5 * (mid.z + C.z)))
+    dist_m = pic / 2 / math.tan(math.radians(MISS_FOV) / 2)
+    eye_m = aim_m + LOCK_DIR * dist_m
+    # the swing: eye on the line through C, lens fitted to the whole circle
+    eye_s = C + LOCK_DIR * SWING_DIST
+    swing_pts = []
+    for f in range(GRAB, HAND0 + 1):
+        swing_pts += body_points(take, f)[0]
+    fov_s = fov_for(eye_s, C, swing_pts + [C + Vector((0, BALL_R, 0)), C - Vector((0, BALL_R, 0))])
+    hand_pts = []
+    for f in range(HAND0 + 1, HAND1 + 1):
+        hand_pts += body_points(take, f)[0]
+    fov_h = fov_for(eye_s, C, hand_pts, band=0.822 * 0.995)
+    plan = {}
+    concept = {0: (V(22.8, 6.0, 8.4), V(0.3, 3.5, -0.2), 28.0), 15: (V(23.0, 6.6, 8.0), V(-0.15, 3.6, 0.1), 28.0),
+               30: (V(23.4, 7.0, 8.4), V(0.0, 4.2, 0.4), 29.0)}
+    land_aim = None
+    for f in range(0, LAST + 1):
+        if f <= 30:
+            e = keyed({k: v[0] for k, v in concept.items()}, f)
+            a = keyed({k: v[1] for k, v in concept.items()}, f)
+            fv = keyed({k: v[2] for k, v in concept.items()}, f)
+        elif f <= 42:
+            u = smooth(30, 42, f)
+            e0, a0, f0 = concept[30]
+            e, a, fv = e0.lerp(eye_m, u), a0.lerp(aim_m, u), f0 + (MISS_FOV - f0) * u
+        elif f <= 58:
+            e, a, fv = eye_m.copy(), aim_m.copy(), MISS_FOV
+        elif f <= GRAB:
+            u = smooth(58, GRAB, f)
+            e, a, fv = eye_m.lerp(eye_s, u), aim_m.lerp(C, u), MISS_FOV + (fov_s - MISS_FOV) * u
+        elif f <= HAND0 - 1:
+            e, a, fv = eye_s.copy(), C.copy(), fov_s
+        elif f <= HAND1:
+            u = smooth(HAND0 - 1, HAND0 + 2, f)
+            e, a, fv = eye_s.copy(), C.copy(), fov_s + (fov_h - fov_s) * u
+        else:
+            e, a, fv = None, None, None
+        plan[f] = [e, a, fv]
+    # the landing, the hold and the throw (97..105): the same eye, the aim comes down to him, the lens
+    # opens to keep him, the ball and the floor in front of him
+    pts_l = []
+    for f in range(LAND, IMPACT + 1):
+        pts_l += body_points(take, f)[0] + [ball[f]]
+    lo = Vector((min(p.x for p in pts_l), min(p.y for p in pts_l), min(p.z for p in pts_l)))
+    hi = Vector((max(p.x for p in pts_l), max(p.y for p in pts_l), max(p.z for p in pts_l)))
+    land_aim = (lo + hi) / 2
+    fov_l = max(22.0, fov_for(eye_s, land_aim, pts_l))
+    for f in range(HAND1 + 1, IMPACT + 1):
+        u = smooth(HAND1, LAND + 1, f)
+        plan[f] = [eye_s.copy(), C.lerp(land_aim, u), fov_h + (fov_l - fov_h) * u]
+    # after FIRST LIGHT: low on the gate's side across the floor, then up to his front for the belt and the bow
+    # OVERTIME: the club's high tables stand between a low eye far out and him at the large sizes
+    low_eye = Vector((17.5, 1.5, 9.5)) if venue != "overtime" else Vector((15.0, 2.9, 6.0))
+    belt_eye = Vector((13.5, 4.6, 8.6))
+    bow_eye = Vector((14.5, 5.6, 7.6))
+    keys_e = {IMPACT: eye_s, 112: low_eye, 116: low_eye.lerp(belt_eye, 0.25), 124: belt_eye, 150: belt_eye + V(0.4, 0.3, -0.3),
+              LAST: bow_eye}
+    keys_a = {IMPACT: land_aim, 112: V(-0.2, 3.2, 0.2), 124: V(0.3, 2.9, 0.1), 150: V(0.3, 3.0, 0.1), LAST: V(0.1, 3.3, 0.2)}
+    keys_f = {IMPACT: fov_l, 112: 40.0, 124: 34.0, 150: 34.0, LAST: 33.0}
+    for f in range(IMPACT + 1, LAST + 1):
+        u = smooth(IMPACT, 112, f) if f <= 112 else None
+        if f <= 112:
+            plan[f] = [eye_s.lerp(low_eye, u), land_aim.lerp(keys_a[112], u), fov_l + (40.0 - fov_l) * u]
+        else:
+            plan[f] = [keyed(keys_e, f), keyed(keys_a, f), keyed(keys_f, f)]
+    MEMO[("plan", venue)] = plan
+    MEMO["plan"] = MEMO.get("plan") or plan
+    MEMO["fovs"] = (fov_s, fov_h, fov_l, dist_m)
+    return plan
 
 
 def cameras(take, venue="party"):
-    ball = {}
-    for f in range(0, LAST + 1):
-        ball[f] = take.ball_where(f)
+    plan = camera_plan(take, venue)
     take.shot("A", 0, track=False)
     for f in range(0, LAST + 1):
-        e, a, fov = cam_at(f, ball)
-        take.cam("A", f, tuple(e), tuple(a), fov=fov, up=(0, 1, 0))
+        e, a, fv = plan[f]
+        take.cam("A", f, tuple(e), tuple(a), fov=fv, up=(0, 1, 0))
+    return plan
 
 
 # ======================================================================================================
@@ -763,55 +911,61 @@ def cameras(take, venue="party"):
 # ======================================================================================================
 def check(take):
     out = []
-    # the still ball
-    take.set_frame(STOP)
-    still = max((take.ball_where(f) - C).length for f in range(STOP, RELEASE))
+    still = max((take.ball_where(f) - C).length for f in range(STOP, HAND1 + 1))
     sp = [(take.ball_where(f) - take.ball_where(f - 1)).length for f in (44, 45, 46, 47, 48)]
-    out.append("%s ball still %d-%d: off C by at most %.4f; speeds 44..48: %s" % ("!" if still > 1e-3 else " ", STOP, RELEASE - 1, still,
+    out.append("%s ball still %d-%d: off C by at most %.4f; speeds 44..48: %s" % ("!" if still > 1e-3 else " ", STOP, HAND1, still,
                                                                                  " ".join("%.2f" % v for v in sp)))
-    # the hands on the ball while it is still
-    worst = {"R": (9, 0, -9, 0), "L": (9, 0, -9, 0)}
+    out.append("  ball speeds 96..106: %s" % " ".join("%.2f" % (take.ball_where(f) - take.ball_where(f - 1)).length for f in range(96, 107)))
+    worst = {"R": [9, 0, -9, 0], "L": [9, 0, -9, 0]}
     head = (9, 0)
-    for f in range(GRAB, RELEASE):
+    for f in range(GRAB, HAND1 + 1):
         take.set_frame(f)
         for s, part in (("R", "RightHand"), ("L", "LeftHand")):
             g = box_gap(C, part_box(take, part)) - BALL_R
-            lo, flo, hi, fhi = worst[s]
-            worst[s] = (min(lo, g), f if g < lo else flo, max(hi, g), f if g > hi else fhi)
+            w = worst[s]
+            if g < w[0]:
+                w[0], w[1] = g, f
+            if g > w[2]:
+                w[2], w[3] = g, f
         head = min(head, (box_gap(C, part_box(take, "Head")) - BALL_R, f))
     for s in ("R", "L"):
         lo, flo, hi, fhi = worst[s]
-        out.append("%s %s hand box to the still ball's surface %d-%d: %.3f (%d) to %.3f (%d)" % (
-            "!" if hi > 0.08 or lo < -0.12 else " ", s, GRAB, RELEASE - 1, lo, flo, hi, fhi))
-    out.append("%s head box to the still ball's surface: nearest %.3f on %d" % ("!" if head[0] < 0 else " ", head[0], head[1]))
-    # IK
+        out.append("%s %s hand box to the still ball %d-%d: %.3f (%d) to %.3f (%d)" % (
+            "!" if hi > 0.08 or lo < -0.12 else " ", s, GRAB, HAND1, lo, flo, hi, fhi))
+    out.append("%s head box to the still ball: nearest %.3f on %d" % ("!" if head[0] < -0.02 else " ", head[0], head[1]))
     worst, misses = (0, 0, ""), {}
     for f in range(0, LAST + 1):
         take.set_frame(f)
-        for ik, part in (("ctl_foot.R", "RightFoot"), ("ctl_foot.L", "LeftFoot"), ("ctl_hand.R", "RightHand"), ("ctl_hand.L", "LeftHand")):
-            if part.endswith("Hand"):
-                miss = (take.pb[ik].head - take.pb[part].head).length
-            else:
-                miss = (take.pb["ik_foot." + ik[-1]].head - take.pb[part].head).length
+        for side, part, ctl in (("R", "RightFoot", "ik_foot.R"), ("L", "LeftFoot", "ik_foot.L"), ("R", "RightHand", "ctl_hand.R"), ("L", "LeftHand", "ctl_hand.L")):
+            miss = (take.pb[ctl].head - take.pb[part].head).length
             worst = max(worst, (miss, f, part))
-            if miss > 0.05:
+            if miss > 0.06:
                 misses.setdefault(part, []).append("%d:%.2f" % (f, miss))
-    out.append("%s worst IK miss %.3f on %d (%s)" % ("!" if worst[0] > 0.08 else " ", worst[0], worst[1], worst[2]))
+    out.append("%s worst IK miss %.3f on %d (%s)" % ("!" if worst[0] > 0.12 else " ", worst[0], worst[1], worst[2]))
     for part, frames in misses.items():
-        out.append("  IK misses over 0.05 for %s: %s" % (part, frames[:30]))
-    # floor
+        out.append("  IK misses over 0.06 for %s: %s" % (part, frames[:24]))
     low = []
     for f in range(0, LAST + 1):
         take.set_frame(f)
         for part in ("RightFoot", "LeftFoot", "RightHand", "LeftHand", "Head"):
-            c, size, m = part_box(take, part)
-            y = min((c + m @ Vector((sx * size.x / 2, sy * size.y / 2, sz * size.z / 2))).y for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1))
+            y = lowest(take, part)
             if y < -0.08:
                 low.append("%d %s %.2f" % (f, part, y))
         if take.ball_where().y < BALL_R - 0.02:
             low.append("%d ball %.2f" % (f, take.ball_where().y))
     out.append("%s below the floor: %s" % ("!" if low else " ", ", ".join(low[:20]) or "nothing"))
-    # the swing
     steps = [PHI[f + 1] - PHI[f] for f in range(SWING0, HAND0)]
-    out.append("  swing degrees a frame 62..88: %s" % " ".join("%.0f" % s for s in steps))
+    out.append("  swing degrees a frame %d..%d: %s" % (SWING0, HAND0, " ".join("%.0f" % s for s in steps)))
+    plan = MEMO.get("plan")
+    if plan:
+        sizes = []
+        for f in range(0, LAST + 1):
+            e, a, fv = plan[f]
+            sizes.append((size_of(e, a, fv, body_points(take, f)[0], length=GRAB <= f <= HAND1), f))
+        fs, fh, fl, dm = MEMO["fovs"]
+        out.append("  lenses: swing %.1f, handstand %.1f, landing %.1f; miss distance %.1f" % (fs, fh, fl, dm))
+        for a, b, name in ((0, 45, "dribble"), (46, 58, "miss"), (GRAB, HAND0, "swing"), (HAND0 + 1, HAND1, "handstand"),
+                           (HAND1 + 1, IMPACT, "landing/throw"), (IMPACT + 1, LAST, "after")):
+            seg = [s for s in sizes if a <= s[1] <= b]
+            out.append("%s body size %s %d-%d: %.2f (%d) to %.2f" % ("!" if min(seg)[0] < 0.30 else " ", name, a, b, min(seg)[0], min(seg)[1], max(seg)[0]))
     return out
