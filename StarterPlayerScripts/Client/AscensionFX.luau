@@ -42,7 +42,7 @@ local AscensionFX = {}
 local FPS = 30
 -- The party's DiscoBall is Metal with a high reflectance; under the pin spot and the bloom that reads as a
 -- white disc, so the ball itself is dark and the light is in its glints, its beams and their spots.
-local MIRROR = { color = Color3.fromRGB(62, 66, 82), material = Enum.Material.Metal, reflectance = 0.6 }
+local MIRROR = { color = Color3.fromRGB(128, 134, 150), material = Enum.Material.Metal, reflectance = 0.45 }
 local GOLD = Color3.fromRGB(255, 236, 190)
 local HUES = { GOLD, Color3.fromRGB(255, 120, 220), Color3.fromRGB(110, 230, 255), GOLD, Color3.fromRGB(190, 140, 255), Color3.fromRGB(255, 255, 255) }
 
@@ -194,9 +194,9 @@ local function build(show)
 	show.anchor.Transparency = 1
 	-- The facets that glint and turn with it.
 	show.glints = {}
-	for row, elevation in { -50, -18, 18, 50 } do
-		for i = 0, 5 do
-			local azimuth = math.rad(i * 60 + (row % 2) * 30)
+	for row, elevation in { -62, -38, -14, 10, 34, 58 } do
+		for i = 0, 7 do
+			local azimuth = math.rad(i * 45 + (row % 2) * 22.5)
 			local e = math.rad(elevation)
 			local dir = Vector3.new(math.cos(e) * math.sin(azimuth), math.sin(e), -math.cos(e) * math.cos(azimuth))
 			local tile = part(show, "MirrorFacet", nil, Color3.new(1, 1, 1))
@@ -419,12 +419,18 @@ local function step(show)
 			if mirror then
 				local n = frame:VectorToWorldSpace(g.dir)
 				local spot = centre + n * (radius * 1.002)
-				g.part.Size = Vector3.new(radius * 0.22, radius * 0.22, 0.04 * s)
+				g.part.Size = Vector3.new(radius * 0.17, radius * 0.17, 0.04 * s)
 				g.part.CFrame = CFrame.lookAt(spot, spot + n)
-				-- a facet glints when it faces the lens, as a mirror does
+				-- a facet glints when it throws the light from above, or a coloured one from the room, into
+				-- the lens: as the ball turns the glints travel across it
 				local toLens = lens - spot
-				local facing = toLens.Magnitude > 0 and n:Dot(toLens.Unit) or 0
-				local glint = math.clamp((facing - 0.82) / 0.14, 0, 1) * (0.7 + 0.3 * math.sin(f * 0.9 + g.phase))
+				local l = toLens.Magnitude > 0 and toLens.Unit or n
+				local fromAbove = Vector3.new(0, -1, 0)
+				local r = fromAbove - n * (2 * fromAbove:Dot(n))
+				local fromRoom = CFrame.Angles(0, f * 0.05, 0):VectorToWorldSpace(Vector3.new(0.6, -0.3, 0.74).Unit)
+				local r2 = fromRoom - n * (2 * fromRoom:Dot(n))
+				local glint = math.max(math.clamp((r:Dot(l) - 0.80) / 0.12, 0, 1), math.clamp((r2:Dot(l) - 0.86) / 0.1, 0, 1) * 0.8)
+				glint *= 0.75 + 0.25 * math.sin(f * 1.3 + g.phase)
 				g.part.Transparency = 1 - glint
 			else
 				g.part.Transparency = 1
