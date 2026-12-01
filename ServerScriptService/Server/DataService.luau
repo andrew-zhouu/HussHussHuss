@@ -63,7 +63,7 @@ local function newProfile()
 		-- Sound and comfort (SETTINGS): the on/off switches from before, three volumes (0..1, in
 		-- tenths), Reduce Effects (fewer particles, no screen flashes or shakes) and SHOW-OFF
 		-- CINEMATICS (off: the camera stays the player's while they perform, except a move's first time).
-		settings = { music = true, sfx = true, musicVolume = 1, effectsVolume = 1, crowdVolume = 1, reduceEffects = false, cinematics = true },
+		settings = { music = true, sfx = true, musicVolume = 1, effectsVolume = 1, crowdVolume = 1, reduceEffects = false, cinematics = true, popups = true },
 		-- Show-offs performed with each move, by move id as a string ("1".."8"): the first of each still
 		-- plays its cinematic with SHOW-OFF CINEMATICS off (PartyService: result.firstOfMove). Kept
 		-- through LOCK INs. Profiles from before it start empty: each move plays its cinematic once more.

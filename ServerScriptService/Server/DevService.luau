@@ -748,7 +748,10 @@ end
 
 -- Dev link (tools/devlink.js): long-polls a localhost daemon for test commands. Requires
 -- HttpService.HttpEnabled, which only the dev project file turns on.
-local LINK = "http://127.0.0.1:38917"
+-- The daemon's port is 38917, or the Workspace attribute DevLinkPort when a build sets one: a second build
+-- open in its own Studio window beside the main one then talks to a daemon of its own (DEVLINK_PORT), and
+-- two playtests never take each other's commands.
+local LINK = "http://127.0.0.1:" .. tostring(workspace:GetAttribute("DevLinkPort") or 38917)
 
 local function postResult(id, ok, value)
 	pcall(function()

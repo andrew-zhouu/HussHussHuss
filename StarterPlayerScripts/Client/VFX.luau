@@ -26,6 +26,18 @@ VFX.reducedMotion = nil :: boolean? -- true / false to force it (dev tools); nil
 VFX.reduceEffects = false
 VFX.REDUCED_DENSITY = 0.4
 
+-- HUSS POP-UPS, the game's own setting (SETTINGS, saved with the player; Andrew, 2026-11-30: "Effects/popups
+-- toggle"): off, HUSSing shows no floating words or numbers (Hud) and no rings or sparks where the ball meets the
+-- floor (HussFeel). What it covers is VFX.HUSS_POPUPS, the lead's default until Andrew says otherwise: the sounds,
+-- the breath, the HUD's own feedback, show-offs, the crowd and announcements are not part of it. On by default.
+VFX.hussPopups = true
+VFX.HUSS_POPUPS = { words = true, numbers = true, floor = true }
+
+-- Whether a HUSS's `kind` of decoration shows: always, unless HUSS POP-UPS is off and covers it.
+function VFX.popup(kind: string): boolean
+	return VFX.hussPopups or VFX.HUSS_POPUPS[kind] ~= true
+end
+
 -- The player's own camera during their own show-off (a skipped cinematic, or SHOW-OFF CINEMATICS
 -- off): the move's screen-only treatment is not applied to it. While this holds, shake, jolt,
 -- field-of-view punches, flashes and grades do nothing (a grade back to neutral still applies).
@@ -413,6 +425,8 @@ function VFX.init()
 	local State = require(script.Parent.State)
 	State.observe("settings", function(settings)
 		VFX.reduceEffects = type(settings) == "table" and settings.reduceEffects == true
+		-- (A profile from before the setting has no value for it: on.)
+		VFX.hussPopups = not (type(settings) == "table" and settings.popups == false)
 	end)
 	local rng = Random.new()
 	RunService:BindToRenderStep("HussCameraFX", Enum.RenderPriority.Camera.Value + 2, function(dt)

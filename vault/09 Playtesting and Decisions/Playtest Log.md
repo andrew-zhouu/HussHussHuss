@@ -1,13 +1,33 @@
 ---
 area: playtesting
 status: log
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 # Playtest Log
 
 Dated results, newest first. Entries are not rewritten; a correction is a new entry. Each says what was run, on which build, and what kind of evidence it is. Use the [[Playtest Entry]] template.
 
 Numbers here are a record of what was true on the date. The current values live in the code.
+
+---
+
+## 2026-12-01: The UI polish list on `ui-polish-2`: every device preset in both looks, the windows, Auto HUSS, the pad
+
+**Build:** `ui-polish-2`, working tree (from `showoff-advanced` bb6a879), built to its own place file and played in its own Studio window on its own dev link port ([[UI Lab]]). The "before" pictures are of the running `showoff-advanced` build, late on 2026-11-30. **Kind of evidence:** Studio playtests driven through the dev link and Studio's own tools, nobody at the controls; the UI lab's device presets drawn inside a 1421 by 574 viewport; stills; the lab's overlap check; values read from the running client. One before and one after picture per item: `review/ui-polish-2/` (local).
+
+- **It compiles:** 102 scripts, no errors, on the branch's first build. The five scripts changed after it (`DevService`, `Hud`, `Theme`, `Rewards`, `SettingsWindow`) each loaded and ran in the later playtests: the dev link answered on its own port, the HUD drew, the classic store and the SETTINGS window opened.
+- **Nothing overlaps** (`overlaps`) on nine presets (desktop, laptop, wide, console, tablet, phone, small phone, large phone, Android phone): in the Glaze look in an early profile with REWARDS' tab showing and in a late one with four boosts and the LOCK IN badge; in the classic look in the late one; and with the counter above UPGRADES (`power side`) at desktop, laptop and wide. Room left on the right edge in the Glaze look, late profile, design pixels: 65 at desktop and laptop, 63 wide, 10 on a TV, 182 on a tablet, 14 on a phone, 17 on a large one, 45 on the small and the Android one.
+- **The menu:** at the desktop preset SHOP is 208 by 88 and the other four 96 by 88. With gifts, drills and the daily reward to claim, REWARDS' tab read CLAIM! and its bubble the count. SHOP had no note, and LAUNCH SALE only while the lab's stand-in sale was on.
+- **HUSS Power:** before, the bolt's top was cut by the screen's edge in the Studio viewport and at the 16:9 desktop preset. After, its top is 4 pixels inside the screen at the viewport's size (`power`) and whole in the stills at desktop; the TV's module did not move.
+- **Auto HUSS** (early profile, the upgrade at level 2, standing on the court): before, the energy rose 114 to 137 in three seconds with nothing on screen saying why. After, the lab counted 3 automatic HUSSes shown in about 4 seconds at 0.75 a second; the tab read AUTO +8.3/s (0.75 times the 11.1 a HUSS is worth there); one number (+11.1) on screen at a time; the tab also showed in the classic look. In the late profile (4.75 a second) the numbers piled up over the character in a still; they are now paced to one every 0.6 seconds, each carrying what arrived meanwhile. That pacing ran, but was not counted again at that rate.
+- **HUSS POP-UPS:** the switch, pressed both ways, changed the saved setting. Off, nine HUSSes showed no floating word or number in 4.5 seconds, and Auto HUSS none; on, the same nine showed up to seven at once (HUSS, HUSS!, the numbers). The energy earned was the same both times (226 of 346): the switch changes nothing but the picture.
+- **The sale, with the lab's stand-ins only** (`sale test on`: every item a stand-in id and its `Config` price as the regular price; two in three a lower price as if Roblox had reported it; a sale ending in two days): 8 of 11 items were on offer at 20 to 25% off, each percentage the rounded-down difference of its two prices; the three at their regular price showed no sale (*"not cheaper than its regular price"*). The sign read LAUNCH SALE, up to 25% off, ends in 2d 3h; SHOP on the HUD said LAUNCH SALE; the classic store showed the same line, struck prices and flags. `sale test off` put the shop back to NOT OPEN YET.
+- **SETTINGS:** six rows with nothing scrolling at desktop, laptop, the Studio viewport and tablet (the window 624 tall, fit 1.000); on phones and a TV it scrolls as before, a row longer. In the classic look SHOW-OFF CINEMATICS and HUSS POP-UPS share the third row.
+- **The close button:** a white X with one outline on the Glaze SHOP and SETTINGS windows (stills); before, the X stood inside a pale ring.
+- **The pad:** from above the approach side at both venues, SHOW OFF reads left to right on one line; the party stage's rim is one orange ring with no dark wedges. The line is smaller than the two lines were: Roblox stops scaled text at 100 pixels.
+- **A real show-off was not run on this branch.** The only change to the HUD's show-off code is that the AUTO tab hides during a cinematic; the console was not read for errors after the last build.
+
+**Not covered:** a person at the controls; a real phone, tablet, console, touch or gamepad; a real product, a real price from Roblox or a real sale; a second player's view; the sound of an automatic HUSS by ear; frame rate; the Foil windows' close buttons by eye (they are built by the same function); the classic look beyond its HUD overlap check, its settings and its store.
 
 ---
 

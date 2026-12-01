@@ -1016,6 +1016,52 @@ function Kit.chunky(props, onClick)
 end
 
 -- changes: Text, Color (palette name or Color3), Enabled, Icon, Sub
+-- An X drawn in the engine: two crossed bars with one ink outline round the whole shape. Sharp at any size,
+-- and no icon atlas behind it. props: Name, Size (the X's width and height), Color, Outline (its thickness),
+-- ZIndex, Parent. Returns its frame (place it by its middle).
+function Kit.cross(props)
+	local size = props.Size or 28
+	local z = props.ZIndex or 1
+	local outline = props.Outline or math.max(2, math.floor(size * 0.11 + 0.5))
+	local thick = math.floor(size * 0.3 + 0.5)
+	-- A bar this long, turned 45 degrees, is `size` across with its thickness.
+	local long = math.floor(size * 1.414 - thick + 0.5)
+	local holder = Kit.frame({ Name = props.Name or "Cross", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(size, size), ZIndex = z, Parent = props.Parent })
+	-- The outline first (both bars, grown by it), then the bars over it: no line where they cross.
+	for layer, grow in { 2 * outline, 0 } do
+		for _, angle in { 45, -45 } do
+			local bar = Kit.frame({
+				Name = layer == 1 and "Edge" or "Bar",
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromOffset(long + grow, thick + grow),
+				Rotation = angle,
+				BackgroundColor3 = layer == 1 and INK or (props.Color or WHITE),
+				ZIndex = z + layer - 1,
+				Parent = holder,
+			})
+			Kit.corner(bar, math.floor((thick + grow) * 0.28 + 0.5))
+		end
+	end
+	return holder
+end
+
+-- A window's close button in the Glaze material: the red candy button, round, with the X drawn on it
+-- (Kit.cross). It was the atlas's `close` icon, whose sticker edge put a pale ring round a thin X at this
+-- size (Andrew, 2026-11-30: "Close-button X rendering"). props: Kit.chunky's, and Cross (the X's size).
+-- The X is the button's `Glyph` and rides its face when pressed.
+function Kit.closeButton(props, onClose)
+	local size = props.Cross or 28
+	props.Cross = nil
+	props.Color = props.Color or "red"
+	props.Text = ""
+	props.Radius = props.Radius or "full"
+	local button = Kit.chunky(props, onClose)
+	local cross = Kit.cross({ Name = "Glyph", Size = size, ZIndex = (props.ZIndex or 1) + 4, Parent = button })
+	Kit.setRest(button, cross, UDim2.new(0.5, 0, 0.5, -(props.Lip or G.lip.small) / 2))
+	return button
+end
+
 function Kit.setChunky(button, changes)
 	local face = button:FindFirstChild("Face")
 	if not face then

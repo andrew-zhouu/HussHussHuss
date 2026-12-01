@@ -369,7 +369,9 @@ local function buildStage(f)
 	decor(ring)
 	tag(ring, "StageRing")
 	decor(k.disc(st, "StageInner", 0.1, r * 2 - 4.2, V(stage.X, stage.Y + 0.1, stage.Z), Color3.fromRGB(24, 24, 36), M.SmoothPlastic))
-	local label = k.block(st, "StageLabel", V(17, 0.02, 9), V(stage.X, stage.Y + 0.2, stage.Z), C.black, M.SmoothPlastic)
+	-- SHOW OFF, read left to right by whoever walks in from the entrance, its top towards the dance floor (the
+	-- part is turned a quarter for it: see the party's label, WorldBuilder).
+	local label = k.newPart(st, "StageLabel", V(9, 0.02, 17), CFrame.new(stage.X, stage.Y + 0.2, stage.Z) * CFrame.Angles(0, rad(-90), 0), C.black, M.SmoothPlastic)
 	decor(label)
 	label.Transparency = 1
 	textSign(label, Enum.NormalId.Top, "SHOW OFF", C.orange, { font = Enum.Font.Bangers, brightness = 1.6, pps = 22 })

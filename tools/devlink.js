@@ -16,7 +16,8 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 
-const PORT = 38917;
+// 38917, or DEVLINK_PORT for a second build's own daemon (its place sets the Workspace attribute DevLinkPort).
+const PORT = Number(process.env.DEVLINK_PORT) || 38917;
 const HOST = "127.0.0.1";
 
 function serve() {

@@ -326,6 +326,25 @@ Config.Products = {
 	{ key = "powerBig", id = 0, name = "Vault of Power", icon = "🏦", price = 129, desc = "HUSS Power worth 60 of your best show-offs.", showMult = 60 },
 	{ key = "serverHype", id = 0, name = "Hype The Server", icon = "📣", price = 99, desc = "EVERYONE in the server gets 2x HUSS Power for 10 minutes.", serverMinutes = 10 },
 }
+-- A sale: a real lower price for a limited time, presented in the shop and on the SHOP button (Sale.luau, the
+-- client's Store.luau). OFF, and empty, until Andrew fills it in: the prices, the dates and the wording are his.
+-- Nothing here changes what anything costs: a pass's or a product's price is whatever the Creator Dashboard says.
+-- An item is presented as on sale only while ALL of this holds, so that a discount can never be invented:
+--   `enabled` is true; `ends` is set and has not passed (and `starts`, if set, has); the sale runs no longer than
+--   `maxDays`; the item can be bought (its id is not 0) and has a `regular` price here; and the price Roblox itself
+--   reports for it at that moment is lower than that regular price.
+-- The percentage shown is worked out from those two prices (rounded down); it cannot be typed in. When the sale
+-- ends, set each price on the Creator Dashboard back to its regular price: that is what makes it a sale.
+Config.Sale = {
+	enabled = false,
+	name = "LAUNCH SALE", -- on the shop's sign, and under SHOP on the HUD while it is on
+	note = "SALE!", -- the same in a word, for a one-cell SHOP button's tab
+	starts = nil, -- os.time({ year = 2027, month = 1, day = 15, hour = 17 }) (UTC); nil: as soon as this ships
+	ends = nil, -- os.time({ ... }) (UTC). Required: a sale with no end is not shown
+	maxDays = 30, -- a sale longer than this is a price, not a sale: it is not shown
+	-- [a pass's or a product's key] = its regular price in Robux: what it costs when the sale is over.
+	regular = {},
+}
 Config.BOOST_MULT = 2
 Config.VIP_POWER_BONUS = 1.25
 Config.TURBO_AUTO_RATE = 4

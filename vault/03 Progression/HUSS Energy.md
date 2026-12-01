@@ -1,7 +1,7 @@
 ---
 area: progression
 status: implemented
-updated: 2026-11-23
+updated: 2026-11-30
 sources:
   - ServerScriptService/Server/HussService.luau
   - StarterPlayerScripts/Client/HussController.luau
@@ -37,7 +37,7 @@ Every third HUSS in a row is the big one and counts extra. The streak resets if 
 ## Limits
 
 - The server refills a token bucket at `MAX_HUSS_PER_SECOND`, so faster clicking than that earns nothing.
-- **Auto-HUSS** (an upgrade, plus a pass) HUSSes without input, even while walking. It never fills the lock-in meter, so it does not earn a zone's bonus by itself.
+- **Auto-HUSS** (an upgrade, plus a pass) HUSSes without input, even while walking. It never fills the lock-in meter, so it does not earn a zone's bonus by itself. It runs on the server; since `ui-polish-2` (2026-11-30) the player's own client shows each automatic HUSS (the body, the ball, a tab on the energy bar with what it adds a second: [[HUD and Panels]]), and before that only other players saw it. Showing it changes nothing that is earned.
 - HUSSing is blocked during a show-off.
 
 ## Spending it

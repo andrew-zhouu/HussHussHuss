@@ -379,13 +379,20 @@ local function buildParty(world)
 
 	-- The show-off stage.
 	local stage = party.stage
-	disc(f, "StageGlow", 0.5, party.stageRadius * 2 + 1.2, Vector3.new(stage.X, 0.45, stage.Z), Color3.fromRGB(200, 96, 24), M.Neon).CanCollide = false
+	-- The orange edge: a glowing skirt round the stage, as at OVERTIME. Its top stays under the stage's own: the
+	-- two were level, so the stage's rim flickered between orange and dark in wedges (Andrew, 2026-11-30: "orange
+	-- edge fixes"); a clean ring a stud wide shows round the dark stage instead.
+	local glowTop = stage.Y - 0.08
+	disc(f, "StageGlow", glowTop - 0.2, party.stageRadius * 2 + 2, Vector3.new(stage.X, (glowTop + 0.2) / 2, stage.Z), Color3.fromRGB(200, 96, 24), M.Neon).CanCollide = false
 	disc(f, "Stage", stage.Y - 0.4, party.stageRadius * 2, Vector3.new(stage.X, 0.4 + (stage.Y - 0.4) / 2, stage.Z), Color3.fromRGB(26, 26, 38), M.SmoothPlastic)
 	local ring = disc(f, "StageRing", 0.04, party.stageRadius * 2 - 3, Vector3.new(stage.X, stage.Y + 0.02, stage.Z), COLORS.orange, M.Neon)
 	decor(ring)
 	tag(ring, "StageRing")
 	decor(disc(f, "StageInner", 0.1, party.stageRadius * 2 - 4.2, Vector3.new(stage.X, stage.Y + 0.1, stage.Z), Color3.fromRGB(30, 30, 44), M.SmoothPlastic))
-	local stageLabel = newPart(f, "StageLabel", Vector3.new(17, 0.02, 9), CFrame.new(stage.X, stage.Y + 0.2, stage.Z), COLORS.black, M.SmoothPlastic)
+	-- SHOW OFF, written to be read by whoever walks onto the stage from the gate, facing the crowd: left to right,
+	-- its top towards the dance floor. (A part's top face runs its text along the part's own -Z, so the part is
+	-- turned a quarter; unturned, the words lay on their side in two lines: Andrew, 2026-11-30.)
+	local stageLabel = newPart(f, "StageLabel", Vector3.new(9, 0.02, 17), CFrame.new(stage.X, stage.Y + 0.2, stage.Z) * CFrame.Angles(0, rad(-90), 0), COLORS.black, M.SmoothPlastic)
 	decor(stageLabel)
 	stageLabel.Transparency = 1
 	textSign(stageLabel, Enum.NormalId.Top, "SHOW OFF", COLORS.orange, { font = Enum.Font.Bangers, brightness = 1.6, pps = 22 })

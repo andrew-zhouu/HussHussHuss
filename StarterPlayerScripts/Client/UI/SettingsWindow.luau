@@ -1,5 +1,5 @@
 -- SETTINGS in the Glaze mode (UI Overhaul 2.0, Stage 3B; board `settings`): the three volumes as
--- sliders in the existing ten steps with their value, REDUCE EFFECTS and SHOW-OFF CINEMATICS as switches, GOT A CODE? as its own
+-- sliders in the existing ten steps with their value, REDUCE EFFECTS, SHOW-OFF CINEMATICS and HUSS POP-UPS as switches, GOT A CODE? as its own
 -- card with the field, REDEEM and the answer where you typed (Rewards.redeem), the credit line. Every
 -- change is the existing setter (setSetting), as in the classic panel: a volume set back above zero also
 -- turns its old on/off switch back on, and a sample plays at the new level.
@@ -21,6 +21,8 @@ local INK = Theme.ink
 
 SettingsWindow.CINEMATICS_LINE = "Off: your camera stays yours. A new move still plays once."
 local CINEMATICS_LINE = SettingsWindow.CINEMATICS_LINE
+-- HUSS POP-UPS (Andrew, 2026-11-30: "Effects/popups toggle"): what the switch covers is VFX.HUSS_POPUPS.
+SettingsWindow.POPUPS_LINE = "The floating words, numbers and sparks when you HUSS."
 
 local VOLUMES = {
 	{ key = "musicVolume", switch = "music", title = "MUSIC", sub = "The party, the court, the lock-in.", color = "purple", icon = "music" },
@@ -35,15 +37,17 @@ local ANSWERS = {
 }
 
 -- The board's geometry (menus.css `.st`, `.codes`), design pixels from the window's inside.
--- (Five rows since SHOW-OFF CINEMATICS joined, 2026-11-30: each row a little shorter, the window a little
--- taller, so the wide one still fits a desktop without scrolling.)
+-- (Five rows since SHOW-OFF CINEMATICS joined, six since HUSS POP-UPS, both 2026-11-30: each row a little
+-- shorter and the window a little taller each time, so the wide one still fits a desktop without scrolling:
+-- 624 is as tall as a window stands on the 720 canvas with its title tab and lip. top, nameY and lineY: where a
+-- row's tile, name and line start.)
 local function layout(compact: boolean)
-	local rowGap = compact and 110 or 104
+	local rowGap = compact and 110 or 91
 	return {
-		window = Vector2.new(1084, compact and 626 or 600),
+		window = Vector2.new(1084, compact and 736 or 624),
 		drop = compact and 0 or -26,
-		row = { x = 24, y = 50, width = 600, height = compact and 100 or 92, gap = rowGap, tile = 66, name = 23, line = 12.5, value = Vector2.new(84, 38), valueText = 21 },
-		slider = { x = 96, right = 110, y = compact and 66 or 60, height = 22 },
+		row = { x = 24, y = compact and 50 or 46, width = 600, height = compact and 100 or 84, gap = rowGap, tile = 66, top = compact and 13 or 9, nameY = compact and 12 or 8, lineY = compact and 38 or 33, name = 23, line = 12.5, value = Vector2.new(84, 38), valueText = 21 },
+		slider = { x = 96, right = 110, y = compact and 66 or 56, height = 22 },
 		switch = Vector2.new(120, 48),
 		-- Compact (the lead, 2026-11-25): the field, REDEEM and the answer on screen together without
 		-- scrolling: no key picture and no helper line there, everything moved up.
@@ -87,9 +91,9 @@ local function build(ctx)
 	local r = L.row
 	for index, spec in VOLUMES do
 		local plate = Glaze.plate({ Name = "Volume_" .. spec.key, Position = UDim2.fromOffset(r.x, r.y + (index - 1) * r.gap), Size = Vector2.new(r.width, r.height), ZIndex = z + 2, Parent = face })
-		Glaze.tile({ Position = UDim2.fromOffset(14, 13), Size = r.tile, Color = spec.color, Icon = spec.icon, ZIndex = z + 4, Parent = plate })
-		Kit.text({ Position = UDim2.fromOffset(96, 12), Size = UDim2.fromOffset(300, r.name + 2), Font = Theme.fontDisplay, Text = spec.title, TextSize = r.name, TextColor3 = INK, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = z + 4, Parent = plate })
-		Kit.text({ Position = UDim2.fromOffset(96, 38), Size = UDim2.fromOffset(380, size(r.line) + 2), Font = Theme.fontBody, Text = spec.sub, TextSize = size(r.line), TextColor3 = GW.soft, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = z + 4, Parent = plate })
+		Glaze.tile({ Position = UDim2.fromOffset(14, r.top), Size = r.tile, Color = spec.color, Icon = spec.icon, ZIndex = z + 4, Parent = plate })
+		Kit.text({ Position = UDim2.fromOffset(96, r.nameY), Size = UDim2.fromOffset(300, r.name + 2), Font = Theme.fontDisplay, Text = spec.title, TextSize = r.name, TextColor3 = INK, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = z + 4, Parent = plate })
+		Kit.text({ Position = UDim2.fromOffset(96, r.lineY), Size = UDim2.fromOffset(380, size(r.line) + 2), Font = Theme.fontBody, Text = spec.sub, TextSize = size(r.line), TextColor3 = GW.soft, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = z + 4, Parent = plate })
 		local sl = L.slider
 		local slider = Glaze.slider({ Name = "Setting_" .. spec.key, Position = UDim2.fromOffset(sl.x, sl.y - 5), Size = Vector2.new(r.width - 8 - sl.x - sl.right, sl.height + 6), Color = spec.color, ZIndex = z + 4, Parent = plate, OnChange = function(value)
 			setVolume(spec, value)
@@ -113,9 +117,9 @@ local function build(ctx)
 	end
 	-- REDUCE EFFECTS.
 	local reducePlate = Glaze.plate({ Name = "ReduceEffects", Position = UDim2.fromOffset(r.x, r.y + 3 * r.gap), Size = Vector2.new(r.width, r.height), ZIndex = z + 2, Parent = face })
-	Glaze.tile({ Position = UDim2.fromOffset(14, 13), Size = r.tile, Color = "green", Icon = "aura", ZIndex = z + 4, Parent = reducePlate })
-	Kit.text({ Position = UDim2.fromOffset(96, 12), Size = UDim2.fromOffset(330, r.name + 2), Font = Theme.fontDisplay, Text = "REDUCE EFFECTS", TextSize = r.name, TextColor3 = INK, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = z + 4, Parent = reducePlate })
-	Kit.text({ Position = UDim2.fromOffset(96, 38), Size = UDim2.new(1, -96 - L.switch.X - 24, 0, ctx.compact and 40 or 16), Font = Theme.fontBody, Text = "Fewer particles, no flashes, no shake.", TextSize = size(r.line), TextColor3 = GW.soft, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = z + 4, Parent = reducePlate })
+	Glaze.tile({ Position = UDim2.fromOffset(14, r.top), Size = r.tile, Color = "green", Icon = "aura", ZIndex = z + 4, Parent = reducePlate })
+	Kit.text({ Position = UDim2.fromOffset(96, r.nameY), Size = UDim2.fromOffset(330, r.name + 2), Font = Theme.fontDisplay, Text = "REDUCE EFFECTS", TextSize = r.name, TextColor3 = INK, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = z + 4, Parent = reducePlate })
+	Kit.text({ Position = UDim2.fromOffset(96, r.lineY), Size = UDim2.new(1, -96 - L.switch.X - 24, 0, ctx.compact and 40 or 16), Font = Theme.fontBody, Text = "Fewer particles, no flashes, no shake.", TextSize = size(r.line), TextColor3 = GW.soft, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = z + 4, Parent = reducePlate })
 	local _, setSwitch = Glaze.switch({ Name = "Setting_reduceEffects", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.5, -3), Size = L.switch, ZIndex = z + 4, Parent = reducePlate, OnToggle = function()
 		local on = (State.get("settings") or {}).reduceEffects == true
 		Windows.request("setSetting", { "reduceEffects", not on }, function()
@@ -125,12 +129,24 @@ local function build(ctx)
 
 	-- SHOW-OFF CINEMATICS: the camera presentation of your own show-off (CinematicSkip, ShowOffController).
 	local cinePlate = Glaze.plate({ Name = "Cinematics", Position = UDim2.fromOffset(r.x, r.y + 4 * r.gap), Size = Vector2.new(r.width, r.height), ZIndex = z + 2, Parent = face })
-	Glaze.tile({ Position = UDim2.fromOffset(14, 13), Size = r.tile, Color = "purple", Icon = "moves", ZIndex = z + 4, Parent = cinePlate })
-	Kit.text({ Position = UDim2.fromOffset(96, 12), Size = UDim2.fromOffset(380, r.name + 2), Font = Theme.fontDisplay, Text = "SHOW-OFF CINEMATICS", TextSize = r.name, TextColor3 = INK, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = z + 4, Parent = cinePlate })
-	Kit.text({ Position = UDim2.fromOffset(96, 38), Size = UDim2.new(1, -96 - L.switch.X - 24, 0, ctx.compact and 40 or 16), Font = Theme.fontBody, Text = CINEMATICS_LINE, TextSize = size(r.line), TextColor3 = GW.soft, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = z + 4, Parent = cinePlate })
+	Glaze.tile({ Position = UDim2.fromOffset(14, r.top), Size = r.tile, Color = "purple", Icon = "moves", ZIndex = z + 4, Parent = cinePlate })
+	Kit.text({ Position = UDim2.fromOffset(96, r.nameY), Size = UDim2.fromOffset(380, r.name + 2), Font = Theme.fontDisplay, Text = "SHOW-OFF CINEMATICS", TextSize = r.name, TextColor3 = INK, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = z + 4, Parent = cinePlate })
+	Kit.text({ Position = UDim2.fromOffset(96, r.lineY), Size = UDim2.new(1, -96 - L.switch.X - 24, 0, ctx.compact and 40 or 16), Font = Theme.fontBody, Text = CINEMATICS_LINE, TextSize = size(r.line), TextColor3 = GW.soft, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = z + 4, Parent = cinePlate })
 	local _, setCinematics = Glaze.switch({ Name = "Setting_cinematics", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.5, -3), Size = L.switch, ZIndex = z + 4, Parent = cinePlate, OnToggle = function()
 		local on = (State.get("settings") or {}).cinematics ~= false
 		Windows.request("setSetting", { "cinematics", not on }, function()
+			return true
+		end, { parallel = true })
+	end })
+
+	-- HUSS POP-UPS: the floating words, numbers and sparks of a HUSS, yours and Auto HUSS's (VFX.hussPopups).
+	local popPlate = Glaze.plate({ Name = "Popups", Position = UDim2.fromOffset(r.x, r.y + 5 * r.gap), Size = Vector2.new(r.width, r.height), ZIndex = z + 2, Parent = face })
+	Glaze.tile({ Position = UDim2.fromOffset(14, r.top), Size = r.tile, Color = "orange", Icon = "plus", ZIndex = z + 4, Parent = popPlate })
+	Kit.text({ Position = UDim2.fromOffset(96, r.nameY), Size = UDim2.fromOffset(380, r.name + 2), Font = Theme.fontDisplay, Text = "HUSS POP-UPS", TextSize = r.name, TextColor3 = INK, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = z + 4, Parent = popPlate })
+	Kit.text({ Position = UDim2.fromOffset(96, r.lineY), Size = UDim2.new(1, -96 - L.switch.X - 24, 0, ctx.compact and 40 or 16), Font = Theme.fontBody, Text = SettingsWindow.POPUPS_LINE, TextSize = size(r.line), TextColor3 = GW.soft, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = z + 4, Parent = popPlate })
+	local _, setPopups = Glaze.switch({ Name = "Setting_popups", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.5, -3), Size = L.switch, ZIndex = z + 4, Parent = popPlate, OnToggle = function()
+		local on = (State.get("settings") or {}).popups ~= false
+		Windows.request("setSetting", { "popups", not on }, function()
 			return true
 		end, { parallel = true })
 	end })
@@ -187,6 +203,7 @@ local function build(ctx)
 		end
 		setSwitch((State.get("settings") or {}).reduceEffects == true)
 		setCinematics((State.get("settings") or {}).cinematics ~= false)
+		setPopups((State.get("settings") or {}).popups ~= false)
 	end
 	-- A gamepad's left and right step the selected slider.
 	function content.nudge(direction: number): boolean
