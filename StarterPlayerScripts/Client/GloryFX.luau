@@ -586,7 +586,7 @@ local function collectRoom(venue: string, centre: Vector3): { any }
 						if n2 > 0 then
 							v += axes[2][1] * (axes[2][2] * (j / n2 - 0.5))
 						end
-						table.insert(out, { p = cf.Position + v, r = n2 > 0 and math.max(r, spacing * 0.5) or math.max(r, axes[2][2] / 2) })
+						table.insert(out, { name = item.Name, p = cf.Position + v, r = n2 > 0 and math.max(r, spacing * 0.5) or math.max(r, axes[2][2] / 2) })
 					end
 				end
 			end
@@ -647,6 +647,7 @@ local function roomFor(show, base: CFrame, D: number): number
 	local reach = math.max(env.xmax, -env.ymin, env.ymax, math.abs(env.zmin), env.zmax) + 2 * margin
 	local c = base.Position
 	local allowed = 1
+	show.limit = nil
 	for _, o in show.room do
 		local d = o.p - c
 		local m = margin + o.r
@@ -665,7 +666,10 @@ local function roomFor(show, base: CFrame, D: number): number
 			side(qx, env.xmin, env.xmax, root.X)
 			side(q.Y, env.ymin, env.ymax, root.Y)
 			side(q.Z, env.zmin, env.zmax, root.Z)
-			allowed = math.min(allowed, k)
+			if k < allowed then
+				allowed = k
+				show.limit = o.name
+			end
 		end
 	end
 	return math.clamp(allowed, 0, 1)
@@ -871,7 +875,11 @@ local function step(show, dt: number)
 		pose.span = math.max(span, TUNE.spanMin)
 		pose.alpha = smooth(0, TUNE.spanMin, span)
 		if f >= at.spread and f < at.fold then
-			show.spans.least = math.min(show.spans.least or 1, math.floor(span * 100 + 0.5) / 100)
+			local v = math.floor(span * 100 + 0.5) / 100
+			if v < (show.spans.least or 1) then
+				show.spans.least = v
+				show.spans.leastAt = string.format("f%d:%s", math.floor(f), tostring(show.limit))
+			end
 		end
 		for _, name in { "spread", "glory", "impact", "huss1", "huss2", "huss3" } do
 			if not show.spans[name] and f >= at[name] then
@@ -945,7 +953,7 @@ local function finish(show)
 	if show.ctx.isLocal and show.spans and RunService:IsStudio() then
 		-- the span the room allowed at the beats (Studio only: for the venue checks)
 		local parts = {}
-		for _, name in { "spread", "glory", "impact", "huss1", "huss2", "huss3", "least" } do
+		for _, name in { "spread", "glory", "impact", "huss1", "huss2", "huss3", "least", "leastAt" } do
 			table.insert(parts, name .. " " .. tostring(show.spans[name]))
 		end
 		print(string.format("[GloryFX] span at scale %.2f %s: %s", show.s, tostring(show.ctx.venue), table.concat(parts, ", ")))
