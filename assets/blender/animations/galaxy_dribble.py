@@ -56,10 +56,10 @@ FOOT_X = 0.4979
 STANCE = {"hips_y": -0.157, "chest": (-17, 0, 0), "head": (14, 0, 0),
           "shoulder.R": (20, 0, 7), "elbow.R": 49, "shoulder.L": (49, 0, -9), "elbow.L": 83}
 
-C = Vector((-0.6, 7.0, 1.6))          # THE STOP: where the ball stands still, root space
-GROUND_YAW = -145.0                    # facing the lens three-quarters (yaw + = turned to his left)
-SWING_YAW = -194.0                     # in profile to the lens: his left-right axis is the line of sight
-END_YAW = -120.0                       # the belt and the bow
+C = Vector((-0.6, 7.0, -5.0))         # THE STOP: where the ball stands still, root space
+GROUND_YAW = -177.0                    # facing the lens (yaw + = turned to his left), 3 short of a half turn
+SWING_YAW = -270.0                     # in profile to the lens: his left-right axis is the line of sight
+END_YAW = -205.0                       # the belt and the bow: three-quarters to the lens
 PHI0, PHI_TOP = -10.0, 537.0           # the swing: 1.5 turns, 3 degrees short of an exact half turn
 
 # The grip on the still ball, his own space, arms straight overhead: the hands' inside faces on the
@@ -233,8 +233,8 @@ TLAND = Vector((0, 0, 0))
 
 def ground_T(f):
     """Where his own space sits on the floor (x, z), outside the swing."""
-    if f <= 9:
-        return _t0() * smooth(1, 8, f)
+    if f <= 38:
+        return _t0() * smooth(8, 38, f)            # the lope carries him toward the crowd, bounce by bounce
     if f < 59:
         return _t0()
     if f < GRAB:
@@ -255,7 +255,7 @@ def ground_yaw(f):
         return SWING_YAW + (END_YAW - SWING_YAW) * smooth(108, 118, f)
     if f <= 152:
         return END_YAW
-    return END_YAW * (1 - smooth(152, 158.5, f))
+    return END_YAW + (-360.0 - END_YAW) * smooth(152, 158.5, f)      # on round to the crowd: a whole turn
 
 
 # ---- the floor before the ball stops and through THE MISS (his own space) --------------------------
@@ -314,7 +314,7 @@ WIND = {"pelvis": V(0, -1.0, 0.1), "lean": (16, 0, 0), "chest": (16, 0, 0), "hea
         "feet": {"R": V(0.55, 0, -0.45), "L": V(-0.55, 0, 0.4)}}
 POST = {
     "pelvis": {100: WIND["pelvis"], 101: V(0, -0.95, 0.12), 102: V(0, -0.9, 0.15), 103: V(0, -0.6, -0.2), 104: V(0, -0.7, -0.3),
-               105: V(0, -0.85, -0.3), 107: V(0, -0.3, -0.1), 112: V(0, 0.05, 0), 117: V(0, -0.15, 0), 120: V(0, -0.5, 0.05),
+               105: V(0, -0.85, -0.3), 107: V(0, -0.2, -0.1), 112: V(0, 0.0, 0), 117: V(0, -0.05, 0), 120: V(0, -0.55, 0.05), 122: V(0, -0.65, 0.05),
                124: V(0, -0.6, 0.05), 130: V(0, -0.35, 0), 136: V(0, -0.6, 0.05), 142: V(0, -0.35, 0), 148: V(0, -0.62, 0.05),
                152: V(0, -0.3, 0), 155: V(0, -0.42, 0.08), 157: V(0, -0.25, 0), 159: V(0, -0.157, 0)},
     "lean": {100: WIND["lean"], 101: (18, 0, 0), 102: (20, 0, 0), 103: (-6, 0, 0), 104: (-18, 0, 0), 105: (-22, 0, 0),
@@ -326,7 +326,7 @@ POST = {
               159: STANCE["chest"]},
     "head": {100: WIND["head"], 102: (10, 0, 0), 103: (-5, 0, 0), 105: (-25, 0, 0), 107: (20, -10, 0), 112: (35, -15, 0),
              117: (20, -20, 0), 120: (-10, -18, 0), 150: (-12, -18, 0), 152: (0, -5, 0), 155: (-12, 0, 0), 159: STANCE["head"]},
-    "lift": {105: 0.0, 107: 0.55, 110: 1.05, 113: 1.2, 116: 0.8, 119: 0.12, 120: 0.0},
+    "lift": {105: 0.0, 107: 0.95, 110: 1.9, 112: 2.2, 114: 2.1, 116: 1.6, 118: 0.85, 119: 0.35, 120: 0.0},
     "wristL": {100: WIND["wrists"]["L"], 102: V(-1.22, 4.25, 0.95), 103: V(-1.15, 4.6, -0.6), 104: V(-1.05, 3.4, -1.4),
                105: V(-1.05, 2.8, -1.4), 107: V(-1.9, 3.6, -0.2), 112: V(-2.0, 4.3, 0.1), 117: V(-1.8, 3.6, -0.3),
                120: V(-1.6, 3.0, -0.4), 150: V(-1.6, 3.0, -0.4), 152: V(-1.4, 2.9, -0.2), 156: V(-1.1, 2.4, 0.75)},
@@ -475,7 +475,7 @@ def post_pose(f, p):
     for s in ("R", "L"):
         home = Vector((FOOT_X if s == "R" else -FOOT_X, 0, 0))
         pos = wide[s].lerp(belt[s], smooth(112, 120, f)).lerp(home, smooth(152, 158, f))
-        air = keyed({105: 0.0, 107: 0.35, 111: 0.6, 116: 0.4, 119: 0.0}, f) if IMPACT <= f <= 119 else 0.0
+        air = keyed({105: 0.0, 107: 0.45, 110: 0.6, 116: 0.5, 118: 0.3, 119.5: 0.05, 120: 0.0}, f) if IMPACT <= f <= 119 else 0.0
         hop = 0.28 * math.sin(math.pi * (f - 152) / 6.0) if 152 < f < 158 else 0.0
         if s == "L" and IMPACT < f < 119:
             air *= 0.7
@@ -766,8 +766,9 @@ def _restyle_all(take):
 # THE CAMERA: one far, long lens on his left at the back of the stage
 # ======================================================================================================
 BAND = 0.822 * 0.96                    # the letterbox's band (bar 0.089), less a margin
-LOCK_DIR = Vector((0.966, 0.04, 0.255)).normalized()
-SWING_DIST = 30.0
+LOCK_DIR = Vector((0.0, 0.06, 1.0)).normalized()   # from the ball toward the gate: the gate is behind the lens
+SWING_DIST = 9.9
+EYE_Z = 8.6                            # no lens past this (14 at scale 1.6: the party's gate)
 MISS_FOV, MISS_SIZE = 30.0, 0.48
 PTS = {}
 
@@ -809,91 +810,100 @@ def size_of(eye, aim, fov, pts, length=False):
     return span / (2 * math.tan(math.radians(fov) / 2))
 
 
+def fit_fov(take, f, eye, aim, extra=(), band=0.62):
+    pts, ball = body_points(take, f)
+    return fov_for(eye, aim, list(pts) + [ball] + list(extra), band)
+
+
 def camera_plan(take, venue):
-    """Every frame's eye, aim and lens. Keys from the concept for the dribble; the miss closer on him;
-    the swing and the handstand with the still ball pinned at the centre; then low on the gate's side for
-    FIRST LIGHT and round to his front for the belt and the bow."""
+    """Every frame's eye, aim and lens. The whole move is filmed from the gate's side of the stage,
+    looking toward the crowd (the gate behind the lens), never past EYE_Z: the dribble; the miss
+    closer on him with the stopped ball high in the picture; the swing and the handstand with the still
+    ball pinned at the centre; the landing and the throw; low across the floor for FIRST LIGHT; then up
+    to his front for the belt and the bow."""
     if ("plan", venue) in MEMO:
         return MEMO[("plan", venue)]
     ball = {f: take.ball_where(f) for f in range(0, LAST + 1)}
-    # THE MISS: a static shot (42..56), the stopped ball high in the picture, him about MISS_SIZE
-    miss_pts = []
-    for f in range(46, 59):
-        miss_pts += body_points(take, f)[0]
-    lo = Vector((min(p.x for p in miss_pts), min(p.y for p in miss_pts), min(p.z for p in miss_pts)))
-    hi = Vector((max(p.x for p in miss_pts), max(p.y for p in miss_pts), max(p.z for p in miss_pts)))
-    height = hi.y - lo.y
-    pic = height / MISS_SIZE                         # the picture's height at him
-    mid = (lo + hi) / 2
-    aim_m = Vector((0.5 * (mid.x + C.x), lo.y - 0.15 + BAND * pic / 2, 0.5 * (mid.z + C.z)))
-    dist_m = pic / 2 / math.tan(math.radians(MISS_FOV) / 2)
-    eye_m = aim_m + LOCK_DIR * dist_m
-    # the swing: eye on the line through C, lens fitted to the whole circle
-    eye_s = C + LOCK_DIR * SWING_DIST
+
+    def centre(frames, with_ball=True):
+        pts = []
+        for f in frames:
+            pts += body_points(take, f)[0] + ([ball[f]] if with_ball else [])
+        lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+        hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+        return (lo + hi) / 2, lo, hi, pts
+
+    def eye_on(aim, up=0.0):
+        e = aim + LOCK_DIR * ((EYE_Z - aim.z) / LOCK_DIR.z)
+        return Vector((e.x, e.y + up, e.z))
+
+    # the dribble (8..42): one slow push-in on him and his bounces
+    aim_d, lo_d, hi_d, pts_d = centre(range(10, 43))
+    eye_d0 = eye_on(aim_d, 1.5)
+    fov_d = fov_for(eye_d0, aim_d, pts_d, band=0.7)
+    # THE MISS (42..58): static, the stopped ball high in the picture
+    aim_m, lo, hi, miss_pts = centre(range(46, 59), with_ball=False)
+    aim_m = Vector((0.5 * (aim_m.x + C.x), 0.5 * (lo.y + C.y + BALL_R), 0.5 * (aim_m.z + C.z)))
+    eye_m = eye_on(aim_m)
+    fov_m = fov_for(eye_m, aim_m, miss_pts + [C + Vector((0, BALL_R, 0))])
+    # aim lower so his feet sit on the band's foot and the ball rides high
+    fwd, right, top = basis(eye_m, aim_m)
+    y0, y1, _x0, _x1 = extent(eye_m, aim_m, miss_pts + [C + Vector((0, BALL_R, 0))])
+    # the swing and the handstand: eye on the line through C, lens fitted to the whole circle
+    eye_s = eye_on(C)
     swing_pts = []
-    for f in range(GRAB, HAND0 + 1):
+    for f in range(GRAB, HAND1 + 1):
         swing_pts += body_points(take, f)[0]
     fov_s = fov_for(eye_s, C, swing_pts + [C + Vector((0, BALL_R, 0)), C - Vector((0, BALL_R, 0))])
-    hand_pts = []
-    for f in range(HAND0 + 1, HAND1 + 1):
-        hand_pts += body_points(take, f)[0]
-    fov_h = fov_for(eye_s, C, hand_pts, band=0.822 * 0.995)
     plan = {}
-    concept = {0: (V(22.8, 6.0, 8.4), V(0.3, 3.5, -0.2), 28.0), 15: (V(23.0, 6.6, 8.0), V(-0.15, 3.6, 0.1), 28.0),
-               30: (V(23.4, 7.0, 8.4), V(0.0, 4.2, 0.4), 29.0)}
-    land_aim = None
     for f in range(0, LAST + 1):
-        if f <= 30:
-            e = keyed({k: v[0] for k, v in concept.items()}, f)
-            a = keyed({k: v[1] for k, v in concept.items()}, f)
-            fv = keyed({k: v[2] for k, v in concept.items()}, f)
-        elif f <= 42:
-            u = smooth(30, 42, f)
-            e0, a0, f0 = concept[30]
-            e, a, fv = e0.lerp(eye_m, u), a0.lerp(aim_m, u), f0 + (MISS_FOV - f0) * u
+        if f <= 42:
+            u = smooth(0, 42, f)
+            e = eye_d0.lerp(eye_on(aim_d), 0.4 * u)
+            a, fv = aim_d.copy(), fov_d * (1 - 0.06 * u)
+            if f > 34:
+                k = smooth(34, 42, f)
+                e, a, fv = e.lerp(eye_m, k), a.lerp(aim_m, k), fv + (fov_m - fv) * k
         elif f <= 58:
-            e, a, fv = eye_m.copy(), aim_m.copy(), MISS_FOV
+            e, a, fv = eye_m.copy(), aim_m.copy(), fov_m
         elif f <= GRAB:
             u = smooth(58, GRAB, f)
-            e, a, fv = eye_m.lerp(eye_s, u), aim_m.lerp(C, u), MISS_FOV + (fov_s - MISS_FOV) * u
-        elif f <= HAND0 - 1:
-            e, a, fv = eye_s.copy(), C.copy(), fov_s
+            e, a, fv = eye_m.lerp(eye_s, u), aim_m.lerp(C, u), fov_m + (fov_s - fov_m) * u
         elif f <= HAND1:
-            u = smooth(HAND0 - 1, HAND0 + 2, f)
-            e, a, fv = eye_s.copy(), C.copy(), fov_s + (fov_h - fov_s) * u
+            e, a, fv = eye_s.copy(), C.copy(), fov_s
         else:
             e, a, fv = None, None, None
         plan[f] = [e, a, fv]
-    # the landing, the hold and the throw (97..105): the same eye, the aim comes down to him, the lens
-    # opens to keep him, the ball and the floor in front of him
-    pts_l = []
-    for f in range(LAND, IMPACT + 1):
-        pts_l += body_points(take, f)[0] + [ball[f]]
-    lo = Vector((min(p.x for p in pts_l), min(p.y for p in pts_l), min(p.z for p in pts_l)))
-    hi = Vector((max(p.x for p in pts_l), max(p.y for p in pts_l), max(p.z for p in pts_l)))
-    land_aim = (lo + hi) / 2
-    fov_l = max(22.0, fov_for(eye_s, land_aim, pts_l))
+    # the landing, the hold and the throw (97..105): the same eye, the aim comes down to him
+    land_aim, _lo, _hi, pts_l = centre(range(LAND, IMPACT + 1))
+    fov_l = fov_for(eye_s, land_aim, pts_l)
     for f in range(HAND1 + 1, IMPACT + 1):
         u = smooth(HAND1, LAND + 1, f)
-        plan[f] = [eye_s.copy(), C.lerp(land_aim, u), fov_h + (fov_l - fov_h) * u]
-    # after FIRST LIGHT: low on the gate's side across the floor, then up to his front for the belt and the bow
-    # OVERTIME: the club's high tables stand between a low eye far out and him at the large sizes
-    low_eye = Vector((17.5, 1.5, 9.5)) if venue != "overtime" else Vector((15.0, 2.9, 6.0))
-    belt_eye = Vector((13.5, 4.6, 8.6))
-    bow_eye = Vector((14.5, 5.6, 7.6))
-    keys_e = {IMPACT: eye_s, 112: low_eye, 116: low_eye.lerp(belt_eye, 0.25), 124: belt_eye, 150: belt_eye + V(0.4, 0.3, -0.3),
-              LAST: bow_eye}
-    keys_a = {IMPACT: land_aim, 112: V(-0.2, 3.2, 0.2), 124: V(0.3, 2.9, 0.1), 150: V(0.3, 3.0, 0.1), LAST: V(0.1, 3.3, 0.2)}
-    keys_f = {IMPACT: fov_l, 112: 40.0, 124: 34.0, 150: 34.0, LAST: 33.0}
+        plan[f] = [eye_s.copy(), C.lerp(land_aim, u), fov_s + (fov_l - fov_s) * u]
+    # after FIRST LIGHT: low across the floor (the arms run away from the lens), him sinking into the
+    # picture; then up to his front for the belt and the bow
+    float_aim, _lo, _hi, pts_f = centre(range(IMPACT + 1, CATCH + 1), with_ball=False)
+    low_eye = Vector((float_aim.x + 1.0, 1.4, EYE_Z))
+    belt_aim, _lo, _hi, pts_b = centre(range(CATCH, 151))
+    belt_eye = eye_on(belt_aim, 1.2)
+    bow_aim, _lo, _hi, pts_w = centre(range(151, LAST + 1))
+    bow_eye = eye_on(bow_aim, 1.6)
+    keys_e = {IMPACT: eye_s, 110: low_eye, 116: low_eye, 123: belt_eye, 150: belt_eye, LAST: bow_eye}
+    keys_a = {IMPACT: land_aim, 110: float_aim, 116: float_aim, 123: belt_aim, 150: belt_aim, LAST: bow_aim}
     for f in range(IMPACT + 1, LAST + 1):
-        u = smooth(IMPACT, 112, f) if f <= 112 else None
-        if f <= 112:
-            plan[f] = [eye_s.lerp(low_eye, u), land_aim.lerp(keys_a[112], u), fov_l + (40.0 - fov_l) * u]
-        else:
-            plan[f] = [keyed(keys_e, f), keyed(keys_a, f), keyed(keys_f, f)]
+        plan[f] = [keyed(keys_e, f), keyed(keys_a, f), None]
+    # their lenses: fitted on every frame to him and the ball, then smoothed (no lens that breathes)
+    raw = {f: fit_fov(take, f, plan[f][0], plan[f][1]) for f in range(IMPACT + 1, LAST + 1)}
+    for f in range(IMPACT + 1, LAST + 1):
+        near = [raw[g] for g in range(max(IMPACT + 1, f - 6), min(LAST, f + 6) + 1)]
+        plan[f][2] = max(raw[f], sum(near) / len(near))
+    k0 = plan[IMPACT + 1][2]
+    for f in range(IMPACT + 1, IMPACT + 5):       # out of the throw's lens
+        u = smooth(IMPACT, IMPACT + 4, f)
+        plan[f][2] = max(raw[f], fov_l + (k0 - fov_l) * u)
     MEMO[("plan", venue)] = plan
     MEMO["plan"] = MEMO.get("plan") or plan
-    MEMO["fovs"] = (fov_s, fov_h, fov_l, dist_m)
+    MEMO["fovs"] = (fov_s, fov_s, fov_l, (eye_m - aim_m).length)
     return plan
 
 

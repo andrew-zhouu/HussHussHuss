@@ -123,16 +123,16 @@ end
 
 local function placeStar(show, star, camera: Camera?, twinkle: number)
 	local s = show.s
-	local k = 1 + 2.4 * star.flare
+	local k = 1 + 3 * star.flare
 	local glint = (0.8 + 0.35 * math.sin(star.phase + twinkle * 7)) * k
-	star.core.Size = Vector3.one * star.size * s * (1 + 1.6 * star.flare)
+	star.core.Size = Vector3.one * star.size * s * (1 + 2.5 * star.flare)
 	star.core.CFrame = CFrame.new(star.pos)
 	local look = camera and CFrame.lookAt(star.pos, camera.CFrame.Position) or CFrame.new(star.pos)
 	star.bars[1].Size = Vector3.new(star.size * 4.2 * s * glint, star.size * 0.16 * s, star.size * 0.16 * s)
 	star.bars[2].Size = star.bars[1].Size
 	star.bars[1].CFrame = look * CFrame.Angles(0, 0, math.rad(45))
 	star.bars[2].CFrame = look * CFrame.Angles(0, 0, math.rad(-45))
-	star.light.Brightness = 0.6 + 3 * star.flare
+	star.light.Brightness = 0.8 + 6 * star.flare
 	-- Never between the lens and him: hidden while his body is right behind it for this camera.
 	local hidden = false
 	if camera and show.ctx.character then
@@ -162,9 +162,10 @@ local function closingRing(show, position: Vector3)
 	e.Orientation = Enum.ParticleOrientation.VelocityPerpendicular
 	e.EmissionDirection = Enum.NormalId.Top
 	e.Speed = NumberRange.new(0.01)
-	e.Lifetime = NumberRange.new(0.11)
-	e.Size = NumberSequence.new({ kp(0, 4.2 * s), kp(1, 0.3 * s) })
-	e.Transparency = NumberSequence.new({ kp(0, 0.55), kp(0.7, 0.35), kp(1, 1) })
+	e.Lifetime = NumberRange.new(0.12)
+	e.Brightness = 2
+	e.Size = NumberSequence.new({ kp(0, 6 * s), kp(1, 0.4 * s) })
+	e.Transparency = NumberSequence.new({ kp(0, 0.35), kp(0.75, 0.1), kp(1, 1) })
 	e.Color = ColorSequence.new(DUST, STAR)
 	e.Parent = holder
 	e:Emit(1)
@@ -221,8 +222,8 @@ local function firstLight(show, ctx)
 			local jitter = (math.random() - 0.5) * 0.25 * s
 			local p = center + Vector3.new(math.cos(a) * r + jitter, 0, math.sin(a) * r - jitter)
 			p = Vector3.new(p.X, floorUnder(show, p) + 0.18 * s, p.Z)
-			local size = (0.42 - 0.2 * u + (math.random() - 0.5) * 0.08) * s
-			table.insert(show.points, { pos = p, size = size, at = 0.05 + 0.85 * u ^ 0.8, phase = math.random() * TAU })
+			local size = (0.26 - 0.1 * u + (math.random() - 0.5) * 0.06) * s
+			table.insert(show.points, { pos = p, size = size, at = 20 / 30 * u ^ 0.85, phase = math.random() * TAU, glint = i % 5 == 1 })
 		end
 	end
 	show.lightAt = os.clock()
@@ -235,16 +236,31 @@ local function stepPoints(show, now: number)
 	local age = now - show.lightAt
 	for _, point in show.points do
 		if not point.part and age >= point.at then
-			local part = ghost(show, Vector3.one * point.size * 2.2, CFrame.new(point.pos), STAR)
+			local part = ghost(show, Vector3.one * point.size, CFrame.new(point.pos), STAR)
 			part.Shape = Enum.PartType.Ball
+			part.Color = STAR:Lerp(BLUE, 0.35 + 0.3 * math.sin(point.phase))
 			point.part, point.t0 = part, now
+			if point.glint then
+				point.bars = {}
+				for _ = 1, 2 do
+					table.insert(point.bars, ghost(show, Vector3.new(point.size * 4, point.size * 0.14, point.size * 0.14), CFrame.new(point.pos), STAR))
+				end
+			end
 		end
 		if point.part then
 			local a = now - point.t0
-			local pop = 1 + 1.2 * (1 - smooth(0, 0.18, a))
-			local tw = 0.85 + 0.2 * math.sin(point.phase + now * 5)
+			local pop = 1 + 0.8 * (1 - smooth(0, 0.1, a))
+			local tw = 0.8 + 0.25 * math.sin(point.phase + now * 4)
 			point.part.Size = Vector3.one * point.size * pop * tw
-			point.part.Color = STAR:Lerp(BLUE, 0.35 + 0.3 * math.sin(point.phase))
+			if point.bars then
+				local camera = workspace.CurrentCamera
+				local look = camera and CFrame.lookAt(point.pos, camera.CFrame.Position) or CFrame.new(point.pos)
+				local length = point.size * 4 * pop * tw
+				for j, bar in point.bars do
+					bar.Size = Vector3.new(length, point.size * 0.14, point.size * 0.14)
+					bar.CFrame = look * CFrame.Angles(0, 0, math.rad(j == 1 and 45 or -45))
+				end
+			end
 		end
 	end
 	if show.core then
@@ -310,7 +326,7 @@ local function step(show)
 	local still = show.still
 	for i, star in show.stars do
 		if star.flareAt then
-			star.flare = (f >= star.flareAt and f < star.flareAt + 2) and 1 or math.max(0, star.flare - 0.25)
+			star.flare = (f >= star.flareAt and f < star.flareAt + 3) and 1 or math.max(0, star.flare - 0.2)
 		end
 		if star.orbit and still and not star.gone then
 			-- THE SWING: up off the floor and round the ball; THE THROW: wound into the ball
@@ -401,11 +417,39 @@ GalaxyFX.events = {
 		bounceStar(ctx, 3)
 	end,
 	stop = function(ctx)
-		-- THE STOP: the ball and its streak end on the same frame; the stars hold their breath.
+		-- THE STOP: the ball and its streak end on the same frame; the stars hold their breath. The
+		-- still ball is the sun of the move: a warm light of its own on him as he goes round it, until
+		-- the throw. Its glow sits behind the ball (ZOffset), never over it.
 		local show = showOf(ctx)
 		local ball = ctx.ball
 		if show and ball then
 			show.still = ball.Position
+			if show.visual then
+				local holder = keep(show, Instance.new("Attachment"))
+				holder.Name = "GalaxySun"
+				holder.Parent = ball
+				local light = Instance.new("PointLight")
+				light.Color = WARM
+				light.Range = 16 * show.s
+				light.Brightness = 0
+				light.Shadows = false
+				light.Parent = holder
+				TweenService:Create(light, TweenInfo.new(0.25), { Brightness = 4.5 }):Play()
+				local glow = Instance.new("ParticleEmitter")
+				glow.Texture = VFX.TEXTURES.smoke
+				glow.LightEmission = 1
+				glow.LightInfluence = 0
+				glow.Rate = 10
+				glow.LockedToPart = true
+				glow.Speed = NumberRange.new(0)
+				glow.Lifetime = NumberRange.new(0.5, 0.7)
+				glow.Size = NumberSequence.new(2.6 * show.s, 3.2 * show.s)
+				glow.Transparency = NumberSequence.new({ kp(0, 1), kp(0.3, 0.72), kp(1, 1) })
+				glow.Color = ColorSequence.new(WARM)
+				glow.ZOffset = -2
+				glow.Parent = holder
+				show.sun, show.sunGlow = light, glow
+			end
 			local trail = ball:FindFirstChildOfClass("Trail")
 			if trail then
 				show.trail, show.trailWas = trail, trail.Enabled
@@ -431,6 +475,11 @@ GalaxyFX.events = {
 	end,
 	throw = function(ctx)
 		sound(ctx, "whoosh", 0.7, 0.9)
+		local show = showOf(ctx)
+		if show and show.sun then
+			TweenService:Create(show.sun, TweenInfo.new(0.12), { Brightness = 0 }):Play()
+			show.sunGlow.Enabled = false
+		end
 	end,
 	impact = function(ctx)
 		-- FIRST LIGHT: one deep note and a bloom; the lights come back slowly, a little violet
