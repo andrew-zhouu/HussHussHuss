@@ -109,6 +109,7 @@ The running answer to "do we actually know that works?". Update it whenever some
 **The revised economy** (proposed 2026-12-01, the simulator's `ECONOMY` table; [[Balancing]])
 
 - **Never played:** none of it is in the game; every figure is the simulator's. The players are assumed, not measured, and other players, the finder's fee for a first visit to a venue and re-hype are not modelled.
+- **The first tank:** the projections assume a full one. The tutorial prototype prompts the first show-off at SHOW OFF's minimum, which in the simulator makes it pay 6 and moves the first LOCK IN by 9 to 28 seconds ([[Playtest Log]]).
 
 **The advanced show-offs** (2026-11-29 and 2026-11-30, on `showoff-advanced`; [[Advanced Show-Offs]])
 

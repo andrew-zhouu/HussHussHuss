@@ -11,6 +11,18 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-12-01: A first show-off at SHOW OFF's minimum, as the tutorial prototype now prompts it (simulator)
+
+**Build:** `progression-fixes` 185e012. **Kind of evidence:** the offline simulator only (`show_at` and `play()` in `tools/balance_sim.py`, with the ordinary player of `economy`); the tutorial prototype on `tutorial-overhaul` was not run. The tutorial session reported that, on Andrew's direction of 2026-12-01, its prototype guides a new player to the stage as soon as SHOW OFF opens and no longer waits for a full tank.
+
+- A new profile's first show-off at the minimum pays 6 and turns 1 of the party's 42 guests, in the game today and under the proposed economy. A full first tank, about three seconds more HUSSing, pays 43 and turns 5 today, and pays 56 and turns 17 under the proposal. 6 buys nothing: the cheapest upgrade costs 12.
+- The projections of the entry below assume a full first tank. With the minimum first, the ordinary player's first full show-off lands at 0:36 (refilling on the stage) or 0:54 (walking back to the court) against 0:27, and the proposed first LOCK IN at 9:24 or 9:43 against 9:15.
+- With the party's `thresholdBase` halved on top of the proposal, a minimum show-off turns 7 guests and a full one 23, the whole party converts on the fourth show-off instead of the fifth, and the first LOCK IN comes at 8:50 with a full tank first.
+
+**Result:** the proposal's timing holds. How large the first show-off should be is put to Andrew with the proposal. Nothing changed.
+
+---
+
 ## 2026-12-01: The revised economy for a first LOCK IN in eight to ten minutes, projected (simulator)
 
 **Build:** `progression-fixes`, working tree. **Kind of evidence:** the offline simulator only (`tools/balance_sim.py economy`; `economy all` prints every figure below). Nothing in the game changed and nothing was played: the proposed values are the simulator's `ECONOMY` table, which it puts on its own copy of the tables only while that mode runs. Three players, all assumed, not measured (`ECONOMY_PLAYERS`):
