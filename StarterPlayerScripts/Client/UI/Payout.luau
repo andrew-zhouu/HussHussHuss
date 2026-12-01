@@ -2,8 +2,13 @@
 -- again and again, so its reward is quick and asks nothing of the player: the amount appears,
 -- goes into the HUSS Power counter, and the counter counts up as it lands, in a ring of light. A
 -- receipt under the counter names the crowd's part for a few seconds; pressing it opens the full
--- breakdown. Rare show-offs (the first, a debut on a new stage, a whole crowd locked in, a new
--- record) get the celebration card instead: Results.luau decides which a show-off gets.
+-- breakdown. Rare show-offs (a whole crowd locked in for the first time, a record in a new unit) get
+-- the celebration card instead: Results.luau decides which a show-off gets.
+-- The player's FIRST show-off (result.firstShow) has no card (the tutorial, 2026-12-01: nothing may
+-- cover the performer or the crowd, nothing to dismiss): it gets this fly-in with an accent, a
+-- FIRST SHOW OFF! tag over the amount, the new hussers as its one part, the fanfare and the crowd's
+-- roar, a longer hold, more sparks and a bigger burst on the counter (none of the motion with REDUCE
+-- EFFECTS). Payout.busy() then lasts until the amount has landed in the counter.
 --
 -- Three treatments, compared in the UI lab (`reward fly|ticker|stamp`):
 --   fly     the amount pops up over the player, then flies into the counter with a trail of sparks
@@ -107,6 +112,15 @@ local function parts(result)
 		table.insert(list, { icon = "star", text = "CHAIN", value = Format.mult(result.chainMult), color = "green" })
 	end
 	return list
+end
+
+-- The first show-off's one part: how many people it turned (the result's own count; none at 0).
+local function firstParts(result)
+	local new = math.max(0, (result.inspired or 0) - (result.rehyped or 0))
+	if new <= 0 then
+		return {}
+	end
+	return { { icon = "party", text = new == 1 and "1 NEW HUSSER!" or string.format("%d NEW HUSSERS!", new), color = "pink" } }
 end
 
 local function partChip(part, height: number, order: number, parent: Instance)
@@ -236,8 +250,7 @@ local function amountBurst(result, position: Vector2, textSize: number, parent: 
 	return group, glow, rays
 end
 
-local function partsRow(result, position: Vector2, parent: Instance)
-	local list = parts(result)
+local function partsRow(list, position: Vector2, parent: Instance)
 	if #list == 0 then
 		return nil, {}
 	end
@@ -280,22 +293,59 @@ end
 
 -- fly: the amount pops up over the player's head, holds for a beat with the crowd's part under it,
 -- then flies into the counter; a few power sparks follow it in.
+local FIRST_HOLD = 1.45 -- the first show-off's amount holds this long over him before it flies (the ordinary: 0.75)
 local function fly(result, myToken: number, landed)
 	local layer = Hud.elements().pops
-	local start = startPoint(#parts(result) > 0)
-	if Hud.counterOnTheSide() then
-		-- The counter on the side (a phone's, above UPGRADES): the amount shows well clear of it, left of it and lower,
-		-- whatever angle the show-off's camera left the player at, so its way in can be seen and it covers nothing
-		-- beside the counter while it holds.
-		local counter = Hud.pointOf(Hud.elements().power)
-		start = Vector2.new(math.min(start.X, counter.X - 340), math.max(start.Y, counter.Y + 80))
+	local accent = result.firstShow == true
+	local list = accent and firstParts(result) or parts(result)
+	local function place(): Vector2
+		local start = startPoint(#list > 0)
+		if Hud.counterOnTheSide() then
+			-- The counter on the side (a phone's, above UPGRADES): the amount shows well clear of it, left of it and lower,
+			-- whatever angle the show-off's camera left the player at, so its way in can be seen and it covers nothing
+			-- beside the counter while it holds.
+			local counter = Hud.pointOf(Hud.elements().power)
+			start = Vector2.new(math.min(start.X, counter.X - 340), math.max(start.Y, counter.Y + 80))
+			if accent then
+				-- The first one never comes down onto him: no lower than over his head.
+				start = Vector2.new(start.X, math.min(start.Y, startPoint(#list > 0).Y))
+			end
+		end
+		return start
 	end
+	local start = place()
 	local group, glow, rays = amountBurst(result, start, 62, layer)
 	grow(group, 0.35, 0.3)
 	Audio.play("ding", { pitch = 1.15, volume = 0.55 })
-	local row, chips = partsRow(result, start + Vector2.new(0, PARTS_ROOM), layer)
+	local tag = nil
+	if accent then
+		-- FIRST SHOW OFF! over the amount; it rides with the amount and goes as the amount flies.
+		tag = Kit.pill({ Name = "FirstShowOff", Text = "FIRST SHOW OFF!", Color = "orange", TextSize = 22, Height = 36, ZIndex = 33, Parent = group })
+		tag.AnchorPoint = Vector2.new(0.5, 1)
+		tag.Position = UDim2.new(0.5, 0, 0, -8)
+		grow(tag, 0.3, 0.32)
+		Audio.play("fanfare")
+		if not Audio.classic then
+			Audio.cue("erupt", { volume = 0.6 }) -- the crowd goes up with it, as it did with the card
+		end
+	end
+	local row, chips = partsRow(list, start + Vector2.new(0, PARTS_ROOM), layer)
 	revealParts(chips, 0.18, myToken)
-	task.wait(0.75)
+	if accent then
+		-- It holds longer, and keeps over his head while the camera eases home (the show-off's camera glides back
+		-- to the player's as this starts): never over him.
+		local began = os.clock()
+		while token == myToken and os.clock() - began < FIRST_HOLD do
+			local dt = RunService.RenderStepped:Wait()
+			start = start:Lerp(place(), math.min(1, dt * 12))
+			group.Position = UDim2.fromOffset(start.X, start.Y)
+			if row then
+				row.Position = UDim2.fromOffset(start.X, start.Y + PARTS_ROOM)
+			end
+		end
+	else
+		task.wait(0.75)
+	end
 	if token ~= myToken then
 		group:Destroy()
 		if row then
@@ -306,6 +356,9 @@ local function fly(result, myToken: number, landed)
 	if row then
 		shrinkAway(row, 0.16)
 	end
+	if tag then
+		shrinkAway(tag, 0.16)
+	end
 	Kit.tween(glow, 0.2, { ImageTransparency = 1 })
 	Kit.tween(rays, 0.2, { ImageTransparency = 1 })
 	Audio.play("whoosh", { pitch = 1.3, volume = 0.3 })
@@ -315,7 +368,7 @@ local function fly(result, myToken: number, landed)
 	-- Sparks: each on its own way in, landing just after the amount, one tick each; to a counter off to the side they pop
 	-- out to full size first and shrink as they arrive (to the top centre they shrink all the way, as before). None with
 	-- REDUCE EFFECTS: the amount still travels, it carries the news.
-	local sparks = Kit.still() and 0 or 7
+	local sparks = Kit.still() and 0 or (accent and 14 or 7)
 	local popOut = aside(start, target)
 	for index = 1, sparks do
 		task.delay(0.03 * index, function()
@@ -375,7 +428,7 @@ local function stamp(result, myToken: number, landed)
 	grow(group, 2.1, 0.22)
 	Audio.play("punch", { volume = 0.35 })
 	Audio.play("ding", { pitch = 1.05, volume = 0.5 })
-	local row, chips = partsRow(result, start + Vector2.new(0, 54), layer)
+	local row, chips = partsRow(parts(result), start + Vector2.new(0, 54), layer)
 	revealParts(chips, 0.2, myToken)
 	task.wait(0.95)
 	if token ~= myToken then
@@ -403,15 +456,47 @@ local function stamp(result, myToken: number, landed)
 	group:Destroy()
 end
 
--- Shows what an ordinary show-off paid. onDetails opens the full breakdown (the receipt's press).
+-- The bigger burst a first show-off's amount lands with, over the counter's own (Hud.powerBurst).
+local function bigBurst()
+	if Kit.still() then
+		return
+	end
+	local power = Hud.elements().power
+	local ring = Kit.icon("fx_glow", { Name = "FirstBurst", Size = 160, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Color = C.power, ZIndex = 0, Parent = power })
+	ring.ImageTransparency = 0
+	Kit.tween(ring, 0.8, { Size = UDim2.fromOffset(620, 620), ImageTransparency = 1 })
+	local rays = Kit.icon("fx_rays", { Name = "FirstRays", Size = 160, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Color = C.power, ZIndex = 0, Parent = power })
+	rays.ImageTransparency = 0.1
+	Kit.tween(rays, 0.9, { Size = UDim2.fromOffset(540, 540), ImageTransparency = 1, Rotation = 90 })
+	task.delay(1, function()
+		ring:Destroy()
+		rays:Destroy()
+	end)
+end
+
+-- When the last payout showed, landed and stopped being busy (os.clock), for the dev link's timing checks.
+Payout.last = nil
+
+-- Shows what an ordinary show-off paid (and the first show-off, with its accent: always the fly-in). onDetails
+-- opens the full breakdown (the receipt's press).
 function Payout.play(result, _info, onDetails)
 	token += 1
 	local myToken = token
-	local style = Payout.STYLES[Payout.style] and Payout.style or "fly"
+	local accent = result.firstShow == true
+	local style = accent and "fly" or (Payout.STYLES[Payout.style] and Payout.style or "fly")
+	local record = { shown = os.clock(), first = accent }
+	Payout.last = record
 	local function landed()
+		record.landed = os.clock()
+		if accent and token == myToken then
+			busyUntil = os.clock() -- the amount is in the counter: the announcements may come
+		end
 		if token ~= myToken then
 			Hud.releasePower(0.3)
 			return
+		end
+		if accent then
+			bigBurst()
 		end
 		Hud.powerBurst()
 		Hud.releasePower(0.8)
@@ -454,7 +539,8 @@ function Payout.play(result, _info, onDetails)
 		busyUntil = os.clock() + 1.3
 		task.spawn(stamp, result, myToken, landed)
 	else
-		busyUntil = os.clock() + 1.3
+		-- The first show-off's is busy until it lands (landed() ends it; this is only a limit).
+		busyUntil = os.clock() + (accent and 4 or 1.3)
 		task.spawn(fly, result, myToken, landed)
 	end
 end

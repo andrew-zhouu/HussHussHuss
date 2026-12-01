@@ -1,8 +1,10 @@
 -- What your own show-off paid, in one of two sizes (Andrew, 2026-11-24):
 --   an ordinary show-off   brief feedback over the game, nothing to dismiss (Payout.luau); its
 --                          receipt opens the full breakdown for whoever wants it
---   a milestone            the celebration card: the first show-off, the first whole crowd locked
---                          in, a record in a new unit (first 1M, 1B, ...) (Results.milestone)
+--   a milestone            the celebration card: the first whole crowd locked in, a record in a new
+--                          unit (first 1M, 1B, ...) (Results.milestone)
+-- The first show-off ever is the ordinary one with a first-time accent (Payout.luau; the tutorial,
+-- 2026-12-01). Results.busy() stays true until its amount has landed in the counter.
 -- The card lists every multiplier one by one, then counts the total up. `Results.mode = "card"`
 -- gives every show-off the card, as before this pass (kept as the fallback; `reward card` in the
 -- UI lab). What a show-off pays is the server's (PartyService); none of it is worked out here.
@@ -63,7 +65,6 @@ end
 -- Is this show-off a milestone, and which? nil for an ordinary one. Each kind comes a handful of
 -- times in a whole game and never in a run of routine show-offs (Andrew, 2026-11-24: no big popup
 -- every few show-offs):
---   first    the first show-off ever: the tutorial's, and the card teaches what a payout is made of
 --   lockin   the first time the player inspires a whole crowd
 --   record   a record that reaches a new unit: the first 1M show-off, then 1B, 1T, ...
 -- Not milestones, shown as a part of the ordinary payout instead (Payout.luau): a first show on a
@@ -72,9 +73,9 @@ function Results.milestone(result, info)
 	local venue = Venues.get(result.venue or (info and info.venue)) or Venues.list[1]
 	if (result.townBonus or 1) > 1 and (result.lockInsBefore or 0) == 0 then
 		return { kind = "lockin", title = string.upper(venue.name) .. " LOCKED IN!", sub = string.format("Every one of the %s is HUSSing", venue.crowdNoun) }
-	elseif result.firstShow then
-		return { kind = "first", title = "FIRST SHOW-OFF!", sub = "Every show-off turns HUSS Energy into HUSS Power" }
 	end
+	-- (The first show-off ever is no longer a card: the tutorial, 2026-12-01. It gets the ordinary fly-in with a
+	-- first-time accent, Payout.luau, so nothing covers the performer and the crowd or waits to be dismissed.)
 	local before = result.bestBefore
 	if before and before > 0 and result.payout >= 1e6 and unit(result.payout) > unit(before) then
 		return { kind = "record", title = "NEW RECORD!", sub = string.format("Your first %s HUSS Power show-off", Format.number(10 ^ (3 * unit(result.payout)))) }
