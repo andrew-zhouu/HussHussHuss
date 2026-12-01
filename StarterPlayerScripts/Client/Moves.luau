@@ -913,7 +913,13 @@ Moves.list = {
 
 -- The pilots (see pilot above): the clip and its effects module, each only if its file exists.
 pilot(Moves.list[5], "tornadoPilot", "TornadoHandles", "TornadoFX")
-pilot(Moves.list[7], "galaxyPilot", "GalaxyDribble", "GalaxyFX")
+-- Galaxy's pilot is SOLAR, or FIRST LIGHT while DevFlags.galaxyFirstLight is on (`galaxy firstlight on|off`).
+local galaxyPilots = { [false] = pilot({}, "galaxyPilot", "GalaxySolar", "SolarFX"), [true] = pilot({}, "galaxyPilot", "GalaxyDribble", "GalaxyFX") }
+local function galaxyPilot()
+	local v, entry = galaxyPilots[DevFlags.galaxyFirstLight == true], Moves.list[7]
+	entry.pilot, entry.clip, entry.begin, entry.events, entry.wave = v.pilot, v.clip, v.begin, v.events, v.wave
+end
+galaxyPilot()
 pilot(Moves.list[8], "ascensionPilot", "Ascension", "AscensionFX")
 
 -- The dev tools' view of the pilots (DevTools and the lab: `tornado|galaxy|ascension on|off|status`,
@@ -934,7 +940,10 @@ function Moves.pilotCommand(command: string, a, b): string
 	if not entry then
 		return "no such pilot: " .. tostring(command)
 	end
-	if a == "camera" then
+	if a == "firstlight" and command == "galaxy" then
+		DevFlags.galaxyFirstLight = b == "on" or b == true
+		galaxyPilot()
+	elseif a == "camera" then
 		DevFlags[entry.camera] = b == "on" or b == true
 	elseif a == "on" or a == "new" or a == true then
 		DevFlags[entry.switch] = true
