@@ -312,8 +312,12 @@ end
 function commands.intro(mode)
 	local Intro = require(script.Parent.UI.Intro)
 	if mode == "status" then
-		return string.format("active %s | taken over at %s | camera home %s s after it began | lines gone from %s s", tostring(Intro.active), Intro.hurriedAt and string.format("%.2f", Intro.hurriedAt) or "-",
+		return string.format("active %s | first HUSS at %s | stepped at %s | camera home %s s after it began | lines gone from %s s", tostring(Intro.active), Intro.hussedAt and string.format("%.2f", Intro.hussedAt) or "-", Intro.hurriedAt and string.format("%.2f", Intro.hurriedAt) or "-",
 			Intro.homeAt and string.format("%.2f", Intro.homeAt) or "-", Intro.linesGoneAt and string.format("%.2f", Intro.linesGoneAt) or "-")
+	end
+	if mode == "finish" then
+		Intro.finish()
+		return "finished"
 	end
 	if not Intro.replay then
 		return "no Intro.replay"
