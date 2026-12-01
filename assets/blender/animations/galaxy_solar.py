@@ -1,0 +1,431 @@
+"""GALAXY DRIBBLE, "SOLAR" (move 7, the approved redesign): a weightless conductor makes a miniature
+solar system out of his ball, eclipses it and snaps it back into a basketball.
+
+    blender --background --python tools/blender/make.py -- galaxy_solar
+
+5.4 s at 30 fps (frames 0..161). The brief: review/showoff-advanced/production/BRIEF_SOLAR.md. The
+effects (SolarFX.luau, another builder's) read every time from this clip's events: the names below are
+the contract; the frames may move.
+
+    0  - 22   THREE BOUNCES   contacts born1 6, born2 13, born3 20, in a row in front of him
+    22 - 36   LIFT-OFF        the third rises slowly past his open hand; he straightens, floats up 3 studs,
+                              tilts back, turns slowly to face the lens (takeoff 22)
+    36 - 50   IGNITION        cups the ball without touching it, spreads his hands; it swells to 1.8 (ignite
+                              36, sun 50)
+    50 - 70   THE PLANETS     the sun rises over his head; right underhand sweep (launch1 52), left mirrored
+                              (launch2 60), a nod (launch3 67)
+    70 - 76   THE LOUNGE      reclined, one knee up, a hand behind his head (lounge 70)
+    76 - 96   THE SYSTEM GROWS  hands from his chest press outward, he drifts up to 5 studs (grow 76)
+    96 - 108  ALIGNMENT       the right arm rises and draws slowly straight down (align 96)
+    108- 117  TOTALITY        still; the snap is cocked on 114-117 (totality 108, cock 114)
+    118       THE SNAP        one flick of the forearm, a small nod (impact 118)
+    120- 150  RE-ENTRY        he sinks upright, dribbling the sun three times (huss1 124, huss2 136, huss3 148)
+    150- 161  LANDING         the ball on his fingertips (settle 150), a bow, a heel turn, the stance 159-161
+
+Built like galaxy_dribble.py (FIRST LIGHT, kept for rollback, whose helpers this file borrows): every frame
+is a body pose in his own space placed in root space, root = T + R @ body, R a turn about the vertical.
+"""
+import importlib
+import math
+
+import bpy
+from mathutils import Matrix, Quaternion, Vector
+
+import huss_anim
+import huss_rig
+import galaxy_dribble as G
+
+NAME = "GalaxySolar"
+FPS = 30
+LAST = 161
+VENUES = ("party", "overtime")
+
+EVENTS = {"born1": 6, "born2": 13, "born3": 20, "takeoff": 22, "ignite": 36, "sun": 50, "launch1": 52, "launch2": 60,
+          "launch3": 67, "lounge": 70, "grow": 76, "align": 96, "totality": 108, "cock": 114, "impact": 118,
+          "huss1": 124, "huss2": 136, "huss3": 148, "settle": 150}
+E = EVENTS
+
+BALL_R = huss_rig.BALL_RADIUS
+STANCE = G.STANCE
+FOOT_X = G.FOOT_X
+V = G.V
+keyed, smooth = G.keyed, G.smooth
+EYE_Z = 8.6                              # no lens past this (the party's gate keep-out at scale 1.6)
+
+
+def size_at(f):
+    if f <= E["ignite"]:
+        return 1.0
+    if f <= E["sun"]:
+        return 1.0 + 0.8 * smooth(E["ignite"], E["sun"], f)
+    if f <= E["impact"]:
+        return 1.8
+    return keyed({E["impact"]: 1.8, E["huss1"]: 1.5, E["huss2"]: 1.2, E["huss3"]: 1.0}, f) if f < E["huss3"] else 1.0
+
+
+# ---- where he is: lift, yaw ----------------------------------------------------------------------------
+LIFT = {0: 0.0, 24: 0.0, 27: 0.25, 30: 1.0, 36: 2.8, 42: 3.15, 50: 3.0, 58: 3.2, 66: 3.05, 76: 3.1, 86: 4.2, 96: 5.0,
+        108: 5.05, 118: 5.0, 121: 4.9, 124: 4.3, 130: 3.1, 136: 2.0, 142: 0.9, 146: 0.2, 148: 0.0, LAST: 0.0}
+YAW_F = -160.0                            # facing the lens three-quarters after the turn
+YAW = {0: 0.0, 22: 0.0, 26: -10.0, 34: -110.0, 40: -150.0, 50: YAW_F, 76: YAW_F, 96: YAW_F + 30.0, 108: YAW_F + 30.0,
+       118: YAW_F + 30.0, 150: YAW_F + 30.0, 153: YAW_F + 30.0, 158.5: 0.0, LAST: 0.0}
+
+
+def lift(f):
+    return max(0.0, keyed(LIFT, f))
+
+
+def yaw(f):
+    return keyed(YAW, f)
+
+
+# ---- the body, his own space ----------------------------------------------------------------------------
+PELVIS = {0: V(0, -0.157, 0), 3: V(0, -0.4, 0.05), 6: V(0, -0.45, 0.05), 10: V(0, -0.32, 0.03), 13: V(0, -0.45, 0.05),
+          17: V(0, -0.32, 0.03), 20: V(0, -0.45, 0.05), 24: V(0, -0.2, 0), 30: V(0, 0.0, 0), 50: V(0, 0.0, 0),
+          70: V(0, 0.0, 0.1), 74: V(0, -0.1, 0.2), 78: V(0, 0.0, 0), 118: V(0, 0.0, 0), 124: V(0, -0.15, 0),
+          136: V(0, -0.35, 0.05), 148: V(0, -0.6, 0.08), 152: V(0, -0.3, 0), 155: V(0, -0.25, 0), 159: V(0, -0.157, 0)}
+LEAN = {0: (0, 0, 0), 6: (-8, 0, 0), 20: (-8, 0, 0), 26: (0, 0, 0), 36: (6, 0, 0), 46: (6, 0, 0), 52: (8, 0, -6),
+        60: (8, 0, 6), 66: (10, 0, 0), 70: (32, 0, -4), 75: (36, 0, -4), 80: (6, 0, 0), 96: (4, 0, 0), 108: (2, 0, 0),
+        118: (2, 0, 0), 124: (-4, 0, 0), 148: (-8, 0, 0), 152: (-2, 0, 0), 159: (0, 0, 0)}
+CHEST = {0: STANCE["chest"], 6: (-20, 0, 0), 20: (-20, 0, 0), 26: (-6, 0, 0), 36: (6, 0, 0), 46: (10, 0, 0),
+         52: (4, -12, 0), 60: (4, 12, 0), 66: (6, 0, 0), 72: (12, 0, 0), 80: (0, 0, 0), 92: (6, 0, 0), 108: (2, 0, 0),
+         118: (0, 0, 0), 124: (-14, 0, 0), 148: (-22, 0, 0), 152: (-10, 0, 0), 155: (-22, 0, 0), 159: STANCE["chest"]}
+HEAD = {0: STANCE["head"], 6: (-18, 0, 0), 20: (-18, 0, 0), 24: (10, 0, 0), 30: (30, 0, 0), 36: (28, 0, 0),
+        44: (34, 0, 0), 50: (40, 0, 0), 54: (35, 15, 0), 62: (35, -15, 0), 65: (30, 0, 0), 67: (12, 0, 0), 69: (32, 0, 0),
+        74: (40, -10, 0), 80: (30, 0, 0), 96: (34, 0, 0), 104: (25, 0, 0), 108: (30, 0, 0), 117: (30, 0, 0),
+        118: (18, 0, 0), 121: (26, 0, 0), 124: (-15, 0, 0), 148: (-18, 0, 0), 152: (-8, 0, 0), 155: (-28, 0, 0),
+        159: STANCE["head"]}
+WRIST_L = {3: V(-1.5, 2.9, -0.5), 20: V(-1.5, 2.9, -0.5), 26: V(-1.55, 3.3, -0.6), 34: V(-1.4, 3.8, -1.2),
+           38: V(-1.05, 3.9, -1.15), 44: V(-1.3, 3.95, -1.15), 50: V(-1.9, 4.1, -1.0), 54: V(-1.8, 3.0, -0.6),
+           56: V(-1.6, 2.5, -0.5), 59: V(-0.5, 3.1, -1.2), 62: V(0.5, 5.4, -0.9), 66: V(-1.5, 3.2, -0.6),
+           70: V(-0.75, 5.05, 0.35), 75: V(-0.75, 5.05, 0.35), 79: V(-0.5, 3.9, -0.9), 82: V(-0.55, 3.8, -0.95),
+           92: V(-2.0, 3.4, -1.3), 96: V(-1.9, 3.1, -1.1), 104: V(-1.5, 2.6, -0.6), 118: V(-1.5, 2.7, -0.6),
+           124: V(-1.6, 3.0, -0.4), 150: V(-1.6, 3.0, -0.4), 154: V(-1.2, 2.6, 0.5)}
+HAND_L = {3: (0, 0, 0), 34: (0, 0, -20), 38: (0, 0, -80), 44: (0, 0, -80), 50: (0, 0, -60), 56: (0, 0, 0),
+          59: (60, 0, 0), 62: (150, 0, 0), 66: (0, 0, 0), 70: (180, 0, 0), 75: (180, 0, 0), 79: (90, 0, 0),
+          82: (90, 0, 0), 92: (90, 0, -40), 96: (0, 0, 0), 154: (0, 0, 0)}
+WRIST_R = {24: V(1.5, 3.4, -0.9), 30: V(1.5, 3.9, -1.0), 34: V(1.3, 4.0, -1.3), 38: V(1.05, 3.9, -1.15),
+           44: V(1.3, 3.95, -1.15), 47: V(1.7, 3.1, -0.8), 49: V(1.55, 2.5, -0.5), 52: V(0.4, 3.2, -1.2),
+           55: V(-0.5, 5.4, -0.9), 58: V(1.5, 3.2, -0.6), 66: V(1.5, 3.2, -0.6), 70: V(2.0, 3.6, -0.4),
+           75: V(2.0, 3.6, -0.4), 79: V(0.5, 3.9, -0.9), 82: V(0.55, 3.8, -0.95), 92: V(2.0, 3.4, -1.3),
+           96: V(1.4, 4.8, -0.9), 99: V(0.6, 6.3, -0.6), 101: V(0.6, 6.3, -0.7), 108: V(0.45, 2.9, -1.45),
+           112: V(0.5, 2.9, -1.45), 116: V(1.35, 5.2, -0.45), 117: V(1.35, 5.25, -0.45), 118: V(1.5, 5.45, -0.8),
+           120: V(1.45, 5.3, -0.7)}
+HAND_R = {24: (0, 0, 20), 34: (0, 0, 20), 38: (0, 0, 80), 44: (0, 0, 80), 47: (0, 0, 40), 49: (-20, 0, 0),
+          52: (70, 0, 0), 55: (150, 0, 0), 58: (0, 0, 0), 66: (0, 0, 0), 70: (0, 0, 40), 79: (90, 0, 0), 82: (90, 0, 0),
+          92: (90, 0, 40), 96: (150, 0, 0), 101: (175, 0, 0), 108: (20, 0, 0), 112: (20, 0, 0), 116: (175, 0, -10),
+          117: (175, 0, -10), 118: (140, 0, 20), 120: (150, 0, 10)}
+FEET = {"R": {0: V(FOOT_X, 0, 0), 2: V(0.55, 0, -0.25), 22: V(0.55, 0, -0.25), 27: V(0.5, 0.05, -0.15), 34: V(0.4, 0.3, 0.05),
+              60: V(0.42, 0.25, 0.1), 70: V(0.45, 1.15, -0.95), 75: V(0.45, 1.15, -0.95), 80: V(0.4, 0.25, 0.05),
+              118: V(0.4, 0.25, 0.05), 130: V(0.45, 0.15, 0.0), 146: V(0.55, 0.0, -0.25), 150: V(0.55, 0, -0.2),
+              158: V(FOOT_X, 0, 0)},
+        "L": {0: V(-FOOT_X, 0, 0), 2: V(-0.55, 0, 0.25), 22: V(-0.55, 0, 0.25), 29: V(-0.5, 0.05, 0.2), 34: V(-0.42, 0.2, 0.25),
+              60: V(-0.42, 0.15, 0.25), 70: V(-0.45, 0.1, 0.3), 75: V(-0.45, 0.1, 0.3), 80: V(-0.42, 0.15, 0.25),
+              118: V(-0.42, 0.15, 0.25), 130: V(-0.5, 0.1, 0.2), 146: V(-0.55, 0.0, 0.25), 150: V(-0.55, 0, 0.25),
+              158: V(-FOOT_X, 0, 0)}}
+PITCH = {"R": {0: 0, 22: 0, 27: -25, 34: -45, 70: -20, 75: -20, 80: -45, 130: -40, 144: -15, 146: 0, 150: 0, 159: 0},
+         "L": {0: 0, 22: 0, 25: -15, 29: -30, 34: -50, 118: -50, 130: -40, 144: -15, 146: 0, 150: 0, 159: 0}}
+
+# ---- the ball, before it is the sun's free flight ------------------------------------------------------
+CONTACTS = {6: V(0.9, BALL_R, -1.2), 13: V(0.45, BALL_R, -1.4), 20: V(0.0, BALL_R, -1.55)}
+SUN_BODY = {36: V(0.0, 3.95, -1.2), 44: V(0.0, 4.0, -1.35), 50: V(0.0, 4.5, -2.0), 58: V(0.0, 8.6, -1.1), 76: V(0.0, 8.9, -0.6),
+            96: V(0.0, 10.4, -0.2), 118: V(0.0, 10.4, -0.2)}
+
+
+def dribble_y(f):
+    """The ball's height 3..20 (his space, from the floor): three tight dribbles."""
+    if f <= 6:
+        return 3.0 - (3.0 - BALL_R) * ((f - 3) / 3.0) ** 1.5
+    for c0, c1 in ((6, 13), (13, 20)):
+        if f <= c1:
+            mid = c0 + 3.5
+            if f <= mid:
+                return BALL_R + (3.0 - BALL_R) * (1 - (1 - (f - c0) / 3.5) ** 2)
+            return 3.0 - (3.0 - BALL_R) * ((f - mid) / 3.5) ** 1.5
+    return BALL_R
+
+
+def dribble_xz(f):
+    if f <= 9.5:
+        return CONTACTS[6]
+    if f <= 16.5:
+        return CONTACTS[6].lerp(CONTACTS[13], smooth(9.5, 13, f))
+    return CONTACTS[13].lerp(CONTACTS[20], smooth(16.5, 20, f))
+
+
+STANCE_WRIST, STANCE_HAND = G.STANCE_WRIST, G.STANCE_HAND
+
+
+def pose_at(f):
+    p = G.Pose()
+    G.stance_pose(p)
+    p.R = G.yaw_m(yaw(f))
+    p.T = Vector((0.0, lift(f), 0.0))
+    p.pelvis = keyed(PELVIS, f)
+    p.lean = tuple(keyed(LEAN, f))
+    p.chest, p.head = tuple(keyed(CHEST, f)), tuple(keyed(HEAD, f))
+    for s in ("R", "L"):
+        p.feet[s] = G.tiptoe(keyed(FEET[s], f), keyed(PITCH[s], f))
+    # left arm
+    if f <= 3:
+        u = smooth(0, 3, f)
+        p.wrists["L"] = STANCE_WRIST["L"].lerp(WRIST_L[3], u)
+        p.hands["L"] = STANCE_HAND["L"].slerp(G.q_of(HAND_L[3]), u).to_matrix()
+    elif f < 152:
+        p.wrists["L"] = keyed(WRIST_L, f)
+        p.hands["L"] = huss_anim.angles(*keyed(HAND_L, f))
+    # right arm: the stance, the dribbles (on top of the ball while it is in reach), then the table
+    if f <= 2:
+        u = smooth(0, 2, f)
+        top = Vector((CONTACTS[6].x, 3.0 + 0.944, CONTACTS[6].z + 0.2))
+        p.wrists["R"] = STANCE_WRIST["R"].lerp(top, u)
+        p.hands["R"] = STANCE_HAND["R"].slerp(Quaternion(), u).to_matrix()
+    elif f < 22:
+        b = dribble_xz(f)
+        y = max(dribble_y(f) + 1.04, 3.0 + keyed(PELVIS, f).y + 0.157 + 0.05)
+        p.wrists["R"] = Vector((b.x + 0.05, y, b.z - 0.05))
+        p.hands["R"] = Matrix.Identity(3)
+    elif f < 24:
+        u = smooth(21, 24, f)
+        b = dribble_xz(f)
+        p.wrists["R"] = Vector((b.x + 0.05, 3.0 + keyed(PELVIS, f).y + 0.2, b.z - 0.05)).lerp(WRIST_R[24], u)
+        p.hands["R"] = Quaternion().slerp(G.q_of(HAND_R[24]), u).to_matrix()
+    elif f <= 120:
+        p.wrists["R"] = keyed(WRIST_R, f)
+        p.hands["R"] = huss_anim.angles(*keyed(HAND_R, f))
+    else:
+        p.wrists["R"] = belt_wrist(f)
+        p.hands["R"] = huss_anim.angles(-10, 0, 0)
+    if f >= 150:
+        # the ball on his upturned fingertips at chest height, the bow, then home to the stance
+        k = smooth(149, 152, f)
+        show_w, show_h = V(0.85, 3.55, -1.25), G.q_of((-175, 0, 0))
+        w = p.wrists["R"].lerp(show_w, k)
+        h = G.q_of(p.hands["R"]).slerp(show_h, k)
+        home = smooth(155.5, 159, f)
+        p.wrists["R"] = w.lerp(STANCE_WRIST["R"], home)
+        p.hands["R"] = h.slerp(STANCE_HAND["R"], home).to_matrix()
+        lw = keyed(WRIST_L, min(f, 154))
+        p.wrists["L"] = lw.lerp(STANCE_WRIST["L"], home)
+        p.hands["L"] = G.q_of(huss_anim.angles(*keyed(HAND_L, min(f, 154)))).slerp(STANCE_HAND["L"], home).to_matrix()
+    if f >= 159:
+        G.stance_pose(p)
+        p.R, p.T = Matrix.Identity(3), Vector((0, 0, 0))
+        p.feet = {"R": (Vector((FOOT_X, 0, 0)), (0.0, 0.0, 0.0)), "L": (Vector((-FOOT_X, 0, 0)), (0.0, 0.0, 0.0))}
+    p.poles["pole_elbow.R"] = Vector((2.4, 3.2, 1.5))
+    p.poles["pole_elbow.L"] = Vector((-2.4, 3.2, 1.5))
+    return p
+
+
+# ---- re-entry: the three dribbles of the sun (his space, from his own floor: he sinks as he dribbles) ----
+POUNDS = (E["huss1"], E["huss2"], E["huss3"])
+HAND_TOP = 3.65                           # the wrist's height when the ball rides up into his hand (his space)
+
+
+def belt_wrist(f):
+    """The right wrist on 120..152, his space: down with each push, up with each rebound."""
+    k = {121: 0.0, 124: 1.0, 128: 0.6, 131: 0.0, 136: 1.0, 140: 0.6, 143: 0.0, 148: 1.0, 151: 0.3}
+    d = keyed(k, f)
+    return Vector((1.25, HAND_TOP - 1.2 * d, -0.75 + 0.15 * d))
+
+
+# ======================================================================================================
+# BUILD
+# ======================================================================================================
+MEMO = {}
+
+
+def build(rebuild_rig=True, venue="party"):
+    for module in (huss_rig, huss_anim, G):
+        importlib.reload(module)
+    scene = bpy.context.scene
+    if rebuild_rig or bpy.data.objects.get("R15") is None:
+        made = huss_rig.build()
+        rig, ball = made["rig"], made["ball"]
+    else:
+        rig, ball = bpy.data.objects["R15"], bpy.data.objects["Ball"]
+    huss_anim.reset(rig, ball)
+    scene.render.fps = FPS
+    scene.frame_start, scene.frame_end = 0, LAST
+    take = huss_anim.Take(rig, ball, FPS)
+    take._restyle = lambda *a, **k: None
+    take._restyle_object = lambda *a, **k: None
+    global STANCE_WRIST, STANCE_HAND
+    STANCE_WRIST, STANCE_HAND = G.STANCE_WRIST, G.STANCE_HAND
+
+    take.ik(0, "leg.R", 1)
+    take.ik(0, "leg.L", 1)
+    take.ik(0, "arm.R", 0)
+    take.ik(0, "arm.L", 0)
+    take.hips(0, 0, STANCE["hips_y"], 0)
+    take.fk(0, "hips", 0, 0, 0)
+    for j in ("chest", "head", "shoulder.R", "shoulder.L"):
+        take.fk(0, j, *STANCE[j])
+    take.fk(0, "elbow.R", STANCE["elbow.R"])
+    take.fk(0, "elbow.L", STANCE["elbow.L"])
+    take.fk(0, "wrist.R", 0, 0, 0)
+    take.fk(0, "wrist.L", 0, 0, 0)
+    take.set_frame(0)
+    for s, bone in (("R", "RightHand"), ("L", "LeftHand")):
+        STANCE_WRIST[s] = huss_rig.to_rbx(take.pb[bone].head)
+        moved = (take.pb[bone].matrix @ take.rig.data.bones[bone].matrix_local.inverted()).to_3x3()
+        STANCE_HAND[s] = (huss_rig.RBX_FROM_BL @ moved @ huss_rig.BL_FROM_RBX).to_quaternion()
+    take.ik(0, "arm.R", 1)
+    take.ik(0, "arm.L", 1)
+
+    MEMO.clear()
+    G.PTS.clear()
+    poses = {}
+    for f in range(0, LAST + 1):
+        p = pose_at(f)
+        G.apply(take, f, p)
+        poses[f] = p
+    # the ball
+    ball_at = {}
+    for f in range(0, LAST + 1):
+        p = poses[f]
+        flat = Vector((p.T.x, 0, p.T.z))
+        if f <= 2 or f >= 151:
+            continue
+        if f < 20:
+            xz = dribble_xz(f)
+            ball_at[f] = flat + p.R @ Vector((xz.x, dribble_y(f), xz.z))
+        elif f < E["ignite"]:
+            # the third does not come back down: it rises slowly past his open hand to his chest
+            c = CONTACTS[20]
+            start = flat + p.R @ c
+            target = p.point(SUN_BODY[36])
+            u = (f - 20) / (E["ignite"] - 20)
+            ball_at[f] = start.lerp(target, 1 - (1 - u) ** 1.6)
+        elif f <= E["impact"]:
+            ball_at[f] = p.point(keyed(SUN_BODY, f))
+        elif f <= 121:
+            take.set_frame(121)
+            hand = _under_hand(take, 121)
+            u = (f - E["impact"]) / (121 - E["impact"])
+            ball_at[f] = p.point(SUN_BODY[118]).lerp(hand, smooth(0, 1, u)) if f < 121 else hand
+        else:
+            ball_at[f] = None                 # set below from the hand and the floor
+    for f in range(122, 151):
+        take.set_frame(f)
+        hand = _under_hand(take, f)
+        prev = max([c for c in POUNDS if c <= f] or [121])
+        nxt = min([c for c in POUNDS if c >= f] or [151])
+        r = BALL_R * size_at(f)
+        floor = Vector((hand.x, r, hand.z))
+        if f == nxt or f == prev and prev in POUNDS:
+            ball_at[f] = floor
+        elif f < nxt and (nxt - f) <= 3:
+            k = 1 - (nxt - f) / 3.0
+            ball_at[f] = hand.lerp(floor, k ** 1.6)
+        elif prev in POUNDS and f - prev <= 4:
+            k = (f - prev) / 4.0
+            ball_at[f] = floor.lerp(hand, 1 - (1 - k) ** 2)
+        else:
+            ball_at[f] = hand
+    take.ball_hold(0, "R", 1)
+    take.ball_hold(3, "R", 0)
+    take.ball_hold(151, "R", 1)
+    spin = 0.0
+    for f in range(0, LAST + 1):
+        take.ball_size(f, size_at(f))
+        if f in ball_at and ball_at[f] is not None:
+            take.ball_at(f, *ball_at[f])
+        if 3 <= f <= 22 or 121 <= f <= 150:
+            spin += 13.0
+        elif E["ignite"] <= f <= E["impact"]:
+            spin += 3.0
+        take.ball_spin(f, spin if f <= 150 else spin, 0, 0)
+    for f in range(0, 151):
+        take.grip(f, "R", 0, 0, 0)
+    for f in range(151, LAST + 1):
+        take.set_frame(f)
+        k = 1 - smooth(155.5, 159, f)
+        if k <= 0:
+            take.grip(f, "R", 0, 0, 0)
+            continue
+        c, size, m = G.part_box(take, "RightHand")
+        on_top = c + m @ Vector((0, size.y / 2 + BALL_R + 0.02, 0))
+        full = G.grip_to(take, f, "R", on_top)
+        take.grip(f, "R", *(full * k))
+    for name, frame in EVENTS.items():
+        take.event(name, frame)
+    take.fix_quaternions()
+    MEMO["poses"] = poses
+    cameras(take, venue)
+    G._restyle_all(take)
+    scene.frame_set(0)
+    return take
+
+
+def _under_hand(take, f):
+    """Where a ball of this frame's size rides under his right hand (root space)."""
+    c, size, m = G.part_box(take, "RightHand")
+    return c + m @ Vector((0, -(size.y / 2 + BALL_R * size_at(f) + 0.02), 0))
+
+
+# ======================================================================================================
+# THE CAMERA (rough for the first export): one slow drift, keyed by beat, the gate behind the lens
+# ======================================================================================================
+def cam_keys(venue):
+    """{frame: (eye, aim, fov)} in root space at scale 1."""
+    return {
+        0: (V(2.6, 3.4, 7.6), V(-0.1, 1.4, -1.6), 50.0),
+        20: (V(2.8, 3.6, 7.8), V(-0.1, 1.8, -1.6), 50.0),
+        30: (V(5.5, 5.0, 6.5), V(0.0, 5.0, -0.6), 46.0),
+        48: (V(6.0, 6.6, 4.2), V(0.1, 7.0, -0.4), 58.0),
+        62: (V(6.6, 5.0, 6.0), V(0.0, 8.6, -0.6), 66.0),
+        76: (V(6.6, 5.0, 6.4), V(0.0, 9.0, -0.6), 68.0),
+        92: (V(4.0, 2.0, EYE_Z), V(0.0, 9.6, -1.5), 76.0),
+        100: (V(2.4, 6.0, EYE_Z), V(0.0, 9.0, 0.0), 66.0),
+        117: (V(2.4, 6.0, EYE_Z), V(0.0, 9.0, 0.0), 66.0),
+        121: (V(2.2, 6.2, 7.6), V(0.0, 9.0, 0.0), 62.0),
+        134: (V(2.0, 4.6, EYE_Z), V(0.0, 4.0, 0.0), 55.0),
+        150: (V(1.8, 4.0, EYE_Z), V(0.1, 3.2, 0.0), 48.0),
+        LAST: (V(1.6, 4.2, EYE_Z), V(0.1, 3.4, 0.0), 46.0),
+    }
+
+
+def cameras(take, venue="party"):
+    keys = cam_keys(venue)
+    take.shot("A", 0, track=False)
+    for f in range(0, LAST + 1):
+        e = keyed({k: v[0] for k, v in keys.items()}, f)
+        a = keyed({k: v[1] for k, v in keys.items()}, f)
+        fv = keyed({k: v[2] for k, v in keys.items()}, f)
+        take.cam("A", f, tuple(e), tuple(a), fov=fv, up=(0, 1, 0))
+
+
+def check(take):
+    out = []
+    low = []
+    for f in range(0, LAST + 1):
+        take.set_frame(f)
+        for part in ("RightFoot", "LeftFoot", "RightHand", "LeftHand", "Head"):
+            y = G.lowest(take, part)
+            if y < -0.08:
+                low.append("%d %s %.2f" % (f, part, y))
+        b = take.ball_where()
+        if b.y < BALL_R * take.ball.scale.x - 0.03:
+            low.append("%d ball %.2f" % (f, b.y))
+    out.append("%s below the floor: %s" % ("!" if low else " ", ", ".join(low[:16]) or "nothing"))
+    worst, misses = (0, 0, ""), {}
+    for f in range(0, LAST + 1):
+        take.set_frame(f)
+        for part, ctl in (("RightFoot", "ik_foot.R"), ("LeftFoot", "ik_foot.L"), ("RightHand", "ctl_hand.R"), ("LeftHand", "ctl_hand.L")):
+            miss = (take.pb[ctl].head - take.pb[part].head).length
+            worst = max(worst, (miss, f, part))
+            if miss > 0.08:
+                misses.setdefault(part, []).append("%d:%.2f" % (f, miss))
+    out.append("%s worst IK miss %.3f on %d (%s)" % ("!" if worst[0] > 0.15 else " ", worst[0], worst[1], worst[2]))
+    for part, frames in misses.items():
+        out.append("  IK misses over 0.08 for %s: %s" % (part, frames[:20]))
+    # the sun over his head
+    gaps = []
+    for f in range(E["sun"] + 8, E["impact"] + 1):
+        take.set_frame(f)
+        head = G.part_box(take, "Head")
+        r = BALL_R * take.ball.scale.x
+        gaps.append((G.box_gap(take.ball_where(), head) - r, f))
+    out.append("  sun's surface above his head (58-118): nearest %.2f on %d" % min(gaps))
+    return out
