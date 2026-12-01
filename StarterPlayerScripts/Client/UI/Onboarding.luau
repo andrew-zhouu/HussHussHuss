@@ -395,6 +395,14 @@ local function setPhase(phase: string)
 	if phase == session.phase then
 		return
 	end
+	if session.phase == "HUSS" and not session.introFinished then
+		-- The chip is about to arrive: the opening's lines end now (Intro.finish, TUT-B's), once.
+		session.introFinished = true
+		local ok, Intro = pcall(require, script.Parent.Intro)
+		if ok and type(Intro) == "table" and Intro.finish then
+			pcall(Intro.finish)
+		end
+	end
 	session.phase = phase
 	session.phaseSince = os.clock()
 	session.stallNow = nil
@@ -606,16 +614,28 @@ local function render()
 	local mode = inputMode()
 	local elements = Hud.elements()
 	local windowOpen = Panels.current ~= nil
+	-- Movement, for the GO stall: the last time the character moved half a stud or more.
+	local here = rootPart()
+	if here then
+		if session.lastPosition == nil or (here.Position - session.lastPosition).Magnitude > 0.5 then
+			if session.lastPosition ~= nil then
+				session.lastMove = os.clock()
+			end
+			session.lastPosition = here.Position
+		end
+	end
 	local elapsed = os.clock() - session.phaseSince
+	if phase == "GO" then
+		-- A player who is HUSSing or moving is not stalled: count from the later of the phase's start, the last HUSS
+		-- and the last movement.
+		elapsed = os.clock() - math.max(session.phaseSince, session.lastTap or 0, session.lastMove or 0)
+	end
 	local stallAfter = Onboarding.STALL[phase == "REFILL" and "HUSS" or phase]
 	if stallAfter and elapsed > stallAfter and not session.stalled[phase == "REFILL" and "HUSS" or phase] and not session.stallNow then
 		local key = phase == "REFILL" and "HUSS" or phase
 		local progress = false
 		if key == "HUSS" then
 			progress = session.lastTap > session.phaseSince
-		elseif key == "GO" then
-			local root = rootPart()
-			progress = root ~= nil and session.startPosition ~= nil and (root.Position - session.startPosition).Magnitude > 2
 		end
 		if not progress then
 			session.stalled[key] = true
@@ -740,6 +760,30 @@ local function render()
 			local size = ui.next.size2()
 			local safe = Guide.safe()
 			local obstacles = Guide.obstacles(plate, true)
+			-- The payout's receipt (under the plate in the toasts' column, or in its own place beside the counter):
+			-- kept clear, and one hanging under the plate makes the tag stand under it instead.
+			local receipts = {}
+			local toasts = Hud.slot("toasts")
+			for _, child in toasts and toasts:GetChildren() or {} do
+				table.insert(receipts, child)
+			end
+			local pops = Hud.elements().pops
+			local place = pops and pops:FindFirstChild("ReceiptPlace")
+			for _, child in place and place:GetChildren() or {} do
+				table.insert(receipts, child)
+			end
+			for _, item in receipts do
+				if item:IsA("GuiObject") and Guide.drawn(item) then
+					local q = Guide.rectOf(item, 4)
+					table.insert(obstacles, q)
+					local below = q[2] >= r[2] + r[4] - 6 and q[2] <= r[2] + r[4] + 60
+					local across = q[1] < r[1] + r[3] and r[1] < q[1] + q[3]
+					if below and across then
+						local right, bottom = math.max(r[1] + r[3], q[1] + q[3]), math.max(r[2] + r[4], q[2] + q[4])
+						r = { math.min(r[1], q[1]), r[2], right - math.min(r[1], q[1]), bottom - r[2] }
+					end
+				end
+			end
 			local topLeft = Guide.dock(r, size, 8, obstacles, safe, { "below", "right", "left", "above" }) or Vector2.new(r[1] + r[3] / 2 - size.X / 2, r[2] + r[4] + 8)
 			ui.next.show(topLeft)
 		else
