@@ -550,18 +550,23 @@ local function gatherRoom(show)
 			end
 			local cf, size = item.CFrame, item.Size
 			if wanted and (Vector3.new(cf.Position.X - centre.X, 0, cf.Position.Z - centre.Z)).Magnitude - size.Magnitude / 2 < reach then
-				-- along its longest side
-				local axis, long, r
-				if size.X >= size.Y and size.X >= size.Z then
-					axis, long, r = cf.RightVector, size.X, math.max(size.Y, size.Z) / 2
-				elseif size.Y >= size.Z then
-					axis, long, r = cf.UpVector, size.Y, math.max(size.X, size.Z) / 2
-				else
-					axis, long, r = cf.LookVector, size.Z, math.max(size.X, size.Y) / 2
-				end
-				local steps = math.max(1, math.ceil(long / 0.75))
-				for k = 0, steps do
-					table.insert(show.room, { p = cf.Position + axis * (long * (k / steps - 0.5)), r = r })
+				-- over its two longest sides (a grid; a line for a wire), with the radius of the third
+				local axes = { { cf.RightVector, size.X }, { cf.UpVector, size.Y }, { cf.LookVector, size.Z } }
+				table.sort(axes, function(x, y)
+					return x[2] > y[2]
+				end)
+				local r = axes[3][2] / 2
+				local spacing = math.max(0.75, math.sqrt(axes[1][2] * axes[2][2] / 400))
+				local n1 = math.max(1, math.ceil(axes[1][2] / spacing))
+				local n2 = axes[2][2] > 1.5 * spacing and math.ceil(axes[2][2] / spacing) or 0
+				for i = 0, n1 do
+					for j = 0, n2 do
+						local v = axes[1][1] * (axes[1][2] * (i / n1 - 0.5))
+						if n2 > 0 then
+							v += axes[2][1] * (axes[2][2] * (j / n2 - 0.5))
+						end
+						table.insert(show.room, { p = cf.Position + v, r = n2 > 0 and math.max(r, spacing * 0.5) or math.max(r, axes[2][2] / 2) })
+					end
 				end
 			end
 		end
