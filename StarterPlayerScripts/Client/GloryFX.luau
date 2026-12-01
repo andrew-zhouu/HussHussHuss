@@ -950,6 +950,9 @@ local function step(show, dt: number)
 				show.spans.least = v
 				show.spans.leastAt = string.format("f%d:%s", math.floor(f), tostring(show.limit))
 			end
+			if math.abs(show.turn or 0) > (show.spans.turnMax or 0) then
+				show.spans.turnMax = math.floor(math.abs(show.turn) + 0.5)
+			end
 			if up < (show.spans.capLeast or 1) then
 				show.spans.capLeast = math.floor(up * 100 + 0.5) / 100
 			end
@@ -1026,7 +1029,7 @@ local function finish(show)
 	if show.ctx.isLocal and show.spans and RunService:IsStudio() then
 		-- the span the room allowed at the beats (Studio only: for the venue checks)
 		local parts = {}
-		for _, name in { "spread", "glory", "impact", "huss1", "huss2", "huss3", "least", "leastAt", "capLeast" } do
+		for _, name in { "spread", "glory", "impact", "huss1", "huss2", "huss3", "least", "leastAt", "capLeast", "turnMax" } do
 			table.insert(parts, name .. " " .. tostring(show.spans[name]))
 		end
 		print(string.format("[GloryFX] span at scale %.2f %s: %s", show.s, tostring(show.ctx.venue), table.concat(parts, ", ")))
