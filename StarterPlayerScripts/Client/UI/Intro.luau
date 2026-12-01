@@ -1,9 +1,9 @@
 -- The opening for brand-new players (the tutorial, 2026-12-01): no black card. The three lines that set up
 -- the whole joke appear over the live game in the sky at the top of the screen, one at a time, while the camera eases from a
 -- wide view (high and far behind him: the dark court in front of him, the lit party beyond) into the ordinary
--- play camera. He has full control from the first frame: nothing here takes or blocks input, and his first
--- HUSS or first step (or a turn of the camera) sends the camera home within a third of a second and fades the
--- lines. Alone under one light: a soft pool on the court round him and a light on him keep his outline and his
+-- play camera. He has full control from the first frame and nothing he does cancels it: nothing here takes or
+-- blocks input, a HUSS lets the ease run on (home within a second of it), a step or a turn of the camera brings it
+-- home within a third of a second, and the lines keep their schedule; Intro.finish() ends it. Alone under one light: a soft pool on the court round him and a light on him keep his outline and his
 -- ball readable from the wide view, until his first HUSS turns the HUSS light on (it fades, no pop). It plays only on a first
 -- join. Intro.active while it runs. REDUCE EFFECTS / Reduce Motion: no camera move and no pops, the lines
 -- fade in and out over the play camera.
@@ -43,12 +43,14 @@ local HOLD_UNTIL = 2.7 -- the lines fade from here when nobody did anything: gon
 -- so no line is ever on screen with the play camera's tilt, where the party's roof would reach them
 local FADE = 0.35
 local EASE = 3.0 -- the wide view to the play camera, untouched
-local HURRY = 0.3 -- the rest of the way home after his first HUSS or step
+local HURRY = 0.3 -- the rest of the way home after his first step (or a turn of the camera, or Intro.finish)
+local HUSS_HOME = 1.0 -- after his first HUSS the ease runs on and is home within this (or at EASE, if sooner)
 -- The wide view, from his focus: this far back from him (away from the party), this high, looking at a point this
 -- far toward the party; the lens a little narrower than the play camera's.
 local WIDE = { back = 18, up = 4.4, ahead = 40, aimUp = -2.1, fov = 60 } -- (from the spawn: inside the court's fence, nearly level, so the party sits under the caption band and he at about 0.55-0.73 of the height)
 
 local runId = 0
+local current = nil -- the opening running now: { run, finish }
 local lights: { Light }? = nil -- the light on him while the opening's light is on
 
 local function smooth(k: number): number
@@ -159,7 +161,13 @@ local function play()
 	if hrp then
 		lightHim(hrp)
 	end
-	local hurried: number? = nil -- os.clock() of his first HUSS or step
+	-- What he does never cancels the opening (Andrew: "Let the camera establish the venue while the player is already
+	-- able to move or HUSS"). A HUSS lets the camera's ease run on, faster, home within HUSS_HOME of it; a step (or a turn
+	-- of the camera) needs the play camera: home in HURRY. The lines keep their own schedule either way; only
+	-- Intro.finish() (the tutorial's next prompt) cuts them short.
+	local hurried: number? = nil -- os.clock() of his first step or camera turn
+	local hussedAt: number? = nil -- os.clock() of his first HUSS
+	local finishing = false -- Intro.finish(): the lines go now
 	local hurryFrom: CFrame? = nil
 	local hurryFov = 70
 	local cameraDone = reduced or not (camera and humanoid and hrp)
@@ -169,6 +177,18 @@ local function play()
 			hurried = os.clock()
 		end
 	end
+	local function hussed()
+		if not hussedAt then
+			hussedAt = os.clock()
+		end
+	end
+	current = {
+		run = myRun,
+		finish = function()
+			finishing = true
+			hurry()
+		end,
+	}
 	if not cameraDone then
 		-- Wait for the play camera to be on him (it is on the frame he spawns, normally), then measure it: where it
 		-- stands relative to the point it looks at, and that point relative to him.
@@ -210,8 +230,10 @@ local function play()
 			end
 			Intro.homeAt = os.clock() - started
 			Intro.hurriedAt = hurried and (hurried - started) or nil
+			Intro.hussedAt = hussedAt and (hussedAt - started) or nil
 		end
-		RunService:BindToRenderStep(STEP, Enum.RenderPriority.Camera.Value + 1, function()
+		local k = 0 -- how far along the ease is, 0..1: 1/EASE a second, or faster after a HUSS
+		RunService:BindToRenderStep(STEP, Enum.RenderPriority.Camera.Value + 1, function(dt)
 			if runId ~= myRun then
 				finish(false)
 				return
@@ -237,7 +259,13 @@ local function play()
 				VFX.baseFov = hurryFov + (homeFov - hurryFov) * e
 				return
 			end
-			local k = (now - started) / EASE
+			local rate = 1 / EASE
+			if hussedAt then
+				-- After a HUSS the ease runs on at whatever pace lands it HUSS_HOME after the HUSS (never slower).
+				local left = HUSS_HOME - (now - hussedAt)
+				rate = left > 0.02 and math.max(rate, (1 - k) / left) or math.huge
+			end
+			k = math.min(1, k + dt * rate)
 			if k >= 1 then
 				finish(true)
 				return
@@ -259,7 +287,7 @@ local function play()
 			end
 		end))
 	end
-	table.insert(connections, HussController.tapped:Connect(hurry))
+	table.insert(connections, HussController.tapped:Connect(hussed))
 	if humanoid and hrp then
 		-- His first step (the controls' move direction, or his feet carrying him: a jump, a walk by other means) also
 		-- takes over, with or without the camera move.
@@ -273,7 +301,7 @@ local function play()
 
 	local start = os.clock()
 	local shown = 0
-	while runId == myRun and not hurried and os.clock() - start < HOLD_UNTIL do
+	while runId == myRun and not finishing and os.clock() - start < HOLD_UNTIL do
 		local t = os.clock() - start
 		for index, entry in labels do
 			if index > shown and t >= entry.line.at then
@@ -287,10 +315,10 @@ local function play()
 	end
 	Intro.linesGoneAt = os.clock() - start
 	for _, entry in labels do
-		Kit.tween(entry.label, hurried and 0.25 or FADE, { TextTransparency = 1 })
-		Kit.tween(entry.stroke, hurried and 0.25 or FADE, { Transparency = 1 })
+		Kit.tween(entry.label, finishing and 0.25 or FADE, { TextTransparency = 1 })
+		Kit.tween(entry.stroke, finishing and 0.25 or FADE, { Transparency = 1 })
 	end
-	task.wait(hurried and 0.3 or FADE + 0.05)
+	task.wait(finishing and 0.3 or FADE + 0.05)
 	holder:Destroy()
 	-- The camera finishes on its own clock (it may still be easing home when the lines have gone).
 	while runId == myRun and not cameraDone do
@@ -301,6 +329,15 @@ local function play()
 	end
 	if runId == myRun then
 		Intro.active = false
+		current = nil
+	end
+end
+
+-- Ends the opening now, if it is running: the lines fade within 0.25 s and the camera comes home (HURRY) if it is not
+-- there yet. TUT-A's flow calls it when the tutorial's first prompt changes, so the lines never share the screen with it.
+function Intro.finish()
+	if current and current.run == runId then
+		current.finish()
 	end
 end
 
