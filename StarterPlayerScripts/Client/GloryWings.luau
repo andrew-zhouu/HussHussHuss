@@ -84,6 +84,7 @@ local TUNE = {
 	ruffle = 14, -- degrees of the coverts' ruffle as the wing wakes (pose.ruffle)
 	breathe = 0.025, -- the slow swell of a held spread (pose.breathe)
 	breathePeriod = 2.4,
+	envelopeSeconds = 0.55, -- the room check's envelope: the wing's volume over about one beat
 	-- the stagger of the unfurl: each joint's share of `open`
 	openShoulder = { 0, 0.5 },
 	openElbow = { 0.2, 0.75 },
@@ -423,24 +424,27 @@ local function compute(self, t: number, base: CFrame, diameter: number, now, dt:
 	-- the right wing's volume in the ball's frame, and the share of the full span it was drawn at
 	local scale = G / (D * (0.05 + 0.95 * size))
 	self.box = { xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax, zmin = zmin, zmax = zmax, root = root * D, scale = scale }
-	-- the envelope: every pose the wing has taken this move, at full span (a stable volume for the room
-	-- check: it does not pump with the strokes)
+	-- the envelope: every pose the wing has taken over the last beat (TUNE.envelopeSeconds), at full span:
+	-- a volume for the room check that does not pump with the strokes, yet follows the move's shapes
 	if scale > 0.2 and size > 0.5 then
 		local r0 = root * D
 		local function full(v: number, r: number): number
 			return r + (v - r) / scale
 		end
-		local env = self.envelope
-		local b = { xmin = full(xmin, r0.X), xmax = full(xmax, r0.X), ymin = full(ymin, r0.Y), ymax = full(ymax, r0.Y),
-			zmin = full(zmin, r0.Z), zmax = full(zmax, r0.Z) }
-		if not env or math.abs(env.d - D) > 0.02 * D then
-			b.root, b.d = r0, D
-			self.envelope = b
-		else
-			env.xmin, env.xmax = math.min(env.xmin, b.xmin), math.max(env.xmax, b.xmax)
-			env.ymin, env.ymax = math.min(env.ymin, b.ymin), math.max(env.ymax, b.ymax)
-			env.zmin, env.zmax = math.min(env.zmin, b.zmin), math.max(env.zmax, b.zmax)
+		local boxes = self.envBoxes or {}
+		self.envBoxes = boxes
+		table.insert(boxes, { t = t, xmin = full(xmin, r0.X), xmax = full(xmax, r0.X), ymin = full(ymin, r0.Y), ymax = full(ymax, r0.Y),
+			zmin = full(zmin, r0.Z), zmax = full(zmax, r0.Z) })
+		while #boxes > 1 and (boxes[1].t < t - T.envelopeSeconds or boxes[1].t > t) do
+			table.remove(boxes, 1)
 		end
+		local env = { root = r0, xmin = math.huge, xmax = -math.huge, ymin = math.huge, ymax = -math.huge, zmin = math.huge, zmax = -math.huge }
+		for _, bx in boxes do
+			env.xmin, env.xmax = math.min(env.xmin, bx.xmin), math.max(env.xmax, bx.xmax)
+			env.ymin, env.ymax = math.min(env.ymin, bx.ymin), math.max(env.ymax, bx.ymax)
+			env.zmin, env.zmax = math.min(env.zmin, bx.zmin), math.max(env.zmax, bx.zmax)
+		end
+		self.envelope = env
 	end
 	-- sizes only when the scale changes
 	local key = math.floor(math.log(math.max(G, 1e-3)) * 50 + 0.5) -- 2% steps

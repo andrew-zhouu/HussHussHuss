@@ -6,15 +6,16 @@
 -- fallbacks) and the real ball (its place and size every frame, as CharacterFX draws it):
 --   0-44     THE STONE LIFT   the built lift's sounds and dust
 --   gold     the ball turns luminous gold from his palms upward in four frames, its seams fine bright
---            lines; the venue sinks a little (ShowDim 0.4, the performer only); the chord's root
+--            lines; the venue sinks a little (ShowDim 0.25, the performer only); the chord's root
 --   shiver   the ball shivers
 --   unfurl   the WINGS (GloryWings) grow from its two sides and unfurl to `spread` (the third); a few
 --            feathers shake loose
 --   beat1    the first downstroke; `beat2` the second; a soft breath of air on each; a thin shaft of
 --            light comes down onto the ball
---   letgo    the shaft widens into the column round them both, gold motes rise in it (the fifth)
---   rise     the second pair, of pure light, opens beyond the first (gone by take + 2)
---   glory    thin gold rays of uneven length open behind the disc; near silence; the octave
+--   letgo    the shaft widens into the column, behind both the disc and him for each client's lens;
+--            gold motes rise and feathers hang in it (the fifth)
+--   glory    the disc stands above his head (the clip's), the wings from its sides; thin gold rays of
+--            uneven length open behind it; near silence; the octave
 --   take     the rays fade; the wings half fold up and back into the V of the dive (`dive`)
 --   brake    they open flat and beat down once, hard, onto
 --   impact   the stage: a ring of gold light out along the floor through the crowd, feathers blast
@@ -25,9 +26,10 @@
 --   catch    the slap; one last feather comes down past him
 --
 -- Rules: nothing of ours between the lens and his body (wings, feathers and motes are hidden where
--- they cross it for the client drawing them; the column and the rays are drawn behind him); no
--- full-frame flash, wash or fog; Reduce Effects keeps the wings and the shapes, fewer loose feathers,
--- no second pair, thinner rays; DevFlags.ascensionCameraOnly (and VFX.quiet) leave out every picture
+-- they cross it or come close to the lens, for the client drawing them; the column, its feathers and
+-- the rays stand behind whichever of the disc and him is farther from that lens); the wings' span is
+-- limited by the venue round them (they fade if there is no room); no full-frame flash, wash or fog;
+-- Reduce Effects keeps the wings and the shapes, fewer loose feathers, thinner rays; DevFlags.ascensionCameraOnly (and VFX.quiet) leave out every picture
 -- made here; every sound is one the game already has (Audio, SoundBank). Every look value is in TUNE
 -- (live: require(GloryFX).TUNE.x = y).
 
@@ -586,7 +588,7 @@ local function collectRoom(venue: string, centre: Vector3): { any }
 						if n2 > 0 then
 							v += axes[2][1] * (axes[2][2] * (j / n2 - 0.5))
 						end
-						table.insert(out, { p = cf.Position + v, r = n2 > 0 and math.max(r, spacing * 0.5) or math.max(r, axes[2][2] / 2) })
+						table.insert(out, { name = item.Name, p = cf.Position + v, r = n2 > 0 and math.max(r, spacing * 0.5) or math.max(r, axes[2][2] / 2) })
 					end
 				end
 			end
@@ -647,6 +649,7 @@ local function roomFor(show, base: CFrame, D: number): number
 	local reach = math.max(env.xmax, -env.ymin, env.ymax, math.abs(env.zmin), env.zmax) + 2 * margin
 	local c = base.Position
 	local allowed = 1
+	show.limit = nil
 	for _, o in show.room do
 		local d = o.p - c
 		local m = margin + o.r
@@ -665,7 +668,10 @@ local function roomFor(show, base: CFrame, D: number): number
 			side(qx, env.xmin, env.xmax, root.X)
 			side(q.Y, env.ymin, env.ymax, root.Y)
 			side(q.Z, env.zmin, env.zmax, root.Z)
-			allowed = math.min(allowed, k)
+			if k < allowed then
+				allowed = k
+				show.limit = o.name
+			end
 		end
 	end
 	return math.clamp(allowed, 0, 1)
@@ -871,7 +877,11 @@ local function step(show, dt: number)
 		pose.span = math.max(span, TUNE.spanMin)
 		pose.alpha = smooth(0, TUNE.spanMin, span)
 		if f >= at.spread and f < at.fold then
-			show.spans.least = math.min(show.spans.least or 1, math.floor(span * 100 + 0.5) / 100)
+			local v = math.floor(span * 100 + 0.5) / 100
+			if v < (show.spans.least or 1) then
+				show.spans.least = v
+				show.spans.leastAt = string.format("f%d:%s", math.floor(f), tostring(show.limit))
+			end
 		end
 		for _, name in { "spread", "glory", "impact", "huss1", "huss2", "huss3" } do
 			if not show.spans[name] and f >= at[name] then
@@ -945,7 +955,7 @@ local function finish(show)
 	if show.ctx.isLocal and show.spans and RunService:IsStudio() then
 		-- the span the room allowed at the beats (Studio only: for the venue checks)
 		local parts = {}
-		for _, name in { "spread", "glory", "impact", "huss1", "huss2", "huss3", "least" } do
+		for _, name in { "spread", "glory", "impact", "huss1", "huss2", "huss3", "least", "leastAt" } do
 			table.insert(parts, name .. " " .. tostring(show.spans[name]))
 		end
 		print(string.format("[GloryFX] span at scale %.2f %s: %s", show.s, tostring(show.ctx.venue), table.concat(parts, ", ")))
