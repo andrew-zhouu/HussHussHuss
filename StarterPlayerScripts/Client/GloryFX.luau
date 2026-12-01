@@ -80,7 +80,7 @@ local TUNE = {
 	hideRadius = 0.55, -- studs x scale round the line from the lens to his head and chest
 	nearLens = 2.2, -- studs x scale: feathers this close to the lens are not drawn
 	-- the second pair, of light
-	lightPair = true,
+	lightPair = false, -- the optional second pair of pure light: off (it read as two cheap yellow cones)
 	lightBack = 0.35, -- x diameter behind the first
 	-- the column
 	shaftWidth = 0.7, -- x ball diameter, the thin shaft onto the ball
@@ -88,15 +88,15 @@ local TUNE = {
 	columnHeight = 70, -- studs x scale above the stage
 	columnBack = 1.2, -- studs x scale behind the disc for the lens
 	columnColor = Color3.fromRGB(255, 226, 160),
-	columnAlpha = 0.7, -- the transparency of each of its three nested bands at full
+	columnAlpha = 0.6, -- the transparency of each of its three nested bands at full
 	poolAlpha = 0.72,
 	poolLight = 2.2,
-	motes = 26, -- a second
+	motes = 34, -- a second
 	rimLight = 0.9,
 	-- the rays of the glory
-	rays = 22,
-	rayLength = { 2.2, 5.2 }, -- x ball radius, uneven
-	rayWidth = 0.22, -- studs x scale at the root
+	rays = 30,
+	rayLength = { 2.0, 6.5 }, -- x ball radius, uneven
+	rayWidth = 0.13, -- studs x scale at the root
 	rayColor = Color3.fromRGB(255, 214, 120),
 	rayAlpha = 0.25,
 	-- feathers
@@ -430,7 +430,7 @@ local function build(show)
 	motes.Texture = VFX.TEXTURES.spark
 	motes.LightEmission = 1
 	motes.LightInfluence = 0
-	motes.Brightness = 3
+	motes.Brightness = 5
 	motes.Rate = 0
 	motes.Speed = NumberRange.new(2 * s, 4 * s)
 	motes.EmissionDirection = Enum.NormalId.Top
@@ -520,11 +520,11 @@ end
 
 -- The room ------------------------------------------------------------------------------------------
 -- What the wings could touch round the stage: at the party its strings of bulbs (wires and bulbs) and the
--- gate; at OVERTIME its walls, columns and CO2 jets. Each part is kept as points along its longest
+-- gate; at OVERTIME its walls, columns, CO2 jets, the truss and its spots, the ceiling and the oculus. Each part is kept as points along its longest
 -- side, a stud or less apart, with the radius of its other two.
 local ROOM = {
 	party = { "Wire", "Bulb", "Gate", "Sign" },
-	overtime = { "Wall", "Column", "Co2", "Led" },
+	overtime = { "Wall", "Column", "Co2", "Led", "Truss", "Oculus", "Ceiling", "Spot", "HouseRule", "Emblem", "Lintel", "Cornice" },
 }
 
 local function gatherRoom(show)
@@ -698,7 +698,7 @@ local function stepLight(show, f: number, lens: Vector3)
 		if not show.visual or rays <= 0.01 then
 			ray.beam.Enabled = false
 		else
-			local shimmer = 0.85 + 0.15 * math.sin(show.t * 2.1 + ray.phase)
+			local shimmer = 0.82 + 0.18 * math.sin(show.t * 1.1 + ray.phase)
 			local dir = frame:VectorToWorldSpace(Vector3.new(math.cos(ray.angle), math.sin(ray.angle), 0))
 			local back = -look * r * 0.6
 			ray.a0.WorldPosition = centre + back + dir * r * 0.75
@@ -812,6 +812,17 @@ local function step(show, dt: number)
 		end
 		stepLight(show, f, lens)
 		stepFeathers(show, dt, lens, points)
+		-- feathers hang and drift in the column behind him from the letting go to the taking
+		if f >= at.letgo and f < at.take and show.t - (show.columnFeather or 0) > 0.22 / VFX.density() then
+			show.columnFeather = show.t
+			local away = (show.ballPos - lens) * Vector3.new(1, 0, 1)
+			away = away.Magnitude > 0.05 and away.Unit or Vector3.zero
+			local side = Vector3.yAxis:Cross(away)
+			local s = show.s
+			local at2 = show.ballPos + away * (ball.Size.X * 0.6 + 1.2 * s) + side * (math.random() - 0.5) * 6 * s
+				+ Vector3.new(0, (math.random() - 0.3) * 7 * s, 0)
+			feather(show, at2, Vector3.new(0, 0.4 * s, 0), 3.4)
+		end
 		-- the last feather comes down past him
 		if not show.lastFeather and f >= at.catch - 4 then
 			show.lastFeather = true
