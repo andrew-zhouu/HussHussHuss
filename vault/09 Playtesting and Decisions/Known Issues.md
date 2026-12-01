@@ -1,7 +1,7 @@
 ---
 area: playtesting
 status: reference
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 # Known Issues
 
@@ -121,9 +121,34 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 
 **The three pilots (moves 5, 7 and 8 behind their switches, on `showoff-advanced`) have these faults left,** from their builders' notes of 2026-11-30 ([[Advanced Show-Offs]], [[Playtest Log]]):
 - *Tornado Handles:* the wind bed is one looped whoosh and sounds thin; with the effects the game ran at about 43 fps in one Studio measurement; a small step in his facing at the hand-over at both ends (the HUSS stance sits a few degrees off the clip's).
-- *Galaxy Dribble:* from the low eye the moon landing reads as him lying in the air; in the swing shot he is under the aimed share of the picture and the background crowd stretches at the edges; the hands miss their targets by up to a quarter of a stud on the belt's low pushes and the palm look; the stars' orbit and births not judged frame by frame; at OVERTIME a club column at the picture's edge on one low frame.
-- *ASCENSION:* on the shoulder the right arm passes into the ball's edge, and the press sweeps the ball across his head for two or three frames; the second apex is seen from behind mid-turn; on Andrew's avatar the surfer's soles sit a hair above the ball and the seat of the sit floats a little; the shins dip into the ball on the deepest squats; OVERTIME's "NO HUSSING INDOORS" sign was not checked (not in the venue dump).
+- *Galaxy Dribble, First Light (behind `galaxyFirstLight` since 2026-12-01):* from the low eye the moon landing reads as him lying in the air; in the swing shot he is under the aimed share of the picture and the background crowd stretches at the edges; the hands miss their targets by up to a quarter of a stud on the belt's low pushes and the palm look; the stars' orbit and births not judged frame by frame; at OVERTIME a club column at the picture's edge on one low frame.
+- *ASCENSION, The Mirror Ball (behind `ascensionMirrorBall` since 2026-12-01):* on the shoulder the right arm passes into the ball's edge, and the press sweeps the ball across his head for two or three frames; the second apex is seen from behind mid-turn; on Andrew's avatar the surfer's soles sit a hair above the ball and the seat of the sit floats a little; the shins dip into the ball on the deepest squats; OVERTIME's "NO HUSSING INDOORS" sign was not checked (not in the venue dump).
 - *All three:* the dance floor's own neon stays fairly bright while `ShowDim` darkens the party; nobody has judged them at full speed or heard them.
+
+**SOLAR and GLORY (moves 7 and 8 behind `galaxyPilot` and `ascensionPilot`, on `showoff-advanced`) have these faults left,** from their builders' notes of 2026-12-01 ([[Advanced Show-Offs]], [[Playtest Log]]):
+- *SOLAR:* at the lowest graphics quality the sun reads whiter than gold, and at the highest the corona is a little grey far out.
+- *SOLAR:* the planets are small in the wide shot once the orbits have grown; the ringed giant is not always in it.
+- *SOLAR:* OVERTIME's laser beams are not faded with the dark (only parts are).
+- *SOLAR:* the re-entry was judged from stills chosen by eye, not from logged frame numbers.
+- *GLORY:* at the lowest graphics quality the rays and the column barely register against the sky.
+- *GLORY:* at the party at character sizes of about 1.5 the wings' span drops to about a quarter for a moment while he hangs (frame 74): a bulb of the front string is at their height. Full span at every beat at 1.0 and at the cap. A faster rise at large sizes would clear it; a glide under the string was tried and reverted.
+- *SOLAR:* from the crowd's side the eclipse's disc sits over the top of his head at totality (he faces the cinematic's lens on the gate's side then).
+- *GLORY:* at the lowest graphics quality the gold ball reads as a flat bright disc; its painted shadow band is too faint.
+- *GLORY:* the column is a camera-facing band.
+- *GLORY:* at the party at 1.0 the wings' span dips for a moment between beats; the party at 1.6 was not re-measured on the final clip.
+- *GLORY:* the OVERTIME take's first two seconds are covered by the venue's unlock popup.
+- *Both:* nobody has judged them at full speed or heard them; two players in one server not tested; no real device.
+
+**SOLAR's dark ignores SHOW-OFF CINEMATICS.** With the setting off, SOLAR's dark and colour grade still apply to the performer's own picture, as the other pilots' `ShowDim` does. Left as it is on purpose after the code review. *From the code review, 2026-12-01.*
+
+> [!question] Open question
+> Should a show-off with SHOW-OFF CINEMATICS off still darken and grade the performer's own picture? Andrew's call.
+
+**Flipping `ascensionMirrorBall` in the middle of a run re-routes the rest of that clip's events** to the other pilot's effects. Development only (a dev command in Studio). Left as it is after the code review, 2026-12-01.
+
+**At `ShowDim`'s full level a performer can go black in a low-quality recording:** at a low graphics quality the engine drops point lights, so he and the crowd lose their light. SOLAR avoids it with a lower level and a fill of its own. *Studio recordings at Level01, 2026-12-01.*
+
+**Every recording so far shows the lowest graphics quality.** Studio's play quality on the development PC is Level01 (the Studio setting, found on 2026-12-01; it was already so), so every recording made so far, of every move, has no bloom and few lights. One take each of SOLAR and GLORY was recorded at Level21 and the setting put back. Anything that glows has to be checked at both ends. See [[Animation Lab]].
 
 **An asset fails to load at start:** `rbxassetid://203785492`, "Asset type does not match requested type", three times a session in the game and in the lab (*Studio output, 2026-11-24*), and still in the regression check of 2026-11-30. Two observations disagree on its cause: one entry recorded it as not traced; another, undated, attributed the same warning to the test account's avatar, not the game, and called it safe to ignore. Neither was confirmed: the cause is not settled.
 

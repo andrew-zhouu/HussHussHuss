@@ -17,10 +17,13 @@ the contract; the frames may move.
     70 - 76   THE LOUNGE      reclined, one knee up, a hand behind his head (lounge 70)
     76 - 96   THE SYSTEM GROWS  hands from his chest press outward, he drifts up to 5 studs (grow 76)
     96 - 108  ALIGNMENT       the right arm rises and draws slowly straight down (align 96)
-    108- 117  TOTALITY        still; the snap is cocked on 114-117 (totality 108, cock 114)
-    118       THE SNAP        one flick of the forearm, a small nod (impact 118)
-    120- 150  RE-ENTRY        he sinks upright, dribbling the sun three times (huss1 124, huss2 136, huss3 148)
-    150- 161  LANDING         the ball on his fingertips (settle 150), a bow, a heel turn, the stance 159-161
+    108- 117  TOTALITY        still; the snap is cocked up and out to his side by 110 and held to 117
+                              (totality 108, cock 114)
+    118       THE SNAP        one flick of the forearm and wrist, a nod, a small dip (impact 118); the camera
+                              holds the eclipse and the diamond ring to 124
+    124- 150  RE-ENTRY        gravity comes back: the sun falls past him and hits the stage (huss1 128), then
+                              two more bounces as he sinks (huss2 139, huss3 150)
+    150- 161  LANDING         the ball on his fingertips (settle 152), a bow, a heel turn, the stance 159-161
 
 Built like galaxy_dribble.py (FIRST LIGHT, kept for rollback, whose helpers this file borrows): every frame
 is a body pose in his own space placed in root space, root = T + R @ body, R a turn about the vertical.

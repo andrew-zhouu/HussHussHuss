@@ -1,7 +1,7 @@
 ---
 area: animation
 status: implemented
-updated: 2026-11-30
+updated: 2026-12-01
 sources:
   - lab.project.json
   - lab/LabServer.server.luau
@@ -55,6 +55,8 @@ An assistant cannot watch a video, so the lab's review tools turn a recording in
 3. `tools/lab/cut.py` cuts the recording on those flashes into one clip per take, at full speed.
 4. `tools/lab/sheet.py` lays a take's frames out as one picture, each stamped with its time, for reading poses and spacing. `tools/lab/look.sh` does 3 and 4 on the newest recording.
 5. `tools/lab/pair.py` puts two clips side by side with labels: before and after.
+
+Studio's play quality on the development PC is Level01, the lowest (found on 2026-12-01; it was already so): every recording made so far, of every move (one take each of SOLAR and GLORY apart), has no bloom and few lights. Check anything that glows at both Level01 and Level21, and put the setting back after a Level21 take ([[Known Issues]]).
 
 > [!warning] What frames cannot tell
 > Poses, spacing, contacts and holds can be read from frames. Whether it *feels* good at speed cannot. That judgement is Andrew's, from the clips.

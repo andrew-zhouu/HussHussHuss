@@ -1,7 +1,7 @@
 ---
 area: animation
 status: mixed
-updated: 2026-11-30
+updated: 2026-12-01
 sources:
   - StarterPlayerScripts/Client/Moves.luau
   - StarterPlayerScripts/Client/ShowOffController.luau
@@ -13,10 +13,15 @@ sources:
   - StarterPlayerScripts/Client/TornadoFX.luau
   - StarterPlayerScripts/Client/GalaxyFX.luau
   - StarterPlayerScripts/Client/AscensionFX.luau
+  - StarterPlayerScripts/Client/SolarFX.luau
+  - StarterPlayerScripts/Client/GloryFX.luau
+  - StarterPlayerScripts/Client/GloryWings.luau
   - StarterPlayerScripts/Client/ShowDim.luau
   - assets/blender/animations/tornado_handles.py
   - assets/blender/animations/galaxy_dribble.py
   - assets/blender/animations/ascension.py
+  - assets/blender/animations/galaxy_solar.py
+  - assets/blender/animations/ascension_glory.py
   - ReplicatedStorage/Shared/WorldSpec.luau
   - ReplicatedStorage/Shared/DevFlags.luau
   - ReplicatedStorage/Shared/Config.luau
@@ -238,7 +243,7 @@ The procedural moves (1, 2 and 3 after their front view, and 5, 7 and 8) share `
 ## Production: the three pilots
 
 > [!success] Implemented on `showoff-advanced` as pilots, 2026-11-30; not on `main`, and none is the production move
-> Built in parallel, one workstream each ([[Decision Log]], "Ship the animations"). Each move is a clip with a camera per venue plus an effects module, behind a switch in [DevFlags.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ReplicatedStorage/Shared/DevFlags.luau) that is off by default and read only in Studio: `tornadoPilot` (move 5), `galaxyPilot` (move 7), `ascensionPilot` (move 8). With a switch off the move is exactly the old procedural one. In a Studio playtest F8 steps through them (all off, Tornado, Galaxy, ASCENSION, all off); the dev link has `tornado|galaxy|ascension on|off|status` and `<name> camera on|off` (the move with none of its own effects). The wiring is `pilot()` and `Moves.PILOTS` in [Moves.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/Moves.luau). All three wait for Andrew to play them. What was measured is in [[Playtest Log]].
+> Built in parallel, one workstream each ([[Decision Log]], "Ship the animations"). Each move is a clip with a camera per venue plus an effects module, behind a switch in [DevFlags.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ReplicatedStorage/Shared/DevFlags.luau) that is off by default and read only in Studio: `tornadoPilot` (move 5), `galaxyPilot` (move 7), `ascensionPilot` (move 8). With a switch off the move is exactly the old procedural one. In a Studio playtest F8 steps through them (all off, Tornado, Galaxy, ASCENSION, all off); the dev link has `tornado|galaxy|ascension on|off|status` and `<name> camera on|off` (the move with none of its own effects). The wiring is `pilot()` and `Moves.PILOTS` in [Moves.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/Moves.luau). All three wait for Andrew to play them. What was measured is in [[Playtest Log]]. Since 2026-12-01 `galaxyPilot` and `ascensionPilot` play SOLAR and GLORY; the Galaxy and ASCENSION described here also need `galaxyFirstLight` or `ascensionMirrorBall` on (see The second round).
 
 **Tornado Handles, *The Eye*** ([tornado_handles.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/assets/blender/animations/tornado_handles.py), [TornadoFX.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/TornadoFX.luau)).
 - **As built:** a wind check, the ball pounded into the floor, one lap of the ball at the ankles, the knees and the waist and two overhead that drag him into a spin; he stamps to a stop and stands dead still in the eye, the ball spinning on a fingertip. Then a wind-up, the pound in a sumo squat, a turning rise, the catch on the finger, three strokes for the HUSS beats with his back to the crowd, the weather presenter, one spin back to the stance. One unbroken camera take per venue.
@@ -272,16 +277,31 @@ The procedural moves (1, 2 and 3 after their front view, and 5, 7 and 8) share `
 
 ## The second round: SOLAR and GLORY
 
-> [!todo] Planned: approved by Andrew on 2026-11-30 ([[Decision Log]], "Galaxy Dribble becomes SOLAR; ASCENSION turns heavenly, winged and golden; the Tornado stays a pilot"); in production, nothing of it is built or verified yet
-> **Galaxy Dribble, *SOLAR*** replaces *First Light* as the direction. Three low dribbles each leave a small glowing orb; he does not catch the third bounce and rises weightless with the ball; between his hands it swells into a small sun; with two sweeps of an arm and a nod he sends the orbs into orbit, where each becomes its own planet (an ice world, a ringed giant, an ocean world with a moon); he presses the system outward until the outer orbits pass over the crowd; he draws the planets into one line, the nearest covers the sun (the eclipse, blue and violet, a pearly corona, everything still); he snaps his fingers (the impact): a diamond-ring glint, the light returns; gravity comes back gently and on three dribbles of the sun (the HUSS beats) the planets spiral back into it and it is his ball again. The sun hovers above him and the orbits pass over his head, so the planets do not cross his body. Time's suspension is local and made of the move's own things.
->
-> **ASCENSION, *GLORY*** keeps the stone lift and replaces the rest. At the lockout the ball turns luminous gold and broad feathered wings unfurl from it; its wingbeats lift him hanging by one hand; he lets go and floats in a column of light; at the apex the winged ball stands exactly behind him for the lens, so its wings are his and its disc his halo, with thin gold rays behind it; he takes it overhead and comes down under its wings; the landing is the impact (a gold ring and feathers out through the crowd); three strongman poses on the HUSS beats, the last with the wings flexing as he flexes; the wings fold and the ball drops into his palm. The venue stays bright; nothing is blacked out.
->
-> **The wing's references** (linked, not copied): the [winged sun disc](https://en.wikipedia.org/wiki/Winged_sun) for the silhouette at full spread; a [bird's wing](https://en.wikipedia.org/wiki/Bird_wing) and its [flight feathers](https://en.wikipedia.org/wiki/Flight_feather) for three joints and three feather groups that fold like a fan; a large bird's [take-off](https://en.wikipedia.org/wiki/Bird_flight) for the quick closed downstroke, the slower parted upstroke and the lag of the tips; the [Winged Victory of Samothrace](https://en.wikipedia.org/wiki/Winged_Victory_of_Samothrace) for wings swept up and back behind the body; the [seraphim](https://en.wikipedia.org/wiki/Seraph) of Byzantine mosaics for an optional second pair of light; Bernini's Gloria over the [Chair of Saint Peter](https://en.wikipedia.org/wiki/Chair_of_Saint_Peter) for a crown of thin uneven rays; [crepuscular rays](https://en.wikipedia.org/wiki/Crepuscular_rays) for a shaft of light that shows against darker air.
->
-> **Rollback.** *First Light* and *The Mirror Ball* stay in the tree as built. The plan is that `galaxyPilot` and `ascensionPilot` play the new versions and two further switches bring the old pilots back; with a pilot switch off a move is still the old procedural one.
->
-> **Tornado Handles** stays a pilot until Andrew has judged it at full speed with its sound.
+> [!success] Implemented on `showoff-advanced` as pilots, 2026-12-01; not on `main`, and neither is the production move
+> The directions Andrew approved on 2026-11-30 ([[Decision Log]], "Galaxy Dribble becomes SOLAR; ASCENSION turns heavenly, winged and golden; the Tornado stays a pilot"), built in two workstreams and merged (SOLAR in 3b0c9ae and 8db1f58, GLORY in d420314). The same switches as before, off by default and read only in Studio, F8 stepping through them: with `galaxyPilot` on, move 7 is SOLAR; with `ascensionPilot` on, move 8 is GLORY. `DevFlags.galaxyFirstLight` (`galaxy firstlight on|off`) and `DevFlags.ascensionMirrorBall` (`ascension mirrorball on|off`) bring back *First Light* and *The Mirror Ball* (above). With a pilot switch off the move is the old procedural one. The wiring is in [Moves.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/Moves.luau). An independent code review read the effects modules before the merges; its findings were fixed in 3a559ff (SOLAR) and 9dcf938 (GLORY). Both wait for Andrew to play them.
+
+**Galaxy Dribble, *SOLAR*** ([galaxy_solar.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/assets/blender/animations/galaxy_solar.py), [SolarFX.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/SolarFX.luau)).
+- **As built:** three low dribbles each leave a small orb at knee height; he rises weightless and the ball becomes a sun between his hands, then hovers above him. Two arm sweeps and a nod send the orbs into orbit, each becoming its planet (ice, a ringed giant, an ocean world with a moon); the orbits widen, sized and tilted per venue, and pass over his head. The planets line up and the nearest covers the sun: the eclipse is drawn for each client's own camera. He snaps his fingers (the impact): the disc slides off, a diamond ring, the light comes back. The camera holds on the eclipse through the snap; the sun's fall to the stage is the first HUSS, and on each beat a planet dives into the sun, which cools back into his ball.
+- **The dark is the performer's own:** `ShowDim` below its full level, a colour grade of the move's own that follows it, the venue's bulbs, balloons and LEDs faded for his picture only, and a fill on him that does not depend on the engine's lights (a light toward the lens and a `Highlight`). A client far from the performer draws none of the move's pictures.
+- **Where it differs from the brief:** the brief asked for `ShowDim` at full and a tint of at most 8%; at a low graphics quality the full dark turns him black, so the dark is shallower, the grade deeper and the fill added (the lead's call, 2026-12-01). The HUSS beats come a few frames later than the brief's, so the camera can hold the diamond ring before the sun falls. On the way down the planets chase the falling sun in tight orbits round it and dive in one per bounce.
+- **Known faults** (the builder's notes): at the lowest graphics quality the sun reads whiter than gold (a gold orb at the highest), and at the highest the corona is a little grey far out; the planets are small in the wide shot once the orbits have grown, and the ringed giant is not always in it; OVERTIME's laser beams are not faded with the dark (only parts are); the re-entry was judged from stills chosen by eye, not from logged frames.
+
+**ASCENSION, *GLORY*** ([ascension_glory.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/assets/blender/animations/ascension_glory.py), [GloryFX.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/GloryFX.luau), [GloryWings.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/GloryWings.luau)).
+- **As built:** the stone lift of *The Mirror Ball*; at the lockout the ball turns gold and wings grow from its sides and unfurl: the wings belong to the ball. Its wingbeats lift him in surges, hanging by one hand; he lets go and floats in a column of light. At the apex the winged disc stands above his head for the lens, thin uneven gold rays behind it. He takes it overhead and swoops down under its wings, braked by one hard beat; the landing is the impact (a gold ring out through the crowd, feathers). Three strongman poses on the HUSS beats, a stroke before each and a flex of the wings on the third; the wings fold and the ball drops into his palm.
+- **The wings** (`GloryWings`): three joints and three feather groups a wing, a quick closed downstroke and a slower parted upstroke from the clip's beats, the joints and feathers lagging; the span is limited by the room round the ball (the party's strings, bulbs and gate; OVERTIME's walls, columns, truss and jets). Wings, feathers and motes are hidden where they cross him for the drawing client's lens; the column and rays are drawn behind him. The venue dims only slightly, for the performer.
+- **Where it differs from the brief:** the disc stands above his head, not exactly behind it (the brief's sight rule allowed it behind his head, never over it): behind his head only a rim of gold showed and the picture was a man with angel's wings and a halo ([[Decision Log]], 2026-12-01). The optional second pair of light, from the seraphim, was tried and removed: it read as two yellow cones over the disc. The apex was raised after the first takes to about nine studs under his feet, so the rise reads as an ascension. The venue dims less than the brief asked.
+- **Known faults:** at the lowest graphics quality the gold ball reads as a flat bright disc and the rays and the column are faint against the sky; the column is a camera-facing band; at the party at character sizes of about 1.5 the wings' span drops to about a quarter for a moment while he hangs (a bulb of the front string at their height; full span at every beat at every size tested); flipping `ascensionMirrorBall` in the middle of a run re-routes the rest of the clip's events (development only).
+
+**The wing's references** (linked, not copied): the [winged sun disc](https://en.wikipedia.org/wiki/Winged_sun) for the silhouette at full spread; a [bird's wing](https://en.wikipedia.org/wiki/Bird_wing) and its [flight feathers](https://en.wikipedia.org/wiki/Flight_feather) for three joints and three feather groups that fold like a fan; a large bird's [take-off](https://en.wikipedia.org/wiki/Bird_flight) for the quick closed downstroke, the slower parted upstroke and the lag of the tips; the [Winged Victory of Samothrace](https://en.wikipedia.org/wiki/Winged_Victory_of_Samothrace) for wings swept up and back behind the body; the [seraphim](https://en.wikipedia.org/wiki/Seraph) of Byzantine mosaics for the second pair of light (removed); Bernini's Gloria over the [Chair of Saint Peter](https://en.wikipedia.org/wiki/Chair_of_Saint_Peter) for a crown of thin uneven rays; [crepuscular rays](https://en.wikipedia.org/wiki/Crepuscular_rays) for a shaft of light that shows against darker air.
+
+> [!warning] Unverified
+> - **Nobody has judged either at full speed in person.** The lead read 30 fps Studio recordings, nearly all at the lowest graphics quality ([[Animation Lab]]).
+> - **The sound has not been heard.**
+> - **Two players in one server** were not tested; what others see is from the code.
+> - **Nothing ran on a real device.**
+> - **The review fixes** (SOLAR 3a559ff and 5df3a53, GLORY 9dcf938 to fda8ee8) were run in Studio by the builders and again in the integration check of the merged build ([[Playtest Log]], 2026-12-01), but the recordings sent to Andrew are from before them, and no Level21 take exists of the final build.
+
+**Tornado Handles** stays a pilot until Andrew has judged it at full speed with its sound.
 
 ## Agreed for the whole pass
 

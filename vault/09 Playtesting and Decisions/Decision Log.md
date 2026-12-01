@@ -1,13 +1,31 @@
 ---
 area: playtesting
 status: log
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 # Decision Log
 
 Decisions that shaped the game, newest first, with who made them and why. Entries are not rewritten; if a decision is reversed, add a new entry that links back. Use the [[Decision Entry]] template.
 
 "Andrew" means a direction he gave. "Claude" means a call made during development that he may want to change.
+
+---
+
+## 2026-12-01: How SOLAR and GLORY were built; the graphics quality the recordings were made at
+
+**By:** Claude (the lead), while carrying out Andrew's approval of 2026-11-30 (the entry below); every item is his to change. **Status:** in force for the two pilots on `showoff-advanced`; neither is the production move, and both wait for him to play them ([[Advanced Show-Offs]]).
+
+- **SOLAR: the camera holds on the eclipse through the snap, and the sun's fall is the first HUSS.** The three bounces moved a few frames later inside the same length. **Why:** in the first takes the camera left at the snap, so the diamond ring had two frames and the picture cut to confetti; the eclipse is the moment he called the signature.
+- **SOLAR: the dark is the performer's own, and it is not `ShowDim`'s full level.** A lower `ShowDim` level, a colour grade of the move's own that follows it, the venue's bulbs, balloons and LEDs faded for his picture only, and a fill on him that does not depend on lights. **Why:** his safeguards (a local presentation, nothing shared); and at the lowest graphics quality the performer went black in the full dark during the lift-off, which his visibility rule forbids.
+- **SOLAR: with SHOW-OFF CINEMATICS off, the dark and the grade still apply.** **Why:** that is what the other pilots' dimming already does. **Open for him:** whether "cinematics off" should also mean "no darkening".
+- **GLORY: at the apex the winged disc stands above his head, not behind it.** **Why:** behind his head only a rim of gold showed and the picture was a man with angel's wings and a halo, the thing he warned against (*"generic angel wings pasted onto the avatar"*). Above his head the viewer sees that the wings are the ball's.
+- **GLORY: the apex was raised to about nine studs under his feet.** **Why:** at four studs he barely left the stage; the air over both stages is empty (the party's strings of bulbs are beyond the stage's edge, OVERTIME's truss is far above).
+- **GLORY: the second pair of wings, of light, was tried and removed.** **Why:** it rendered as two flat yellow cones at both graphics qualities; it was optional in his brief.
+- **GLORY: the apex, the landing and the three poses are filmed from the gate's side,** so in those beats he faces away from the party's crowd. **Why:** at the size cap a crowd-side picture puts the gate's beam behind him. For spectators the winged disc is in front of and above him; the column and the rays are drawn behind whichever of the two is farther from each viewer's own camera.
+- **GLORY: the wings' span is limited by the room and grows as the ball rises clear of it.** **Why:** at full span low down they would pass through the party's strings of bulbs, and shrinking the design everywhere would cost the apex its span.
+- **Both: the HUSS beats and the impact moved inside the move.** Length, power, cost and the payout's time are unchanged.
+- **Recordings were all at the lowest graphics quality.** Studio's play quality on the development PC is Level01; this was found on 2026-12-01 and was already so. Every take of every move before that day therefore shows no bloom and few lights. **From now on** each new move gets one take at the highest level as well (the setting is put back and read back in the same slot), and anything that glows is tuned to hold at both ends.
+- **Two builders per move and an independent code review before merging.** One builder for the clip and its cameras, one for the effects, in the move's worktree, with the clip's event names as the contract. **Why:** his demand for parallel work. The review found a multiplayer defect in each effects module that no take from the performer's camera could show (SOLAR: the eclipse's disc turned see-through near a camera and had no distance limit; GLORY: the column and the rays lay across his body for crowd-side viewers); both were fixed before the merge.
 
 ---
 

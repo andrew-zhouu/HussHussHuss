@@ -1,13 +1,43 @@
 ---
 area: playtesting
 status: log
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 # Playtest Log
 
 Dated results, newest first. Entries are not rewritten; a correction is a new entry. Each says what was run, on which build, and what kind of evidence it is. Use the [[Playtest Entry]] template.
 
 Numbers here are a record of what was true on the date. The current values live in the code.
+
+---
+
+## 2026-12-01: The merged build with SOLAR and GLORY: integration check and crowd-side takes
+
+**Build:** `showoff-advanced`, the main pass on 10ca9fc and the final re-run on eab4d44, which carries both moves' review fixes and the two fixes this check led to. **Kind of evidence:** Studio playtests of the game place built from the main checkout, driven through the dev link by a test agent, nobody at the controls; a compile check of every script; camera, HUD, `ClientFX` and Lighting compared before and after each move; takes and stills with the camera held in the crowd (the performer's own client, cinematics off); frame times sampled over each move; everything at Level01. Not a second client, not a person, no sound.
+
+- **Compile:** 155 scripts, none failing.
+- **Every pilot off:** moves 7 and 8 are the old procedural moves; real show-offs paid at 5.417 s and 6.202 s.
+- **The switches:** `galaxy on` plays `GalaxySolar`, `galaxy firstlight on` plays `GalaxyDribble`; `ascension on` plays `AscensionGlory`, `ascension mirrorball on` plays `Ascension`; `tornado on` plays `TornadoHandles`. `Moves.cyclePilot`, which F8 calls, steps Tornado, Galaxy, ASCENSION, all off.
+- **Real show-offs with the pilots on:** at the party SOLAR paid at 5.400 s and GLORY at 6.215 s; at OVERTIME at the size cap 5.417 s and 6.201 s. After each the camera was Custom, the HUD on, nothing of the move left in `ClientFX` or Lighting, exposure and ambient as before.
+- **Skip:** SOLAR at 2.8 s and GLORY at 2.5 s: everything back half a second later, the payout on time. SOLAR's own grade stays neutral in Lighting until the move ends, then goes.
+- **Back to back:** SOLAR, GLORY, the Tornado, each started as soon as the cooldown allowed: clean.
+- **Frame time, Level01, in Studio:** SOLAR 59.8 frames a second on average, worst frame 26.7 ms; GLORY 60.0 and 22.0 ms.
+- **From the crowd's side, SOLAR:** the first take showed the party's gate arch lit white at totality by the move's own lights. Fixed in 5df3a53 (every light of the move is a spot aimed at him that ends at the floor; the wide light at the snap is gone). Stills at totality at 1.0 and 1.6 on the final build: the arch is not lit; none of the move's lights reaches it. From the crowd the eclipse's disc sits over the top of his head at totality.
+- **From the crowd's side, GLORY:** he stays visible under the winged disc and the column is behind him (the builder's take, after 9dcf938). With the HUD on, the wings at the apex pass under the viewer's own top bar.
+- **GLORY's wings against the room** (the module's span log): full span at every beat at the party and OVERTIME at 1.0 and at the cap. Between beats at the party: 0.88 at the lowest at 1.0; at about 1.5 the span drops to about a quarter for a moment while he hangs (frame 74, a bulb of the front string at the wings' own height); the run at 1.63 showed no drop. A shallower beat (kept) and a turned axis (kept) did not clear it; a glide under the string was tried and reverted.
+
+**Not covered:** a person at full speed; the sound by ear; a second client (what another player's own client draws); a real device; Level21 on the final build (the Level21 takes are from before the review fixes).
+
+---
+
+## 2026-12-01: SOLAR and GLORY, the second-round pilots of moves 7 and 8
+
+**Build:** `showoff-advanced`; SOLAR's takes on 2af15a4 (clip 2e38345), GLORY's on 38ea6ab (clip 80e697b), both before their review fixes (3a559ff, 9dcf938); each behind its pilot switch ([[Advanced Show-Offs]]). **Kind of evidence:** Studio playtests of the game place on Andrew's avatar, driven through the dev link, nobody at the controls; sight checks at both venues at character scale 1.0 and 1.6 with half frames; recordings at 30 frames a second with Studio in front, at Level01 (the PC's Studio setting, see [[Known Issues]]) and one take of each at Level21, read as frame sheets by the lead; an independent code review of `SolarFX`, `GloryFX` and `GloryWings`. Not judged at full speed by a person; silent recordings. From the builders' notes.
+
+- **SOLAR:** at the party at 1.0 and OVERTIME at 1.6 it plays with no SolarFX errors, at 30 fps with Studio in front. A skip at 2.8 s in the dark left no SolarFX folder, grade or faded part, `ShowDim` at 0 and the camera back to Custom. Reduce Effects, the camera-only switch (no picture of the move's own), *First Light* behind its switch and the pilot off (the original move) all clean. At OVERTIME the club's LEDs went dark through the dark. The orbits, checked offline over the clip's sun path at 1.0 and 1.6, keep every venue part out of a planet's reach. At Level01 the sun reads whiter than gold; at Level21 it is a gold glow and the corona bigger and greyer.
+- **GLORY:** the wings' span, measured on their real volume, at full share at the party at spread, glory, landing and the HUSS beats at 1.0 and 1.6 (0.92 at the landing at 1.6), and at every beat at OVERTIME at 1.0 and 1.6. A skip at 1.6 s ends clean with `ShowDim` back to 0; Reduce Effects, the camera-only switch, the pilot off (the original move 8) and *The Mirror Ball* behind its switch play with no errors. Payout 6.20 to 6.22 s on every run. No GloryFX error in any console.
+
+**Not covered:** a person at full speed; the sound by ear; two players in one server; a real device; either move after its review fixes (GLORY's are being checked in Studio now); GLORY at the party at 1.6 on its final clip.
 
 ---
 
