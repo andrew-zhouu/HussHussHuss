@@ -11,6 +11,20 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-12-01: The UI polish list, the merged build: the last stills, the menu's sizes, the pad's faces
+
+**Build:** `ui-polish-2` at bf4cbc6 (316344b with `showoff-advanced` 8db1f58 merged in: SOLAR's review fixes), in its own Studio window. **Kind of evidence:** one Studio playtest of three minutes driven through the dev link, nobody at the controls; stills; sizes and positions read from the running client and server.
+
+- **It compiles:** 104 scripts, no errors. The console after the session: no script error, and the two asset warnings of the entries below.
+- **The default on a desktop** (late profile, four boosts and the LOCK IN badge): the counter above UPGRADES and no lab tag on the HUD, in his viewport and at the 16:9 preset; no overlaps, 35 design pixels kept on the right edge at both. The lab's `power top` beside it: no overlaps, 65.
+- **The menu, in design pixels:** on a desktop SHOP is 208 by 88 and each of the other four 96 by 88; on the phone preset SHOP is 142 by 66 and each of the others 66 by 66. REWARDS' tab read CLAIM! at text size 18 on a desktop (the tab 73 by 28) and 15 on the phone (63 by 25).
+- **The pad's faces, read from the built parts at both venues:** the same five parts from the kit's builder at each, the ring round the base 26 studs across under a stage of 24. Their top faces stand at five different heights, the nearest two 0.04 studs apart (the stage's own top and the lit ring on it). The orange ring's top is 0.08 studs under the stage's top at the party and half a stud under it at OVERTIME. No other visible part inside the pad's footprint has its top level with any of the five.
+- **Stills from low on the approach at both venues:** a clean orange ring round a dark stage, SHOW OFF read left to right by whoever faces the crowd.
+
+**Not covered:** as the entry below. A still cannot show a flicker that comes and goes as the camera moves; the heights say nothing is there to cause one.
+
+---
+
 ## 2026-12-01: The UI polish list after Andrew's answers: the two places for a desktop's HUSS Power, the cap on HUSS words, one pad for every venue
 
 **Build:** `ui-polish-2`, the working tree on 6e33fc0 (`showoff-advanced` with SOLAR merged in; the commit this entry is in), in its own Studio window on its own dev link port. **Kind of evidence:** Studio playtests driven through the dev link and Studio's own tools, nobody at the controls; stills; recordings read frame by frame (Studio was not in front, so 15 pictures a second); the lab's overlap check; counts and values read from the running client and server. Pictures: `review/ui-polish-2/` (local).
