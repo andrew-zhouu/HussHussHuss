@@ -10,9 +10,10 @@
 --   THE STOP     stop         the stars hold their breath (their twinkle stops); the ball's streak ends
 --   THE SWING    grab-release the three stars lift off the floor and circle the still ball
 --   THE THROW    release-throw they wind into the ball as it comes away with him
---   FIRST LIGHT  impact       from the contact point two arms of blue-white star points unroll flat
---                             along the floor (a spiral), a warm core settles to one bright star; the
---                             lights come back slowly with a violet tint
+--   FIRST LIGHT  impact       the stage becomes the galaxy: two arms of overbright star points, one and a
+--                             half turns each inside the rim, unroll flat along the floor round a warm
+--                             core, a faint scatter past the rim; the dark holds to 118, then the lights
+--                             come back slowly with a violet tint
 --   ORION'S BELT huss1-3      a star at each pound, three in a row
 -- Sound (Audio's own sounds only): a rising note per bounce, silence at the stop, a deep note and a
 -- bloom on FIRST LIGHT, the pounds' dry bounces (the HUSS chant is CharacterFX's, on huss1-3).
@@ -48,9 +49,10 @@ local VIOLET = Color3.fromRGB(232, 220, 255)
 local EVENT_FRAMES = { takeoff = 10, star1 = 14, star2 = 25, star3 = 38, stop = 46, grab = 63, swing = 67, handstand = 90,
 	release = 97, land = 100, throw = 103, impact = 105, catch = 120, huss1 = 124, huss2 = 136, huss3 = 148 }
 
-local SPIRAL_POINTS = 40 -- per arm
-local SPIRAL_REACH = 45 -- studs at scale 1 (x reach)
-local SPIRAL_PITCH = math.tan(math.rad(22.5))
+local SPIRAL_POINTS = 45 -- per arm, inside the stage
+local SPIRAL_TURNS = 1.5
+local RIM_IN, RIM_OUT = 1.5, 11.5 -- studs from the stage's centre (the stage's rim is at 12)
+local SCATTER = 10 -- fainter points per arm past the rim
 local OVERBRIGHT = 5 -- the stars' glow, times a normal light (LightInfluence 0)
 local MIN_SCREEN = 0.011 -- a point is never smaller than this share of the picture's height
 local STAGE_RADIUS = 12 -- WorldSpec: both venues' show-off stages -- a point is never smaller than this share of the picture's height
@@ -111,7 +113,7 @@ end
 -- An overbright glow on a part: one particle that lives as long as the part, the four-pointed sparkle
 -- texture facing the lens at OVERBRIGHT x a normal light, so it survives the performer's darkened
 -- picture (ShowDim). Its Size can be changed while it lives.
-local function glowOn(part: BasePart, size: number, color: Color3): ParticleEmitter
+local function glowOn(part: BasePart, size: number, color: Color3, brightness: number?): ParticleEmitter
 	local a = Instance.new("Attachment")
 	a.Parent = part
 	local e = Instance.new("ParticleEmitter")
@@ -119,7 +121,7 @@ local function glowOn(part: BasePart, size: number, color: Color3): ParticleEmit
 	e.Enabled = false
 	e.LightEmission = 1
 	e.LightInfluence = 0
-	e.Brightness = OVERBRIGHT
+	e.Brightness = brightness or OVERBRIGHT
 	e.LockedToPart = true
 	e.Speed = NumberRange.new(0)
 	e.Lifetime = NumberRange.new(30)
@@ -230,9 +232,15 @@ end
 
 -- FIRST LIGHT: two arms of points unrolling along the floor from the contact point.
 local function firstLight(show, ctx)
+	-- The stage is the galaxy: two arms of about one and a half turns each, from radius RIM_IN to RIM_OUT
+	-- round the stage's centre (he lands at its edge), closer together near the core, the arms
+	-- separated by dark lanes, and a thin, fainter scatter past the rim. Stage units: the stage does not
+	-- grow with him. The throw's contact point gets its own flare and dust ring.
 	local ball = ctx.ball
-	local center = ball and Vector3.new(ball.Position.X, show.floorY, ball.Position.Z) or show.slam
+	local contact = ball and Vector3.new(ball.Position.X, show.floorY, ball.Position.Z) or show.slam
+	local center = Vector3.new(ctx.ground.X, show.floorY, ctx.ground.Z)
 	local s = show.s
+	closingRing(show, contact + Vector3.new(0, 0.08, 0))
 	show.core = ghost(show, Vector3.one * 0.9 * s, CFrame.new(center + Vector3.new(0, 0.3 * s, 0)), WARM)
 	show.core.Shape = Enum.PartType.Ball
 	local light = Instance.new("PointLight")
@@ -243,9 +251,10 @@ local function firstLight(show, ctx)
 	light.Parent = show.core
 	show.coreLight = light
 	show.coreBorn = os.clock()
-	local count = math.max(16, math.floor(SPIRAL_POINTS * VFX.density() + 0.5))
-	local r0, r1 = 1.4 * s, SPIRAL_REACH * s
-	local turns = math.log(r1 / r0) / SPIRAL_PITCH -- radians from r0 to r1
+	glowOn(show.core, 2.4 * s, WARM)
+	local count = math.max(20, math.floor(SPIRAL_POINTS * VFX.density() + 0.5))
+	local turns = SPIRAL_TURNS * TAU
+	local pitch = math.log(RIM_OUT / RIM_IN) / turns
 	-- the arms start pointing away from the lens, so the first points never lie between him and it
 	local camera = workspace.CurrentCamera
 	local toLens = camera and (camera.CFrame.Position - center) * Vector3.new(1, 0, 1) or Vector3.new(0, 0, 1)
@@ -255,13 +264,22 @@ local function firstLight(show, ctx)
 		for i = 1, count do
 			local u = (i - 1) / (count - 1)
 			local theta = turns * u
-			local r = r0 * math.exp(SPIRAL_PITCH * theta)
+			local r = RIM_IN * math.exp(pitch * theta)
 			local a = a0 + arm * math.pi + theta
-			local jitter = (math.random() - 0.5) * 0.25 * s
-			local p = center + Vector3.new(math.cos(a) * r + jitter, 0, math.sin(a) * r - jitter)
+			local jitter = (math.random() - 0.5) * 0.12 * r / RIM_OUT
+			local p = center + Vector3.new(math.cos(a) * (r + jitter), 0, math.sin(a) * (r + jitter))
+			p = Vector3.new(p.X, show.floorY + 0.18 * s, p.Z)
+			local size = (0.34 - 0.12 * u + (math.random() - 0.5) * 0.05) * s
+			table.insert(show.points, { pos = p, size = size, at = 12 / 30 * u ^ 0.85, phase = math.random() * TAU })
+		end
+		-- the faint scatter past the rim, along the arm's continuation
+		for i = 1, math.floor(SCATTER * VFX.density() + 0.5) do
+			local theta = turns + (i + math.random()) * 0.35
+			local r = RIM_IN * math.exp(pitch * theta) * (1 + (math.random() - 0.5) * 0.15)
+			local a = a0 + arm * math.pi + theta
+			local p = center + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
 			p = Vector3.new(p.X, floorUnder(show, p) + 0.18 * s, p.Z)
-			local size = (0.32 - 0.1 * u + (math.random() - 0.5) * 0.06) * s
-			table.insert(show.points, { pos = p, size = size, at = 12 / 30 * u ^ 0.85, phase = math.random() * TAU, glint = i % 3 == 1 })
+			table.insert(show.points, { pos = p, size = 0.2 * s, at = 12 / 30 + i * 0.03, phase = math.random() * TAU, faint = true })
 		end
 	end
 	show.lightAt = os.clock()
@@ -279,7 +297,7 @@ local function stepPoints(show, now: number)
 			part.Color = STAR:Lerp(BLUE, 0.35 + 0.3 * math.sin(point.phase))
 			point.part, point.t0 = part, now
 			-- an overbright glow round each point, so it stays the brightest thing with the exposure down
-			point.glow = glowOn(part, point.size * 3, part.Color)
+			point.glow = glowOn(part, point.size * 3, part.Color, point.faint and 1.6 or nil)
 			if point.glint then
 				point.bars = {}
 				for _ = 1, 2 do
