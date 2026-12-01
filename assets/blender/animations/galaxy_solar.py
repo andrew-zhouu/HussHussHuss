@@ -374,8 +374,8 @@ def cam_keys(venue):
         0: (V(2.6, 3.4, 7.6), V(-0.1, 1.4, -1.6), 50.0),
         20: (V(2.8, 3.6, 7.8), V(-0.1, 1.8, -1.6), 50.0),
         30: (V(8.2, 5.2, 5.6), V(0.0, 5.0, -0.6), 44.0),
-        36: (V(10.0, 6.4, 2.4), V(0.0, 6.2, -0.6), 40.0),
-        48: (V(7.0, 6.4, 1.6), V(0.0, 6.6, -0.6), 58.0),          # in, while the lens widens
+        36: (V(10.0, 6.4, -1.0), V(0.0, 6.2, -0.6), 40.0),        # 75 degrees round to his left: the sun beside him
+        48: (V(7.0, 6.4, -0.6), V(0.0, 6.6, -0.6), 58.0),         # in, while the lens widens
         56: (V(7.2, 4.0, 4.2), V(0.0, 8.6, -0.6), 64.0),
         70: (V(6.6, 3.4, 5.6), V(0.0, 8.8, -0.6), 66.0),
         78: (V(6.2, 3.0, 6.6), V(0.0, 9.2, -0.8), 68.0),
@@ -396,6 +396,7 @@ def ORBIT_ROOM(f):
     return keyed({E["sun"]: 2.5, E["launch3"]: 6.0, E["grow"]: 6.0, E["align"]: 9.0, E["impact"]: 9.0, E["huss1"]: 4.0, E["huss3"]: 0.0}, f)
 
 
+CORONA = 2.6                              # the corona's reach above the sun's centre, in sun radii
 MIN_SIZE = 0.38                           # his height in the picture, at least
 BAND = 0.74                               # him and the sun inside this share of the half-height
 LOCKED = (100, 117)                       # square on, still, through the alignment and totality
@@ -413,6 +414,8 @@ def camera_plan(take, venue="party"):
         pts, ball = G.body_points(take, f)
         r = BALL_R * size_at(f)
         union = list(pts) + [ball + Vector((0, r, 0)), ball - Vector((0, r, 0)), ball + Vector((r, 0, 0)), ball - Vector((r, 0, 0))]
+        if E["sun"] <= f <= E["impact"] + 4:
+            union.append(ball + Vector((0, CORONA * r, 0)))         # room for the corona above the sun
         orbit = ORBIT_ROOM(f)
         if orbit:
             union += [ball + Vector((dx, 0, dz)) for dx, dz in ((orbit, 0), (-orbit, 0), (0, orbit), (0, -orbit))]
@@ -421,6 +424,8 @@ def camera_plan(take, venue="party"):
         aim[f] = (lo + hi) / 2
         want = G.fov_for(eye[f], aim[f], union, BAND)
         core = list(pts) + [ball + Vector((0, r, 0)), ball - Vector((0, r, 0))]
+        if E["sun"] <= f <= E["impact"] + 4:
+            core.append(ball + Vector((0, CORONA * r, 0)))
         need = G.fov_for(eye[f], aim[f], core, BAND)                 # him and the sun, always
         y0, y1, _x0, _x1 = G.extent(eye[f], aim[f], pts)
         cap = math.degrees(2 * math.atan((y1 - y0) / (2 * MIN_SIZE)))  # him never under MIN_SIZE
