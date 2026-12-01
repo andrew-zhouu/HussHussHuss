@@ -7,7 +7,7 @@
 --             SHOW OFF answers, a FULL! tab (HUSS_FULL); it shakes its head if pressed, and goes back
 --             when the energy is spent. In a slot of its own, so it grows without moving SHOW OFF.
 --   SHOW OFF  the payoff. It fills from the bottom as HUSS Energy reaches what a show-off needs
---             (the game's own rule: Config.SHOWOFF_MIN_FRACTION of capacity), muted until then.
+--             (the game's own rule: the server's derived.showMin, Formulas.derive), muted until then.
 --             When you can perform it colours up with a pop, then breathes and catches the light
 --             now and then. A tab on its top edge says how close you are, what the show would pay,
 --             or why you can't. Away from a stage it stays where it is, dimmer, and pressing it

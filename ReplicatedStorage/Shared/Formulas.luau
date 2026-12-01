@@ -1,6 +1,7 @@
 -- Pure game math. The server is authoritative; the client uses the same functions for previews.
 
 local Config = require(script.Parent.Config)
+local DevFlags = require(script.Parent.DevFlags)
 
 local Formulas = {}
 
@@ -138,6 +139,18 @@ function Formulas.derive(profile, ctx)
 		* (passes.doubleEnergy and 2 or 1)
 		* energyBoost
 	s.capacity = math.floor(Formulas.capacity(up.capacity) * s.globalMult * (passes.bigLungs and 2 or 1))
+	-- The driven tank: as much of the tank as your Lung Power keeps up with. It is the tank itself
+	-- until Lung Capacity is bought past your Lung Power level (or doubled by Giant Lungs); from
+	-- there it is the tank you would have with Lung Capacity level with Lung Power. SHOW OFF's
+	-- minimum and a cheer's refill are shares of it (Config.SHOWOFF_MIN_FRACTION,
+	-- CHEER_ENERGY_FRACTION), so a bigger tank makes show-offs bigger and never puts the next one
+	-- further away. Before 2026-11-30 both were shares of the whole tank, and one press of MAX on
+	-- Lung Capacity could put SHOW OFF hours of HUSSing away (DevFlags.showMinLegacy: that rule).
+	s.drivenCapacity = s.capacity
+	if not DevFlags.showMinLegacy then
+		s.drivenCapacity = math.min(s.capacity, math.floor(Formulas.capacity(math.min(up.capacity, up.lungs)) * s.globalMult))
+	end
+	s.showMin = s.drivenCapacity * Config.SHOWOFF_MIN_FRACTION -- HUSS Energy a show-off needs
 	s.autoRate = Formulas.autoRate(up.auto) + (passes.turboAuto and Config.TURBO_AUTO_RATE or 0)
 	s.npcBonus = Formulas.npcBonus(up.presence)
 	s.wowMult = Formulas.wowFromPresence(up.presence) * move.wow
@@ -155,6 +168,12 @@ function Formulas.derive(profile, ctx)
 	s.energyBoosted = energyBoost > 1
 	s.powerBoosted = powerBoost > 1
 	return s
+end
+
+-- SHOW OFF's minimum as a share of the energy bar, in whole percent, for messages: 20 unless the
+-- tank has outgrown what Lung Power drives (then less, and never 0).
+function Formulas.showMinPercent(stats): number
+	return math.max(1, math.ceil(stats.showMin / math.max(stats.capacity, 1) * 100 - 1e-6))
 end
 
 -- Solo preview of a show-off at a venue (no chain / cheers / re-hype), also the base of the server

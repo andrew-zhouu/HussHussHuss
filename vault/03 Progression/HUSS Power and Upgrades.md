@@ -1,7 +1,7 @@
 ---
 area: progression
 status: implemented
-updated: 2026-11-23
+updated: 2026-11-30
 sources:
   - ServerScriptService/Server/PartyService.luau
   - ServerScriptService/Server/ShopService.luau
@@ -23,7 +23,7 @@ HUSS Power is earned by showing off and spent on everything that makes the next 
 - **The crowd multiplier** grows with every person the show-off inspires. How many it inspires depends on "wow": energy spent, the Aura upgrade and the move's wow factor. Each venue's crowd is a ladder of people who are each harder to impress than the last.
 - **The player's power multiplier** combines rank, power passes, timed boosts and server-wide events.
 - **The venue's multiplier** is why graduating matters. See [[Venue Unlocks]].
-- **Multiplayer extras:** people who were already HUSSing count again (re-hype), back-to-back show-offs by different players build a chain, and each cheering spectator adds a little.
+- **Multiplayer extras:** people who were already HUSSing count again (re-hype), back-to-back show-offs by different players build a chain, and each cheering spectator adds a little. A cheer also refills part of the cheerer's own energy: a share of their tank on `main`, of their driven tank on `progression-fixes` ([[HUSS Energy]]).
 
 The payout card shows every one of these landing in turn; see [[Show-Off Cinematics]].
 
@@ -32,7 +32,7 @@ The payout card shows every one of these landing in turn; see [[Show-Off Cinemat
 | Purchase | Effect | Visible change |
 | --- | --- | --- |
 | **Lung Power** | More energy per HUSS | |
-| **Lung Capacity** | A bigger tank, so bigger show-offs | |
+| **Lung Capacity** | A bigger tank, so bigger show-offs. It adds nothing to how fast the tank fills: see the trap in [[Balancing]] | |
 | **Auto-HUSS** | HUSSes without input | |
 | **Aura** | Reaches more of the crowd; more per person | |
 | **Showmanship** | More power from the same energy | |

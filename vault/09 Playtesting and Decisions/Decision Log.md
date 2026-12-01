@@ -11,6 +11,34 @@ Decisions that shaped the game, newest first, with who made them and why. Entrie
 
 ---
 
+## 2026-11-30: SHOW OFF's minimum follows the driven tank; ball and move prices wait for Andrew
+
+**By:** Andrew (the two items, from his list of what comes after the animation pass, in the entry below); the rule, the simulator work and the proposal are Claude's, his to change. **Status:** the rule is built on `progression-fixes` (cut from `showoff-advanced`), not merged; the prices are a proposal and nothing about them is changed.
+
+His words: *"Fix the lung-capacity/20% SHOW OFF threshold trap."* *"Rebalance BALLS and MOVES unlock pacing based on actual projections."*
+
+**The trap, as worked out.** A show-off needed a share of the whole tank, and Lung Capacity grows the tank without making it fill any faster, so every level of it pushed the next show-off further away. Bought ahead of Lung Power (one press of MAX with a reward in hand, most of all right after a LOCK IN) it left SHOW OFF hours of HUSSing away with no HUSS Power to buy the way out, since HUSS Power only comes from show-offs ([[Playtest Log]], the simulator's `trap` mode).
+
+**The rule (Claude).** SHOW OFF's minimum is the same share of the driven tank: the tank, or the tank Lung Capacity would give at the player's Lung Power level if that is smaller, without the Giant Lungs pass. A cheer's refill is a share of the same tank. Everything else about a show-off is as it was: it spends all the energy, a full tank is a FULL SEND, the payout is the same formula. **Why this one:** it changes nothing for a player whose Lung Capacity is not ahead of their Lung Power (the reference timeline is the same to the second), it opens SHOW OFF at once for one who is in the trap already, and it takes nothing away from anyone.
+
+**Set aside:**
+
+- *Refusing Lung Capacity past the Lung Power level.* A player who leans towards Lung Capacity is the faster one, by about three minutes in a first run, because a loop is mostly walking: the refusal would slow sound play, put a new "not yet" on a card of the upgrades window, and do nothing for a profile already in the trap.
+- *A minimum counted in HUSSes, or a small fixed amount.* It would be the working rule for every player from about the end of a first run, not only for those in the trap, and it either shrinks a cheer for everyone late in the game or lets two players pass energy back and forth without HUSSing.
+- *A smaller share.* The wait still grows with every level of Lung Capacity; it only starts lower.
+
+**Why the cheer moved with it.** A cheer was worth less than the minimum, so one cheer never paid for a show-off. With the minimum lowered and the cheer left on the whole tank, it would for any tank two levels ahead of Lung Power, and two such players would need no HUSSing at all (the figure is in [[Playtest Log]]).
+
+**Cost.** A cheer refills less than it did for a tank bought ahead of Lung Power. The Giant Lungs pass, which is not on sale, no longer raises the minimum or the cheer. A player with a tank far ahead who shows off the moment SHOW OFF opens earns very little from that show, as a new player does: the button's own payout line says so before they press. One more number in the derived stats and one switch in `DevFlags`. **Rollback:** `DevFlags.showMinLegacy` ([[Balancing]]).
+
+**Not part of it, found on the way** ([[Known Issues]]): a ring of three players can cheer each other's energy round without HUSSing, before and after; the lab's `late` and `max` presets cannot refill their tank; the tutorial's first step waits for a full tank.
+
+**The prices of balls and moves.** Projected with the simulator's new `pacing` mode for the reference player and for an assumed casual one ([[Playtest Log]]). A set of new prices for moves 5 to 8 and balls 5 to 12, with their projections and the questions only Andrew can answer (whether the Meteor Dunk belongs in the first run, how many LOCK INs before ASCENSION, whether every ball should be reachable before a third venue exists, whether a first run of 46 and a half minutes is acceptable), was written to `review/progression/PACING.md` in the main checkout. **Why it stops there:** a rebalance of what players unlock and when is a consequential design decision.
+
+**Affects:** [[Balancing]], [[HUSS Energy]], [[HUSS Power and Upgrades]], [[Known Issues]], [[Verification Status]]; [ReplicatedStorage/Shared/Formulas.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ReplicatedStorage/Shared/Formulas.luau), [ServerScriptService/Server/PartyService.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ServerScriptService/Server/PartyService.luau), [tools/balance_sim.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/balance_sim.py).
+
+---
+
 ## 2026-11-30: Ship the animations: implementation first, three moves in parallel, less documentation
 
 **By:** Andrew, about three hours into the production phase; the lead's own choices are marked Claude below. **Status:** in force. It replaces "one move at a time" in the entry below; everything else there stands.

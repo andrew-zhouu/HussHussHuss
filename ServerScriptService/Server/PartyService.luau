@@ -201,8 +201,9 @@ function PartyService.tryShowOff(player: Player, options)
 		end
 	end
 	local spent = profile.energy
-	if spent < stats.capacity * Config.SHOWOFF_MIN_FRACTION then
-		return false, string.format("You need at least %d%% HUSS Energy to show off. Go HUSS!", math.floor(Config.SHOWOFF_MIN_FRACTION * 100))
+	-- The minimum is a share of the driven tank, not of the whole tank (Formulas.derive).
+	if spent < stats.showMin then
+		return false, string.format("You need at least %d%% HUSS Energy to show off. Go HUSS!", Formulas.showMinPercent(stats))
 	end
 
 	local state = venueStates[venue.id]
@@ -391,9 +392,10 @@ local function onCheer(player: Player)
 	best.cheerCount += 1
 	session.cheerCooldownUntil = t + Config.CHEER_COOLDOWN
 
-	-- The cheerer catches some of the energy.
+	-- The cheerer catches some of the energy: a share of the driven tank, like SHOW OFF's minimum
+	-- and smaller than it, so that one cheer alone never pays for a show-off.
 	local profile, stats = session.profile, session.stats
-	profile.energy = math.min(stats.capacity, profile.energy + stats.capacity * Config.CHEER_ENERGY_FRACTION)
+	profile.energy = math.min(stats.capacity, profile.energy + stats.drivenCapacity * Config.CHEER_ENERGY_FRACTION)
 	profile.stats.cheers += 1
 	session.countersDirty = true
 	Profiles.dirty(session, "energy")

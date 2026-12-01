@@ -17,6 +17,8 @@ The running answer to "do we actually know that works?". Update it whenever some
 | Training zones: plain on the street, bonus on the court, alley locked until OVERTIME, bonus drains on leaving, Auto-HUSS alone earns none | Scripted playtest and dev-link checks | 2026-11-23 |
 | Pacing of a first run and of later runs | Offline simulator and in-engine simulator agree; scripted playtest within seconds of both at the first milestone | 2026-11-23 |
 | Degenerate strategies lose to normal play | Simulator, `exploits` mode | 2026-11-23 |
+| On `progression-fixes`: SHOW OFF's minimum on the driven tank leaves the reference timeline unchanged to the second, opens SHOW OFF at once for a tank bought ahead of Lung Power, and makes no strategy built on the minimum or on two-player cheering better than normal play ([[Balancing]]) | Simulator: `trap`, `exploits`, `compare`; the default output compared byte for byte with the one before the change | 2026-11-30 |
+| When each ball and move unlocks, run by run, for the reference player and an assumed casual one, with the current prices and with a proposed set | Simulator, `pacing` mode ([[Playtest Log]]) | 2026-11-30 |
 | Whole-venue lock-in at the club: lights, crowd, extras, signs | Studio capture and dev-link | 2026-11-23 |
 | Players cannot leave the playable area at the roadworks and fences | Walked into them in a playtest | 2026-11-23 |
 | Touch layout: menu and HUSS button do not overlap each other | Forced touch layout in Studio | 2026-11-23 |
@@ -91,6 +93,12 @@ The running answer to "do we actually know that works?". Update it whenever some
 | UI Overhaul 2.0 Stage 3A ([[UI Overhaul 2]]): under Glaze, MOVES and LOCK IN open Foil windows that fit at all eight lab presets; a move bought and another equipped; a LOCK IN done with two presses (one press, a held gamepad A, and opening the window never send it; the confirmation times out); every state of both; REDUCE EFFECTS stills them; classic unchanged. Also: one Foil request at a time across a close and reopen (a slow server simulated) | Studio captures and recordings by eye, state read through the lab, simulated input ([[Playtest Log]]) | 2026-11-25 |
 
 ## Not verified
+
+**SHOW OFF's minimum on the driven tank** (2026-11-30, on `progression-fixes`; [[Balancing]])
+
+- **Not run in Studio yet.** When this was written a playtest was running in the only Studio and was left alone, so the rule is checked in the simulator and by reading the code, not in the game: the refusal and the acceptance of a show-off on either side of the new minimum, the SHOW OFF button's state, the rollback switch, and a compile of every script are still to do.
+- **Never with two players:** the cheer's refill.
+- **Not judged by a person:** how SHOW OFF reads when it is ready with the energy bar nearly empty (a tank far ahead of Lung Power).
 
 > [!warning] Unverified
 > Nothing below has been confirmed. Do not describe any of it as working.

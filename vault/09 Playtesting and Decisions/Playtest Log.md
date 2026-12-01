@@ -11,6 +11,59 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-11-30: When each ball and move unlocks, run by run (simulator)
+
+**Build:** `progression-fixes` (cut from `showoff-advanced` at bb6a879), with the game's current prices. **Kind of evidence:** the offline simulator only (`tools/balance_sim.py pacing`). Two players, each taking every LOCK IN the moment it is available: the reference player the prices were fitted to ("greedy"), and a casual one who is an assumption, not a measurement (3 taps a second instead of 4.5, a walk 1.3 times as long, 6 seconds a loop on the payout card and the menus, a fifth of the session spent on something else, saving for a ball or move only when it is two show-offs away). Not modelled for either, and all of it makes real play faster: daily rewards, playtime gifts, drills and codes, re-hype, a venue's lock-in boost, other players.
+
+| First unlocked | Greedy | Casual |
+| --- | --- | --- |
+| Moves 2, 3, 4, 5 | 2:51, 9:56, 19:14, 34:37 of the first run | 4:52, 16:29, 35:27, 1h10m |
+| Balls 2, 3, 4, 5 | 5:06, 13:43, 26:13, 42:23 of the first run | 7:48, 22:42, 52:13, 1h30m |
+| First LOCK IN | 48:04 | 1h34m |
+| Move 6 (Meteor Dunk), ball 6 | second run: 1h11m, 1h15m after joining | 2h12m, 2h20m |
+| Move 7 (Galaxy Dribble) | third run: 1h43m | 3h05m |
+| Ball 7 | fourth run: 2h13m | 3h50m |
+| Move 8 (ASCENSION), ball 8 | fifth run: 2h52m, 3h06m | 4h58m; ball 8 in the sixth run, 6h27m |
+| Ball 9 | seventh run: 6h28m | 11h20m |
+| Balls 10, 11, 12 | never (the ninth run is not over after twelve hours) | never |
+
+- **Runs** (greedy): 48, 30, 30, 33, 47 and 71 minutes, then 2h29m and 5h37m, and the ninth unfinished after twelve hours. Casual: 1h34m, 48, 45, 53 and 75 minutes, 1h56m, 4h18m, 9h24m.
+- **After a LOCK IN everything is bought again** before anything new: in the second run the reference player is back at ball 5 by 19:40 of 29:38 and the two new things come at 23:12 and 26:57; in the fifth run ball 8 is bought 98 seconds before the LOCK IN. Where a new thing lands inside a run does not move with its price (it moves to another run).
+- **Gaps in a first run** between one ball or move and the next grow from about 3 minutes to 8 and a half for the reference player, and from about 5 to 20 for the casual one. The sixth and eighth runs bring no new ball or move at all.
+- **The tank** takes 11 seconds to fill at the end of the reference player's first run, 32 at the end of the fifth, 76 at the end of the seventh and 110 at the end of the eighth.
+- **Against what the vault asks for** ([[Balancing]]): a first show-off inside a minute, the club a few minutes in and a first LOCK IN inside one long session all hold for the reference player; "later runs are not longer than the first until deep into the game" holds through the fifth run (about three hours in) and fails from the sixth.
+- **A set of other prices, projected the same way and not applied** (moves 5 to 8 and balls 5 to 12; `pacing` with the prices written after it): first run 46:31 with the Meteor Dunk at 44:01; the Galaxy Dribble in the second run (1h09m after joining), ASCENSION in the third (1h38m); one new ball in every run from the second to the eighth, the last at 4h37m; runs of 47, 28, 26, 26, 29, 36, 47 and 54 minutes, then 1h54m. Casual: first LOCK IN at 1h26m, ASCENSION at 2h41m, the last ball at 6h50m. With those prices the four strategies that must not win still lose (never leaving the party 155, 86 and 74 minutes against 47, 28 and 26; no training zone 84, 53, 61; Auto-HUSS only 162, 104, 117; twice the taps 41, 24, 22).
+- **Rewards after a LOCK IN:** the first day's daily reward (one and a half best show-offs, 11.25B after a first run) claimed at the start of the second run and spent the reference player's way brings that run's LOCK IN from 29:38 to 10:13.
+
+**Result:** a record of what the current prices do, and of one alternative. The alternative and the questions it raises were put to Andrew the same day ([[Decision Log]]); no price was changed.
+
+---
+
+## 2026-11-30: The Lung Capacity trap at SHOW OFF's minimum, and the rule that removes it (simulator)
+
+**Build:** `progression-fixes` (cut from `showoff-advanced` at bb6a879), working tree. **Kind of evidence:** the offline simulator only (`tools/balance_sim.py`: `trap`, `exploits`, `compare`). Its second player model, whose habits are arguments, gives the reference player's timeline to the second when given the reference's habits (first run 48:04 with every ball and move on the same second; runs two, four and seven 29.65, 32.97 and 149.36 minutes from both). Nothing in this entry was run in Studio.
+
+**The trap, under the rule before** (a show-off needs 20% of the whole tank):
+
+- What SHOW OFF asks for, in plain HUSSes' worth of energy: 6 for a new player, 11 with Lung Power and Lung Capacity both at 10, 39 at 30, 130 at 49 (the end of a first run). With Lung Capacity ahead: 78 at Lung Power 10 and Lung Capacity 20, 447 at 10 and 30; with Lung Power at zero, 85 at Lung Capacity 10, 589 at 20, 3,377 at 30 (over six minutes of HUSSing on the court).
+- One press of MAX on Lung Capacity with a reward in hand and every other upgrade at zero. A new player with the RELEASE code's 800: eight levels, SHOW OFF opens after 6 seconds of HUSSing (a full first tank after about half a minute). After the first LOCK IN, with the first day's daily reward (11.25B): 48 levels, 2.18B left, SHOW OFF opens after 1h28m of HUSSing in the alley court; with the hour's playtime gift (90B): 53 levels and 3h15m; with the welcome-back bonus after a night away (180B): 55 levels and 4h27m. Putting what is left into Lung Power with MAX afterwards brings those back to 14, 19 and 23 seconds: the hole is there for the player who does not know that Lung Power is the way out, or has nothing left.
+- A first run in which nothing but Lung Capacity is bought: the wait for SHOW OFF from an empty tank is 17 seconds ten minutes in, 34 at twenty, 1:24 at an hour and 3:58 at four hours, with the tank itself taking 19:48 to fill.
+- In a first run played the reference's way the same rule costs 3 seconds at most, and a playtime gift spent with MAX on Lung Capacity during it (3, 8, 15 and 30 minutes in) moves the wait from 1 to 3 seconds to 2 to 3: the trap needs Lung Capacity well ahead of Lung Power.
+
+**With the rule on this branch** (20% of the driven tank; a cheer refills 15% of it):
+
+- The same cases: SHOW OFF asks for 11 plain HUSSes' worth at Lung Power 10 whatever Lung Capacity is, and for 6 with Lung Power at zero. After the MAX press it opens at once in every case above.
+- Getting out again, with sensible play after the press (20 seconds of HUSSing a show at most, the cheapest upgrade first): the first show-off of the second run at 0:33 instead of 1h29m and its LOCK IN at 14:45 instead of 1h43m (the same reward spent the reference's way: 10:13; no reward: 29:38). With exactly the price of the 48 levels and nothing left: LOCK IN at 25:51 instead of 3h19m.
+- **Nothing changes for a player whose Lung Capacity is not ahead:** the reference timeline is the same to the second (the simulator's default output is byte for byte the one from before the change), and so are the runs of a player who buys whatever earns most (44, 28 and 32 minutes to LOCK IN in runs one, two and four) and of one who buys Lung Capacity first and fills the tank (45, 31, 36).
+- **What the rule must not make better than normal play** (48, 30, 33): showing off the moment SHOW OFF opens 312, 170 and 120 minutes; camping on the stage and doing that 190, 127, 132; Lung Capacity first and showing off the moment it opens 308, 169, 120 (304, 162, 110 under the rule before: the lower minimum makes that player's shows smaller, not better); Lung Capacity first with 20 seconds of HUSSing a show 45, 35, 39, the same under both rules.
+- **Cheers.** One cheer is three quarters of the minimum at any levels, so two players cannot feed each other without HUSSing, before or now. Left on the whole tank while the minimum came down, a cheer would have paid for a show-off by itself for anyone with Lung Capacity two or more levels ahead: two such players, five levels ahead at the end of a first run, about 200M HUSS Power a second each with no HUSSing, against 294M for normal play there and growing with the tank. A ring of three can run without HUSSing under both rules ([[Known Issues]]): 0.43 of normal play at the end of a first run, 2.06 at the end of the fifth, 3.38 at the end of the seventh, unchanged for tanks level with Lung Power; with Lung Power's price put into Lung Capacity instead it was 0.50, 2.41 and 3.93 and is now next to nothing.
+
+**Not covered:** the game itself (the entry for that is in [[Verification Status]] when it exists); two real players; the wording of the refusal on a phone.
+
+**Result:** the trap is reproduced and the rule removes it in the model without moving any timeline that was not in it. [[Balancing]] has the rule; [[Decision Log]] has why this one.
+
+---
+
 ## 2026-11-30: The Tornado's camera at the party at the size cap, frame 56
 
 **Build:** `showoff-advanced` with the Tornado's fourth export (8408399). **Kind of evidence:** the offline sight check on the exported clip (both venues, character scale 1.0, 1.48 and 1.6, whole frames and half frames 48 to 66) and one live sight probe on a real show-off at the party at 1.6.
