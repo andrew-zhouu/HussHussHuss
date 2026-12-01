@@ -32,6 +32,7 @@ Guide.MIN_POINTS = 16
 Guide.QUIET_TEXT = 19
 Guide.QUIET_POINTS = 12
 Guide.ARROW = 30
+Guide.TAB_ROOM = 20 -- design pixels kept clear over a docked button (SHOW OFF's tab)
 Guide.PULSE_EVERY = 1.6 -- the pad's ring
 Guide.extraObstacles = nil -- function(): { rect } more places the chip keeps out of (the SKIP pill)
 
@@ -145,9 +146,11 @@ function Guide.robloxRects(): { { number } }
 		local points = design * scale
 		local left, top, right, bottom = Layout.jumpRect(points)
 		table.insert(rects, { left / scale, top / scale, (right - left) / scale, (bottom - top) / scale })
+		-- The thumbstick: its reach from the safe area's left edge, up from the bottom past its ring.
 		local thumb = Layout.ROBLOX.thumb
-		local height = thumb.rest.bottom + thumb.rest.size + 60
-		table.insert(rects, { 0, (points.Y - height) / scale, (thumb.reach + 20) / scale, height / scale })
+		local height = thumb.rest.bottom + thumb.rest.size + 40
+		local safeLeft = rectOf(Hud.elements().hud)[1]
+		table.insert(rects, { 0, (points.Y - height) / scale, safeLeft + (thumb.reach + 10) / scale, height / scale })
 	end
 	return rects
 end
@@ -247,15 +250,18 @@ function Guide.dock(target, size: Vector2, gap: number, obstacles, safe, order: 
 		else
 			x, y = cx - size.X / 2, target[2] + target[4] + gap
 		end
-		-- Slide along that side to stay inside the safe area.
-		if side == "left" or side == "right" then
-			y = math.clamp(y, safe[2], safe[2] + safe[4] - size.Y)
-		else
-			x = math.clamp(x, safe[1], safe[1] + safe[3] - size.X)
-		end
-		local box = { x, y, size.X, size.Y }
-		if free(box, obstacles, safe) then
-			return Vector2.new(x, y), side
+		-- Slide along that side (inside the safe area) to the nearest free place, at most a box's length off.
+		local along = (side == "left" or side == "right") and size.Y or size.X
+		for _, step in { 0, -0.25, 0.25, -0.5, 0.5, -0.75, 0.75, -1, 1 } do
+			local bx, by = x, y
+			if side == "left" or side == "right" then
+				by = math.clamp(y + step * along, safe[2], safe[2] + safe[4] - size.Y)
+			else
+				bx = math.clamp(x + step * along, safe[1], safe[1] + safe[3] - size.X)
+			end
+			if free({ bx, by, size.X, size.Y }, obstacles, safe) then
+				return Vector2.new(bx, by), side
+			end
 		end
 	end
 	return nil, nil
@@ -468,6 +474,8 @@ local function update()
 			return
 		end
 		local target = rectOf(button)
+		-- SHOW OFF wears a tab standing out of its top edge: keep clear of that too.
+		target = { target[1], target[2] - Guide.TAB_ROOM, target[3], target[4] + Guide.TAB_ROOM }
 		local obstacles = Guide.obstacles(button, true)
 		local boxSize = Vector2.new(size.X + chip.arrowSize, size.Y + chip.arrowSize)
 		local topLeft, side = Guide.dock(target, boxSize, 6, obstacles, safe)
@@ -478,9 +486,6 @@ local function update()
 		center = topLeft + boxSize / 2
 		local aim = Vector2.new(target[1] + target[3] / 2, target[2] + target[4] / 2)
 		angle = math.atan2(aim.Y - center.Y, aim.X - center.X)
-		-- The arrow on the side facing the button: square to that side.
-		local squares = { left = 0, right = math.pi, above = math.pi / 2, below = -math.pi / 2 }
-		angle = squares[side] or angle
 		mode, trueAngle = "dock", angle
 	else
 		local world = spec.world or (spec.party and Guide.partyTarget()) or Vector3.zero
@@ -489,8 +494,22 @@ local function update()
 		local overCenter = tip - Vector2.new(0, chip.arrowSize + size.Y / 2)
 		local overBox = boxAt(overCenter, math.pi / 2)
 		local tipFree = front and free({ tip.X - 4, tip.Y - 4, 8, 8 }, obstacles, safe)
+		local raised = nil
+		if front and not tipFree then
+			-- Behind the character only (the pad right in front of the camera's view of him): over his head.
+			local character = Guide.characterRect()
+			local others = Guide.obstacles(nil, false)
+			if character and free({ tip.X - 4, tip.Y - 4, 8, 8 }, others, safe) then
+				local c = Vector2.new(tip.X, character[2] - chip.arrowSize - size.Y / 2 - 4)
+				if free(boxAt(c, math.pi / 2), obstacles, safe) then
+					raised = c
+				end
+			end
+		end
 		if front and tipFree and free(overBox, obstacles, safe) then
 			mode, center, angle, trueAngle = "over", overCenter, math.pi / 2, math.pi / 2
+		elseif raised then
+			mode, center, angle, trueAngle = "over", raised, math.pi / 2, math.pi / 2
 		else
 			-- The edge: along the ray from the screen's middle to the target (mirrored when it is behind).
 			local middle = Vector2.new(safe[1] + safe[3] / 2, safe[2] + safe[4] / 2)

@@ -35,6 +35,7 @@ local Layout = require(script.Parent.Layout)
 local Motion = require(script.Parent.Motion)
 local Panels = require(script.Parent.Panels)
 local Results = require(script.Parent.Results)
+local ShowOffController = require(script.Parent.Parent.ShowOffController)
 local Reveal = require(script.Parent.Reveal)
 local Theme = require(script.Parent.Theme)
 local TutorialSkip = require(script.Parent.TutorialSkip)
@@ -78,6 +79,8 @@ local function newSession()
 		endShown = false,
 		endUntil = 0,
 		lastTap = 0,
+		lastShowEnd = nil, -- os.clock when the player's last own show-off ended here (the cooldown's fallback)
+		showsAtDone = nil, -- showsEnded when the tutorial was first seen DONE (the menu waits for one more payout)
 		startPosition = nil,
 		words = nil, -- what the words say right now
 	}
@@ -326,6 +329,18 @@ local function dockWords(words, target, avoid: { number }?, except: GuiObject?)
 end
 
 -- Phases -------------------------------------------------------------------------------------------------------
+-- The server refuses a show-off for Config.SHOWOFF_COOLDOWN after the last one's end: never prompt one before.
+-- From the server's own times for the last show-off (its start t0 and length), else this client's end of it.
+Onboarding.COOLDOWN_MARGIN = 0.15
+local function cooledDown(): boolean
+	local run = ShowOffController.lastRun or ShowOffController.run
+	if run and run.t0 and run.duration then
+		return workspace:GetServerTimeNow() >= run.t0 + run.duration + Config.SHOWOFF_COOLDOWN + Onboarding.COOLDOWN_MARGIN
+	end
+	return session.lastShowEnd == nil or os.clock() >= session.lastShowEnd + Config.SHOWOFF_COOLDOWN + Onboarding.COOLDOWN_MARGIN
+end
+Onboarding.cooledDown = cooledDown
+
 local function computePhase(): string
 	local derived = State.derived()
 	if not derived or not session.active then
@@ -344,7 +359,14 @@ local function computePhase(): string
 	if Results.busy() then
 		return "reward"
 	end
-	local eligible = (State.get("energy") or 0) >= need(derived)
+	local enough = (State.get("energy") or 0) >= need(derived)
+	local eligible = enough and cooledDown()
+	if session.showDone and canBuy() and Reveal.isShown("upgrades") then
+		return "SPEND"
+	end
+	if enough and not eligible then
+		return "cooldown" -- past the minimum, but the server would still refuse: nothing until it would not
+	end
 	if not session.showDone then
 		if eligible then
 			return Hud.inShowZone and "SHOW" or "GO"
@@ -397,6 +419,10 @@ local function arrivals()
 	if session.wasCinematic and not Hud.cinematic then
 		session.showsEnded += 1
 		session.showDone = true
+		session.lastShowEnd = os.clock()
+	end
+	if step >= T.DONE and session.showsAtDone == nil then
+		session.showsAtDone = session.showsEnded
 	end
 	session.wasCinematic = Hud.cinematic
 	if session.showDone and not Reveal.isShown("tray") then
@@ -413,8 +439,9 @@ local function arrivals()
 	end
 	if not Reveal.isShown("menu") then
 		local why = nil
-		if session.showsEnded >= 2 and not Hud.cinematic and not busy then
-			why = "second payout"
+		-- The first payout after the tutorial is DONE (the first upgrade bought): never while it is still running.
+		if session.showsAtDone ~= nil and session.showsEnded > session.showsAtDone and not Hud.cinematic and not busy then
+			why = "first payout after the tutorial"
 		else
 			local root = rootPart()
 			if root and math.abs(root.Position.X) > Onboarding.STREET_X and not WorldSpec.inParty(root.Position) then
@@ -437,7 +464,7 @@ local function showMoveHint()
 		local scale = math.max(0.01, Hud.layoutInfo().scale)
 		local rest = Layout.ROBLOX.thumb.rest
 		local design = Hud.designSize()
-		local cx = (rest.left + rest.size / 2) / scale
+		local cx = Guide.rectOf(Hud.elements().hud)[1] + (rest.left + rest.size / 2) / scale
 		local cy = design.Y - (rest.bottom + rest.size / 2) / scale
 		local drift = Motion.reduced() and 0 or math.sin(os.clock() * 3) * 18
 		ui.thumb.Position = UDim2.fromOffset(cx + drift, cy - math.abs(drift) * 0.5)
@@ -597,7 +624,7 @@ local function render()
 	local stalled = session.stallNow ~= nil
 
 	-- Nothing of the tutorial during the show-off, the payout, or while a window is open (but START HERE).
-	if phase == "show" or phase == "reward" or (windowOpen and not (phase == "SPEND" and Panels.current == "upgrades")) then
+	if phase == "show" or phase == "reward" or phase == "cooldown" or (windowOpen and not (phase == "SPEND" and Panels.current == "upgrades")) then
 		clearPieces()
 		return
 	end
@@ -744,8 +771,10 @@ function Onboarding.skip(source: string?): string
 end
 
 -- Whether the SKIP pill stands now: from joining until the menu arrives, not in a cinematic, not with a window open.
-local function pillWanted(): boolean
-	return session.active and not session.skipped and not Reveal.isShown("menu") and not Hud.cinematic and Panels.current == nil and (State.get("tutorial") or T.DONE) < T.DONE
+-- After the first upgrade (DONE) only the gear stays, until the menu (and its SETTINGS) arrives.
+local function pillWanted(): (boolean, boolean)
+	local shown = session.active and not session.skipped and not Reveal.isShown("menu") and not Hud.cinematic and Panels.current == nil
+	return shown, shown and (State.get("tutorial") or T.DONE) < T.DONE
 end
 
 -- Start (or start over) -----------------------------------------------------------------------------------------
@@ -869,6 +898,56 @@ function Onboarding.lab(action: string?, a, b)
 		local safe = Guide.safe(0)
 		local onScreen = g.rect[1] >= safe[1] and g.rect[2] >= safe[2] and g.rect[1] + g.rect[3] <= safe[1] + safe[3] and g.rect[2] + g.rect[4] <= safe[2] + safe[4]
 		return string.format("%s | off %.0f deg | onScreen %s | hud %s | character %s", Guide.describe(), diff, tostring(onScreen), tostring(hudHit), tostring(overlapsCharacter))
+	elseif action == "check" then
+		-- Every tutorial piece on screen against the character's box, the HUD and Roblox's controls (test 3).
+		local character = Guide.characterRect()
+		local hud = Guide.hudRects()
+		local roblox = Guide.robloxRects()
+		local scale = Hud.layoutInfo().scale
+		local lines = {}
+		local function check(name: string, rect)
+			if not rect then
+				return
+			end
+			local hits = {}
+			if character and Guide.overlaps(rect, character) then
+				table.insert(hits, "CHARACTER")
+			end
+			for _, r in hud do
+				if Guide.overlaps(rect, r) then
+					table.insert(hits, "hud")
+					break
+				end
+			end
+			for _, r in roblox do
+				if Guide.overlaps(rect, r) then
+					table.insert(hits, "ROBLOX")
+					break
+				end
+			end
+			table.insert(lines, string.format("%s %d,%d %dx%d%s", name, rect[1], rect[2], rect[3], rect[4], #hits > 0 and (" hits " .. table.concat(hits, "+")) or " clear"))
+		end
+		local function guiRect(gui)
+			return gui and Guide.drawn(gui) and Guide.rectOf(gui) or nil
+		end
+		if ui.words then
+			check("words", guiRect(ui.words.frame))
+			check("move", guiRect(ui.move.frame))
+			check("thumb", guiRect(ui.thumb))
+			check("next", guiRect(ui.next.frame))
+			check("hand", guiRect(ui.hand))
+		end
+		local g = Guide.state()
+		if g.mode ~= "hidden" then
+			check("chip", g.rect)
+		end
+		for index, r in TutorialSkip.rects() do
+			check("pill" .. index, r)
+		end
+		local words = ui.words and ui.words.tag
+		return string.format("scale %.3f | character %s | %s | words text %.1fpt chip text %.1fpt", scale,
+			character and string.format("%d,%d %dx%d", character[1], character[2], character[3], character[4]) or "-",
+			table.concat(lines, " ; "), words and words.Label.TextSize * scale or 0, g.textPoints or 0)
 	elseif action == "stall" then
 		Onboarding.STALL = { HUSS = tonumber(a) or 4, GO = tonumber(a) or 4, SHOW = tonumber(a) or 4 }
 		return "stall " .. tostring(a)

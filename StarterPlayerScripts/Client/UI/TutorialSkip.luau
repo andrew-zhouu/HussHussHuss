@@ -170,7 +170,7 @@ end
 function TutorialSkip.init(options)
 	hooks = options
 	RunService.RenderStepped:Connect(function()
-		local want = hooks.wanted()
+		local want, withPill = hooks.wanted()
 		if not want then
 			if ui and ui.holder.Visible then
 				TutorialSkip.hide()
@@ -182,6 +182,10 @@ function TutorialSkip.init(options)
 		end
 		if not ui then
 			return
+		end
+		ui.hit.Visible = withPill ~= false
+		if withPill == false then
+			holdStart = nil
 		end
 		layout()
 		if not ui.holder.Visible then
@@ -202,7 +206,7 @@ function TutorialSkip.init(options)
 		end
 	end)
 	UserInputService.InputBegan:Connect(function(input)
-		if input.KeyCode ~= TutorialSkip.PAD or not ui or not ui.holder.Visible then
+		if input.KeyCode ~= TutorialSkip.PAD or not ui or not ui.holder.Visible or not ui.hit.Visible then
 			return
 		end
 		if GuiService.MenuIsOpen or Hud.gamepadCaptured then
