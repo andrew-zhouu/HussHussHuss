@@ -29,12 +29,16 @@ sources:
 | `exploits` | Whether a degenerate strategy beats normal play |
 | `trap` | What SHOW OFF asks for before it opens, for players who buy Lung Capacity ahead of Lung Power or spend a reward with MAX (on `progression-fixes`, 2026-11-30) |
 | `pacing` | When each ball and move unlocks, since first join and since each LOCK IN, for the reference player and a casual one (on `progression-fixes`, 2026-11-30) |
+| `economy` | The economy proposed on 2026-12-01 (the `ECONOMY` table, not in the game) against the game today, for three assumed players: when the first LOCK IN, the Meteor Dunk, ASCENSION and the last ball arrive. A section name after it (`first`, `meteor`, `balls`, `habits`, `rewards`, `cheers`, `venue`, `tail`, `keep`, `lungs`, `camp`, `events`, or `all`) prints one of the analyses behind the proposal (on `progression-fixes`, 2026-12-01) |
 
-Since 2026-11-30 (on `progression-fixes`) any mode also takes prices to try, written after it (`pacing ball6=7.5e10 lockin=8e10`): they apply to that run only and change no file. That is how a proposed price is projected before it is decided.
+Since 2026-11-30 (on `progression-fixes`) any mode also takes prices to try, written after it (`pacing ball6=7.5e10 lockin=8e10`): they apply to that run only and change no file. That is how a proposed price is projected before it is decided. Under `economy` they apply on top of the proposal, and `lockin3=` sets the third run's requirement.
 
-The reference player of the first four modes always arrives with a full tank and buys the cheapest upgrade. `trap`, `pacing` and the newer checks in `exploits` and `compare` use a second model, `play()`, in which the habits are arguments: what the spare HUSS Power goes to, how full the tank is when the player walks, how long they will HUSS for one show-off, pauses, a slower walk, time away. With the reference's habits it gives the reference's timeline to the second. The casual player of `pacing` is a set of assumed habits (`PLAYERS` in the file), not a measurement.
+The reference player of the first four modes always arrives with a full tank and buys the cheapest upgrade. `trap`, `pacing` and the newer checks in `exploits` and `compare` use a second model, `play()`, in which the habits are arguments: what the spare HUSS Power goes to, how full the tank is when the player walks, how long they will HUSS for one show-off, pauses, a slower walk, time away. With the reference's habits it gives the reference's timeline to the second. The casual player of `pacing` is a set of assumed habits (`PLAYERS` in the file), not a measurement, and so are the optimized, ordinary and casual players of `economy` (`ECONOMY_PLAYERS`). `play(events=True)` adds a converted venue's server-wide boost the way `PartyService` applies it, for a player alone on a server; it is off unless asked for.
 
 ## What "balanced" means here
+
+> [!todo] Planned: Andrew's direction of 2026-12-01
+> The first LOCK IN in about 8 to 10 minutes for an ordinary engaged first-time player, not 48: rapid early rewards, growing anticipation, an earned first LOCK IN, the Meteor Dunk as the next goal, then steady long-term progression ([[Decision Log]]). It replaces the third point below. A proposal now exists: the simulator's `ECONOMY` table (prices of balls and moves, the LOCK IN requirements, OVERTIME's requirement, the two crowds, the LOCK INs that gate the later balls and moves, the title thresholds) and its rule options for rewards, cheers and stage camping (`ECONOMY_RULES`), projected with `economy` on 2026-12-01 ([[Playtest Log]]). It is not applied: `Config` and the simulator's own tables are unchanged, and it waits for his approval.
 
 - The first show-off comes within the first minute.
 - The second venue opens a few minutes in, not after a grind.
@@ -58,7 +62,7 @@ The concrete targets are the `TARGET` table in the simulator.
 ## SHOW OFF's minimum and Lung Capacity
 
 > [!warning] Built on `progression-fixes`, not merged
-> Simulated on 2026-11-30 and checked in a Studio playtest on 2026-12-01 ([[Playtest Log]]); what is still unverified (two players, a person's eye) is in [[Verification Status]]. Andrew asked for the fix; the rule is Claude's ([[Decision Log]]).
+> Simulated on 2026-11-30, checked in a Studio playtest and against Andrew's seven points on 2026-12-01 ([[Playtest Log]]); what is still unverified (two players, a person's eye) is in [[Verification Status]]. Andrew asked for the fix and approved it on 2026-12-01; the rule is Claude's ([[Decision Log]]).
 
 **The trap, before the fix.** A show-off needed a share (`SHOWOFF_MIN_FRACTION`) of the whole tank, and Lung Capacity grows the tank and nothing else, so every level of it put the next show-off further away. With the levels bought in step that is a second or two. Bought ahead of Lung Power it is not: one press of MAX on Lung Capacity with a reward in hand, at a moment when Lung Power is low (right after a LOCK IN, when every level is back at zero and rewards are still sized by the best show-off ever), left SHOW OFF more than an hour of HUSSing away, with HUSS Power only coming from show-offs.
 

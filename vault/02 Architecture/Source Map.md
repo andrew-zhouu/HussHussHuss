@@ -1,7 +1,7 @@
 ---
 area: architecture
 status: implemented
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 # Source Map
 
@@ -141,7 +141,7 @@ Required by both the server and the client.
 | [dev.ps1](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/dev.ps1) | Build, back up, close and reopen the place. | [[Build and Tooling]] |
 | [devlink.js](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/devlink.js) | Local command channel into a running Studio playtest. | [[Build and Tooling]] |
 | [playtest.js](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/playtest.js) | Scripted first session with rule checks. | [[Playtest Log]] |
-| [balance_sim.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/balance_sim.py) | Offline economy simulator: the reference player's timeline, `tune`, `compare`, `exploits`, and on `progression-fixes` `trap`, `pacing` and a second player model whose habits are arguments. | [[Balancing]] |
+| [balance_sim.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/balance_sim.py) | Offline economy simulator: the reference player's timeline, `tune`, `compare`, `exploits`, and on `progression-fixes` `trap`, `pacing`, a second player model whose habits are arguments, and `economy`, which projects the economy proposed on 2026-12-01 (its `ECONOMY` table, not in the game) against the game today. | [[Balancing]] |
 | [studio-mcp.js](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/studio-mcp.js) | Direct client for Roblox Studio's MCP server. | [[Visual Verification]] |
 | [check_vault.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/check_vault.py) | Link, property and source-path check for this vault. | [[About This Vault]] |
 | [make.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/blender/make.py) | Rebuilds a move in Blender and writes its `.blend`, `.json`, `.fbx` and the clip the game loads. A move whose `cameras()` takes a venue gets a camera track for each venue. On `showoff-advanced` a move may set `CLIP_DIR` to write its clip elsewhere (the prototypes: `lab/client/Clips/`). | [[Animation Clip Pipeline]] |
