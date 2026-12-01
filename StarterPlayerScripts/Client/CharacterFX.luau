@@ -713,6 +713,15 @@ function CharacterFX.playMove(player: Player, info, originCFrame: CFrame)
 		clip = clip, -- nil = the procedural pose function
 		blend = 0,
 	}
+	-- A clip started while the cross HUSS is showing blends in from the pose drawn now (a rep in
+	-- progress), not from the classic stance, which is not on screen: no pop on its first frame.
+	if clip and CharacterFX.hussStyle == "cross" and rig.body.ok and rig.stance > 0.003 then
+		local from = {}
+		for key, motor in rig.joints do
+			from[key] = motor.Transform
+		end
+		rig.move.from = from
+	end
 	if showData then
 		-- Which hand has the ball decides which way round the show is played, and if the HUSS
 		-- stance is on screen the show starts from exactly that pose.
@@ -1023,6 +1032,8 @@ local function animate(dt: number)
 			local i0, i1, a, blend = clipMove.i0, clipMove.i1, clipMove.a, clipMove.blend
 			local reach = rig.humanoid.HipHeight / clip.hipHeight
 			rig.showLight.Brightness = SHOW_LIGHT * blend * (1 - (1 - SHOW_LIGHT_IN_SILHOUETTE) * (rig.moon and rig.moon.k or 0))
+			-- (The start blend from the pose drawn as it began, when playMove kept one.)
+			local from = clipMove.from and clipMove.clipTime < (clipMove.definition.clipBlendIn or CLIP_BLEND_IN) and clipMove.from
 			for key, motor in rig.joints do
 				local target = clip:joint(motor.Name, i0, i1, a)
 				if key == "root" then
@@ -1032,9 +1043,12 @@ local function animate(dt: number)
 				if blend >= 0.999 then
 					setTransform(motor, target)
 				else
-					local base = motor.Transform
-					if stance > 0.003 then
-						base *= hussPose[key] or IDENTITY
+					local base = from and from[key]
+					if not base then
+						base = motor.Transform
+						if stance > 0.003 then
+							base *= hussPose[key] or IDENTITY
+						end
 					end
 					setTransform(motor, base:Lerp(target, blend))
 				end
