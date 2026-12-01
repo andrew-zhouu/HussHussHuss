@@ -62,32 +62,31 @@ local TUNE = {
 	-- the three planets: radius, core, material, atmosphere
 	planets = {
 		{ name = "ice", radius = 0.7, core = rgb(130, 222, 255), material = Enum.Material.Glacier, shell = rgb(235, 248, 255), shellAlpha = 0.72, shellSize = 1.22, glow = rgb(190, 235, 255), seam = rgb(120, 170, 205), trail = rgb(200, 240, 255) },
-		{ name = "ringed", radius = 1.0, core = rgb(132, 84, 236), material = Enum.Material.Marble, shell = rgb(206, 182, 255), shellAlpha = 0.8, shellSize = 1.12, glow = rgb(190, 160, 255), seam = rgb(96, 64, 160), trail = rgb(196, 170, 255), ring = rgb(226, 214, 255) },
+		{ name = "ringed", radius = 1.2, core = rgb(132, 84, 236), material = Enum.Material.Marble, shell = rgb(206, 182, 255), shellAlpha = 0.8, shellSize = 1.12, glow = rgb(190, 160, 255), seam = rgb(96, 64, 160), trail = rgb(196, 170, 255), ring = rgb(226, 214, 255) },
 		{ name = "ocean", radius = 0.8, core = rgb(22, 66, 205), material = Enum.Material.Slate, shell = rgb(60, 220, 215), shellAlpha = 0.74, shellSize = 1.2, glow = rgb(70, 210, 230), seam = rgb(14, 30, 92), trail = rgb(80, 200, 235), moon = rgb(205, 210, 225) },
 	},
 	planetGlow = 1.0,
 	planetGlowAlpha = 0.82,
-	night = { size = 1.12, offset = 0.55, alpha = 0.12 }, -- a planet's dark side (x its radius), how see-through -- how see-through a planet's glow is once it is a planet (an orb's is 0.25)
+	night = { size = 1.1, offset = 0.68, alpha = 0.3 }, -- a planet's dark side (x its radius), how see-through -- how see-through a planet's glow is once it is a planet (an orb's is 0.25)
 	ringRadius = 1.9, ringTilt = { 24, -18 }, ringAlpha = 0.15, -- the ringed giant's ring (x its radius) -- the soft glow round a planet (x a normal light: survives the lowered exposure)
 	nearLens = { 3, 7 }, -- a planet fades out between these distances from the lens (x reach)
-	minScreen = 1 / 19, -- a planet's diameter is never smaller than this share of the picture's height
+	minScreen = 1 / 17, -- a planet's diameter is never smaller than this share of the picture's height
 	maxScreen = 1 / 10, -- ... and never bigger
 	specular = rgb(255, 255, 255), -- the ice world's hard highlight
 	orb = { radius = 0.26, color = rgb(255, 214, 160), seam = rgb(110, 60, 30), glow = 5, knee = 0.95 },
 	-- the sun (on the ball): core, two turning shells, a corona glow, a light
 	sun = {
-		core = rgb(255, 150, 30), inner = rgb(255, 110, 20), outer = rgb(120, 178, 255),
-		innerSize = 1.08, outerSize = 1.2, corona = 3.2, coronaColor = rgb(255, 170, 70), coronaEdge = rgb(110, 160, 255),
-		glow = 6, glowAlpha = 0, haloAlpha = 0, light = 7,
-		-- the soft corona: two lens-facing translucent glowing discs behind it (warm, then pale blue);
-		-- radius (x the sun's) and opacity at full heat
-		discs = { { 1.12, 0.34, rgb(255, 242, 210) }, { 1.35, 0.2, rgb(255, 234, 190) }, { 1.65, 0.11, rgb(255, 226, 175) },
-			{ 2.0, 0.055, rgb(255, 220, 170) },
-			-- and in front of it, a hot pale heart (front = true): gold at the limb, white at the centre
-			{ 0.88, 0.35, rgb(255, 228, 160), true }, { 0.62, 0.55, rgb(255, 250, 232), true } },
+		core = Color3.new(1, 0.95, 0.82), inner = rgb(255, 196, 110), outer = rgb(255, 236, 200),
+		innerSize = 1.06, outerSize = 1.14, corona = 3.2, coronaColor = rgb(255, 170, 70), coronaEdge = rgb(110, 160, 255),
+		glow = 6, glowAlpha = 0, haloAlpha = 0, light = 10, lightRange = 18,
+		-- the living corona: additive smoke particles locked to it (diameter x its radius, brightness, rate)
+		living = { size = 5, brightness = 2.2, rate = 12, lifetime = 1, from = rgb(255, 244, 214), to = rgb(255, 205, 130), alpha = 0.35 },
+		-- a bloom of our own for his picture while the sun exists, when Lighting has none
+		bloom = { Intensity = 1.1, Size = 30, Threshold = 0.92 },
+		discs = {},
 		-- the colour as it cools after the snap (heat 1 > 0): white-gold, gold, orange, his own ball
 		cooling = { rgb(255, 236, 180), rgb(255, 196, 90), rgb(255, 130, 40) },
-		rays = 7, rayLength = { 1.7, 2.3 }, rayWidth = 0.55, rayColor = rgb(255, 236, 196), rayBrightness = 3,
+		rays = 7, rayLength = { 2.2, 3.4 }, rayWidth = 0.12, rayColor = rgb(255, 236, 196), rayBrightness = 1.6, rayTurn = 0.12,
 		range = 22, lightColor = rgb(255, 226, 180), spin = 0.7,
 		glowTexture = "rbxasset://textures/particles/explosion01_core_main.dds", -- a soft round bright core
 	},
@@ -95,7 +94,8 @@ local TUNE = {
 	eclipse = {
 		minScreen = 1 / 11, cover = 1.05, ring = 1.045, ringColor = rgb(240, 247, 255),
 		streamers = 9, streamerLength = { 2.3, 3.2 }, streamerWidth = 0.95, streamerEnd = 0.4, corona = rgb(196, 218, 255),
-		coronaGlow = 3.4, coronaBrightness = 6, rim = rgb(190, 214, 255), rimLight = 5, rimRange = 30, shimmer = 0.07, slide = 1.25, slideFrames = 6,
+		coronaGlow = 3.4, coronaBrightness = 6, livingFrom = rgb(255, 255, 255), livingTo = rgb(176, 204, 255),
+		livingSize = 6, livingBrightness = 3, rim = rgb(190, 214, 255), rimLight = 5, rimRange = 30, shimmer = 0.07, slide = 1.25, slideFrames = 6,
 		near = 0.42, -- the covering planet sits at most this share of the way from the sun to the lens
 		skew = 0.3, rise = 0.22, -- the far planets' line, sideways and up in the picture (share of their distance)
 		farShare = { 0.75, 0.62 }, -- the far planets' distance behind the sun (share of their orbit)
@@ -108,9 +108,19 @@ local TUNE = {
 	motes = 18, moteSize = 0.06, moteGlow = 1.1, moteSpeed = 0.7,
 	-- the performer's own grade (his client only), as deep as ShowDim's dark: the venue becomes a dim
 	-- blue-violet ghost of itself, deepest in totality (the lead's call, 2026-12-01, over the brief's 8%)
-	grade = { saturation = -0.5, contrast = 0.12, brightness = -0.03, tint = rgb(196, 192, 255),
-		totality = { saturation = -0.45, brightness = -0.08, tint = rgb(128, 136, 225) } },
+	grade = { saturation = -0.6, contrast = 0.1, brightness = -0.03, tint = rgb(232, 230, 255),
+		totality = { saturation = -0.32, brightness = -0.06, tint = rgb(212, 216, 255) } },
 	dimSeconds = 0.45,
+	-- how dark ShowDim goes (1 = its darkest). Below 1 on purpose: at a lower graphics quality (a phone,
+	-- or Studio while it records) the engine drops point lights, and in ShowDim's full dark he and the
+	-- crowd go black; the grade (below) does the rest of the night
+	dark = 0.7,
+	-- a fill light of our own on the side of him this camera sees, through the dark (he is readable in
+	-- every frame): brightness (x ShowDim.boost()), range, distance toward the lens, colour
+	fill = { brightness = 2.2, range = 14, toward = 4, color = rgb(232, 236, 255) },
+	-- and a soft fill that does not depend on the engine's lights at all (a Highlight's fill over him,
+	-- his client only): how opaque at the full dark, its colour (the moon-white of the sky)
+	glowOnHim = { opacity = 0.32, color = rgb(214, 222, 255) },
 	-- the venue's own coloured round things in the sky (the party's bulbs and balloons) fade for the
 	-- performer's picture as deep as ShowDim's dark (LocalTransparencyModifier: his client only)
 	mute = { Bulb = 0.9, Balloon = 0.85, BalloonString = 0.85 },
@@ -212,6 +222,30 @@ local function glowOn(p: BasePart, color: Color3, brightness: number, texture: s
 	return e
 end
 
+-- A living, stepless glow: a dozen soft additive smoke puffs alive at a time, locked to the part, turning
+-- slowly. Its Size, Brightness and Enabled are set every frame.
+local function livingGlow(p: BasePart, from: Color3, to: Color3, rate: number, lifetime: number, alpha: number): ParticleEmitter
+	local a = Instance.new("Attachment")
+	a.Parent = p
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = VFX.TEXTURES.smoke
+	e.LightEmission = 1
+	e.LightInfluence = 0
+	e.LockedToPart = true
+	e.Speed = NumberRange.new(0)
+	e.Rate = rate
+	e.Lifetime = NumberRange.new(lifetime * 0.8, lifetime * 1.2)
+	e.Rotation = NumberRange.new(0, 360)
+	e.RotSpeed = NumberRange.new(-25, 25)
+	e.Size = NumberSequence.new(1)
+	e.Transparency = NumberSequence.new({ kp(0, 1), kp(0.25, alpha), kp(0.7, alpha + (1 - alpha) * 0.4), kp(1, 1) })
+	e.Color = ColorSequence.new(from, to)
+	e.ZOffset = -1
+	e.Enabled = false
+	e.Parent = a
+	return e
+end
+
 local function setGlow(e: ParticleEmitter, size: number, alpha: number)
 	if e.Parent then
 		e.Size = NumberSequence.new(math.max(size, 0.01))
@@ -263,6 +297,9 @@ local function buildSun(show)
 	sun.glow = glowOn(sun.core, S.coronaColor, S.glow, S.glowTexture)
 	sun.halo = glowOn(sun.core, S.coronaEdge, S.glow * 0.6, S.glowTexture)
 	sun.halo.ZOffset = -1
+	local Lv = S.living
+	sun.living = livingGlow(sun.core, Lv.from, Lv.to, Lv.rate * VFX.density() + 4 * (1 - VFX.density()), Lv.lifetime, Lv.alpha)
+	sun.living.ZOffset = 1
 	-- soft rays that breathe (beams from its centre, the smoke texture stretched along them)
 	sun.rayHolder = part(show, nil, S.rayColor)
 	sun.rayHolder.Transparency = 1
@@ -347,6 +384,9 @@ local function placeSun(show, f: number, centre: Vector3, radius: number, heat: 
 	sun.outer.Transparency = 1 - 0.7 * smooth(0.3, 1, visible)
 	local pulse = 1 + 0.04 * math.sin(now * 5.3) + 0.35 * (show.arrival or 0)
 	setGlow(sun.glow, radius * 2 * S.corona * pulse, 1 - S.glowAlpha * visible)
+	sun.living.Enabled = visible > 0.05
+	sun.living.Size = NumberSequence.new({ kp(0, radius * S.living.size * 0.8), kp(1, radius * S.living.size * pulse) })
+	sun.living.Brightness = S.living.brightness * visible * (1 + (show.arrival or 0)) * ShowDim.boost()
 	local camera = workspace.CurrentCamera
 	if camera then
 		local camPos = camera.CFrame.Position
@@ -363,7 +403,8 @@ local function placeSun(show, f: number, centre: Vector3, radius: number, heat: 
 		sun.rayCentre.WorldPosition = centre + back * radius * 1.3
 		for _, ray in sun.rays do
 			local breathe = 1 + 0.12 * math.sin(now * 1.6 + ray.phase)
-			local dir = face:VectorToWorldSpace(Vector3.new(math.cos(ray.angle), math.sin(ray.angle), 0))
+			local turn = ray.angle + now * S.rayTurn
+			local dir = face:VectorToWorldSpace(Vector3.new(math.cos(turn), math.sin(turn), 0))
 			ray.tip.WorldPosition = centre + back * radius * 1.3 + dir * radius * ray.length * breathe * pulse
 			ray.beam.Width0 = radius * S.rayWidth * 2
 			ray.beam.Width1 = radius * 0.1
@@ -375,8 +416,9 @@ local function placeSun(show, f: number, centre: Vector3, radius: number, heat: 
 	end
 	setGlow(sun.halo, radius * 2 * S.corona * 1.5 * pulse, 1 - S.haloAlpha * visible)
 	-- the light: down to a glimmer in totality, back from the snap
-	sun.light.Range = S.range * show.s
-	sun.light.Brightness = S.light * heat * (1 - 0.9 * covered) * ShowDim.boost()
+	-- its real light on him: strong from the ignition (before the dark is full), a glimmer in totality
+	sun.light.Range = S.lightRange * show.s
+	sun.light.Brightness = S.light * math.max(heat, show.lit or 0) * (1 - 0.9 * covered) * ShowDim.boost()
 end
 
 -- Planets ----------------------------------------------------------------------------------------------
@@ -641,6 +683,7 @@ local function buildEclipse(show)
 	e.ringGlow = glowOn(e.ring, E.ringColor, 4, VFX.TEXTURES.smoke)
 	e.coronaGlow = glowOn(e.ring, E.corona, E.coronaBrightness, TUNE.sun.glowTexture)
 	e.coronaGlow.ZOffset = -2
+	e.living = livingGlow(e.ring, E.livingFrom, E.livingTo, 14 * VFX.density() + 4 * (1 - VFX.density()), 1.2, 0.3)
 	-- a cool rim light on him from the corona's side
 	local rim = Instance.new("PointLight")
 	rim.Color = E.rim
@@ -699,6 +742,10 @@ local function placeEclipse(show, camera: Camera, sun: Vector3, discRadius: numb
 	e.rim.Range = E.rimRange * show.s
 	e.rim.Brightness = E.rimLight * k * ShowDim.boost()
 	setGlow(e.coronaGlow, discRadius * 2 * E.coronaGlow, 1 - 0.55 * k)
+	-- the living pearly corona: white at the limb going to pale blue outward, about three disc radii
+	e.living.Enabled = k > 0.05
+	e.living.Size = NumberSequence.new({ kp(0, discRadius * E.livingSize * 0.75), kp(1, discRadius * E.livingSize) })
+	e.living.Brightness = E.livingBrightness * k
 	e.holder.CFrame = CFrame.new(behind)
 	e.centre.WorldPosition = behind
 	for _, st in e.streamers do
@@ -831,6 +878,9 @@ local function finish(show)
 	if show.grade then
 		show.grade:Destroy()
 	end
+	if show.bloom then
+		show.bloom:Destroy()
+	end
 	for p in show.muted or {} do
 		p.LocalTransparencyModifier = 0
 	end
@@ -846,6 +896,7 @@ local function finish(show)
 			if p:IsA("BasePart") and p.Transparency < 1 then
 				TweenService:Create(p, TweenInfo.new(0.4), { Transparency = 1 }):Play()
 			elseif p:IsA("ParticleEmitter") then
+				p.Enabled = false
 				p:Clear()
 			elseif p:IsA("Beam") or p:IsA("Trail") then
 				p.Enabled = false
@@ -910,7 +961,8 @@ local function step(show, dt: number): boolean
 	if not show.dimmed and f >= at.takeoff then
 		show.dimmed = true
 		if ctx.isLocal and not skipped() then
-			ShowDim.set(ctx.venue or "party", 1, TUNE.dimSeconds)
+			-- slowly: full only at `sun`, by when the sun's own light is on him
+			ShowDim.set(ctx.venue or "party", TUNE.dark, math.max(TUNE.dimSeconds, (at.sun - at.takeoff) / show.fps))
 		end
 	end
 	if not show.released and f >= at.impact + TUNE.diamond.frames then
@@ -925,7 +977,7 @@ local function step(show, dt: number): boolean
 	-- the grade: follows ShowDim's level, so it lets go whenever the dark does (end, skip, reset)
 	if show.grade then
 		local G = TUNE.grade
-		local L = ShowDim.level()
+		local L = math.min(1, ShowDim.level() / TUNE.dark)
 		local deep = L * smooth(at.totality - 4, at.totality, f) * (1 - smooth(at.impact + 2, at.impact + TUNE.releaseFrames, f))
 		show.grade.Saturation = G.saturation * L + G.totality.saturation * deep
 		show.grade.Contrast = G.contrast * L
@@ -948,6 +1000,7 @@ local function step(show, dt: number): boolean
 	-- the sun's heat: 0 (his ball) to 1, cooling a step a bounce after the snap
 	local heat = smooth(at.ignite, at.sun, f)
 	show.cooling = f > at.impact
+	show.lit = f < at.impact and smooth(at.ignite, at.ignite + 4, f) or 0
 	if f > at.impact then
 		-- a step cooler at each bounce: white-gold, gold, orange, his own ball
 		heat = 1 - 0.34 * smooth(at.huss1 - 1, at.huss1 + 2, f) - 0.33 * smooth(at.huss2 - 1, at.huss2 + 2, f) - 0.33 * smooth(at.huss3 - 1, at.huss3 + 3, f)
@@ -965,6 +1018,21 @@ local function step(show, dt: number): boolean
 	local slideEnd = at.impact + math.max(TUNE.eclipse.slideFrames, TUNE.diamond.frames)
 	local covered = smooth(at.totality - 2, at.totality, f) * (1 - smooth(slideEnd - 1, slideEnd + 3, f))
 	placeSun(show, f, sunPos, sunRadius, heat, covered, now)
+	if show.fill and show.torso and show.torso.Parent then
+		local F = TUNE.fill
+		local body = show.torso.Position
+		local toLens = camPos - body
+		toLens = toLens.Magnitude > 0.1 and toLens.Unit or Vector3.zAxis
+		show.fill.Parent.CFrame = CFrame.new(body + toLens * F.toward * show.s + Vector3.new(0, 1, 0) * show.s)
+		show.fill.Range = F.range * show.s
+		if show.onHim then
+			show.onHim.FillTransparency = 1 - TUNE.glowOnHim.opacity * math.min(1, ShowDim.level() / TUNE.dark) * (1 - smooth(at.settle, at.settle + 8, f))
+		end
+		show.fill.Brightness = F.brightness * (0.5 + 0.5 * ShowDim.level()) * ShowDim.boost() * (1 - smooth(at.settle, at.settle + 8, f))
+	end
+	if show.bloom then
+		show.bloom.Enabled = heat > 0.2
+	end
 	if corona > 0.001 then
 		placeEclipse(show, camera, sunPos, discAtSun, corona, now)
 		show.eclipseShown = true
@@ -1183,11 +1251,41 @@ function SolarFX.begin(ctx)
 		placeFlare(show.spark, show.home, workspace.CurrentCamera, 0.1, 1)
 		buildStars(show)
 		buildMotes(show)
+		show.torso = ctx.character and (ctx.character:FindFirstChild("UpperTorso") or ctx.character:FindFirstChild("Torso"))
+		local holder = part(show, nil, Color3.new(1, 1, 1))
+		holder.Transparency = 1
+		local fill = Instance.new("PointLight")
+		fill.Color = TUNE.fill.color
+		fill.Brightness = 0
+		fill.Shadows = false
+		fill.Parent = holder
+		show.fill = fill
+		if ctx.character then
+			local h = Instance.new("Highlight")
+			h.Name = "SolarFill"
+			h.Adornee = ctx.character
+			h.DepthMode = Enum.HighlightDepthMode.Occluded
+			h.FillColor = TUNE.glowOnHim.color
+			h.FillTransparency = 1
+			h.OutlineTransparency = 1
+			h.Parent = show.folder
+			show.onHim = h
+		end
 		if ctx.isLocal then
 			local grade = Instance.new("ColorCorrectionEffect")
 			grade.Name = "SolarGrade"
 			grade.Parent = game:GetService("Lighting")
 			show.grade = grade
+			if not game:GetService("Lighting"):FindFirstChildOfClass("BloomEffect") then
+				local bloom = Instance.new("BloomEffect")
+				bloom.Name = "SolarBloom"
+				for key, value in TUNE.sun.bloom do
+					bloom[key] = value
+				end
+				bloom.Enabled = false
+				bloom.Parent = game:GetService("Lighting")
+				show.bloom = bloom
+			end
 			local world = workspace:FindFirstChild("World")
 			show.muted = {}
 			for _, p in world and world:GetDescendants() or {} do
