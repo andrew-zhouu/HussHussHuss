@@ -6,15 +6,16 @@
 -- fallbacks) and the real ball (its place and size every frame, as CharacterFX draws it):
 --   0-44     THE STONE LIFT   the built lift's sounds and dust
 --   gold     the ball turns luminous gold from his palms upward in four frames, its seams fine bright
---            lines; the venue sinks a little (ShowDim 0.4, the performer only); the chord's root
+--            lines; the venue sinks a little (ShowDim 0.25, the performer only); the chord's root
 --   shiver   the ball shivers
 --   unfurl   the WINGS (GloryWings) grow from its two sides and unfurl to `spread` (the third); a few
 --            feathers shake loose
 --   beat1    the first downstroke; `beat2` the second; a soft breath of air on each; a thin shaft of
 --            light comes down onto the ball
---   letgo    the shaft widens into the column round them both, gold motes rise in it (the fifth)
---   rise     the second pair, of pure light, opens beyond the first (gone by take + 2)
---   glory    thin gold rays of uneven length open behind the disc; near silence; the octave
+--   letgo    the shaft widens into the column, behind both the disc and him for each client's lens;
+--            gold motes rise and feathers hang in it (the fifth)
+--   glory    the disc stands above his head (the clip's), the wings from its sides; thin gold rays of
+--            uneven length open behind it; near silence; the octave
 --   take     the rays fade; the wings half fold up and back into the V of the dive (`dive`)
 --   brake    they open flat and beat down once, hard, onto
 --   impact   the stage: a ring of gold light out along the floor through the crowd, feathers blast
@@ -25,9 +26,10 @@
 --   catch    the slap; one last feather comes down past him
 --
 -- Rules: nothing of ours between the lens and his body (wings, feathers and motes are hidden where
--- they cross it for the client drawing them; the column and the rays are drawn behind him); no
--- full-frame flash, wash or fog; Reduce Effects keeps the wings and the shapes, fewer loose feathers,
--- no second pair, thinner rays; DevFlags.ascensionCameraOnly (and VFX.quiet) leave out every picture
+-- they cross it or come close to the lens, for the client drawing them; the column, its feathers and
+-- the rays stand behind whichever of the disc and him is farther from that lens); the wings' span is
+-- limited by the venue round them (they fade if there is no room); no full-frame flash, wash or fog;
+-- Reduce Effects keeps the wings and the shapes, fewer loose feathers, thinner rays; DevFlags.ascensionCameraOnly (and VFX.quiet) leave out every picture
 -- made here; every sound is one the game already has (Audio, SoundBank). Every look value is in TUNE
 -- (live: require(GloryFX).TUNE.x = y).
 
