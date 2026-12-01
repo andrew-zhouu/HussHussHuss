@@ -36,10 +36,12 @@ local C = Theme.colors
 local BLOCK = { top = 0.03, height = 0.15, width = 0.6 }
 local LINES = {
 	{ text = "IN THIS TOWN...", size = 28, share = 0.27, color = Color3.fromRGB(235, 238, 255), at = 0.2 },
-	{ text = "EVERYONE'S OUT PARTYING.", size = 32, share = 0.31, color = C.pink, at = 1.25 },
-	{ text = "EXCEPT ME.", size = 52, share = 0.42, color = C.orange, at = 2.45 },
+	{ text = "EVERYONE'S OUT PARTYING.", size = 32, share = 0.31, color = C.pink, at = 0.9 },
+	{ text = "EXCEPT ME.", size = 52, share = 0.42, color = C.orange, at = 1.6 },
 }
-local HOLD_UNTIL = 4.2 -- the lines fade from here when nobody did anything
+local HOLD_UNTIL = 2.7 -- the lines fade from here when nobody did anything: gone (FADE) before the camera is home at EASE,
+-- so no line is ever on screen with the play camera's tilt, where the party's roof would reach them
+local FADE = 0.35
 local EASE = 3.0 -- the wide view to the play camera, untouched
 local HURRY = 0.3 -- the rest of the way home after his first HUSS or step
 -- The wide view, from his focus: this far back from him (away from the party), this high, looking at a point this
@@ -285,10 +287,10 @@ local function play()
 	end
 	Intro.linesGoneAt = os.clock() - start
 	for _, entry in labels do
-		Kit.tween(entry.label, hurried and 0.25 or 0.5, { TextTransparency = 1 })
-		Kit.tween(entry.stroke, hurried and 0.25 or 0.5, { Transparency = 1 })
+		Kit.tween(entry.label, hurried and 0.25 or FADE, { TextTransparency = 1 })
+		Kit.tween(entry.stroke, hurried and 0.25 or FADE, { Transparency = 1 })
 	end
-	task.wait(hurried and 0.3 or 0.55)
+	task.wait(hurried and 0.3 or FADE + 0.05)
 	holder:Destroy()
 	-- The camera finishes on its own clock (it may still be easing home when the lines have gone).
 	while runId == myRun and not cameraDone do
