@@ -145,7 +145,7 @@ local function rebirth(session)
 	return true, nil
 end
 
-local SWITCH_SETTINGS = { music = true, sfx = true, reduceEffects = true }
+local SWITCH_SETTINGS = { music = true, sfx = true, reduceEffects = true, cinematics = true }
 local VOLUME_SETTINGS = { musicVolume = true, effectsVolume = true, crowdVolume = true }
 
 local function setSetting(session, key, value)

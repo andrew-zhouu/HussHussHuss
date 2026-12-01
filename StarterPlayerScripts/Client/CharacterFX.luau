@@ -787,6 +787,61 @@ local function computeHussPose(s: number, p: number, scale: number)
 	hussPose.le = A(1.45 * s, 0, 0)
 end
 
+-- A clip's joint Transform. The engine takes a rotation within a hair of an exact half turn as no
+-- turn at all: CFrame:Lerp between two such frames can give a matrix whose axis cannot be recovered,
+-- and the joint is then set to the identity (measured 2026-11-30 on AnimationConstraint joints: a
+-- body facing the back flipped to the front for single drawn frames). A target that close to a half
+-- turn is read back, and if the joint did not take it, it is turned back a little about the half
+-- turn's own axis (a quarter of a degree, then a half, then one), which nothing can see; every write
+-- is read back. Any other target is set exactly as before.
+local HALF_TURN = math.rad(179.5)
+local HALF_TURN_NUDGES = { math.rad(0.25), math.rad(0.5), math.rad(1) }
+
+local function took(motor, written: CFrame): boolean
+	local _, off = (written.Rotation:Inverse() * motor.Transform.Rotation):ToAxisAngle()
+	return off < 0.01
+end
+
+-- The axis n of a rotation that is (nearly) a half turn: (R + I) / 2 = n n^T, so the column with the
+-- largest diagonal element is n times a number that is not small.
+local function halfTurnAxis(target: CFrame): Vector3
+	local _, _, _, r00, r01, r02, r10, r11, r12, r20, r21, r22 = target:GetComponents()
+	local column
+	if r00 >= r11 and r00 >= r22 then
+		column = Vector3.new(r00 + 1, r10, r20)
+	elseif r11 >= r22 then
+		column = Vector3.new(r01, r11 + 1, r21)
+	else
+		column = Vector3.new(r02, r12, r22 + 1)
+	end
+	local axis = column.Magnitude > 1e-6 and column.Unit or Vector3.yAxis
+	-- Pointing the way it turns (the skew part is sin(angle) n), so turning back about it makes the
+	-- angle smaller, never larger than a half turn.
+	if Vector3.new(r21 - r12, r02 - r20, r10 - r01):Dot(axis) < 0 then
+		axis = -axis
+	end
+	return axis
+end
+
+local function setTransform(motor, target: CFrame)
+	motor.Transform = target
+	local _, angle = target:ToAxisAngle()
+	if not (angle >= HALF_TURN) then
+		return
+	end
+	if took(motor, target) then
+		return
+	end
+	local axis = halfTurnAxis(target) -- its own axis too: a turn about it keeps it a single turn
+	for _, nudge in HALF_TURN_NUDGES do
+		local written = target * CFrame.fromAxisAngle(axis, -nudge)
+		motor.Transform = written
+		if took(motor, written) then
+			return
+		end
+	end
+end
+
 local function animate(dt: number)
 	local clock = os.clock()
 	local now = serverNow()
@@ -847,8 +902,16 @@ local function animate(dt: number)
 				-- reads it too (ShowOffController), so all of them show one instant on every frame.
 				move.i0, move.i1, move.a = clip:at(t)
 				move.clipTime = t
-				move.blend = math.min(Moves.smooth(0, CLIP_BLEND_IN, t), 1 - Moves.smooth(clip.duration - CLIP_BLEND_OUT, clip.duration, t))
-				wantStance = math.max(wantStance, Moves.smooth(clip.duration - CLIP_BLEND_OUT - 0.15, clip.duration - CLIP_BLEND_OUT, t))
+				-- The clip is blended in from the pose the body had and out to the HUSS stance, joint by
+				-- joint the SHORT way round (CFrame:Lerp). So a clip must already face the stance's way
+				-- (a whole number of turns) throughout its end blend, and from its first frame through
+				-- its start blend: a body turned away during a blend unwinds the wrong way and then
+				-- flips when its heading passes a half turn. A move's entry (Moves) may set the blends'
+				-- lengths in seconds, clipBlendIn / clipBlendOut; otherwise CLIP_BLEND_IN / _OUT.
+				local blendIn = move.definition.clipBlendIn or CLIP_BLEND_IN
+				local blendOut = move.definition.clipBlendOut or CLIP_BLEND_OUT
+				move.blend = math.min(Moves.smooth(0, blendIn, t), 1 - Moves.smooth(clip.duration - blendOut, clip.duration, t))
+				wantStance = math.max(wantStance, Moves.smooth(clip.duration - blendOut - 0.15, clip.duration - blendOut, t))
 				local events = clip.events
 				local handlers = move.definition.events
 				while move.nextCue <= #events and events[move.nextCue].time <= t do
@@ -967,13 +1030,13 @@ local function animate(dt: number)
 					target = CFrame.new(clip:root(i0, i1, a) * reach - Vector3.new(0, clip:drop(i0, i1, a, reach), 0)) * target
 				end
 				if blend >= 0.999 then
-					motor.Transform = target
+					setTransform(motor, target)
 				else
 					local base = motor.Transform
 					if stance > 0.003 then
 						base *= hussPose[key] or IDENTITY
 					end
-					motor.Transform = base:Lerp(target, blend)
+					setTransform(motor, base:Lerp(target, blend))
 				end
 			end
 			continue
@@ -1000,6 +1063,30 @@ local function animate(dt: number)
 end
 
 local scaleCheckClock = 0
+
+-- Where a ball of `radius` goes so that his soles stand on its top (a clip's ball.under): under the
+-- midpoint of the two feet, with the lower sole on its surface. Read from the real feet as posed
+-- this frame (the body is posed on PreSimulation, this runs before the frame is drawn).
+-- A sole: where the foot's bottom face is (x, z), as low as the foot's box reaches (y): a tilted
+-- foot (a deep squat) touches with an edge, not with the middle of its sole.
+local function sole(foot: BasePart): Vector3
+	local cf, size = foot.CFrame, foot.Size
+	local low = cf.Position.Y - (math.abs(cf.RightVector.Y) * size.X + math.abs(cf.UpVector.Y) * size.Y + math.abs(cf.LookVector.Y) * size.Z) / 2
+	local face = cf:PointToWorldSpace(Vector3.new(0, -size.Y / 2, 0))
+	return Vector3.new(face.X, low, face.Z)
+end
+
+local function underSoles(character: Model, radius: number): Vector3?
+	local right = character:FindFirstChild("RightFoot") :: BasePart?
+	local left = character:FindFirstChild("LeftFoot") :: BasePart?
+	if not right or not left then
+		return nil
+	end
+	local a, b = sole(right), sole(left)
+	local mid = (a + b) / 2
+	local half = ((a - b) * Vector3.new(1, 0, 1)).Magnitude / 2
+	return Vector3.new(mid.X, math.min(a.Y, b.Y) - math.sqrt(math.max(0, radius * radius - half * half)), mid.Z)
+end
 
 local function updateBalls(dt: number)
 	local clock = os.clock()
@@ -1031,6 +1118,7 @@ local function updateBalls(dt: number)
 		local pose = rig.movePose
 		local move = rig.move
 		local clipRotation = nil
+		local clipSize = nil -- a clip's ball size this frame, only when it has the track (ClipPlayer: ball.size)
 		if move and move.clip and move.i0 and move.clip.ball then
 			-- The ball as animated in Blender: on its own path, or riding in a hand. While a hand
 			-- holds it, it follows the real hand, so it stays in the hand on any avatar.
@@ -1038,10 +1126,19 @@ local function updateBalls(dt: number)
 			local i0, i1, a = move.i0, move.i1, move.a
 			local origin = move.ctx.origin
 			local reach = rig.humanoid.HipHeight / clip.hipHeight
+			-- A clip may change the ball's size (track.size, 1 = the normal ball): its radius here and
+			-- in the clip grow with it. A held ball's grip in the clip already allows for it. Eased in
+			-- and out with the clip (move.blend), as the ball's place is; 1 for a clip without the track.
+			local sized = 1
+			if track.size then
+				sized = 1 + (track.size[i0] + (track.size[i1] - track.size[i0]) * a - 1) * move.blend
+				clipSize = sized -- the clip's own size wins over a procedural move's leftover ballScale
+			end
+			local sizedRadius = radius * sized
 			local p = track.pos[i0]:Lerp(track.pos[i1], a)
 			local flat = origin:VectorToWorldSpace(Vector3.new(p.X * reach, 0, p.Z * reach))
-			local lift = (p.Y - CLIP_BALL_RADIUS) * reach - clip:drop(i0, i1, a, reach)
-			local target = Vector3.new(origin.Position.X + flat.X, move.ctx.ground.Y + radius + lift, origin.Position.Z + flat.Z)
+			local lift = (p.Y - CLIP_BALL_RADIUS * sized) * reach - clip:drop(i0, i1, a, reach)
+			local target = Vector3.new(origin.Position.X + flat.X, move.ctx.ground.Y + sizedRadius + lift, origin.Position.Z + flat.Z)
 			local holdRight = track.holdRight[i0] + (track.holdRight[i1] - track.holdRight[i0]) * a
 			if holdRight > 0 then
 				target = target:Lerp(hand.CFrame:PointToWorldSpace(track.inRight[i0]:Lerp(track.inRight[i1], a) * rig.scale), holdRight)
@@ -1051,12 +1148,25 @@ local function updateBalls(dt: number)
 			if holdLeft > 0 and leftHand and leftHand.Parent then
 				target = target:Lerp(leftHand.CFrame:PointToWorldSpace(track.inLeft[i0]:Lerp(track.inLeft[i1], a) * rig.scale), holdLeft)
 			end
+			-- A ball he stands on (track.under) follows his real feet, so the soles meet its top on any
+			-- avatar; nothing else decides where it is while that is 1.
+			local under = track.under and (track.under[i0] + (track.under[i1] - track.under[i0]) * a) or 0
+			if under > 0 then
+				local spot = underSoles(rig.character, sizedRadius)
+				if spot then
+					target = target:Lerp(spot, under)
+				end
+			end
 			-- A held ball follows the real hand, and a real avatar's arm is not always as long as the
-			-- one the clip was drawn on. Where the clip has the ball on the floor it is on the floor,
-			-- and whatever the hand does it never goes through it.
-			local floorY = move.ctx.ground.Y + radius
-			if p.Y <= CLIP_BALL_RADIUS + 0.03 or target.Y < floorY then
+			-- one the clip was drawn on. Where the clip has the ball on the floor it is on the floor
+			-- (as far as he does not stand on it: by 1 - under), and whatever the hand or the feet do it
+			-- never goes through it.
+			local floorY = move.ctx.ground.Y + sizedRadius
+			local onFloor = p.Y <= CLIP_BALL_RADIUS * sized + 0.03
+			if (onFloor and under <= 0) or target.Y < floorY then
 				target = Vector3.new(target.X, floorY, target.Z)
+			elseif onFloor and under < 1 then
+				target = Vector3.new(target.X, target.Y + (floorY - target.Y) * (1 - under), target.Z)
 			end
 			targetPosition = carry:Lerp(target, move.blend)
 			snap = 1e6 -- exactly where the clip says: any lag would pull it out of the hand
@@ -1113,7 +1223,7 @@ local function updateBalls(dt: number)
 			rig.ballPosition = targetPosition
 		end
 		rig.ballAngle += spin * dt
-		local scale = (move and pose and pose.ballScale) or 1
+		local scale = clipSize or (move and pose and pose.ballScale) or 1
 		local size = rig.ballBaseSize * scale
 		if ball.Size ~= size then
 			ball.Size = size

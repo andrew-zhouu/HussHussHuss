@@ -8,6 +8,8 @@
 -- plays the old way. No animation assets are uploaded.
 -- A move whose clip replaced a procedural move can be rolled back: its entry names a `legacy`
 -- switch in DevFlags, and while that is on the move plays the old way.
+-- A move whose clip is still a pilot names a `pilot` switch instead: its clip plays only in Studio
+-- while that switch is on, and otherwise the move is exactly the procedural one.
 --
 -- Shared timeline for every move:
 --   u 0.00 - 0.58  the move itself (builds up)
@@ -20,6 +22,7 @@
 -- ballScale, ballSpin (radians/second). No ball field = carried in the right hand.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local DevFlags = require(ReplicatedStorage.Shared.DevFlags)
 local Audio = require(script.Parent.Audio)
@@ -530,6 +533,36 @@ if meteorClip then
 	meteorClip:keepAltitude("takeoff")
 end
 
+-- The pilots: moves rebuilt as clips that play only in Studio while their DevFlags switch is on
+-- (`pilot`): TORNADO HANDLES (5), GALAXY DRIBBLE (7), ASCENSION (8). Each brings its clip, if the file
+-- exists, and its effects module (begin, events, wave, in MeteorFX's shape), if that exists. Without
+-- them, or with the switch off, the move is exactly the procedural one.
+local function loadFX(name: string)
+	local module = script.Parent:FindFirstChild(name)
+	if not module then
+		return nil
+	end
+	local ok, result = pcall(require, module)
+	if not ok or type(result) ~= "table" then
+		warn(string.format("[Moves] %s failed to load: %s", name, tostring(result)))
+		return nil
+	end
+	return result
+end
+
+local function pilot(entry, switch: string, clipName: string, fxName: string)
+	local clip = loadClip(clipName)
+	local fx = loadFX(fxName)
+	entry.pilot = switch
+	entry.clip = clip
+	if fx then
+		entry.begin = fx.begin
+		entry.events = fx.events
+		entry.wave = fx.wave and fx.wave(clip) or nil
+	end
+	return entry
+end
+
 -- WINDMILL DUNK (clip). Event names are the markers in assets/blender/animations/windmill_dunk.py,
 -- and the positions are where that file puts the ball and the feet. Everything here hangs off the
 -- move's own timeline, so picture, sound and crowd stay together.
@@ -736,6 +769,12 @@ Moves.list = {
 	},
 	{
 		pose = tornado,
+		-- A pilot (below the list: pilot, clip, begin, events, wave). With the switch off, or no clip,
+		-- the move is exactly the procedural one here (pose, cues, the shared camera, Moves.IMPACT,
+		-- the crowd's script).
+		-- The clip turns back to the crowd until frame 141 and holds the stance 141-143, so its
+		-- end blend is those last two frames (CharacterFX: clipBlendOut, the rule for a turned body).
+		clipBlendOut = 2 / 30,
 		-- The storm: one long turn of wind that winds up to the hit.
 		trail = 0.45,
 		cues = {
@@ -865,17 +904,81 @@ Moves.list = {
 	},
 }
 
+-- The pilots (see pilot above): the clip and its effects module, each only if its file exists.
+pilot(Moves.list[5], "tornadoPilot", "TornadoHandles", "TornadoFX")
+pilot(Moves.list[7], "galaxyPilot", "GalaxyDribble", "GalaxyFX")
+pilot(Moves.list[8], "ascensionPilot", "Ascension", "AscensionFX")
+
+-- The dev tools' view of the pilots (DevTools and the lab: `tornado|galaxy|ascension on|off|status`,
+-- `... camera on|off`, F8 cycles them). For this session, on this client.
+Moves.PILOTS = {
+	{ command = "tornado", id = 5, title = "TORNADO HANDLES", switch = "tornadoPilot", camera = "tornadoCameraOnly" },
+	{ command = "galaxy", id = 7, title = "GALAXY DRIBBLE", switch = "galaxyPilot", camera = "galaxyCameraOnly" },
+	{ command = "ascension", id = 8, title = "ASCENSION", switch = "ascensionPilot", camera = "ascensionCameraOnly" },
+}
+
+function Moves.pilotCommand(command: string, a, b): string
+	local entry
+	for _, p in Moves.PILOTS do
+		if p.command == command then
+			entry = p
+		end
+	end
+	if not entry then
+		return "no such pilot: " .. tostring(command)
+	end
+	if a == "camera" then
+		DevFlags[entry.camera] = b == "on" or b == true
+	elseif a == "on" or a == "new" or a == true then
+		DevFlags[entry.switch] = true
+	elseif a == "off" or a == "old" or a == false then
+		DevFlags[entry.switch] = false
+	end
+	local definition = Moves.list[entry.id]
+	local clip = definition.clip
+	local venues = {}
+	for venue in clip and clip.cameras or {} do
+		table.insert(venues, venue)
+	end
+	table.sort(venues)
+	return string.format("%s: %s | camera only %s | clip %s | cameras: %s | move %d plays %s", string.lower(entry.title),
+		DevFlags[entry.switch] and "new (pilot on)" or "old (default)", DevFlags[entry.camera] and "on" or "off",
+		clip and string.format("%s (%.2fs, %d frames)", clip.name, clip.duration, clip.frames) or "NOT LOADED",
+		#venues > 0 and table.concat(venues, ", ") or (clip and "one for every venue" or "none"), entry.id,
+		Moves.clipOf(entry.id) and "the clip" or "the original")
+end
+
+-- F8: all pilots off -> Tornado -> Galaxy -> ASCENSION -> all off, one at a time. Returns the line to show.
+function Moves.cyclePilot(): string
+	local current = 0
+	for index, p in Moves.PILOTS do
+		if DevFlags[p.switch] then
+			current = index
+		end
+	end
+	local nextIndex = (current + 1) % (#Moves.PILOTS + 1)
+	for index, p in Moves.PILOTS do
+		DevFlags[p.switch] = index == nextIndex
+	end
+	local on = Moves.PILOTS[nextIndex]
+	return on and (on.title .. ": new (pilot)") or "PILOTS OFF: moves 5, 7, 8 old"
+end
+
 function Moves.get(id: number)
 	return Moves.list[id] or Moves.list[1]
 end
 
--- Whether a move's clip plays: not while its rollback switch (DevFlags, `legacy`) is on.
+-- Whether a move's clip plays: not while its rollback switch (DevFlags, `legacy`) is on, and a
+-- pilot's (DevFlags, `pilot`) only in Studio while its switch is on.
 local function current(definition): boolean
+	if definition.pilot ~= nil and not (DevFlags[definition.pilot] == true and RunService:IsStudio()) then
+		return false
+	end
 	return definition.legacy == nil or DevFlags[definition.legacy] ~= true
 end
 
 -- The Blender clip this move plays, or nil when it is procedural (or clips are switched off, or it
--- is rolled back to its previous version).
+-- is rolled back to its previous version, or it is a pilot that is switched off).
 function Moves.clipOf(id: number)
 	local definition = Moves.list[id]
 	return Moves.useClips and definition and definition.clip and current(definition) and definition.clip or nil

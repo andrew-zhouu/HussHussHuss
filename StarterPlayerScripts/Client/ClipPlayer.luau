@@ -13,6 +13,8 @@
 --   ball.pos, camera "root space": X = the performer's right, Y = up from the floor they stand
 --                    on, Z = behind them. The show-off origin CFrame maps it into the world
 --   ball.inRight/inLeft  the ball in that hand's own space, used while the hand holds it
+--   ball.size, ball.under  optional: the ball's size (1 = normal) and how far its top is under the
+--                    soles (0..1), per frame; a clip without them plays as before
 --
 -- Cameras per venue: a clip may carry its camera for each venue the move is designed for.
 -- `camera` is then the first venue's track (it names its `venue`) and `cameras` holds the others
@@ -66,6 +68,10 @@ function ClipPlayer.load(data)
 			inLeft = vectors(data.ball.inLeft, frames),
 			holdRight = data.ball.holdRight,
 			holdLeft = data.ball.holdLeft,
+			-- Only in a clip that uses them (nil otherwise): the ball's size per frame (1 = normal),
+			-- and how far (0..1) its top is put under his soles (CharacterFX.updateBalls).
+			size = data.ball.size,
+			under = data.ball.under,
 		}
 	end
 	local function track(camera)

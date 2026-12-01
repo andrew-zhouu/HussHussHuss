@@ -1,7 +1,7 @@
 ---
 area: pipeline
 status: mixed
-updated: 2026-11-23
+updated: 2026-11-30
 sources:
   - assets/blender/rigs/r15_default.json
   - tools/studio/rig_dump.luau
@@ -64,6 +64,9 @@ One Blender unit is one stud. "Root space" in the tools is Roblox's axes with th
 
 A clip holds, per frame: one rotation per joint, the pelvis's translation, the ball (in the scene, and in each hand's own space), a camera (where it is, how it is turned, its field of view, and the frames it cuts on) for moves that have one, and the timeline's markers as named events. The layout is documented at the top of [ClipPlayer.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/ClipPlayer.luau).
 
+> [!todo] Built on `showoff-advanced`, not on `main` (2026-11-30)
+> Two optional ball tracks, `size` and `under`, written only by a clip that keys them, so other clips export byte for byte as before. A scaled ball's rotation is exported without its scale. See [[Animation Clip Pipeline]].
+
 ## Playing it on any avatar
 
 > [!success] Implemented
@@ -72,6 +75,9 @@ A clip holds, per frame: one rotation per joint, the pelvis's translation, the b
 - **The pelvis's travel** is scaled by the avatar's hip height over the hip height of the rig the clip was authored on, so the feet meet the floor on a taller or shorter avatar.
 - **The ball** follows the real hand while a hand holds it, using the position the clip gives in that hand's own space. It stays in the hand whatever the arm length is. When it is free it follows the clip's path in the scene. Two corrections are made for arms that are not the length the clip was drawn with: on frames where the clip has the ball resting on the floor it is put on the floor, and a held ball is never allowed below it.
 - **The clip replaces** the default animation while it plays (it sets `Transform` outright), easing in from whatever the avatar was doing and out into the HUSS stance. The procedural moves still multiply onto the default animation.
+
+> [!todo] Built on `showoff-advanced`, not on `main` (2026-11-30): a guard for half turns
+> The engine can take a joint `Transform` that is exactly, or within a hair of, a half turn as no turn at all: `CFrame:Lerp` between two frames that both face the back can produce one, and the joint then reads back as the identity (seen on `AnimationConstraint` joints in the lab: a body facing the back flipped to the front for single drawn frames). A clip's joints are now written through `CharacterFX`'s `setTransform`: a target near a half turn is read back, and if the joint did not take it, it is turned back by a fraction of a degree about the half turn's own axis and read back again. Every other target is written exactly as before. Measured in the lab ([[Playtest Log]]).
 
 ## How we know it is right
 

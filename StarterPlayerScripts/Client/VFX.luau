@@ -26,6 +26,12 @@ VFX.reducedMotion = nil :: boolean? -- true / false to force it (dev tools); nil
 VFX.reduceEffects = false
 VFX.REDUCED_DENSITY = 0.4
 
+-- The player's own camera during their own show-off (a skipped cinematic, or SHOW-OFF CINEMATICS
+-- off): the move's screen-only treatment is not applied to it. While this holds, shake, jolt,
+-- field-of-view punches, flashes and grades do nothing (a grade back to neutral still applies).
+-- The effects in the world are untouched. ShowOffController sets it until the move ends.
+VFX.screenHeld = false
+
 local function comfort(): number
 	local reduced = VFX.reducedMotion
 	if reduced == nil then
@@ -308,7 +314,7 @@ end
 
 -- Screen flash (brightness + tint pulse).
 function VFX.flash(color: Color3, strength: number, duration: number)
-	if VFX.quiet then
+	if VFX.quiet or VFX.screenHeld then
 		return
 	end
 	if not flashEffect or not flashEffect.Parent then
@@ -325,7 +331,7 @@ function VFX.flash(color: Color3, strength: number, duration: number)
 end
 
 function VFX.shake(amplitude: number, duration: number)
-	if VFX.quiet then
+	if VFX.quiet or VFX.screenHeld then
 		return
 	end
 	amplitude *= comfort()
@@ -339,7 +345,7 @@ end
 -- One hard knock to the camera in a direction (camera space: X right, Y up, Z towards the viewer),
 -- which swings back and settles. Unlike shake it has a direction and it is over in a moment.
 function VFX.jolt(offset: Vector3, duration: number, rollDegrees: number?)
-	if VFX.quiet then
+	if VFX.quiet or VFX.screenHeld then
 		return
 	end
 	local k = comfort()
@@ -353,6 +359,9 @@ end
 -- these values over `seconds`. VFX.grade(0, 0, 0, 0.3) lets go of it.
 function VFX.grade(contrast: number, saturation: number, brightness: number, seconds: number, tint: Color3?)
 	if VFX.quiet then
+		return
+	end
+	if VFX.screenHeld and (contrast ~= 0 or saturation ~= 0 or brightness ~= 0 or (tint and tint ~= Color3.new(1, 1, 1))) then
 		return
 	end
 	if not gradeEffect or not gradeEffect.Parent then
@@ -370,10 +379,28 @@ end
 
 -- Quick field-of-view punch (degrees), decays on its own.
 function VFX.fovPunch(degrees: number)
-	if VFX.quiet then
+	if VFX.quiet or VFX.screenHeld then
 		return
 	end
 	fovKick = math.max(fovKick, degrees * comfort())
+end
+
+-- Holds the screen (VFX.screenHeld) or lets it go. Holding also stops at once whatever knock,
+-- punch, flash or grade is already running.
+function VFX.holdScreen(on: boolean)
+	VFX.screenHeld = on
+	if not on then
+		return
+	end
+	shakeAmplitude, shakeUntil = 0, 0
+	joltDuration = 0
+	fovKick = 0
+	if flashEffect and flashEffect.Parent then
+		TweenService:Create(flashEffect, TweenInfo.new(0.01), { Brightness = 0, TintColor = Color3.new(1, 1, 1) }):Play()
+	end
+	if gradeEffect and gradeEffect.Parent then
+		TweenService:Create(gradeEffect, TweenInfo.new(0.3, Enum.EasingStyle.Sine), { Contrast = 0, Saturation = 0, Brightness = 0, TintColor = Color3.new(1, 1, 1) }):Play()
+	end
 end
 
 function VFX.currentFovKick(): number

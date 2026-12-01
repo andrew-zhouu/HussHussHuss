@@ -3,7 +3,8 @@
 --
 -- By hand:   F or click = one HUSS tap     1-8 = play that show-off move     R = replay the last thing
 --            C = next camera               X = effects on/off                H = hide/show the panel
---            F8 = move 6 as the old procedural Meteor Dunk (the rollback) or the new clip
+--            F8 = cycles the pilots: all off, TORNADO HANDLES (5), GALAXY DRIBBLE (7), ASCENSION (8)
+--            Shift+F8 = move 6 as the old procedural Meteor Dunk (the rollback) or the new clip
 -- By script: node tools/devlink.js send client <command> ...
 --   tap [count] [interval]        that many HUSS taps, `interval` seconds apart (default 0.3)
 --   stream <per second> <seconds> taps at a steady rate
@@ -16,6 +17,8 @@
 --                                 uses and which venue its effects are made for; at overtime the clip's
 --                                 camera is kept inside the club as if this stage were OVERTIME's
 --   meteor old|new | meteor camera on|off     move 6 old (DevFlags.meteorDunkLegacy) or new, and camera-only
+--   tornado|galaxy|ascension on|off|status | ... camera on|off   moves 5, 7, 8 as their pilot clips
+--                                 (DevFlags.<name>Pilot) or the procedural moves, and camera-only
 --   fx on|off                     the effects around the motion (the motion must stand without them)
 --   clips on|off                  moves from their authored clips, or the old procedural way
 --   shows on|off                  moves from their choreography (ShowAnim), or the old procedural way
@@ -31,6 +34,12 @@
 --   pose <0..1> [right|left] [big] | pose off      freeze a HUSS rep part-way through
 --   rig                           one-line summary of the performer's rig
 --   style <name>                  which HUSS animation set is used (see CharacterFX)
+--   proto <name> [slow] [keep]    play a prototype clip from lab/client/Clips (never in the game), e.g.
+--                                 ProtoTurn, ProtoBall; keep = ClipPlayer:keepAltitude("liftoff")
+--   probe <key> | probe get <key> record the next proto (or the next `move` that plays a clip), every
+--                                 drawn frame (body parts, ball, feet),
+--                                 after the ball is placed; `get` returns the recording as JSON
+--   (server) grow <k>             Model:ScaleTo(k), as the game grows a character
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -299,6 +308,8 @@ local function rootPart(): BasePart?
 	return character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 end
 
+local probeAfterPlay: ((number, number?) -> ())? = nil -- the recorder (below): arms on a move's clip
+
 local function playMove(moveId: number, slow: number?)
 	local root = rootPart()
 	if not root then
@@ -331,6 +342,9 @@ local function playMove(moveId: number, slow: number?)
 		chain = 0,
 		payout = 0,
 	}, origin)
+	if probeAfterPlay then
+		probeAfterPlay(now, slow)
+	end
 	return "playing " .. move.name
 end
 
@@ -439,6 +453,167 @@ function commands.meteor(a, b)
 	end
 	return string.format("meteor dunk: %s | camera only %s | move 6 plays %s", DevFlags.meteorDunkLegacy and "OLD (rollback on)" or "new",
 		DevFlags.meteorCameraOnly and "on" or "off", Moves.clipOf(6) and "the clip" or "the original")
+end
+
+for _, entry in Moves.PILOTS do
+	commands[entry.command] = function(a, b)
+		return Moves.pilotCommand(entry.command, a, b)
+	end
+end
+
+-- ---- prototype clips (lab only) -------------------------------------------------------------------
+-- A prototype is a clip the game never loads: make.py writes it to lab/client/Clips (its CLIP_DIR).
+-- It is played as move 4's clip for one call (Moves.list[4].clip is swapped and put back at once;
+-- CharacterFX keeps the clip it started with), so it runs through the game's own clip code.
+local protoClips = {}
+local probe = nil -- the armed or running recording
+local probeOut = {}
+
+local function protoClip(name: string, keep: boolean)
+	local cacheKey = name .. (keep and "+keep" or "")
+	if protoClips[cacheKey] then
+		return protoClips[cacheKey]
+	end
+	local folder = script.Parent:FindFirstChild("Clips")
+	local module = folder and folder:FindFirstChild(name)
+	if not module then
+		return nil
+	end
+	local clip = ClipPlayer.load(require(module))
+	if keep then
+		clip:keepAltitude("liftoff")
+	end
+	protoClips[cacheKey] = clip
+	return clip
+end
+
+local function playProto(name: string, slow: number?, keep: boolean)
+	local clip = protoClip(name, keep)
+	if not clip then
+		return "no prototype clip " .. tostring(name)
+	end
+	local root = rootPart()
+	if not root then
+		return "no character"
+	end
+	local now = workspace:GetServerTimeNow()
+	local duration = clip.duration * (slow or 1)
+	local origin = CFrame.lookAt(root.Position, root.Position + Vector3.new(0, 0, -1))
+	root.CFrame = CFrame.new(root.Position) * origin.Rotation
+	local definition = Moves.list[4]
+	local saved = definition.clip
+	definition.clip = clip
+	syncFlash()
+	local ok, err = pcall(CharacterFX.playMove, localPlayer, {
+		uid = -1, name = localPlayer.DisplayName, venue = labVenue, move = 4, ball = 1, t0 = now, duration = duration,
+		origin = root.Position, inspired = 0, npcUntil = now + duration, full = true, town = false, chain = 0, payout = 0,
+	}, origin)
+	definition.clip = saved
+	if probe and probe.armed then
+		probe.armed = false
+		probe.clip = clip
+		probe.t0 = now
+		probe.slow = slow or 1
+	end
+	return ok and string.format("playing prototype %s (%.2f s%s)", name, duration, keep and ", keeps altitude" or "") or tostring(err)
+end
+
+function commands.proto(name, slow, keep)
+	local factor = tonumber(slow)
+	local keepIt = keep == "keep" or slow == "keep"
+	lastAction = function()
+		playProto(tostring(name), factor, keepIt)
+	end
+	return playProto(tostring(name), factor, keepIt)
+end
+
+-- The recorder: every drawn frame of the next prototype, read after updateBalls placed the ball
+-- (RenderStep, Character + 2), so it is the picture that is drawn. World space; the move's origin,
+-- ground and the avatar's numbers are in the header.
+local PROBE_PARTS = { "HumanoidRootPart", "LowerTorso", "UpperTorso", "Head", "RightHand", "LeftHand", "RightFoot", "LeftFoot", "RightLowerLeg", "LeftLowerLeg",
+	"RightUpperLeg", "LeftUpperLeg", "RightUpperArm", "LeftUpperArm", "RightLowerArm", "LeftLowerArm" }
+
+local function r4(n: number): number
+	return math.round(n * 10000) / 10000
+end
+
+local function cf9(cf: CFrame)
+	local p, l, u = cf.Position, cf.LookVector, cf.UpVector
+	return { r4(p.X), r4(p.Y), r4(p.Z), r4(l.X), r4(l.Y), r4(l.Z), r4(u.X), r4(u.Y), r4(u.Z) }
+end
+
+local function probeStep()
+	if not probe or probe.armed then
+		return
+	end
+	local rig = CharacterFX.getRig(localPlayer)
+	local move = rig and rig.move
+	local tail = false
+	if not move or move.clip ~= probe.clip then
+		if not probe.started then
+			return
+		end
+		-- Half a second after the move ends (the hand-over to the idle), marked tail.
+		probe.tailUntil = probe.tailUntil or (os.clock() + 0.5)
+		if os.clock() > probe.tailUntil or not rig then
+			local out = probe.out
+			probeOut[probe.key] = game:GetService("HttpService"):JSONEncode(out)
+			probe = nil
+			return
+		end
+		tail = true
+	end
+	local character = rig.character
+	if not probe.started then
+		probe.started = true
+		local sizes = {}
+		for _, name in PROBE_PARTS do
+			local part = character:FindFirstChild(name)
+			if part then
+				sizes[name] = { r4(part.Size.X), r4(part.Size.Y), r4(part.Size.Z) }
+			end
+		end
+		probe.out = {
+			key = probe.key, clip = probe.clip.name, slow = probe.slow, scale = rig.scale, hipHeight = rig.humanoid.HipHeight,
+			clipHipHeight = probe.clip.hipHeight, ballBase = rig.ballBaseSize.X, ground = r4(move.ctx.ground.Y),
+			origin = cf9(move.ctx.origin), sizes = sizes, keep = probe.clip.altitudeBase ~= nil, frames = {},
+		}
+	end
+	local parts = {}
+	for _, name in PROBE_PARTS do
+		local part = character:FindFirstChild(name)
+		if part then
+			parts[name] = cf9(part.CFrame)
+		end
+	end
+	local ball = rig.ball
+	table.insert(probe.out.frames, {
+		t = tail and -1 or r4(move.clipTime or 0), tail = tail or nil, i0 = not tail and move.i0 or nil, a = tail and 0 or r4(move.a or 0),
+		blend = tail and 0 or r4(move.blend or 0), clock = r4(os.clock()),
+		ball = { r4(ball.Position.X), r4(ball.Position.Y), r4(ball.Position.Z), r4(ball.Size.X) },
+		parts = parts, autoRotate = rig.humanoid.AutoRotate, light = r4(rig.showLight.Brightness),
+	})
+end
+
+-- A move played with `move` (or a key) that plays a clip (the Tornado pilot, the Meteor, the
+-- Windmill) is recorded the same way as a prototype.
+probeAfterPlay = function(now: number, slow: number?)
+	local rig = CharacterFX.getRig(localPlayer)
+	local clip = rig and rig.move and rig.move.clip
+	if probe and probe.armed and clip then
+		probe.armed = false
+		probe.clip = clip
+		probe.t0 = now
+		probe.slow = slow or 1
+	end
+end
+
+function commands.probe(a, b)
+	if a == "get" then
+		return probeOut[tostring(b)] or ("no recording " .. tostring(b))
+	end
+	probe = { key = tostring(a or "rec"), armed = true }
+	return "probe armed: " .. probe.key
 end
 
 function commands.freeze(seconds)
@@ -609,7 +784,11 @@ function Lab.init()
 		elseif key == Enum.KeyCode.H then
 			panel.Visible = not panel.Visible
 		elseif key == Enum.KeyCode.F8 then
-			print("[Lab] " .. commands.meteor(DevFlags.meteorDunkLegacy and "new" or "old"))
+			if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) or UserInputService:IsKeyDown(Enum.KeyCode.RightShift) then
+				print("[Lab] " .. commands.meteor(DevFlags.meteorDunkLegacy and "new" or "old"))
+			else
+				print("[Lab] " .. Moves.cyclePilot())
+			end
 		else
 			local digit = key.Value - Enum.KeyCode.One.Value + 1
 			if digit >= 1 and digit <= #Config.Moves then
@@ -627,6 +806,7 @@ function Lab.init()
 			clipCamera()
 		end
 	end)
+	RunService:BindToRenderStep("LabProbe", Enum.RenderPriority.Character.Value + 2, probeStep)
 
 	-- Data modules reloaded from disk by the lab's server (server command: reload).
 	local dataEvent = ReplicatedStorage:WaitForChild("LabData", 5)

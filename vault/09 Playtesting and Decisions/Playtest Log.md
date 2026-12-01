@@ -11,6 +11,65 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-11-30: The new Tornado Handles behind its switch: the lab and both venues (second export)
+
+**Build:** `showoff-advanced`, working tree, the clip's second export. **Kind of evidence:** in-engine probe recordings at real speed in the animation lab (the default avatar and Andrew's, character scale 1.0, 1.48 and 1.6) and the live sight probe on real show-offs at both venues with the move's effects off; Studio recordings that hitched (a Blender render was running), so they show what happens, not how smooth it is. Nobody has judged it at full speed. The move has no effects and no sound yet.
+
+- **The body follows the clip:** the live pelvis is within 0.05 to 0.11 degrees of the replayed clip on every fully blended drawn frame; no flip or wobble before frame 137.
+- **The statue (frames 67 to 81):** the largest change of any part between drawn frames was 0.0001 stud and 0.005 degrees.
+- **Planted feet** drift 0.019 to 0.044 stud, the clip's own drift. **The impact (frame 87):** the ball's bottom and both feet are on the floor on that frame on every rig. The rebound clears his head by 0.50 to 1.48 and is caught on the finger.
+- **At the venues** (party and OVERTIME, scale 1.0, 1.48 and 1.6): no frame of the move has THE PARTY sign, the gate's beam or OVERTIME's house-rule sign in it; the body is at least 0.36 of the picture on every frame. One drawn frame between clip frames 86 and 87 at the party at 1.6 had the head behind the string of bulbs (a whole-frame check cannot see it).
+- **Failed:** the last frames. The turn back to the crowd ran inside the clip's end blend and the body flipped 127 to 150 degrees in one drawn frame. **Also found:** on Andrew's avatar the ball covers his face through the three strokes (the clip is joint angles; the stand-in's arm put it beside the head); the camera's speed is uneven on frames 88 to 99; a free ball passes 0.14 to 0.45 stud inside the default rig's thighs on a few frames; a skip's glide home passes through his head for two drawn frames; a clip started straight after quick HUSS taps jumps the hand 1.6 to 2.6 studs on its first drawn frame (the Meteor Dunk does the same).
+- **With the switch off** move 5 is today's move: checked by reading, by a fresh copy of the module in the running game and by a real show-off.
+
+**Not covered:** the third export (in progress), effects, sound, a second player watching, real devices, Reduce Effects.
+
+---
+
+## 2026-11-30: Skipping a SHOW OFF cinematic, and SHOW-OFF CINEMATICS, in the game place
+
+**Build:** `showoff-advanced`, uncommitted, with the skip and the setting ([[Show-Off Cinematics]]); two rounds, the second after the lead's review (seven fixes). **Kind of evidence:** scripted runs in a Studio playtest of the game place (not the lab), driven through the dev link and Studio's input tools (`user_mouse_input`, `user_keyboard_input`), state read back after each run (camera type and subject, field of view, HUD, busy, HUSS, screen hold, AutoRotate); per-frame camera logs; two short recordings; an independent read-only code review. By an agent from the lead's brief; nobody at the controls. In-memory data store. Working files (local): `review/showoff-advanced/production/skip/` (`logs/`, `timing_paired*.txt`, `*_camlog.txt`, `pill/`).
+
+**Run, and the result:**
+- Skips at 0.7 s, mid-move and in the last 0.2 s, for all eight moves on the early profile at the party and at OVERTIME, and on `scenario max` (character scale 1.48): every run ended with the camera Custom on the Humanoid, field of view 70, the HUD back, busy off, three HUSSes accepted, and the next show-off starting. Not run: the max profile at OVERTIME for moves 2, 3 and 7, and those three skipped at 0.7 s on max.
+- Payout time from the show-off's start, with and without a skip, alternating, moves 1, 4, 6 and 8: every value the move's length plus 0.001 to 0.018 s either way, within one frame.
+- Hand-backs: the camera's step on the hand-over frame 0.00 to 0.07 studs, against 0.04 to 0.11 on the frames around it. At the end of a skipped move the followed point eased back onto the Humanoid's focus and the subject switched with no step.
+- Meteor Dunk skipped at take-off on max: the chest rose about 52 studs above the root and the freed camera stayed 13 to 15 studs from it through the flight, dive and landing.
+- Setting off: no camera take-over, no letterbox, no pill, the title over the HUD, the payout on time. A move never performed played its cinematic (`firstOfMove` true) and could be skipped; the next one was not presented. Counts and setting survived `server roundtrip`; an old profile without them loaded with `moveShows` empty and `cinematics` on; `setSetting` refused `cinematics yes` and `moveShows yes`; the Glaze and classic switches both changed the saved setting.
+- Input: a click on the world did not skip; hover took the pill to full opacity; a click on it skipped; Q before the pill armed was refused and after it skipped; ButtonB skipped. B with a classic panel open closed the panel and did not skip; a second B skipped. With Roblox's menu open neither Q nor B reached the game (Roblox's own capture; the game's `MenuIsOpen` guard was not reached).
+- The pill laid out on every UI lab preset in both looks: no overlap with HUSS, SHOW OFF, the jump button or the thumbstick; touch target 44 points or more on touch devices; on `phone` and `phoneLarge` its lowest 12 to 15 px reach into the home indicator's band.
+- Failures forced on purpose (`skipfail pill`, `skipfail follow`): a warning, the pill or the follow lost, the move still ended clean. Two of the player's own show-offs overlapping, in every combination of skipped, unskipped and setting off: each ended clean, nothing left under the camera. (Round 1 found one fault here: a second run with the setting off inherited the first's scripted camera and froze until its end; fixed in round 2.)
+- Character reset during an unskipped cinematic, during a skipped one, and before a skip: all ended clean on the new Humanoid. A skip after a respawn cuts to the new character's camera rather than gliding.
+- Reduce Effects on: the same states. A look flip during an armed cinematic: the pill was rebuilt, still armed, and the skip worked. No errors from this work in any session's output.
+
+**Found, not fixed:** a reset during a show-off lets the new character walk and turn before the move's time ends; the shared camera's end is still a cut. Both were so before ([[Known Issues]]).
+
+**Not covered:** real touch and a real gamepad (B was a simulated key event, so the B glyph was seen only at the console preset; gamepad selection and pressing the pill with A were not tried); Studio's device emulator; the chat box with focus; two players in one server; a published DataStore.
+
+---
+
+## 2026-11-30: The foundations for the advanced show-offs: a body turn, a ball's size, standing on the ball (the lab)
+
+**Build:** `showoff-advanced`, uncommitted, the animation lab (HussLab) with the prototype clips ProtoTurn, ProtoBall, ProtoBallEnds and ProtoFlip (`lab/client/Clips/`, lab only); two rounds, the second after a review. **Kind of evidence:** in-engine recordings at real speed (`probe`: every drawn frame, about 60 a second, read after the ball is placed) on the default avatar at character scales 1.0, 1.48 and 1.6 and on Andrew's avatar at 1.0 and 1.6, compared by script with the offline replay (`huss_replay`) on the same rig; a unit test of the joint guard in Studio; short Studio recordings; an independent read-only code review. By an agent from the lead's brief; nothing judged at full speed by a person. Working files (local): `review/showoff-advanced/production/foundations/` (`probe_numbers.json`, `probe/`).
+
+**The half-turn fault.** The engine set a joint `Transform` within a hair of an exact half turn to no turn (on `AnimationConstraint` joints): in round 1, the whole body flipped to face the front on 2 drawn frames of 300 in ProtoTurn, on the Root joint, at frames 70 to 75. The shipped clips never hit it in 25,920 sampled joint interpolations. After the guard (`CharacterFX.setTransform`): 0 wrong frames for ProtoTurn and ProtoFlip in all four configurations (each part's orientation against the replay on every drawn frame; the largest difference 0.77 to 0.96 degrees, the same small offset on every frame). Unit test on the Root joint: raw writes failed 40 of 1890 (ProtoFlip), 12 of 3150 (ProtoTurn) and 314 of 1000 (half turns about 500 random axes); with the guard, 0. The first nudge was always enough; the largest error after the guard was 0.256 degrees.
+
+**The turn.** ProtoTurn (a quarter, a half and a spin of 50 to 90 degrees a clip frame, 1080 in all): the pelvis's heading within 0.25 degrees of the clip on every drawn frame, at every scale and on both rigs; the largest drawn-frame step in the spin 47 to 51 degrees; no backward or wobbling step. The HumanoidRootPart did not turn. The planted foot drifted at most 0.148 (default 1.0), 0.214 (1.48), 0.232 (1.6), 0.173 (Andrew 1.0) and 0.306 studs (Andrew 1.6) through the spin: mostly the pelvis interpolated on a straight line between clip frames while the body turns about the toe; on Andrew's avatar it also drifts 0.13 to 0.31 on the clip frames, because his proportions put the pivot off the pelvis. The ball hugged to the chest stayed there through the spin.
+
+**The ball's size.** A ball grown to 3 times on one palm overhead: gap between its surface and the hand from -0.008 to +0.0002 studs across the five rigs. ProtoBallEnds (the ball at 2 times on its first and last frames): after the round-2 fix the size starts at 1.0 on the first drawn frame and eases in and out with the clip's blend; the largest step 0.20 to 0.21 of the normal size per drawn frame in, 0.12 to 0.14 out (before the fix the first frame jumped straight to 2.0).
+
+**Standing on the ball, and hanging from it.** ProtoBall: hand to ball while hanging within -0.008 to +0.0003 studs; the foot's box to the ball's surface while riding -0.073 to +0.006 studs across the four round-2 configurations; the ball's bottom never more than 0.0001 below the floor. On Andrew's avatar the ball sits 0.07 (1.0) to 0.11 (1.6) above the floor at the landings, because it follows his soles. No lag measured between body and ball. The `under` ramp back to the floor: live and replay within 0.0003, steps of at most 0.02 per drawn frame.
+
+**`keepAltitude` with a ridden ball:** the soles keep the clip's climb and the ball does not, so on each floor landing the floor rule pushed the ball up and the soles sank about 1.9 studs into it at scale 1.6. A hung ball is fine with it.
+
+**Nothing changed for other clips.** The Windmill Dunk and the Meteor Dunk re-exported with no change to their generated files (`git status` clean for the clips and the exports), in both rounds.
+
+**Found, not fixed:** in the lab, `avatar default` or `avatar mine` replaces the body without a respawn and `CharacterFX` keeps the old joints until its rig is rebuilt (the head off by up to 59 degrees in one run; clean after a rebuild). If anything in the game changed an avatar that way mid-life, the same would happen ([[Known Issues]]).
+
+**Not covered:** a clip that starts or ends turned; a second client watching (the lab has one player); the crude climb in ProtoBall (not measured); any move in the game (none uses these yet).
+
+---
+
 ## 2026-11-30: A concept round for moves 5, 7 and 8: key poses checked for sight lines (not the game)
 
 **Build:** none: nothing of this is in the game. **Kind of evidence:** stills. Three agents posed the lead's key poses for Tornado Handles, Galaxy Dribble and ASCENSION on the stand-in in headless Blender (stepped poses, no in-betweens), each through a camera of its own, in sets built from the real venues' dumps, and ran `tools/lab/sight.py` on every key frame at the party and at OVERTIME, at character scales 1.0 and 1.6. The lead read every frame and the agents' reports. Working files (local): `review/showoff-advanced/directions/` (per move: `concept.py`, `frames/`, `plan.json`, `sight/`, `NOTES.md`).

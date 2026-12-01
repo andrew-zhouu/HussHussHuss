@@ -6,6 +6,8 @@ sources:
   - StarterPlayerScripts/Client/UI/BallCollection.luau
   - StarterPlayerScripts/Client/UI/Hud.luau
   - StarterPlayerScripts/Client/UI/Panels.luau
+  - StarterPlayerScripts/Client/UI/CinematicSkip.luau
+  - StarterPlayerScripts/Client/UI/SettingsWindow.luau
   - StarterPlayerScripts/Client/UI/VenueUI.luau
   - StarterPlayerScripts/Client/UI/Results.luau
   - StarterPlayerScripts/Client/UI/Payout.luau
@@ -29,7 +31,7 @@ An inventory of everything on screen. How it is built is in [[UI System]]; the l
 > - **Other menus:** five buttons, VENUES, LOCK IN, REWARDS (two cells wide), SETTINGS, SHOP; no CODES button. Desktop: rows of two (REWARDS alone in the middle row); touch: VENUES, LOCK IN, SETTINGS over REWARDS and SHOP. SHOP asks for a shopping-bag icon (the money bag stands in until the Glaze atlas is uploaded).
 > - **REWARDS** carries a gold note under its name: what can be claimed (GIFT READY!, 2 GIFTS READY!, DAILY READY!, DRILL DONE!, or 4 TO CLAIM! for more than one kind), else the countdown to the next playtime gift, else the streak day; nothing during the tutorial.
 > - **REWARDS, SHOP and SETTINGS each open their own window:** REWARDS with GIFTS, DRILLS and DAILY; SHOP with the store alone; SETTINGS with the settings and a GOT A CODE? card (field, REDEEM, and the answer in place: CODE REDEEMED with what it gave, ALREADY USED, NOT A CODE). Their contents are the classic ones; there is no CODES tab in this look.
-- **SETTINGS** gives its four cards taller cells so each line fits, and scrolls on a short screen.
+> - **SETTINGS** gives its four cards taller cells so each line fits, and scrolls on a short screen. (Five since SHOW-OFF CINEMATICS, on `showoff-advanced`: below.)
 > - **UPGRADES, BALLS, MOVES:** smaller wide tiles on a desktop, name set against the right; shorter tiles on a TV, so four boosts fit under the goal.
 > - **HUSS Power** in a navy capsule with a thin gold ring inside, its caption on a gold tab; **rank** on a navy pill (since the polish pass the title plate, below); **next goal** a navy plate with the venue's icon breaking out of it; **boosts** badges with the value on a tab above and the time on a tab hanging under; **energy tank** a tube on its own lip with a striped fill. On touch screens the tank gives up length until it clears SHOW OFF.
 > - **Windows** open from 90% with a spring and close to 94%; their buttons are Glaze buttons. Their layouts are unchanged (stage 3).
@@ -78,6 +80,7 @@ An inventory of everything on screen. How it is built is in [[UI System]]; the l
 - **One at a time:** while a card is open or a payout is landing, banners wait for it, and toasts wait for a card ([[UI Design System]]). A new banner sends the one on screen off at once.
 - **Edge glow:** an orange vignette while the lock-in meter is high.
 - **Show-off overlay:** letterbox bars, the move's name, the inspired counter, and for spectators a hype button. See [[Show-Off Cinematics]].
+- **SKIP** (on `showoff-advanced` since 2026-11-30): in the performer's own cinematic, a small pill at the bottom centre of the lower letterbox bar, with a Q keycap or the gamepad's B glyph, armed a moment after the cinematic starts ([CinematicSkip.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/CinematicSkip.luau)). A skip closes the letterbox and brings the HUD back while the move plays on; SHOW OFF stays hidden and the menus do not open until the move ends. The HUD keeps two flags: `Hud.cinematic` (the performance is on) and `Hud.cinematicOverlay` (the presentation is on screen). Without the presentation (after a skip, or with SHOW-OFF CINEMATICS off) the move's name and the INSPIRED counter stand over the HUD, centred in the upper middle of the screen where no HUD piece stands (`Hud.placeCinematicText`). See [[Show-Off Cinematics]]. Laid out on the UI lab's device presets with no overlap of HUSS, SHOW OFF, the jump button or the thumbstick; on the phone presets with a home indicator the lowest points of its touch target reach into the indicator's band ([[Known Issues]]).
 - **The payout** after your own show-off: for an ordinary one, the amount over your head flies into the HUSS Power counter, with a receipt under the counter whose plus opens the full breakdown; for a milestone (the first show-off, the first whole crowd, a record in a new unit: 1M, 1B, ...), the celebration card with every multiplier in turn. See [[Reward Feedback]].
 - **Unlock card** when you get on a venue's list, naming the training zone that comes with it.
 - **Objective marker** in the world: where to show off, where to train, or where you asked to be guided.
@@ -99,6 +102,8 @@ One window whose content is swapped: a striped blue body, a title tab in the pan
 | REWARDS | Tabs for the playtime gifts, daily drills and daily streak (in that order since 2026-11-25), the store and codes, and settings; the HUD's SHOP, SETTINGS and CODES buttons open their tab directly, REWARDS opens the first tab |
 
 **Settings** (on the `vfx-sfx` branch since 2026-11-24): MUSIC, EFFECTS and CROWD, each a meter in tenths with a minus and a plus (EFFECTS and CROWD play a sample at the new level), and REDUCE EFFECTS on or off. They replace the two ON/OFF cards; the old switches still count ([[Sound System]]). Seen in Studio; the server saves each change.
+
+**SHOW-OFF CINEMATICS** (on `showoff-advanced` since 2026-11-30): a fifth setting, on or off, with the line "Off: your camera stays yours. A new move still plays once." In the Glaze SETTINGS window it is a fifth row (`Setting_cinematics`; the rows were made a little shorter and the window a little taller, so the wide window still fits a desktop unscrolled); in the classic settings a card the width of the panel, with the credit line under it. The server accepts it as a switch (`ShopService`'s `SWITCH_SETTINGS`). What it does is in [[Show-Off Cinematics]]. Both switches were pressed in a Studio playtest and changed the saved setting.
 
 ## First session
 

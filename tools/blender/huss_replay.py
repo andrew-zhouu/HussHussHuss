@@ -11,7 +11,8 @@ in the game's code:
              which stands at hipHeight + rootSize.Y / 2 above the floor, facing -Z
     ball     the root-space path, X and Z x reach, Y = radius + (y - 0.75) x reach, pulled to the
              REAL hand by holdRight / holdLeft (hand-space offsets x the rig's scale), kept on the
-             floor where the clip has it on the floor (CharacterFX.updateBalls)
+             floor where the clip has it on the floor (CharacterFX.updateBalls); a clip's `size`
+             scales both radii, its `under` puts the ball's top under the replayed soles
     camera   position x reach, rotation and vertical field of view unchanged; a cut holds the
              frame before it (ClipPlayer.cameraAt, ShowOffController.runCinematic). Not modelled:
              WorldSpec.clampCamera, which only moves the camera inside the OVERTIME club (and then
@@ -251,6 +252,9 @@ def load_clip(source, venue=None):
         flat = lambda key, w: _rows([v for row in b[key] for v in (row if isinstance(row, list) else [row])], w)  # noqa: E731
         out["ball"] = {"pos": flat("pos", 3), "rot": flat("rot", 4), "inRight": flat("inRight", 3), "inLeft": flat("inLeft", 3),
                        "holdRight": list(b["holdRight"]), "holdLeft": list(b["holdLeft"])}
+        for key in ("size", "under"):                 # only in a clip that uses them
+            if b.get(key):
+                out["ball"][key] = [float(x) for x in b[key]]
     def track(c):
         flat = lambda key, w: _rows([v for row in c[key] for v in (row if isinstance(row, list) else [row])], w)  # noqa: E731
         out = {"pos": flat("pos", 3), "rot": flat("rot", 4), "fov": list(c["fov"]), "cuts": [int(v) for v in c["cuts"]]}
@@ -343,6 +347,14 @@ def shot_at(clip, t):
     return best or "?"
 
 
+def _sole(cf, size):
+    """CharacterFX sole(): the bottom face's x and z, and the lowest y the foot's box reaches."""
+    R = cf.R
+    low = cf.p[1] - (abs(R[1][0]) * size[0] + abs(R[1][1]) * size[1] + abs(R[1][2]) * size[2]) / 2
+    face = cf.point((0, -size[1] / 2, 0))
+    return (face[0], low, face[2])
+
+
 def pose(clip, rig, t):
     """Everything the game shows at clip time t, in root space. Returns a dict:
     parts {name: CF}, sizes, accessories [(name, type, CF, size)], ball (position, radius),
@@ -368,9 +380,12 @@ def pose(clip, rig, t):
 
     track = clip["ball"]
     if track:
-        radius = BALL_RADIUS * rig["scale"]
+        sizes = track.get("size")
+        sized = 1.0 + (sizes[i0] + (sizes[i1] - sizes[i0]) * a - 1.0) * blend if sizes else 1.0   # eased with the clip
+        base = BALL_RADIUS * rig["scale"]
+        radius = base * sized
         p = _lerp3(track["pos"][i0], track["pos"][i1], a)
-        target = (p[0] * reach, radius + (p[1] - BALL_RADIUS) * reach - down, p[2] * reach)
+        target = (p[0] * reach, radius + (p[1] - BALL_RADIUS * sized) * reach - down, p[2] * reach)
         hold_r = track["holdRight"][i0] + (track["holdRight"][i1] - track["holdRight"][i0]) * a
         if hold_r > 0:
             hand = parts["RightHand"].point(tuple(v * rig["scale"] for v in _lerp3(track["inRight"][i0], track["inRight"][i1], a)))
@@ -379,10 +394,21 @@ def pose(clip, rig, t):
         if hold_l > 0:
             hand = parts["LeftHand"].point(tuple(v * rig["scale"] for v in _lerp3(track["inLeft"][i0], track["inLeft"][i1], a)))
             target = _lerp3(target, hand, hold_l)
-        if p[1] <= BALL_RADIUS + 0.03 or target[1] < radius:
+        unders = track.get("under")
+        under = unders[i0] + (unders[i1] - unders[i0]) * a if unders else 0.0
+        if under > 0:                                  # CharacterFX underSoles: his soles on its top
+            soles = [_sole(parts[n], rig["sizes"][n]) for n in ("RightFoot", "LeftFoot")]
+            mid = _lerp3(soles[0], soles[1], 0.5)
+            half = math.hypot(soles[0][0] - soles[1][0], soles[0][2] - soles[1][2]) / 2
+            spot = (mid[0], min(soles[0][1], soles[1][1]) - math.sqrt(max(0.0, radius * radius - half * half)), mid[2])
+            target = _lerp3(target, spot, under)
+        on_floor = p[1] <= BALL_RADIUS * sized + 0.03
+        if (on_floor and under <= 0) or target[1] < radius:
             target = (target[0], radius, target[2])
+        elif on_floor and under < 1:                    # pulled to the floor by as much as he does not stand on it
+            target = (target[0], target[1] + (radius - target[1]) * (1 - under), target[2])
         if blend < 1:
-            carry = parts["RightHand"].point((0, -0.55 * rig["scale"] - radius * 0.35, -0.2 * rig["scale"]))
+            carry = parts["RightHand"].point((0, -0.55 * rig["scale"] - base * 0.35, -0.2 * rig["scale"]))
             target = _lerp3(carry, target, blend)
         out["ball"] = (target, radius)
 
@@ -559,6 +585,7 @@ def _stage(rig, accessories, prefix):
         import bmesh
         bm = bmesh.new()
         bmesh.ops.create_uvsphere(bm, u_segments=24, v_segments=12, radius=BALL_RADIUS * rig["scale"])
+        mesh["huss_radius"] = BALL_RADIUS * rig["scale"]
         bm.to_mesh(mesh)
         bm.free()
         for poly in mesh.polygons:
@@ -581,7 +608,8 @@ def _place(objs, s):
         if "acc:" + name in objs:
             objs["acc:" + name].matrix_world = _bl_matrix(cf)
     if s["ball"]:
-        objs["ball"].matrix_world = Matrix.Translation((-s["ball"][0][0], s["ball"][0][2], s["ball"][0][1]))
+        k = s["ball"][1] / objs["ball"].data.get("huss_radius", s["ball"][1])   # a clip's ball size
+        objs["ball"].matrix_world = Matrix.Translation((-s["ball"][0][0], s["ball"][0][2], s["ball"][0][1])) @ Matrix.Scale(k, 4)
 
 
 def _camera(camera, fov):

@@ -8,7 +8,8 @@ NAME and LAST) and writes:
     assets/blender/animations/<name>.blend              the editable Blender file
     assets/exports/animations/<name>.json               the clip, as plain data
     assets/exports/animations/<name>.fbx                the same motion for Roblox's Animation Editor
-    StarterPlayerScripts/Client/Clips/<NAME>.luau       what the game plays
+    StarterPlayerScripts/Client/Clips/<NAME>.luau       what the game plays (or <CLIP_DIR>/<NAME>.luau
+                                                        when the move sets CLIP_DIR, e.g. the lab's own clips)
 
 A move whose cameras(take, venue) takes a venue gets a camera track for each of the game's venues
 (huss_export.VENUES, or the move's own VENUES), each with its aim points.
@@ -53,7 +54,8 @@ def run(name, save_blend=True, fbx=True, fresh_scene=False):
     source = "assets/blender/animations/%s.py" % name
     written = [
         huss_export.write_json(clip, "assets/exports/animations/%s.json" % name),
-        huss_export.write_luau(clip, "StarterPlayerScripts/Client/Clips/%s.luau" % move.NAME, source=source),
+        # A move may name another folder for its clip (CLIP_DIR): the prototypes play in the lab only.
+        huss_export.write_luau(clip, "%s/%s.luau" % (getattr(move, "CLIP_DIR", "StarterPlayerScripts/Client/Clips"), move.NAME), source=source),
     ]
     if fbx:
         written.append(huss_export.write_fbx(take.rig, "assets/exports/animations/%s.fbx" % name))

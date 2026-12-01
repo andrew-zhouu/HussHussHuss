@@ -719,9 +719,38 @@ local function buildSettings(parent)
 		table.insert(refreshers, refresh)
 		refresh()
 	end
+	-- SHOW-OFF CINEMATICS: the camera presentation of your own show-off (CinematicSkip, ShowOffController).
+	do
+		-- Classic: the whole width of the third row (its line is too long for half of it), with the credit
+		-- line under it; Glaze (this body's old Glaze form): a cell of the grid.
+		local holder = list
+		if not glaze then
+			holder = Kit.frame({ Name = "CinematicsRow", Position = UDim2.fromOffset(6, 6 + 2 * (110 + 14)), Size = UDim2.new(1, -12, 0, 110), Parent = parent })
+		end
+		local face, _, _, title, subtitle = itemCard(holder, 5, "wide", "purple", "moves")
+		title.Text = "SHOW-OFF CINEMATICS"
+		subtitle.Text = require(script.Parent.SettingsWindow).CINEMATICS_LINE
+		-- Beside the switch at the cards' own size (13), as REDUCE EFFECTS' line is.
+		subtitle.Size = UDim2.new(1, -250, 0, 30)
+		local button
+		local function refresh()
+			local on = (State.get("settings") or {}).cinematics ~= false
+			Kit.setChunky(button, { Text = on and "ON" or "OFF", Icon = on and "check" or "close", Color = on and "green" or "grey", Enabled = true })
+		end
+		button = Kit.chunky({ Name = "Setting_cinematics", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -12, 1, -6), Size = UDim2.fromOffset(120, 40), Color = "green", Icon = "check", IconSize = 28, Text = "ON", TextSize = 20, Radius = 14, ZIndex = 4, Parent = face }, function()
+			local on = (State.get("settings") or {}).cinematics ~= false
+			Panels.action("setSetting", "cinematics", not on)
+		end)
+		table.insert(refreshers, refresh)
+		refresh()
+	end
+	if glaze then
+		-- Five cards: three rows.
+		list.Size = UDim2.new(1, 0, 0, 3 * GLAZE_SETTINGS.cell + 2 * GLAZE_SETTINGS.gap)
+	end
 	-- Cards other modules add (the Glaze look's code field): full width under the grid in the Glaze
 	-- look, as tall as the section asks; in the grid otherwise.
-	local order = 4
+	local order = 5
 	for _, spec in settingsSections do
 		if inLook(spec.looks) then
 			order += 1
@@ -746,13 +775,15 @@ local function buildSettings(parent)
 		end
 	end
 	Kit.label({
-		Size = UDim2.new(1, 0, 0, glaze and 30 or 60),
+		-- (Classic: under the SHOW-OFF CINEMATICS row, which takes the grid's third row.)
+		Position = glaze and UDim2.new() or UDim2.fromOffset(0, 6 + 3 * (110 + 14) - 8),
+		Size = UDim2.new(1, 0, 0, glaze and 30 or 24),
 		LayoutOrder = 10,
 		Font = Theme.fontBody,
 		Text = Config.GAME_NAME .. "  ·  by " .. Config.STUDIO_NAME,
 		TextSize = 15,
 		TextColor3 = Color3.fromRGB(220, 232, 255),
-		Parent = glaze and outer or list,
+		Parent = glaze and outer or parent,
 	})
 end
 
@@ -1069,6 +1100,7 @@ function Panels.init()
 	backdrop.Activated:Connect(Panels.close)
 	game:GetService("UserInputService").InputBegan:Connect(function(input)
 		if input.KeyCode == Enum.KeyCode.ButtonB and Panels.current then
+			Panels.padClosedAt = os.clock() -- this B closed a panel: CinematicSkip does not also skip with it
 			Panels.close()
 			game:GetService("GuiService").SelectedObject = nil
 		end

@@ -11,7 +11,9 @@ What a clip holds, per frame
              the clip was authored on. The game scales it by the avatar's hip height.
     ball     where the ball is: in root space, and in each hand's own space, plus how firmly each
              hand holds it. The game uses the hand-space position while a hand holds the ball, so
-             the ball stays in the hand whatever the avatar's proportions are.
+             the ball stays in the hand whatever the avatar's proportions are. Two tracks are
+             written only by a clip that uses them: `size` (Take.ball_size) and `under`
+             (Take.ball_under: the game puts the ball's top under his soles, on any avatar).
     camera   the scene camera in root space (position, rotation, vertical field of view), and the
              frames where the shot cuts.
     events   the timeline's markers, in seconds.
@@ -41,6 +43,19 @@ import huss_rig
 
 K = huss_rig.RBX_FROM_BL.to_4x4()
 K_INV = K.inverted()
+BALL_UNDER = "huss_under"   # the ball's custom property huss_anim.Take.ball_under keys (0..1)
+
+
+def ball_extras(b):
+    """The ball tracks a clip carries only when used: `size` (uniform scale, 1 = the normal ball)
+    when any frame differs from 1, `under` (0..1: the ball's top under his soles) when any frame
+    is above 0. Returns {name: values}."""
+    out = {}
+    if any(abs(v - 1) > 5e-4 for v in b.get("size", ())):
+        out["size"] = b["size"]
+    if any(v > 5e-4 for v in b.get("under", ())):
+        out["under"] = b["under"]
+    return out
 
 
 def _rbx(matrix):
@@ -107,6 +122,13 @@ def sample(rig, ball=None, start=None, end=None, name="Clip"):
                 b[key].append([local.x, local.y, local.z])
             b["holdRight"].append(ball.constraints["HoldR"].influence)
             b["holdLeft"].append(ball.constraints["HoldL"].influence)
+            # Ball size (huss_anim Take.ball_size) and the "under" contact (Take.ball_under): written
+            # only when a frame uses them (write_json, write_luau), so other clips do not change.
+            size = ball.matrix_world.to_scale().x
+            b.setdefault("size", []).append(size)
+            b.setdefault("under", []).append(float(ball.get(BALL_UNDER, 0.0)))
+            if abs(size - 1) > 1e-6:                   # the rotation of a scaled ball, without its scale
+                b["rot"][-1] = _quat(world.to_3x3().normalized())
 
         camera = huss_rig.camera_at(scene, frame)
         if camera is not None and camera.name.startswith("Shot_"):
@@ -264,6 +286,8 @@ def write_json(clip, path):
         b = clip["ball"]
         out["ball"] = {"pos": pack(b["pos"], 4), "rot": pack(b["rot"], 5), "inRight": pack(b["inRight"], 4), "inLeft": pack(b["inLeft"], 4),
                        "holdRight": [_round(v, 3) for v in b["holdRight"]], "holdLeft": [_round(v, 3) for v in b["holdLeft"]]}
+        for key, values in ball_extras(b).items():
+            out["ball"][key] = [_round(v, 4 if key == "size" else 3) for v in values]
     def pack_camera(c):
         packed = {"pos": pack(c["pos"], 3), "rot": pack(c["rot"], 5), "fov": [_round(v, 2) for v in c["fov"]], "cuts": c["cuts"]}
         if "aim" in c:
@@ -327,8 +351,15 @@ def write_luau(clip, path, source=""):
             "\t\tinLeft = {", _rows(b["inLeft"], 3, "\t\t\t"), "\t\t},",
             "\t\tholdRight = { %s }," % ",".join(_number(v, 3) for v in b["holdRight"]),
             "\t\tholdLeft = { %s }," % ",".join(_number(v, 3) for v in b["holdLeft"]),
-            "\t},",
         ]
+        extras = ball_extras(b)
+        if "size" in extras:
+            lines.append("\t\t-- per frame: the ball's size, 1 = the normal ball (CharacterFX scales it)")
+            lines.append("\t\tsize = { %s }," % ",".join(_number(v, 4) for v in extras["size"]))
+        if "under" in extras:
+            lines.append("\t\t-- per frame, 0..1: the ball's top is under his soles (CharacterFX moves it there)")
+            lines.append("\t\tunder = { %s }," % ",".join(_number(v, 3) for v in extras["under"]))
+        lines.append("\t},")
     def camera_lines(c, indent):
         inner, rows = indent + "\t", indent + "\t\t"
         out = ['%svenue = "%s",' % (inner, c["venue"])] if "venue" in c else []

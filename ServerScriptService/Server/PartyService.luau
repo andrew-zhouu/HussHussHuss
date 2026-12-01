@@ -243,6 +243,11 @@ function PartyService.tryShowOff(player: Player, options)
 	local firstHere = (shows[venue.id] or 0) == 0
 	shows[venue.id] = (shows[venue.id] or 0) + 1
 	Profiles.dirty(session, "venues")
+	-- This move's count: its first show-off still plays the cinematic for a player who turned SHOW-OFF
+	-- CINEMATICS off (the client reads result.firstOfMove; it never decides this itself).
+	local moveKey = tostring(profile.move)
+	local firstOfMove = (tonumber(profile.moveShows[moveKey]) or 0) == 0
+	profile.moveShows[moveKey] = (tonumber(profile.moveShows[moveKey]) or 0) + 1
 	profile.stats.showOffs += 1
 	profile.stats.inspired += preview.inspired
 	if preview.full then
@@ -332,6 +337,7 @@ function PartyService.tryShowOff(player: Player, options)
 		firstHere = firstHere,
 		bestBefore = bestBefore,
 		lockInsBefore = lockInsBefore,
+		firstOfMove = firstOfMove,
 	}
 	for _, other in Players:GetPlayers() do
 		if other == player then

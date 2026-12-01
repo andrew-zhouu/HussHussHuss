@@ -161,6 +161,18 @@ function serverCommands.reload(player: Player, name: string?)
 	return "reloaded " .. file
 end
 
+-- grow <k>: Model:ScaleTo(k), the way the game grows a character with rebirths (Cosmetics.luau);
+-- 1.48 is the game's `server scenario max`, 1.6 the cap.
+function serverCommands.grow(player: Player, k: number?)
+	local character = player.Character
+	if not character then
+		return "no character"
+	end
+	character:ScaleTo(math.clamp(tonumber(k) or 1, 0.5, 3))
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	return string.format("scale %.2f | hip height %.3f", character:GetScale(), humanoid and humanoid.HipHeight or 0)
+end
+
 function serverCommands.respawn(player: Player)
 	player:LoadCharacter()
 	return "respawned"

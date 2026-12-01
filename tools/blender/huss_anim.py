@@ -221,6 +221,20 @@ class Take:
         bone.location = self._to_local(name) @ Vector((x, y, z))
         self._key(bone, "location", frame)
 
+    def ball_size(self, frame, scale):
+        """The ball's size, uniform: 1 = the normal ball. A held ball keeps its centre where the grip
+        is, so a growing ball in a hand needs its grip keyed away from the palm too (grip())."""
+        self.ball.scale = (scale, scale, scale)
+        self.ball.keyframe_insert("scale", frame=frame)
+        self._restyle_object(self.ball, "scale", frame)
+
+    def ball_under(self, frame, value, hold=True):
+        """1 = in the game the ball's top is under his soles (it follows his feet, so a rider stands
+        on it on any avatar), 0 = it is where the clip has it. Key his feet on top of the ball here."""
+        self.ball["huss_under"] = float(value)
+        self.ball.keyframe_insert('["huss_under"]', frame=frame)
+        self._restyle_object(self.ball, '["huss_under"]', frame, "CONSTANT" if hold else None)
+
     def _restyle_object(self, obj, path, frame, force=None):
         data = obj.animation_data
         if data is None or data.action is None:
@@ -395,6 +409,9 @@ def reset(rig, ball=None):
     if ball is not None:
         for constraint in ball.constraints:
             constraint.influence = 0.0
+        ball.scale = (1, 1, 1)                         # ball_size and ball_under of the previous build
+        if "huss_under" in ball:
+            ball["huss_under"] = 0.0
     for marker in list(bpy.context.scene.timeline_markers):
         bpy.context.scene.timeline_markers.remove(marker)
     for obj in list(bpy.data.objects):                 # the shots of the previous build
@@ -408,3 +425,81 @@ def reset(rig, ball=None):
                     bpy.data.actions.remove(data.animation_data.action)
                 bpy.data.cameras.remove(data)
     huss_rig.refresh(rig)
+
+
+# ==== FACING (block added 2026-11-30 for move 5, assets/blender/animations/tornado_handles.py) =====
+# A performer who turns on the stage. The clip has no root motion: the root stays on the mark, so a
+# turn is carried by the hips joint (its rotation is in root space and the exporter already records
+# it) and every root-space control (feet, hands, poles, a free ball) is turned with it. Positions are
+# given in HIS OWN space, as he faces on that frame, and become root space by a yaw about a pivot on
+# the floor, plus an optional shift on the floor:
+#
+#     root = shift + pivot + R(yaw) (own - pivot)          R = a turn about the vertical, Roblox axes
+#
+# yaw + = turned to his LEFT (counter-clockwise seen from above), as the hips joint's +y. At yaw 0
+# with no shift his own space IS root space, so a move that never turns is unchanged by using this.
+#
+#     face = huss_anim.Facing(take)
+#     face.at(60, yaw=497, pivot=(-0.95, -0.3))             # set the frame's facing first
+#     face.hips(60, -0.85, 0.12, -0.12)                    # pelvis offset from rest, his space
+#     face.hips_rot(60, 0, 0, 4)                           # the hips joint, his space; the yaw is added
+#     face.foot(60, "L", -0.95, 0.3, -0.2, pitch=-40)
+#     face.hand(60, "R", x, y, z, matrix=turn)             # turn: a 3x3 in his space
+#     face.pole(60, "pole_elbow.R", x, y, z)
+#     face.ball_at(60, x, y, z)
+class Facing:
+    def __init__(self, take):
+        self.take = take
+        self.frames = {}
+        self.pelvis_rest = huss_rig.to_rbx(take.rig.data.bones["LowerTorso"].head_local)
+
+    def at(self, frame, yaw=0.0, pivot=(0.0, 0.0), shift=(0.0, 0.0)):
+        """The facing of a frame: yaw in degrees, pivot and shift as (x, z) on the floor, root space."""
+        self.frames[int(frame)] = (float(yaw), Vector((pivot[0], 0.0, pivot[1])), Vector((shift[0], 0.0, shift[1])))
+        return self
+
+    def yaw(self, frame):
+        return self.frames[int(frame)][0]
+
+    def turn(self, frame):
+        """R(yaw) of the frame, a 3x3 in Roblox axes."""
+        return Matrix.Rotation(math.radians(self.frames[int(frame)][0]), 3, "Y")
+
+    def point(self, frame, p):
+        """His-space point -> root space."""
+        _yaw, pivot, shift = self.frames[int(frame)]
+        return shift + pivot + self.turn(frame) @ (Vector(p) - pivot)
+
+    def own(self, frame, p):
+        """Root-space point -> his space."""
+        _yaw, pivot, shift = self.frames[int(frame)]
+        return pivot + self.turn(frame).transposed() @ (Vector(p) - shift - pivot)
+
+    def hips(self, frame, x=0.0, y=0.0, z=0.0):
+        """Pelvis offset from its rest position, his space (as Take.hips)."""
+        at = self.point(frame, self.pelvis_rest + Vector((x, y, z)))
+        offset = at - self.pelvis_rest
+        self.take.hips(frame, offset.x, offset.y, offset.z)
+
+    def hips_rot(self, frame, x=0.0, y=0.0, z=0.0, matrix=None):
+        """The hips joint (pelvis rotation) in his space; the frame's yaw is put on top of it."""
+        own = matrix if matrix is not None else angles(x, y, z)
+        self.take.fk(frame, "hips", matrix=self.turn(frame) @ own)
+
+    def foot(self, frame, side, x, y, z, pitch=0.0, yaw=0.0, roll=0.0):
+        """Sole at (x, y, z) in his space; pitch, yaw, roll as Take.foot, relative to his facing."""
+        self.take._control(frame, "ctl_foot." + side, self.point(frame, (x, y, z)), self.turn(frame) @ angles(pitch, yaw, roll))
+
+    def hand(self, frame, side, x, y, z, rx=0.0, ry=0.0, rz=0.0, matrix=None):
+        """Wrist at (x, y, z) in his space, the hand turned by `matrix` (his space) or CFrame.Angles."""
+        own = matrix if matrix is not None else angles(rx, ry, rz)
+        self.take._control(frame, "ctl_hand." + side, self.point(frame, (x, y, z)), self.turn(frame) @ own)
+
+    def pole(self, frame, name, x, y, z):
+        """A knee or elbow pole in his space."""
+        self.take._control(frame, name, self.point(frame, (x, y, z)), None)
+
+    def ball_at(self, frame, x, y, z):
+        """A free ball's centre in his space."""
+        self.take.ball_at(frame, *self.point(frame, (x, y, z)))
+# ==== end of FACING =================================================================================

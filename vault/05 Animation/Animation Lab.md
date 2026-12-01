@@ -1,11 +1,12 @@
 ---
 area: animation
 status: implemented
-updated: 2026-11-24
+updated: 2026-11-30
 sources:
   - lab.project.json
   - lab/LabServer.server.luau
   - lab/client/Lab.luau
+  - lab/client/Clips
   - lab/client/LabMain.local.luau
   - tools/lab/take.sh
   - tools/lab/cut.py
@@ -36,6 +37,12 @@ F or click taps a HUSS, the number keys play a move, R replays, C changes camera
 ## By script
 
 `node tools/devlink.js send client <command>` drives it. The commands are listed at the top of `lab/client/Lab.luau`: taps at a rhythm, a move at any speed, fixed cameras by name or by position, effects off, slow motion, a pose held at a moment, a walk, a HUSS straight into a move. Two server commands change the avatar (`avatar default`, `avatar mine`, a user id) and its proportions.
+
+> [!todo] Built on `showoff-advanced`, not on `main` (2026-11-30): prototype clips
+> - `proto <name> [slow] [keep]` plays a prototype clip from `lab/client/Clips/` (where `make.py` writes a move that sets `CLIP_DIR`; nothing in the game loads that folder). It is played as move 4's clip for that one call and put back at once, so it runs through the game's own clip code. `keep` turns on `ClipPlayer:keepAltitude` for it. The prototypes are ProtoTurn, ProtoBall, ProtoBallEnds and ProtoFlip ([[Animation Clip Pipeline]]).
+> - `probe <key>` records the next prototype on every drawn frame (body parts, ball, feet), read after the ball is placed, so it is the picture that is drawn; `probe get <key>` returns the recording as JSON.
+> - Server `grow <k>`: `Model:ScaleTo`, the way the game grows a character with rebirths.
+> - After `avatar default` or `avatar mine`, respawn before measuring: the avatar is replaced without a respawn, `CharacterFX` keeps the old joints until its rig is rebuilt (a new character or a scale change), and `ScaleTo` can leave the hip height unscaled. A run in that state showed the head off by up to 59 degrees.
 
 `node tools/devlink.js send server reload <name>` reads a data file from disk and hands it to the running session: the HUSS's numbers (`huss`) or a move's choreography (`show1`, `show2`, `show3`). A change to a number is on screen a second later. Code changes need a rebuild.
 

@@ -25,6 +25,7 @@ local VFX = require(script.Parent.VFX)
 local WorldFX = require(script.Parent.WorldFX)
 local Hud = require(script.Parent.UI.Hud)
 local Results = require(script.Parent.UI.Results)
+local CinematicSkip = require(script.Parent.UI.CinematicSkip)
 
 local ShowOffController = {}
 
@@ -134,7 +135,35 @@ local function cameraFor(u: number, origin: CFrame, torso: Vector3, moveId: numb
 	return L(7.5 - k * 2.5, 2.2 + k * 0.8, 8 + k * 1.5), L(-1.5, 1.4, -8), 60
 end
 
-local function runCinematic(info, origin: CFrame, result)
+-- SHOW-OFF CINEMATICS (SETTINGS, saved with the player; on unless the player turned it off).
+local function cinematicsOn(): boolean
+	local settings = State.get("settings")
+	return not (type(settings) == "table" and settings.cinematics == false)
+end
+ShowOffController.cinematicsOn = cinematicsOn
+
+-- The local player's own show-off as it runs here: move, present (its camera presentation was put on
+-- screen), skipped, skippedAt (0..1 of the move), skipSource, firstOfMove (the server's word), ended,
+-- payoutAfter (seconds from info.t0 to the payout card: the timing log). `lastRun` keeps the last one.
+ShowOffController.run = nil
+ShowOffController.lastRun = nil
+ShowOffController.timings = {} -- the last few runs' payout times, for the dev link
+
+-- Seconds the point the freed camera follows takes, once the move has ended, to settle from the body
+-- back onto the Humanoid's own focus, before the Humanoid gets the camera back: no jump at the end.
+local FOLLOW_SETTLE = 0.3
+
+-- What is skipped is the CAMERA PRESENTATION: the scripted camera, the letterbox and the screen-only
+-- treatment. The PERFORMANCE (the move on the character, its effects in the world, the crowd, the
+-- sound, the server's timing and the payout) is never skipped: busy, the HUSS input, AutoRotate, the
+-- end of the move and the payout card all keep the move's own clock. Nothing is sent to the server.
+-- Each run's render steps carry its own number, so an older run's releases never touch a newer one's.
+local runCount = 0
+-- Studio tests (DevTools `client skipfail pill|follow`): make the pill's show or the follow's start throw
+-- once, to prove that a failure there costs the pill or the follow, never the end of the move.
+ShowOffController.devFail = { pill = false, follow = false }
+
+local function runCinematic(info, origin: CFrame, result, focusLift: Vector3)
 	local camera = workspace.CurrentCamera
 	local character = localPlayer.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -142,12 +171,108 @@ local function runCinematic(info, origin: CFrame, result)
 	if not camera or not humanoid then
 		return
 	end
+	local previous = ShowOffController.run
+	if previous and previous.dispose and not previous.disposed then
+		previous.dispose()
+	end
+	runCount += 1
+	local tag = "_" .. runCount
+	local STEP_PRESENT = "HussCinematic" .. tag -- the scripted camera
+	local STEP_HOME = "HussCinematicHome" .. tag -- a clip's camera gliding home after the move
+	local STEP_SKIP = "HussCinematicSkip" .. tag -- a skip's glide home
+	local STEP_FOLLOW = "HussCinematicFollow" .. tag -- the point the player's camera follows
+	local function unbind(name: string)
+		pcall(function()
+			RunService:UnbindFromRenderStep(name)
+		end)
+	end
+
 	ShowOffController.busy = true
 	HussController.enabled = false
+	-- The presentation plays with the setting on, and with it off the first time this player performs
+	-- this move (the server counts and says so: result.firstOfMove; never this client's memory).
+	local present = cinematicsOn() or (result ~= nil and result.firstOfMove == true)
+	local run = {
+		move = info.move,
+		t0 = info.t0,
+		duration = info.duration,
+		present = present,
+		skipped = false,
+		firstOfMove = result and result.firstOfMove,
+		ended = false,
+		disposed = false,
+		bodyWeight = 1,
+		startedAt = serverNow(), -- when the cinematic started here (the pill arms CinematicSkip.ARM after it)
+		id = runCount,
+	}
+	ShowOffController.run = run
+	ShowOffController.lastRun = run
+
+	local function currentHumanoid(): Humanoid?
+		local currentCharacter = localPlayer.Character
+		return currentCharacter and currentCharacter:FindFirstChildOfClass("Humanoid")
+	end
+	local function isCurrent(): boolean
+		return ShowOffController.run == run
+	end
+
+	-- The end of the move is scheduled FIRST, before anything that could fail: whatever happens below, the
+	-- move ends on time, the payout card shows and the player gets everything back. `restore` is filled
+	-- in further down; if something failed before that, `fallback` puts the essentials back.
+	local restore: (() -> ())? = nil
+	local function fallback()
+		run.ended = true
+		if not isCurrent() then
+			return
+		end
+		for _, name in { STEP_PRESENT, STEP_HOME, STEP_SKIP, STEP_FOLLOW } do
+			unbind(name)
+		end
+		pcall(CinematicSkip.hide)
+		ShowOffController.busy = false
+		HussController.enabled = true
+		pcall(Hud.setCinematic, false)
+		VFX.holdScreen(false)
+		VFX.baseFov = 70
+		Crowd.clearCamera = false
+		camera.CameraType = Enum.CameraType.Custom
+		local now = currentHumanoid()
+		if now then
+			now.AutoRotate = true
+			camera.CameraSubject = now
+		end
+	end
+	task.delay(math.max(0.1, info.t0 + info.duration - serverNow()), function()
+		local ok, err = pcall(restore or fallback)
+		if not ok then
+			warn("[ShowOff] restore failed (" .. tostring(err) .. "): putting the essentials back")
+			fallback()
+		end
+		run.payoutAfter = serverNow() - info.t0
+		if result then
+			Results.show(result, info)
+		end
+		-- The timing log: a skip must not move the payout (to a frame). Kept for the dev link; printed in
+		-- Studio only.
+		local line = string.format(
+			"[SHOWOFF] move %d | %s | payout %.3f s after t0 (length %.3f; started here %.3f after t0) | presented %s | skipped %s%s | firstOfMove %s",
+			info.move, result and "real" or "preview", run.payoutAfter, info.duration, run.startedAt - info.t0, tostring(present), tostring(run.skipped),
+			run.skipped and string.format(" at %.2f via %s", run.skippedAt or -1, tostring(run.skipSource)) or "", tostring(run.firstOfMove)
+		)
+		table.insert(ShowOffController.timings, line)
+		if #ShowOffController.timings > 40 then
+			table.remove(ShowOffController.timings, 1)
+		end
+		if RunService:IsStudio() then
+			print(line)
+		end
+		ShowOffController.finished:Fire(result)
+	end)
+
 	local venueId = info.venue or "party"
 	WorldFX.setStage(venueId, false, false)
 	local move = Config.Moves[info.move]
-	Hud.setCinematic(true, string.upper(move.name) .. "!")
+	Hud.setCinematic(true, string.upper(move.name) .. "!", present)
 	humanoid.AutoRotate = false
 	local scale = rig and rig.scale or 1
 	-- A move made in Blender brings its own camera: shots, cuts and lens, in the move's own space
@@ -161,68 +286,185 @@ local function runCinematic(info, origin: CFrame, result)
 	local stage = CFrame.new(origin.Position.X, floorY, origin.Position.Z) * origin.Rotation
 	local home = camera.CFrame -- where the player's own camera was: the last frames ease back to it
 	local homeFov = camera.FieldOfView
-	camera.CameraType = Enum.CameraType.Scriptable
-	Crowd.clearCamera = true -- nobody stands in front of the lens
+	-- The player's own camera relative to what it looks at (its zoom and angle): a skip glides back to it.
+	local homeOffset = home.Position - camera.Focus.Position
 
-	RunService:BindToRenderStep("HussCinematic", Enum.RenderPriority.Camera.Value + 1, function()
-		local u = math.clamp((serverNow() - info.t0) / info.duration, 0, 1)
-		if CharacterFX.freezeTime then
-			u = math.clamp(CharacterFX.freezeTime / move.duration, 0, 0.9999)
+	-- The freed camera follows the BODY, not the root: a move can take the body far from the
+	-- HumanoidRootPart (the Meteor Dunk flies 53 studs up while the root stays on the stage). The point it
+	-- follows is the Humanoid's own focus (the root, lifted by focusLift) carried by how far the chest has
+	-- travelled from where it stood as the move began; once the move ends that travel eases out
+	-- (bodyWeight) and the Humanoid gets the camera back at the very same point.
+	local chest = rig and rig.chest
+	local chestRest = (chest and rig.root) and rig.root.CFrame:PointToObjectSpace(chest.Position) or Vector3.zero
+	local function followPoint(): Vector3?
+		local root = character:FindFirstChild("HumanoidRootPart")
+		if localPlayer.Character ~= character or not root or not character.Parent then
+			return nil -- reset: the new character's Humanoid has the camera
 		end
-		if shots then
-			-- This venue's track where the clip has one per venue, held to every limit of the venue
-			-- when it was made per venue (WorldSpec.limitClipCamera), and lowered with a clip that
-			-- keeps its altitude (ClipPlayer:drop). A lens the venue moved looks at the clip's aim
-			-- point and closes to keep his size (ClipPlayer.aimed); otherwise exactly as exported.
-			local i0, i1, a = clip:at(u * clip.duration)
-			if clip.venueCameras then
-				-- The instant the body is showing (CharacterFX poses it once a frame, before the
-				-- simulation, so a fresh time here would put the lens a frame ahead of him): camera,
-				-- aim and drop from that same instant.
-				local shown = rig.move
-				if shown and shown.clip == clip and shown.i0 then
-					i0, i1, a = shown.i0, shown.i1, shown.a
-				end
+		local point = root.Position + focusLift
+		if chest and chest.Parent then
+			point += (chest.Position - root.CFrame:PointToWorldSpace(chestRest)) * run.bodyWeight
+		end
+		return point
+	end
+
+	local follow: BasePart? = nil -- the camera's subject while the camera is the player's and the move runs
+	local gliding = false
+	local function stopFollow()
+		unbind(STEP_FOLLOW)
+		if follow then
+			if camera.CameraSubject == follow then
+				camera.CameraSubject = currentHumanoid()
 			end
-			local position, rotation, fov, aim = clip:cameraAt(i0, i1, a, venueId)
-			local down = Vector3.new(0, clip:drop(i0, i1, a, reach), 0)
-			local wanted = stage:PointToWorldSpace(position * reach) - down
-			local world = clip.venueCameras and WorldSpec.limitClipCamera(venueId, wanted, floorY) or WorldSpec.clampCamera(venueId, wanted)
-			camera.CFrame, VFX.baseFov = ClipPlayer.aimed(wanted, world, stage.Rotation * rotation, aim and stage:PointToWorldSpace(aim * reach) - down, fov)
+			follow:Destroy()
+			follow = nil
+		end
+		run.following = false
+	end
+	local function startFollow()
+		if follow then
 			return
 		end
-		local torsoPart = character:FindFirstChild("UpperTorso")
-		local torso = torsoPart and torsoPart.Position or origin.Position
-		local position, lookAt, fov = cameraFor(u, origin, torso, info.move, scale, venueId, frontUntil)
-		camera.CFrame = CFrame.lookAt(position, lookAt)
-		VFX.baseFov = fov
-	end)
+		if ShowOffController.devFail.follow then
+			ShowOffController.devFail.follow = false
+			error("dev: the follow's start was made to fail (client skipfail follow)")
+		end
+		local part = Instance.new("Part")
+		part.Name = "HussCameraFollow"
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.CastShadow = false
+		part.Transparency = 1
+		part.Size = Vector3.new(0.2, 0.2, 0.2)
+		part.CFrame = CFrame.new(followPoint() or home.Position)
+		part.Parent = camera -- this client's only
+		follow = part
+		run.following = true
+		-- Before the camera's own update (Camera priority), so it frames this frame's body.
+		RunService:BindToRenderStep(STEP_FOLLOW, Enum.RenderPriority.Camera.Value - 1, function(dt)
+			if run.ended then
+				run.bodyWeight = math.max(0, run.bodyWeight - dt / FOLLOW_SETTLE)
+			end
+			local point = followPoint()
+			if not point then
+				stopFollow()
+				return
+			end
+			part.CFrame = CFrame.new(point)
+			if not gliding and camera.CameraSubject ~= part then
+				-- Something else took the camera (a respawn, a dev command): let it.
+				stopFollow()
+				return
+			end
+			if run.ended and run.bodyWeight <= 0 and not gliding then
+				-- The move is over and the point is the Humanoid's own focus: hand it the camera.
+				camera.CameraSubject = currentHumanoid()
+				stopFollow()
+			end
+		end)
+	end
+	-- A failure to start the follow costs the follow (the camera stays on the Humanoid), never the move.
+	local function tryFollow(): boolean
+		local ok, err = pcall(startFollow)
+		if not ok then
+			warn("[ShowOff] the camera's body follow did not start: " .. tostring(err))
+		end
+		return ok
+	end
+
+	-- A skip's hand-back: the same glide home that ends a clip's cinematic (HANDBACK_SECONDS), to where the
+	-- player's own camera would stand on the point it now follows, then the player's camera (Custom).
+	local function glideToPlayer()
+		local from, fromFov, started = camera.CFrame, VFX.baseFov, os.clock()
+		gliding = true
+		RunService:BindToRenderStep(STEP_SKIP, Enum.RenderPriority.Camera.Value + 1, function()
+			local k = (os.clock() - started) / HANDBACK_SECONDS
+			local point = follow and follow.Position or followPoint()
+			if k >= 1 or not point then
+				unbind(STEP_SKIP)
+				gliding = false
+				VFX.baseFov = 70
+				camera.CameraType = Enum.CameraType.Custom
+				camera.CameraSubject = follow or currentHumanoid()
+				return
+			end
+			local eased = Moves.smooth(0, 1, k)
+			camera.CFrame = from:Lerp(CFrame.new(point + homeOffset) * home.Rotation, eased)
+			VFX.baseFov = fromFov + (homeFov - fromFov) * eased
+		end)
+	end
+
+	-- A new show-off of the player's own before this one was over or its camera handed back (previews, in
+	-- tests): everything this run holds is let go here (its render steps, its follow, its pill, its screen
+	-- hold), and its later `restore` touches nothing (the new run owns the camera, busy and HUSS).
+	function run.dispose()
+		run.disposed = true
+		run.ended = true
+		gliding = false
+		for _, name in { STEP_PRESENT, STEP_HOME, STEP_SKIP } do
+			unbind(name)
+		end
+		stopFollow()
+		pcall(CinematicSkip.hide)
+		VFX.holdScreen(false)
+	end
+
+	-- The skip (CinematicSkip's pill, Q, B; DevTools `client skip`). Client only.
+	function run.skip(source: string?): boolean
+		if run.skipped or run.ended or not run.present or not isCurrent() then
+			return false
+		end
+		run.skipped = true
+		run.skipSource = source
+		run.skippedAt = math.clamp((serverNow() - info.t0) / info.duration, 0, 1)
+		unbind(STEP_PRESENT)
+		Crowd.clearCamera = false
+		Hud.releaseCinematic()
+		VFX.holdScreen(true) -- nothing of the move knocks, punches, flashes or grades the freed camera now
+		tryFollow()
+		glideToPlayer()
+		return true
+	end
 
 	local function releaseCamera()
-		pcall(function()
-			RunService:UnbindFromRenderStep("HussCinematic")
-		end)
+		unbind(STEP_PRESENT)
 		VFX.baseFov = 70
 		camera.CameraType = Enum.CameraType.Custom
-		local currentCharacter = localPlayer.Character
-		local currentHumanoid = currentCharacter and currentCharacter:FindFirstChildOfClass("Humanoid")
-		if currentHumanoid then
-			camera.CameraSubject = currentHumanoid
+		local currentHumanoidNow = currentHumanoid()
+		if currentHumanoidNow then
+			camera.CameraSubject = currentHumanoidNow
 		end
 		Crowd.clearCamera = false
 	end
 
-	local function restore()
+	restore = function()
+		run.ended = true
+		if not isCurrent() then
+			-- A newer show-off of the player's own owns everything now (this run was disposed as it began).
+			return
+		end
+		CinematicSkip.hide()
 		-- Control comes back the moment the move ends...
-		local currentCharacter = localPlayer.Character
-		local currentHumanoid = currentCharacter and currentCharacter:FindFirstChildOfClass("Humanoid")
-		if currentHumanoid then
-			currentHumanoid.AutoRotate = true
+		local currentHumanoidNow = currentHumanoid()
+		if currentHumanoidNow then
+			currentHumanoidNow.AutoRotate = true
 		end
 		ShowOffController.busy = false
 		HussController.enabled = true
 		Hud.setCinematic(false)
 		VFX.grade(0, 0, 0, 0.4) -- a move may have graded the picture; it never outlives the move
+		VFX.holdScreen(false)
+		if not present or run.skipped then
+			-- The camera is the player's already: the point it follows settles on the Humanoid's own and
+			-- hands it the camera (the follow step; a skip's glide still running finishes first).
+			Crowd.clearCamera = false
+			if not follow and not gliding then
+				releaseCamera()
+			end
+			return
+		end
 		if not shots then
 			releaseCamera()
 			return
@@ -230,16 +472,16 @@ local function runCinematic(info, origin: CFrame, result)
 		-- ...and a clip's camera, which held the last pose to the end, glides home just after.
 		local from, fromFov, started = camera.CFrame, VFX.baseFov, os.clock()
 		local rootAtStart = rig.root.Position
-		RunService:UnbindFromRenderStep("HussCinematic")
-		RunService:BindToRenderStep("HussCinematicHome", Enum.RenderPriority.Camera.Value + 1, function()
+		unbind(STEP_PRESENT)
+		RunService:BindToRenderStep(STEP_HOME, Enum.RenderPriority.Camera.Value + 1, function()
 			local k = (os.clock() - started) / HANDBACK_SECONDS
-			if ShowOffController.busy then
+			if not isCurrent() or ShowOffController.busy then
 				-- Another show-off has started: its cinematic owns the camera now.
-				RunService:UnbindFromRenderStep("HussCinematicHome")
+				unbind(STEP_HOME)
 				return
 			end
 			if k >= 1 or rig.root.Parent == nil then
-				RunService:UnbindFromRenderStep("HussCinematicHome")
+				unbind(STEP_HOME)
 				releaseCamera()
 				return
 			end
@@ -250,13 +492,79 @@ local function runCinematic(info, origin: CFrame, result)
 		end)
 	end
 
-	task.delay(math.max(0.1, info.t0 + info.duration - serverNow()), function()
-		restore()
-		if result then
-			Results.show(result, info)
+	if present then
+		camera.CameraType = Enum.CameraType.Scriptable
+		Crowd.clearCamera = true -- nobody stands in front of the lens
+		-- A failure to show the pill costs the pill (no skip this time), never the move.
+		local ok, err = pcall(function()
+			if ShowOffController.devFail.pill then
+				ShowOffController.devFail.pill = false
+				error("dev: the pill's show was made to fail (client skipfail pill)")
+			end
+			CinematicSkip.show(function(source)
+				run.skip(source)
+			end)
+		end)
+		if not ok then
+			warn("[ShowOff] the SKIP pill did not show: " .. tostring(err))
 		end
-		ShowOffController.finished:Fire(result)
-	end)
+		RunService:BindToRenderStep(STEP_PRESENT, Enum.RenderPriority.Camera.Value + 1, function()
+			local u = math.clamp((serverNow() - info.t0) / info.duration, 0, 1)
+			if CharacterFX.freezeTime then
+				u = math.clamp(CharacterFX.freezeTime / move.duration, 0, 0.9999)
+			end
+			if shots then
+				-- This venue's track where the clip has one per venue, held to every limit of the venue
+				-- when it was made per venue (WorldSpec.limitClipCamera), and lowered with a clip that
+				-- keeps its altitude (ClipPlayer:drop). A lens the venue moved looks at the clip's aim
+				-- point and closes to keep his size (ClipPlayer.aimed); otherwise exactly as exported.
+				local i0, i1, a = clip:at(u * clip.duration)
+				if clip.venueCameras then
+					-- The instant the body is showing (CharacterFX poses it once a frame, before the
+					-- simulation, so a fresh time here would put the lens a frame ahead of him): camera,
+					-- aim and drop from that same instant.
+					local shown = rig.move
+					if shown and shown.clip == clip and shown.i0 then
+						i0, i1, a = shown.i0, shown.i1, shown.a
+					end
+				end
+				local position, rotation, fov, aim = clip:cameraAt(i0, i1, a, venueId)
+				local down = Vector3.new(0, clip:drop(i0, i1, a, reach), 0)
+				local wanted = stage:PointToWorldSpace(position * reach) - down
+				local world = clip.venueCameras and WorldSpec.limitClipCamera(venueId, wanted, floorY) or WorldSpec.clampCamera(venueId, wanted)
+				camera.CFrame, VFX.baseFov = ClipPlayer.aimed(wanted, world, stage.Rotation * rotation, aim and stage:PointToWorldSpace(aim * reach) - down, fov)
+				return
+			end
+			local torsoPart = character:FindFirstChild("UpperTorso")
+			local torso = torsoPart and torsoPart.Position or origin.Position
+			local position, lookAt, fov = cameraFor(u, origin, torso, info.move, scale, venueId, frontUntil)
+			camera.CFrame = CFrame.lookAt(position, lookAt)
+			VFX.baseFov = fov
+		end)
+	else
+		-- No presentation: the camera stays the player's (orbit, zoom), on the body, with no screen-only
+		-- treatment, from the first frame.
+		VFX.holdScreen(true)
+		-- (Custom even if an older run of the player's own left the camera Scriptable: it was disposed above.)
+		camera.CameraType = Enum.CameraType.Custom
+		VFX.baseFov = 70
+		Crowd.clearCamera = false
+		if tryFollow() and follow then
+			camera.CameraSubject = follow
+		end
+	end
+end
+
+-- Skips the local player's running cinematic, as its pill does (the same path: CinematicSkip.press).
+-- True only when the skip happened; false when there was nothing to skip (none running, already
+-- skipped, no presentation, or in its first ARM seconds).
+function ShowOffController.skip(source: string?): boolean
+	local run = ShowOffController.run
+	if not run or run.ended or run.skipped or not run.present then
+		return false
+	end
+	CinematicSkip.press(source or "dev")
+	return run.skipped == true
 end
 
 local function onShowOff(info, result)
@@ -270,6 +578,16 @@ local function onShowOff(info, result)
 	local origin = CharacterFX.showOrigin(position, venue)
 
 	if isLocal and root then
+		-- Where the player's own camera looks, above the root (the camera module's focus for the Humanoid),
+		-- measured before he is turned: the point a camera that is the player's follows (runCinematic).
+		local camera = workspace.CurrentCamera
+		local focusLift = Vector3.new(0, 1.5, 0)
+		if camera and camera.CameraType == Enum.CameraType.Custom and camera.CameraSubject == character:FindFirstChildOfClass("Humanoid") then
+			local lift = camera.Focus.Position.Y - root.Position.Y
+			if lift > 0 and lift < 12 then
+				focusLift = Vector3.new(0, lift, 0)
+			end
+		end
 		-- Face the crowd. (The owner sets this; it replicates to everyone.)
 		root.CFrame = origin
 		root.AssemblyLinearVelocity = Vector3.zero
@@ -277,7 +595,7 @@ local function onShowOff(info, result)
 			-- The server has just paid; the counter shows it when the payout lands (Results).
 			Hud.holdPower()
 		end
-		runCinematic(info, origin, result)
+		runCinematic(info, origin, result, focusLift)
 	end
 	if performer then
 		CharacterFX.playMove(performer, info, origin)
@@ -370,6 +688,7 @@ end
 ShowOffController.simulate = onShowOff
 
 function ShowOffController.init()
+	CinematicSkip.init()
 	Hud.onShowOffPressed = ShowOffController.request
 	MeteorFX.world = WorldFX -- the Meteor Dunk clears the venue's sky while he is up there
 	Net.event("ShowOff").OnClientEvent:Connect(onShowOff)

@@ -61,8 +61,13 @@ local function newProfile()
 		codes = {},
 		receipts = {},
 		-- Sound and comfort (SETTINGS): the on/off switches from before, three volumes (0..1, in
-		-- tenths) and Reduce Effects (fewer particles, no screen flashes or shakes).
-		settings = { music = true, sfx = true, musicVolume = 1, effectsVolume = 1, crowdVolume = 1, reduceEffects = false },
+		-- tenths), Reduce Effects (fewer particles, no screen flashes or shakes) and SHOW-OFF
+		-- CINEMATICS (off: the camera stays the player's while they perform, except a move's first time).
+		settings = { music = true, sfx = true, musicVolume = 1, effectsVolume = 1, crowdVolume = 1, reduceEffects = false, cinematics = true },
+		-- Show-offs performed with each move, by move id as a string ("1".."8"): the first of each still
+		-- plays its cinematic with SHOW-OFF CINEMATICS off (PartyService: result.firstOfMove). Kept
+		-- through LOCK INs. Profiles from before it start empty: each move plays its cinematic once more.
+		moveShows = {},
 		firstJoin = os.time(),
 		lastSeen = os.time(),
 	}
@@ -132,6 +137,9 @@ local function sanitize(profile)
 	end
 	if type(profile.zones.seen) ~= "table" then
 		profile.zones.seen = {}
+	end
+	if type(profile.moveShows) ~= "table" then
+		profile.moveShows = {}
 	end
 	return profile
 end

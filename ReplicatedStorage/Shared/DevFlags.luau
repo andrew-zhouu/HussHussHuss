@@ -1,5 +1,6 @@
 -- Development switches. Everything here is ignored outside Roblox Studio, except the rollback
--- meteorDunkLegacy (below), which is honoured everywhere.
+-- meteorDunkLegacy (below), which is honoured everywhere. A pilot switch (tornadoPilot) is
+-- ignored outside Studio even when it is true.
 -- (The scripted playtest lives outside the game: node tools/playtest.js)
 
 return {
@@ -18,4 +19,27 @@ return {
 	-- and venue only), for recordings in which particles cannot hide a camera problem:
 	-- `meteor camera on|off`. Studio only.
 	meteorCameraOnly = false,
+
+	-- Move 5, TORNADO HANDLES "THE EYE", is being rebuilt as a clip (the TornadoHandles clip with its
+	-- own camera per venue: Moves.luau). Until Andrew has played it the previous procedural move stays
+	-- the production move: the new one plays only while this is true, and only in Studio (the reverse
+	-- of a rollback switch). In a Studio playtest it is also switched for the session with the dev
+	-- link (`tornado on|off`) or F8. Read on the client.
+	tornadoPilot = false,
+	-- The Tornado pilot with none of its own effects and every shared effect off (body, ball, camera
+	-- and venue only), for recordings in which particles cannot hide a camera problem:
+	-- `tornado camera on|off`. Honoured by the move's effects module (TornadoFX.luau). Studio only.
+	tornadoCameraOnly = false,
+
+	-- Move 7, GALAXY DRIBBLE, rebuilt as a clip (Clips/GalaxyDribble, GalaxyFX.luau): a pilot like the
+	-- Tornado's, played only in Studio while this is true (`galaxy on|off`, F8 cycles the pilots).
+	galaxyPilot = false,
+	-- The Galaxy pilot with none of its own effects and every shared effect off: `galaxy camera on|off`.
+	galaxyCameraOnly = false,
+
+	-- Move 8, ASCENSION, rebuilt as a clip (Clips/Ascension, AscensionFX.luau): a pilot like the
+	-- Tornado's, played only in Studio while this is true (`ascension on|off`, F8 cycles the pilots).
+	ascensionPilot = false,
+	-- The ASCENSION pilot with none of its own effects and every shared effect off: `ascension camera on|off`.
+	ascensionCameraOnly = false,
 }

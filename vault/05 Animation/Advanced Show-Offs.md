@@ -22,6 +22,9 @@ sources:
   - tools/studio/sight_probe.luau
   - tools/lab/sight.py
   - assets/blender/animations/meteor_dunk.py
+  - assets/blender/animations/proto_turn.py
+  - assets/blender/animations/proto_ball.py
+  - tools/blender/huss_anim.py
   - assets/blender/rigs/avatar_andrew.json
   - ServerScriptService/Server/ClubBuilder.luau
   - ServerScriptService/Server/WorldBuilder.luau
@@ -64,7 +67,7 @@ The overhaul of SHOW OFF moves 5 to 8: Tornado Handles, Meteor Dunk, Galaxy Drib
 - **A clip can carry its own camera; a performed show cannot.** Only the Blender clip format has a per-frame camera with cuts ([[Animation Clip Pipeline]]). `ShowAnim` shows use the shared plan with a different first shot ([[Performed Animation]]).
 - **The performer's root part never moves.** Height and travel are offsets on the Root joint in all three systems, so anything fixed to the root part (the fill light) stays on the mark.
 - **No slow motion.** A move's time is the server clock, linear, for every client. A hold or a slow passage can be authored inside a clip's fixed length; effects, sounds and waves run in real seconds.
-- **The ball's size can only change in a procedural pose.** Clips and shows have no field for it.
+- **The ball's size can only change in a procedural pose.** Clips and shows have no field for it. (Since 2026-11-30, on the branch, a clip can carry a size track: see The foundations.)
 - **Clips are not mirrored** and are stretched to the move's length in `Config`; a move's length is balance ([[Balancing]]).
 - **Some rules are tied to the move's number,** not to what animates it: the camera's lift for flying moves (`Moves.heightAt`), which impact sound plays, when the crowd roars.
 - **The camera is clamped only inside OVERTIME.** At the party nothing keeps a lens out of the scenery, and only crowd figures close to the lens are hidden. (Since 2026-11-30, on the branch, a show-off camera at the party is also kept on the stage's side of the gate: see The shared camera's stopgap.)
@@ -175,10 +178,10 @@ The procedural moves (1, 2 and 3 after their front view, and 5, 7 and 8) share `
 > - **Testing:** the lab for iteration; per move full-speed recordings with low and full effects, both venues, normal and late-game sizes, before and after, camera checks and reference-to-Roblox comparisons. The old and new versions stay comparable until each replacement is approved. Rewards, unlocks and balance unchanged unless he approves a change. No unnecessary uploads; not Studio's animation generator.
 > - **Git:** on `showoff-advanced`, each move implemented and tested on its own; `main` untouched until he approves the next merge.
 
-## Proposed: directions for the other three
+## The directions for the other three
 
-> [!tip] Idea (the lead's proposals of 2026-11-30, awaiting Andrew's choice). Nothing of this is built.
-> A concept round (rendered key poses in the real venues, camera plans, sight checks on the key frames) was put to him on the directions review page (30 Nov); he has not answered. After the first concept frames the lead changed the directions (below). The direction document and the references (43 pages read, three more on lifting round stones added afterwards, with what could not be verified) are local: `review/showoff-advanced/directions/DIRECTIONS.md` and `research/REFERENCES.md`.
+> [!todo] Planned: approved by Andrew on 2026-11-30 ([[Decision Log]], "The three directions are approved; cinematics become skippable; one move at a time, the Tornado first")
+> He approved the three recommended directions (*The Eye*, *First Light*, *The Mirror Ball*) after the concept round, with notes for each move, the order Tornado, Galaxy, ASCENSION, one move at a time, and the mechanics the game lacked prototyped first (see The foundations). Nothing of the three moves is in the game yet. The direction document and the references (43 pages read, three more on lifting round stones added afterwards, with what could not be verified) are local: `review/showoff-advanced/directions/DIRECTIONS.md` and `research/REFERENCES.md`. The text below is the directions as they were put to him; his notes on each are in the Decision Log entry.
 
 **The four as a set.** The escalation is in how much of the world answers him (the stage, the sky, space, the whole party), not in how high he goes. No two moves share a climax camera or a signature silhouette; no frame is blank; the body carries each move with the effects off.
 
@@ -198,22 +201,48 @@ The procedural moves (1, 2 and 3 after their front view, and 5, 7 and 8) share `
 - **Galaxy Dribble** is the hardest to make read: the poke, the swing up, the freeze and the wind-up are the smallest and least clear stills. The freeze reads only from one angle and only without a camera roll (rolled, a handstand reads as a fall). From a low camera the spiral on the floor flattens into rows of points: the camera has to rise for the galaxy to be seen whole.
 - **ASCENSION:** the stand-in's arms cannot wrap the ball on his shoulder; from the only camera the gate allows, the landings hide his fists; the frames on top of the ball share one outline. Behind the stage, at the cap, the camera ends a fraction of a stud short of the gate's keep-out. The rise is the same height at every character size, as the Meteor Dunk's flight is, which makes it a smaller ascent for a big character: whether it should grow is open.
 
-**What the game cannot do yet and these would need:** a turn of the whole body inside a clip (clips carry no turn of the root, and all three directions turn him); a ball that changes size inside a clip (clips have no field for it); a performer standing on the ball; dimming the whole venue beyond the stage lights that `WorldFX.showLights` fades today; for *The Conductor*, lifting crowd figures.
+**What the game could not do when they were proposed:** a turn of the whole body inside a clip, a ball that changes size inside a clip, and a performer standing on the ball. These three are now built (see The foundations). Still missing, below.
 
 **Assumptions stated to him:** lengths, rewards, costs and unlock order unchanged; the dark passages are local for other players; the moves keep their colours; no uploads.
 
-> [!question] Open questions, for Andrew (put to him on 2026-11-30)
-> - Which direction for each of the three moves.
-> - Whether the top move's comedy suits him.
-> - The order of work (proposed: Tornado, Galaxy, ASCENSION).
-> - Whether these cinematics should be skippable. Now asked; until he answers the lead assumes no skip.
-> - For production, not for him yet: whether ASCENSION's rise should grow with the character, and whether the Tornado's camera can close into a full orbit.
+**His answers (2026-11-30, [[Decision Log]]):** the three recommended directions; ASCENSION keeps its grand-and-funny tone; the order Tornado, Galaxy, ASCENSION, each finished and checked in Roblox before the next; and players can skip their own cinematics (built: see [[Show-Off Cinematics]]).
+
+> [!question] Open questions (for production)
+> - (Answered 2026-11-30, the lead's call: ASCENSION's rise scales with the character; [[Decision Log]].)
+> - Whether the Tornado's camera can close into a full orbit.
+
+## The foundations: a body turn, a ball's size, standing on the ball
+
+> [!success] Implemented on the `showoff-advanced` branch, 2026-11-30; not on `main`, and used by no move in the game yet
+> Asked for by Andrew before any detailed choreography ([[Decision Log]]). Built and measured in the [[Animation Lab]] with prototype clips that only the lab loads; an independent code review read it. Nothing of it was judged at full speed by a person ([[Playtest Log]], [[Verification Status]]). How an author uses each is in [[Animation Clip Pipeline]].
+
+- **A turn of the whole body inside a clip.** The root part still never moves; the turn is carried by the hips joint, and the feet, hands and IK poles are placed in root space turned with it (`huss_anim.Facing`). The exporter needed no change. Measured on `proto_turn.py`, which turns through a quarter, a half and a fast spin.
+- **An engine fault found on the way, and guarded.** A joint rotation that is exactly, or within a hair of, a half turn can be dropped by the engine (seen on `AnimationConstraint` joints): a body facing the back flipped to the front for single drawn frames. `CharacterFX` now writes a clip's joints through `setTransform`, which reads such a joint back and, if it did not take the rotation, turns the target back a fraction of a degree about the half turn's own axis. Any other rotation is written exactly as before.
+- **A ball that changes size inside a clip** (`ball.size`, keyed by `Take.ball_size`). The game eases it in and out with the clip's own blend, and the clip's size wins over a procedural move's leftover ball scale.
+- **A performer on the ball** (`ball.under`, keyed by `Take.ball_under`). While it is on, the game puts the ball's top under his real soles, so a rider stands on it on any avatar; the ball never goes below the floor. A performer hanging from the ball needs no new field: a held ball with a grip keyed every frame does it.
+- Clips without the new tracks export byte for byte as before: the Windmill Dunk and the Meteor Dunk were re-exported and did not change.
+
+> [!todo] Planned: still missing
+> - Dimming the whole venue beyond the stage lights that `WorldFX.showLights` fades today (*First Light*, *The Mirror Ball*).
+> - The mirror ball's beams (*The Mirror Ball*).
+> - A small, crisp star emitter (*First Light*).
+> - An altitude rule for a ridden ball: `clip:keepAltitude` breaks a ridden ball that lands on the floor, so ASCENSION's ridden part needs another rule ([[Animation Clip Pipeline]], Limits).
+> - For *The Conductor* (not chosen), lifting crowd figures.
+
+## Production
+
+> [!todo] In progress on `showoff-advanced` (2026-11-30). No new move is finished.
+> The three moves are being built at the same time, one workstream each, implementation first ([[Decision Log]], "Ship the animations"). Each sits behind a switch in `DevFlags.luau` that is off by default and read only in Studio (`tornadoPilot`, `galaxyPilot`, `ascensionPilot`; F8 in a Studio playtest steps through them); with its switch off a move is exactly the old one. Each has a camera-only switch as the Meteor Dunk has.
+> - **Tornado Handles, *The Eye*:** its motion and camera exist as a clip (`tornado_handles.py`, `TornadoHandles.luau`) that plays in the game behind `tornadoPilot`. Measured in the lab and at both venues on the second export ([[Playtest Log]]): the body follows the clip, the statue does not move, feet and ball land together, no frame has the party's sign or the gate's beam in it up to the size cap. Four defects found there are being fixed in a third export: a snap in the last frames (the turn back ran into the clip's end blend), the ball in front of the face during the strokes on a real avatar, a stutter in the camera after the pound, and the ball passing through the legs on a few frames. Its effects and sound are not built.
+> - **Galaxy Dribble, *First Light*** and **ASCENSION, *The Mirror Ball*:** nothing in the game yet beyond their switches and empty effects modules.
+> - A move's entry may now set how long its clip blends in and out (`clipBlendIn`, `clipBlendOut` in `CharacterFX.luau`): a clip has to face the stance's way throughout its end blend, because the joints are blended the short way round.
 
 ## Agreed for the whole pass
 
 > [!todo] Planned (agreed by Andrew on 2026-11-29 and confirmed on 2026-11-30, [[Decision Log]])
 > - **Pipeline:** Blender is the source of the motion and the camera, and of the reference frames, all from one file per move. Roblox footage is the judge: the build is compared with the references at the same timestamps and recorded at full speed. A Claude Design canvas is the review surface. Gemini is optional (*"don't block production on its availability"*). Roblox's text-to-animation generator is not part of it.
 > - **The pilot:** the Meteor Dunk, now approved (above).
+> - **The order** (2026-11-30): Tornado Handles, Galaxy Dribble, ASCENSION, one at a time, each verified in Roblox before the next.
 
 ## Related
 

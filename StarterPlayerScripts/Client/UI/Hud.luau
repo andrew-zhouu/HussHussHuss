@@ -1492,11 +1492,43 @@ function Hud.banner(title: string, subtitle: string?, color: Color3?, duration: 
 end
 
 -- Cinematic overlay ----------------------------------------------------------------------------------
-function Hud.setCinematic(enabled: boolean, title: string?)
+-- Hud.cinematic: the player's own show-off is being PERFORMED (what waits for it, the announcements, the
+-- panels, the HUSS feel, reads this). Hud.cinematicOverlay: its CAMERA PRESENTATION is on screen (the
+-- letterbox, the title under the top bar, the HUD hidden). A skip, or SHOW-OFF CINEMATICS off, takes the
+-- presentation away and leaves the performance: Hud.cinematic stays true until the move ends.
+Hud.cinematicOverlay = false
+Hud.LETTERBOX = 64 -- design pixels, each bar (CinematicSkip sits in the lower one)
+
+-- Where the title and the INSPIRED counter go: under the top bar in the presentation; over the HUD
+-- without it (three tenths of the way down, the middle of the screen, where nothing of the HUD stands).
+-- (A field, not a local: this file is at Luau's limit of 200 locals.)
+function Hud.placeCinematicText()
+	if Hud.cinematicOverlay then
+		titleSlam.Position = UDim2.new(0.5, 0, 0, 84)
+		titleSlam.TextSize = 84
+		inspireLabel.AnchorPoint = Vector2.new(0.5, 1)
+		inspireLabel.Position = UDim2.new(0.5, 0, 1, -96)
+		inspireLabel.TextSize = 58
+	else
+		-- (Lower than a fifth: the Glaze desktop's status module stands at the top centre.)
+		titleSlam.Position = UDim2.new(0.5, 0, 0.3, 0)
+		titleSlam.TextSize = 72
+		inspireLabel.AnchorPoint = Vector2.new(0.5, 0)
+		inspireLabel.Position = UDim2.new(0.5, 0, 0.3, 6)
+		inspireLabel.TextSize = 44
+	end
+end
+
+-- overlay: false for a show-off without its camera presentation (SHOW-OFF CINEMATICS off): the HUD stays
+-- and the move's name shows over it for a moment.
+function Hud.setCinematic(enabled: boolean, title: string?, overlay: boolean?)
 	Hud.cinematic = enabled
-	hudLayer.Visible = not enabled
-	Kit.tween(letterTop, 0.3, { Size = UDim2.new(1, 0, 0, enabled and 64 or 0) })
-	Kit.tween(letterBottom, 0.3, { Size = UDim2.new(1, 0, 0, enabled and 64 or 0) })
+	Hud.cinematicOverlay = enabled and overlay ~= false
+	local bars = Hud.cinematicOverlay
+	hudLayer.Visible = not bars
+	Kit.tween(letterTop, 0.3, { Size = UDim2.new(1, 0, 0, bars and Hud.LETTERBOX or 0) })
+	Kit.tween(letterBottom, 0.3, { Size = UDim2.new(1, 0, 0, bars and Hud.LETTERBOX or 0) })
+	Hud.placeCinematicText()
 	if enabled and title then
 		titleSlam.Text = title
 		titleSlam.Visible = true
@@ -1515,6 +1547,17 @@ function Hud.setCinematic(enabled: boolean, title: string?)
 	if not enabled then
 		inspireLabel.Visible = false
 	end
+end
+
+-- A skip: the camera presentation goes (the letterbox closes, the HUD comes back, the title goes) and
+-- the performance carries on (Hud.cinematic stays true until the move ends; ShowOffController).
+function Hud.releaseCinematic()
+	Hud.cinematicOverlay = false
+	hudLayer.Visible = true
+	Kit.tween(letterTop, 0.3, { Size = UDim2.new(1, 0, 0, 0) })
+	Kit.tween(letterBottom, 0.3, { Size = UDim2.new(1, 0, 0, 0) })
+	titleSlam.Visible = false
+	Hud.placeCinematicText()
 end
 
 function Hud.setInspireCounter(count: number?, total: number?)

@@ -39,7 +39,21 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 
 **A clip's hand contact is exact only on the rig it was drawn on.** The Windmill Dunk's ball is put on the floor at the impact whatever the avatar's arm length, so on other proportions the hand may sit a little off the ball. *From the code; seen only on two body shapes.*
 
-**Show-offs cannot be skipped,** and the Windmill Dunk now cuts four times in under five seconds. Whether that wears thin is untested. Whether the advanced show-offs should be skippable was put to Andrew on 2026-11-30 and is not answered. See [[Show-Off Cinematics]].
+**Show-offs cannot be skipped on `main`,** and the Windmill Dunk now cuts four times in under five seconds. Whether that wears thin is untested. On `showoff-advanced` a player can skip their own cinematic and turn cinematics off (2026-11-30, Andrew's request); fixed when the branch is merged. See [[Show-Off Cinematics]].
+
+**A character reset during a show-off lets the new character walk and turn before the move's time ends.** The server's walk lock and the client's AutoRotate were set on the old Humanoid; an unskipped cinematic also keeps the camera on the old character's path until the end. Seen with and without a skip; not caused by the skip. *Studio playtest, 2026-11-30, [[Playtest Log]].*
+
+**The shared camera's end is still a cut** back to the player's camera (moves 1 to 3, 5, 7 and 8), about 2 studs in one frame; only clips glide home. *Measured 2026-11-30, while building the skip.* See [[Show-Off Cinematics]].
+
+**On phones with a home indicator the SKIP pill's touch target reaches into the indicator's band** by its lowest 12 to 15 px (the `phone` and `phoneLarge` presets): the pill itself stays clear of the safe area and touches the letterbox bar's top edge. A choice made to keep the pill inside the bar. Not seen on a real phone. *UI lab presets, 2026-11-30, on `showoff-advanced`.*
+
+**A ridden ball cannot use `clip:keepAltitude`.** With a clip that keeps its altitude and a ball under the soles, the soles keep the clip's height but the ball's bottom does not, so on a floor landing the floor rule pushes the ball up and the soles sink into it. ASCENSION's ride needs another altitude rule; none is built. *Measured in the animation lab, 2026-11-30.* See [[Animation Clip Pipeline]].
+
+**A planted foot drifts in a fast spin inside a clip** unless the pelvis is over the pivot: the pelvis is interpolated in a straight line between clip frames while the body turns about the foot. Up to about a third of a stud on Andrew's avatar at the largest size in the lab's prototype. *Measured in the animation lab, 2026-11-30.*
+
+**A clip's scaled ball keeps its seams, trail and emitters at the normal size:** the seam hoops are welded parts that do not scale, so a large ball shows plain. The same holds for a procedural move's `ballScale`. *Lab, 2026-11-30.*
+
+**An avatar replaced without a respawn keeps its old joints in `CharacterFX`** until its rig is rebuilt (a new character or a scale change). Seen in the animation lab after `avatar default` or `avatar mine` (the head off by up to 59 degrees); nothing in the game is known to change an avatar that way mid-life. *Lab, 2026-11-30.*
 
 **Other players' HUSSing has no third-beat accent.** Their pump is driven by a rate-limited beat counter that does not say which HUSS was the big one. *From the code.*
 
@@ -105,6 +119,10 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 
 **Nothing moves a face.** The meme's exhale is a face; ours is a body. See [[HUSS Animation]].
 
+**A clip that starts straight after quick HUSS taps jumps on its first drawn frame.** The hand moved 1.6 to 2.6 studs in the lab; the Meteor Dunk does the same, so it is in how a clip is blended in, not in one move. Measured with the Tornado pilot; cause not yet found. *2026-11-30.*
+
+**A skipped cinematic's glide home can pass through the performer.** The straight line from the scripted camera to the player's own went through his head and the ball for two drawn frames in one Tornado take. *2026-11-30.*
+
 **An asset fails to load at start:** `rbxassetid://203785492`, "Asset type does not match requested type", three times a session in the game and in the lab (*Studio output, 2026-11-24*), and still in the regression check of 2026-11-30. Two observations disagree on its cause: one entry recorded it as not traced; another, undated, attributed the same warning to the test account's avatar, not the game, and called it safe to ignore. Neither was confirmed: the cause is not settled.
 
 **The game's defining sound is a stock effect.** See [[SFX and Music]].
@@ -118,6 +136,8 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 ## In the tooling
 
 **`tools/lab/sight.py` can pick the previous frame's camera from a keys file.** A key time rounded to five decimals can fall just after its frame, so that frame is checked with the camera before it. Found by two agents in the concept round of 2026-11-30, who wrote exact frame times in their own keys files; the tool itself is unchanged. *2026-11-30.*
+
+**`tools/lab/sight.py` treats the ball as a point,** never as something that hides the body: a large ball between the lens and the performer is not reported. Matters for a move whose ball grows. *Found in the foundations prototype, 2026-11-30; the tool is unchanged.*
 
 **A Studio recording stops at thirty seconds.** Plan takes to fit. See [[Animation Lab]].
 

@@ -1,9 +1,10 @@
 ---
 area: ui-vfx-sfx
 status: implemented
-updated: 2026-11-25
+updated: 2026-11-30
 sources:
   - StarterPlayerScripts/Client/DevTools.luau
+  - StarterPlayerScripts/Client/UI/CinematicSkip.luau
   - ServerScriptService/Server/DevService.luau
   - StarterPlayerScripts/Client/UI/Screen.luau
   - tools/uilab/shots.sh
@@ -59,6 +60,12 @@ The game itself, in a Studio playtest (`tools\dev.ps1 cycle`, then Play), with S
 | `client glaze info\|tab <daily\|drills\|gifts>\|shop test on\|off` | The Glaze everyday windows (`open upgrades`, `open venues`, `open more <daily\|store\|settings>`): what the open one shows; REWARDS' tab; `shop test on` shows every shop product on sale with a stand-in id and logs a press instead of opening the Robux prompt (`off` restores the real ids). `click Buy_<id>`, `Amount_<1\|10\|max>`, `Tab_<tab>`, `ClaimDaily`, `ClaimDrill_<n>`, `ClaimGift`, `RedeemCode`, `Setting_<key>_down\|up`, `Venue_<id>_Guide`, `Zone_<id>_Guide` press their buttons in either look |
 | `client glaze fake venue\|zone [n]`, `glaze fake off` | Adds n stand-in copies of the last venue or training zone on this client only, to see a longer row (nothing reaches the server) |
 | `client foil delay <seconds>` | Every Foil window's request (buy, equip, LOCK IN) waits that long before it goes: a slow server, to try a press, a close and reopen and a second press. `foil` alone says whether a request is out |
+| `client skip`, `client skipat <s> [end]` | Skips the running SHOW OFF cinematic by the SKIP pill's own path, now, or `s` seconds after the next one starts (`end`: before its end); says whether it happened and why not ([[Show-Off Cinematics]]). On `showoff-advanced` since 2026-11-30 |
+| `client cinematics on\|off\|status\|timings` | SHOW-OFF CINEMATICS as the player's saved setting; `status` the show-off's state (presented, skipped, camera, subject, HUD, screen held, HUSS); `timings` the payout time of the last show-offs, skipped or not. `client state` appends the same status. On `showoff-advanced` |
+| `client camlog <s> [next]` | The camera frame by frame for that long (now, or from the next show-off): steps, subject changes, distance to the chest. On `showoff-advanced` |
+| `client skippill show\|hide\|check` | The SKIP pill and the letterbox without a show-off, for captures; `check` measures the pill and its touch target against HUSS, SHOW OFF and Roblox's controls on the current device. On `showoff-advanced` |
+| `client skipfail pill\|follow\|off` | The next show-off's pill, or its camera's body follow, fails once on purpose, to prove the move still ends cleanly. On `showoff-advanced` |
+| `server moveshows [clear [id]]` | The show-offs performed with each move (the first of each plays its cinematic with SHOW-OFF CINEMATICS off); `clear` forgets them, all or one move's. `server roundtrip` also prints them and the setting. On `showoff-advanced` |
 | `client art preview [on\|force\|off\|status]` | The collection art and the Glaze icons for whatever is not uploaded yet (below); `force` shows every picture in the data, uploaded or not, for art changed since its upload. `status` also prints the Lua heap |
 
 ## Capturing

@@ -9,6 +9,9 @@ sources:
   - StarterPlayerScripts/Client/UI/Hud.luau
   - StarterPlayerScripts/Client/UI/Results.luau
   - StarterPlayerScripts/Client/VenueScene.luau
+  - StarterPlayerScripts/Client/UI/CinematicSkip.luau
+  - StarterPlayerScripts/Client/VFX.luau
+  - ServerScriptService/Server/PartyService.luau
   - assets/blender/animations/windmill_dunk.py
 ---
 # Show-Off Cinematics
@@ -89,6 +92,24 @@ While a clip's camera is running, crowd figures standing close to the lens are h
 - Letterbox bars and a title with the move's name.
 - The inspired counter.
 - For spectators: a **HYPE THEM UP** button for most of the show.
+- On `showoff-advanced`, for the performer: the SKIP pill (below).
+
+## Skipping, and SHOW-OFF CINEMATICS
+
+> [!todo] Built on `showoff-advanced`, not on `main` (2026-11-30)
+> Andrew asked for it on 2026-11-30: players skip their own cinematic, a setting turns personal cinematics off after they have seen them, and nothing about the payout, the cooldown or what others see changes. His words and the lead's calls are in [[Decision Log]] ("The three directions are approved; cinematics become skippable; one move at a time, the Tornado first"). Tested in a Studio playtest of the game place, driven by script; not on a real phone or gamepad, not with two players, not against a published DataStore ([[Playtest Log]], [[Verification Status]]).
+
+**What is skipped and what is not.** The code uses two words. The **presentation** is the scripted camera, the letterbox and the screen-only treatment (shake, jolt, field-of-view punch, flash, colour grade). The **performance** is the move on the character, its effects in the world, the crowd, the sound, the server's timing and the payout. A skip, and the setting, take away only the presentation. Nothing is sent to the server for a skip: it is all on the performer's client, in [ShowOffController.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/ShowOffController.luau) (`run.skip`) and [CinematicSkip.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/CinematicSkip.luau).
+
+**The control.** A small SKIP pill at the bottom centre, inside the lower letterbox bar, with a Q keycap when the player uses a keyboard, the platform's B glyph with a gamepad, and nothing more on touch. It is quiet at rest and full on hover or gamepad selection, and its touch target is at least `CinematicSkip.TOUCH` points each way. It appears and arms `CinematicSkip.ARM` after the cinematic starts, so the press that started the show-off cannot skip it. One press skips: a click or tap on the pill (a click anywhere else is still HUSS), Q, or the gamepad's B. Q and B are refused while Roblox's menu is open, a text box has focus, a window has taken the gamepad, or a classic panel is open or was closed by that same press; Q is also ignored when Roblox marked it processed. The pill is rebuilt, keeping its state, when the look changes (F6). It shows only when the presentation is on screen.
+
+**What a skip does.** The scripted camera stops, the letterbox closes, the HUD comes back (`Hud.releaseCinematic`) and the screen is held (`VFX.holdScreen`: no shake, jolt, punch, flash or non-neutral grade on this player's camera until the move ends; effects in the world are untouched). The camera glides, over the same hand-back time a clip's camera uses, to where the player's own camera would stand, at the zoom and angle it had when the show-off began, and then becomes the player's camera, following the **body**: an invisible client-only part (`HussCameraFollow`) that rides the Humanoid's focus point plus the chest's travel since the move began. That is what keeps a flying move such as the Meteor Dunk in view; the root part stays on the stage. Until the move's own end, the player still cannot HUSS, SHOW OFF is hidden, menus do not open and the character does not turn by itself (`Hud.cinematic` stays true: it means "the performance is on"; `Hud.cinematicOverlay` is the presentation).
+
+**At the end of the move,** skipped or not, everything returns on the move's own clock, as before: control, HUSS, the HUD and the payout card. After a skip the followed point eases back onto the Humanoid's focus over `FOLLOW_SETTLE` and the Humanoid takes the camera from the same point, so the hand-over does not jump. The end is scheduled before anything else in `runCinematic`, with a fallback that puts the essentials back if something fails. A new show-off of the player's own before the old one is over disposes of the old run's camera steps, follow, pill and screen hold.
+
+**SHOW-OFF CINEMATICS** (SETTINGS; `settings.cinematics`, on by default, saved with the profile). Off, the show-off plays with no presentation from the start: the camera stays the player's and follows the body, the screen is held, the HUD stays up and the move's name and the INSPIRED counter show over it. One exception: a move's first performance still plays its cinematic, and it can be skipped. The server decides it, not the client: `PartyService.tryShowOff` counts each move's show-offs in the profile (`moveShows`, keyed by the move's id as text) and tells the performer `firstOfMove` in the show-off's result. Every show-off is counted whatever the setting, so turning it off later does not replay moves already performed. The setting is read when a show-off starts. The switch is in the Glaze SETTINGS window and in the classic settings ([[HUD and Panels]]).
+
+**For other players** (from the code; not run with two players): nothing of the skip or the setting reaches them. They receive the same show-off event as before; what they see of the performer comes from the move, the crowd, the venue and the sounds, which the skip does not touch.
 
 ## The venue joins in
 
@@ -116,7 +137,8 @@ The server pays for a show-off the moment it starts, so everything the payout ea
 - No slow motion. The Windmill Dunk freezes for a single frame on its impact and nothing else slows down.
 - Spectators keep their normal camera; only the performer gets the cinematic.
 - The crowd shot and the tableau assume a stage with clear floor around it. That holds at both venues today.
-- A cinematic cannot be skipped.
+- On `main` a cinematic cannot be skipped. On `showoff-advanced` it can (above).
+- On `showoff-advanced`, the shared camera's end (moves 1 to 3, 5, 7 and 8) is still a cut back to the player's camera; only clips glide home.
 
 ## What it should become
 
@@ -130,7 +152,7 @@ The server pays for a show-off the moment it starts, so everything the payout ea
 > - Framing that works for vertical clips.
 
 > [!question] Open questions
-> - Can the cinematic be skipped or shortened after the hundredth time? A session contains well over a hundred show-offs. (Put to Andrew for the advanced show-offs on 2026-11-30; not answered.)
+> - Can the cinematic be skipped or shortened after the hundredth time? A session contains well over a hundred show-offs. (Answered by Andrew on 2026-11-30: players can skip their own, and a setting turns them off after a move's first time. Built on `showoff-advanced`, above.)
 > - How does a longer or slower sequence affect pacing? See [[Balancing]].
 > - Five shots in under five seconds is fast cutting. Is it exciting or tiring on the hundredth viewing, and on a phone?
 

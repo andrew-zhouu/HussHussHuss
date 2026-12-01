@@ -158,10 +158,30 @@ function commands.roundtrip(session)
 		return #list > 0 and table.concat(list, ",") or "-"
 	end
 	return string.format(
-		"venues unlocked [%s] | zones unlocked [%s] | zones trained [%s] | rebirths %d | run %s | total %s | store %s",
+		"venues unlocked [%s] | zones unlocked [%s] | zones trained [%s] | rebirths %d | run %s | total %s | move shows [%s] | cinematics %s | store %s",
 		keys(loaded.venues.unlocked), keys(loaded.zones.unlocked), keys(loaded.zones.seen), loaded.rebirths,
-		Format.number(loaded.runPower), Format.number(loaded.totalPower), DataService.usingMock and "in-memory" or "DataStore"
+		Format.number(loaded.runPower), Format.number(loaded.totalPower), commands.moveshows(nil, nil, nil, loaded), tostring(loaded.settings.cinematics),
+		DataService.usingMock and "in-memory" or "DataStore"
 	)
+end
+
+-- moveshows [clear [id]]: the show-offs performed with each move (the first of each plays its cinematic
+-- with SHOW-OFF CINEMATICS off); `clear` forgets them (all, or one move's), as a profile from before.
+function commands.moveshows(session, action, id, profile)
+	profile = profile or session.profile
+	if action == "clear" then
+		if id then
+			profile.moveShows[tostring(id)] = nil
+		else
+			table.clear(profile.moveShows)
+		end
+	end
+	local list = {}
+	for key, count in profile.moveShows do
+		table.insert(list, key .. "=" .. tostring(count))
+	end
+	table.sort(list)
+	return #list > 0 and table.concat(list, ",") or "-"
 end
 
 function commands.move(session, id)

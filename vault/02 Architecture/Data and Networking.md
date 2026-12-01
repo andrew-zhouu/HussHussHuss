@@ -1,11 +1,12 @@
 ---
 area: architecture
 status: implemented
-updated: 2026-11-23
+updated: 2026-11-30
 sources:
   - ReplicatedStorage/Shared/Net.luau
   - ServerScriptService/Server/Profiles.luau
   - ServerScriptService/Server/DataService.luau
+  - ServerScriptService/Server/PartyService.luau
   - ServerScriptService/Server/Actions.luau
   - StarterPlayerScripts/Client/State.luau
 ---
@@ -49,6 +50,10 @@ It holds, in groups:
 - **Permanent unlocks:** venues on whose list the player is, zones whose bonus they have earned, venues and zones they have visited, show-offs per venue
 - **Retention:** daily streak, drills, gifts, boosts, redeemed codes
 - **Bookkeeping:** lifetime counters, tutorial step, settings, purchase receipts, first and last seen
+
+> [!todo] Built on `showoff-advanced`, not on `main` (2026-11-30)
+> - `settings.cinematics` (SHOW-OFF CINEMATICS, on by default), a switch the server accepts like the others.
+> - `moveShows`: show-offs performed with each move, keyed by the move's id as text so the DataStore never sees a sparse array; kept through LOCK IN. `PartyService` counts them and puts `firstOfMove` in the performer's show-off result. A loaded profile without them gets both from the template, and a `moveShows` that is not a table is repaired. Run against the in-memory stand-in only. See [[Show-Off Cinematics]].
 
 > [!warning] Unverified
 > Saving has only run against the in-memory stand-in used in unpublished Studio sessions. Real DataStores need a published place. See [[Verification Status]].

@@ -158,7 +158,155 @@ function commands.state()
 		State.get("tutorial"), State.get("ball"), State.get("move"), State.get("moveMax"),
 		tostring(Hud.inShowZone), tostring(Hud.cinematic), Crowd.inspiredCount(), Crowd.count(), tostring(Panels.current),
 		Hud.venue and Hud.venue.id or "-", Crowd.inspiredCount("overtime"), Crowd.count("overtime"), VenueUI.tracked and VenueUI.tracked.id or "-", tostring(Onboarding.markerText() or "-")
-	)
+	) .. " | " .. commands.cinematics("status")
+end
+
+-- The player's own show-off, its camera presentation and the skip (ShowOffController, CinematicSkip).
+--   skip                  skip the running cinematic: the same path as the SKIP pill (CinematicSkip.press)
+--   cinematics on|off     SHOW-OFF CINEMATICS, saved as the player's setting
+--   cinematics status     the setting, the running (or last) show-off and the camera
+--   cinematics timings    the payout times of the last show-offs (the timing log)
+function commands.skip()
+	local run = ShowOffController.run
+	local ok = ShowOffController.skip("dev")
+	return string.format("skip %s (%s)", ok and "done" or "refused", run and (run.ended and "the show-off has ended" or (run.skipped and "skipped" or (run.present and "running" or "no cinematic: setting off"))) or "no show-off yet")
+end
+
+-- skipat <seconds> [end]: on the next show-off of the player's own (or the running one), skip that many
+-- seconds after its cinematic started on this client (or before the move's end with `end`), through the same path as the pill. Returns
+-- at once; `cinematics status` says what happened.
+function commands.skipat(seconds, fromEnd)
+	local wanted = tonumber(seconds) or 0.7
+	local before = ShowOffController.run
+	task.spawn(function()
+		local deadline = os.clock() + 30
+		local run = ShowOffController.run
+		while (not run or run.ended or (run == before and before ~= nil and before.ended)) and os.clock() < deadline do
+			task.wait()
+			run = ShowOffController.run
+		end
+		if not run or run.ended then
+			return
+		end
+		local at = fromEnd == "end" and (run.t0 + run.duration - wanted) or (run.startedAt + wanted)
+		while workspace:GetServerTimeNow() < at and not run.ended do
+			RunService.RenderStepped:Wait()
+		end
+		local ok = ShowOffController.skip("dev")
+		print(string.format("[SKIPAT] %s at %.3f s after the cinematic started here, %.3f s before the move's end (asked %s%s)", ok and "skipped" or "refused", workspace:GetServerTimeNow() - run.startedAt, run.t0 + run.duration - workspace:GetServerTimeNow(), tostring(wanted), fromEnd == "end" and " before the end" or " after the start"))
+	end)
+	return "armed: skip at " .. tostring(wanted) .. (fromEnd == "end" and " s before the end" or " s after the start")
+end
+
+-- camlog <seconds>: the camera, frame by frame, for that long (from the next show-off of the player's own
+-- if one is not running): the largest step of the camera in one frame and the steps where its subject or
+-- type changed (a jump shows as a step much larger than the frames around it), how far the camera stayed
+-- from the chest, and how high the chest went above the root.
+function commands.camlog(seconds, waitForShow)
+	local length = tonumber(seconds) or 8
+	if waitForShow == "next" then
+		local before = ShowOffController.run
+		local deadline = os.clock() + 20
+		while (ShowOffController.run == before or not ShowOffController.run) and os.clock() < deadline do
+			task.wait()
+		end
+	end
+	local camera = workspace.CurrentCamera
+	local frames = {}
+	local started = os.clock()
+	local lastPos, lastSubject, lastType = nil, nil, nil
+	local run = ShowOffController.run
+	while os.clock() - started < length do
+		RunService.RenderStepped:Wait()
+		task.wait() -- after this frame's camera work
+		local character = localPlayer.Character
+		local chest = character and character:FindFirstChild("UpperTorso")
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		local pos = camera.CFrame.Position
+		local subject = camera.CameraSubject and camera.CameraSubject.Name or "nil"
+		table.insert(frames, {
+			t = run and (workspace:GetServerTimeNow() - run.t0) or (os.clock() - started),
+			step = lastPos and (pos - lastPos).Magnitude or 0,
+			change = (lastSubject ~= nil and (subject ~= lastSubject or camera.CameraType ~= lastType)) and (tostring(lastSubject) .. ">" .. subject .. " " .. camera.CameraType.Name) or nil,
+			dist = chest and (pos - chest.Position).Magnitude or -1,
+			lift = (chest and root) and (chest.Position.Y - root.Position.Y) or 0,
+		})
+		lastPos, lastSubject, lastType = pos, subject, camera.CameraType
+	end
+	local maxStep, maxDist, maxLift = 0, 0, 0
+	local events = {}
+	for i, f in frames do
+		maxStep = math.max(maxStep, f.step)
+		maxDist = math.max(maxDist, f.dist)
+		maxLift = math.max(maxLift, f.lift)
+		if f.change then
+			local around = {}
+			for j = math.max(2, i - 3), math.min(#frames, i + 3) do
+				if j ~= i then
+					table.insert(around, string.format("%.2f", frames[j].step))
+				end
+			end
+			table.insert(events, string.format("t %.2f %s step %.2f (around %s)", f.t, f.change, f.step, table.concat(around, " ")))
+		end
+	end
+	local distAt = {}
+	for _, f in frames do
+		if #distAt == 0 or f.t - distAt[#distAt].t >= 0.5 then
+			table.insert(distAt, f)
+		end
+	end
+	local samples = {}
+	for _, f in distAt do
+		table.insert(samples, string.format("%.1f:%.0f/%.0f", f.t, f.dist, f.lift))
+	end
+	return string.format("%d frames | max step %.2f | max cam-chest %.1f | max chest lift %.1f | events: %s | t:camToChest/chestLift %s",
+		#frames, maxStep, maxDist, maxLift, #events > 0 and table.concat(events, "; ") or "none", table.concat(samples, " "))
+end
+
+-- skipfail pill|follow|off: the next show-off's pill show (or its body follow's start) throws once, to
+-- prove a failure there never costs the end of the move (ShowOffController.devFail).
+function commands.skipfail(which)
+	local fail = ShowOffController.devFail
+	if which == "pill" or which == "follow" then
+		fail[which] = true
+	elseif which == "off" then
+		fail.pill, fail.follow = false, false
+	end
+	return string.format("next pill show fails %s | next follow start fails %s", tostring(fail.pill), tostring(fail.follow))
+end
+
+function commands.cinematics(mode)
+	if mode == "on" or mode == "off" then
+		Panels.action("setSetting", "cinematics", mode == "on")
+		task.wait(0.4)
+	elseif mode == "timings" then
+		return #ShowOffController.timings > 0 and table.concat(ShowOffController.timings, " ;; ") or "no show-offs yet"
+	end
+	local CinematicSkip = require(script.Parent.UI.CinematicSkip)
+	local run = ShowOffController.run
+	local camera = workspace.CurrentCamera
+	local subject = camera.CameraSubject
+	local runText = "none"
+	if run then
+		runText = string.format("move %d %s presented %s skipped %s%s firstOfMove %s payoutAfter %s",
+			run.move, run.ended and "ended" or "RUNNING", tostring(run.present), tostring(run.skipped),
+			run.skipped and string.format(" at %.2f via %s", run.skippedAt or -1, tostring(run.skipSource)) or "",
+			tostring(run.firstOfMove), run.payoutAfter and string.format("%.3f", run.payoutAfter) or "-")
+	end
+	return string.format("cinematics setting %s | show %s | busy %s | Hud.cinematic %s overlay %s | pill %s | camera %s subject %s fov %.1f baseFov %.1f | hud %s | screenHeld %s | clearCamera %s | autoRotate %s | huss %s",
+		tostring(ShowOffController.cinematicsOn()), runText, tostring(ShowOffController.busy), tostring(Hud.cinematic), tostring(Hud.cinematicOverlay),
+		CinematicSkip.armed and "ARMED" or "off", camera.CameraType.Name, subject and subject:GetFullName() or "nil", camera.FieldOfView, VFX.baseFov,
+		tostring(Hud.elements().hud.Visible), tostring(VFX.screenHeld), tostring(Crowd.clearCamera),
+		tostring((localPlayer.Character and localPlayer.Character:FindFirstChildOfClass("Humanoid") or {}).AutoRotate), tostring(HussController.enabled))
+		.. string.format(" | last refused %s | follow parts %d | run id %s", tostring(require(script.Parent.UI.CinematicSkip).lastRefused), (function()
+			local n = 0
+			for _, child in camera:GetChildren() do
+				if child.Name == "HussCameraFollow" then
+					n += 1
+				end
+			end
+			return n
+		end)(), run and tostring(run.id) or "-")
 end
 
 function commands.perf(seconds)
@@ -298,6 +446,9 @@ function commands.clips(mode)
 	for id, definition in Moves.list do
 		if definition.clip then
 			local rolled = definition.legacy and (DevFlags[definition.legacy] and ", ROLLED BACK" or "") or ""
+			if definition.pilot then
+				rolled ..= DevFlags[definition.pilot] and ", PILOT ON" or ", pilot off"
+			end
 			table.insert(names, string.format("%d = %s (%.2fs, %d frames%s)", id, definition.clip.name, definition.clip.duration, definition.clip.frames, rolled))
 		end
 	end
@@ -305,7 +456,7 @@ function commands.clips(mode)
 end
 
 -- meteor | meteor old|new | meteor camera on|off: move 6 as the previous procedural move (the
--- rollback, DevFlags.meteorDunkLegacy; F8 flips it too) or the Meteor Dunk clip (the default), and
+-- rollback, DevFlags.meteorDunkLegacy; Shift+F8 flips it too) or the Meteor Dunk clip (the default), and
 -- the clip's camera-only mode. For this session, on this client: the server and the payout do not
 -- know or care.
 local function meteorStatus(): string
@@ -332,6 +483,47 @@ function commands.meteor(a, b)
 		DevFlags.meteorDunkLegacy = a == "old" or a == "legacy"
 	end
 	return meteorStatus()
+end
+
+-- tornado|galaxy|ascension [on|off|status] | ... camera on|off: moves 5, 7, 8 as their pilots (the
+-- clips, DevFlags.<name>Pilot; F8 cycles them) or the procedural moves (the default), and each pilot's
+-- camera-only mode (Moves.pilotCommand). For this session, on this client: the server does not know.
+for _, entry in Moves.PILOTS do
+	commands[entry.command] = function(a, b)
+		return Moves.pilotCommand(entry.command, a, b)
+	end
+end
+
+-- A line of text in the middle of the screen for two seconds (F8 says what it switched).
+local function devNote(text: string)
+	local playerGui = localPlayer:FindFirstChildOfClass("PlayerGui")
+	if not playerGui then
+		return
+	end
+	local old = playerGui:FindFirstChild("HussDevNote")
+	if old then
+		old:Destroy()
+	end
+	local screen = Instance.new("ScreenGui")
+	screen.Name = "HussDevNote"
+	screen.ResetOnSpawn = false
+	screen.DisplayOrder = 200
+	local label = Instance.new("TextLabel")
+	label.AnchorPoint = Vector2.new(0.5, 0.5)
+	label.Position = UDim2.fromScale(0.5, 0.3)
+	label.Size = UDim2.fromOffset(640, 44)
+	label.BackgroundColor3 = Color3.fromRGB(20, 22, 30)
+	label.BackgroundTransparency = 0.25
+	label.BorderSizePixel = 0
+	label.Font = Enum.Font.GothamBold
+	label.TextSize = 24
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.Text = text
+	label.Parent = screen
+	screen.Parent = playerGui
+	task.delay(2, function()
+		screen:Destroy()
+	end)
 end
 
 -- shows | shows on | shows off: play moves from their choreography (ShowAnim), or the old way.
@@ -1234,6 +1426,75 @@ function commands.overlaps()
 		edge = string.format(" | right edge: %d px between top and bottom", math.floor((bottom.AbsolutePosition.Y - top.AbsolutePosition.Y - top.AbsoluteSize.Y) / k))
 	end
 	return (#found == 0 and string.format("no overlaps among %d pieces", #items) or (#found .. " overlaps: " .. table.concat(found, "; "))) .. edge
+end
+
+-- skippill show|hide|check: the SKIP pill (CinematicSkip) as a cinematic shows it, without a show-off
+-- (`show` puts the letterbox up too, for a capture; `hide` takes both down), and `check`: its rectangle
+-- and its touch target against HUSS, SHOW OFF and Roblox's controls (jump, thumbstick, home indicator)
+-- on the current device. HUSS and SHOW OFF are hidden in a cinematic, but the thumb and the pointer
+-- rest on them as one starts.
+function commands.skippill(mode)
+	local CinematicSkip = require(script.Parent.UI.CinematicSkip)
+	if mode == "show" then
+		Hud.setCinematic(true, nil)
+		CinematicSkip.show(nil, true)
+		task.wait(0.35)
+	elseif mode == "hide" then
+		CinematicSkip.hide()
+		Hud.setCinematic(false)
+		return "pill hidden"
+	end
+	CinematicSkip.layout()
+	for _ = 1, 3 do
+		RunService.RenderStepped:Wait()
+	end
+	local rects = CinematicSkip.rects()
+	if not rects then
+		return "no pill"
+	end
+	local others = {}
+	local elements = Hud.elements()
+	for name, gui in { HUSS = elements.hussButton, SHOWOFF = elements.showButton } do
+		if gui then
+			table.insert(others, { name = name, position = onScreen(gui), size = gui.AbsoluteSize })
+		end
+	end
+	for _, z in robloxZones() do
+		table.insert(others, { name = "ROBLOX." .. z.name, position = z.position, size = z.size })
+	end
+	local function clash(a, b): string?
+		local x1 = math.max(a.position.X, b.position.X)
+		local y1 = math.max(a.position.Y, b.position.Y)
+		local x2 = math.min(a.position.X + a.size.X, b.position.X + b.size.X)
+		local y2 = math.min(a.position.Y + a.size.Y, b.position.Y + b.size.Y)
+		if x2 - x1 > 0 and y2 - y1 > 0 then
+			return string.format("%dx%d", math.floor(x2 - x1), math.floor(y2 - y1))
+		end
+		return nil
+	end
+	local found, nearest = {}, math.huge
+	for _, other in others do
+		for _, which in { "pill", "target" } do
+			local overlap = clash(rects[which], other)
+			if overlap then
+				table.insert(found, which .. " x " .. other.name .. " (" .. overlap .. ")")
+			end
+		end
+		-- The gap, in screen pixels, between the touch target and this piece (0 when they touch).
+		local a, b = rects.target, other
+		local dx = math.max(0, math.max(a.position.X - (b.position.X + b.size.X), b.position.X - (a.position.X + a.size.X)))
+		local dy = math.max(0, math.max(a.position.Y - (b.position.Y + b.size.Y), b.position.Y - (a.position.Y + a.size.Y)))
+		nearest = math.min(nearest, math.sqrt(dx * dx + dy * dy))
+	end
+	local _, _, k = Screen.rect()
+	local scale = Hud.layoutInfo().scale
+	local f = math.floor
+	return string.format("%s | look %s | mode %s | showing %s | pill %d,%d %dx%d px | target %d,%d %dx%d px = %.0fx%.0f points | %s | nearest other piece %.0f px",
+		Hud.layoutInfo().class, LabTheme.look, rects.mode, tostring(rects.showing),
+		f(rects.pill.position.X), f(rects.pill.position.Y), f(rects.pill.size.X), f(rects.pill.size.Y),
+		f(rects.target.position.X), f(rects.target.position.Y), f(rects.target.size.X), f(rects.target.size.Y),
+		rects.target.size.X / k, rects.target.size.Y / k,
+		#found == 0 and "no overlaps" or (#found .. " overlaps: " .. table.concat(found, "; ")), nearest) .. string.format(" | scale %.3f", scale)
 end
 
 -- stress on|off: what the layout must survive. A seventh menu button joins the last group.
@@ -3160,10 +3421,17 @@ function DevTools.init()
 			local look = LabTheme.setLook(LabTheme.look == "glaze" and "classic" or "glaze")
 			Hud.toast(look == "glaze" and "Look: GLAZE (F6 for classic)" or "Look: CLASSIC (F6 for Glaze)")
 		elseif input.KeyCode == Enum.KeyCode.F8 then
-			-- F8 flips move 6 between the Meteor Dunk and its previous version (the rollback,
-			-- DevFlags.meteorDunkLegacy) for the next show-off, to compare them.
-			DevFlags.meteorDunkLegacy = not DevFlags.meteorDunkLegacy
-			Hud.toast(DevFlags.meteorDunkLegacy and "Meteor Dunk: OLD version (rollback). F8 for the new one" or "Meteor Dunk: NEW version. F8 for the old one")
+			local uis = game:GetService("UserInputService")
+			if uis:IsKeyDown(Enum.KeyCode.LeftShift) or uis:IsKeyDown(Enum.KeyCode.RightShift) then
+				-- Shift+F8 flips move 6 between the Meteor Dunk and its previous version (the
+				-- rollback, DevFlags.meteorDunkLegacy) for the next show-off, to compare them.
+				DevFlags.meteorDunkLegacy = not DevFlags.meteorDunkLegacy
+				Hud.toast(DevFlags.meteorDunkLegacy and "Meteor Dunk: OLD version (rollback). Shift+F8 for the new one" or "Meteor Dunk: NEW version. Shift+F8 for the old one")
+			else
+				-- F8 cycles the move under review: all pilots off, the Tornado, the Galaxy, ASCENSION
+				-- (Moves.cyclePilot), for the next show-off.
+				devNote(Moves.cyclePilot())
+			end
 		end
 	end)
 	-- The art preview, when this build carries its data and some atlas is not uploaded yet: in the
