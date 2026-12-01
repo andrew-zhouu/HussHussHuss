@@ -1,13 +1,41 @@
 ---
 area: playtesting
 status: log
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 # Decision Log
 
 Decisions that shaped the game, newest first, with who made them and why. Entries are not rewritten; if a decision is reversed, add a new entry that links back. Use the [[Decision Entry]] template.
 
 "Andrew" means a direction he gave. "Claude" means a call made during development that he may want to change.
+
+---
+
+## 2026-12-01: The first-time tutorial's design is approved: learn by doing, built as a prototype first
+
+**By:** Andrew, after reading the audit and the eight proposed decisions, with an addition the same day; the lead's own calls are marked Claude below. **Status:** in force; being built on `tutorial-overhaul` ([[First-Time Tutorial]]). It answers the entry of 2026-11-30 below.
+
+- **The direction.** *"I agree with your overall direction: a short, contextual, learn-by-doing tutorial that prioritizes an excellent first SHOW OFF experience."* *"I want the tutorial to feel almost invisible."* The player has control at once, with no mandatory waiting and no controls disabled without a compelling reason, and learns the loop by playing it: *"HUSS → Build Energy → Find the stage → SHOW OFF → Earn Power → See the next goal."*
+- **The HUD.** *"Ten buttons and four readouts immediately visible is too much for a first-time player."* It is revealed progressively, but *"don't hide essential controls or make the UI suddenly rearrange itself in a confusing way. Prefer a stable layout where relevant elements become visible, highlighted, or emphasized when needed."* *"The tutorial must never hide the action it's trying to teach."*
+- **The first payout.** The blocking card goes: *"let players actually watch the result of their SHOW OFF."* No other intrusive overlay replaces it; the crowd, the conversion to HUSS Power and the fly-in carry it, with *"a brief celebratory accent"*.
+- **The first show-off's camera.** *"Experiment with the timing of the existing shots before introducing an entirely new camera system. Use full-speed Roblox footage to judge the result."* The performer stays visible, THE PARTY sign stays out, the camera returns smoothly.
+- **The opening.** The live world instead of the black card, and *"the player should not be required to sit through three seconds of noninteractive narration. Let the camera establish the venue while the player is already able to move or HUSS."*
+- **Skip.** One press, no confirmation, placed away from accidental taps; it cleans up at once, grants nothing, cancels nothing and saves completion; HOW TO PLAY in SETTINGS; tested at every stage, the first cinematic and the reward included.
+- **The reveal afterwards.** Gradual, on *"meaningful gameplay moments rather than arbitrary delays"*, and not *"another lengthy tutorial"*.
+- **The words.** Eight is a ceiling, not a target; *"Don't explain concepts that the visuals already communicate."* The closing LOCKED IN. goes, *"because the player hasn't actually performed a LOCK IN yet"*; the ending celebrates the first SHOW OFF and names the next achievable goal.
+- **Wayfinding.** The marker hidden by the HUD and the hint that expires are both to be fixed: guidance stays until the player arrives, on desktop and mobile, and recovers if the player wanders.
+- **Guiding players to SHOW OFF (his addition).** From the moment the player has the real minimum for a show-off, with the Lung Capacity fix's rule: *"Don't wait for 100% Energy if SHOW OFF is already available."* A short instruction such as GO SHOW OFF!, the pad highlighted, a direction indicator that still reads when the pad is off screen; *"Choose the simplest effective combination rather than displaying all these elements simultaneously."* On the pad already, the SHOW OFF action is highlighted instead. *"Don't make players search for the next action during their first 30 seconds."*
+- **Progression.** The first LOCK IN is to come at about 8 to 10 minutes for an ordinary engaged player; the tutorial stays about 30 seconds and does not teach LOCK IN. *"Don't invent special currency grants that invalidate our economy simulations."*
+- **Testing.** A working prototype first; then, before final approval, three to five people who have not played, observed without coaching: time to the first HUSS, SHOW OFF and HUSS Power, whether they know where to go and what to do next, where they hesitate, skipping, whether the first reward satisfies. *"Do not claim improved retention without player data."*
+- **How.** No further research phase or review page; Opus for routine engineering, Fable for the UX, the words, the hierarchy, the first SHOW OFF and the footage; `main` untouched; other branches' approved changes come through the integration owner.
+
+**Claude's calls in carrying it out** (his to change):
+- **The server's first tutorial step ends at the show-off minimum, not at a full tank,** following his addition. **Why:** it is the server's own eligibility rule, and it ends the case the progression pass found, where a new player who put a code's reward into Lung Capacity had hundreds of HUSSes to a first full tank.
+- **The tutorial loops HUSS and SHOW OFF until something can be bought,** instead of assuming the first payout buys an upgrade. **Why:** at the minimum a new player's first show-off inspires 1 of 42 and pays 6, against 5 and 43 with a full tank, and the cheapest upgrade costs 12 (the game's formulas on 2026-12-01). This is put to him as an open point: his addition makes that small first show-off the likely one.
+- **One guide element, not five:** a chip that carries the words and an arrow, stands over the pad while the pad is in view and holds to the screen's edge pointing at it when it is not, plus a pulse on the pad. No trail on the ground in the first build.
+- **HUSS, SHOW OFF and the energy bar are always on screen;** everything else arrives in its final place when it first has a use, and nothing already on screen moves.
+- **The opening keeps the player in the picture** (a wide view from behind him easing into the play camera) rather than starting at the party's gate. **Why:** he can HUSS from the first frame and has to see himself do it.
+- **Each builder tests in a Studio window of its own with its own dev link port,** as the UI polish session did, so the playtest left running for Andrew is never stopped.
 
 ---
 

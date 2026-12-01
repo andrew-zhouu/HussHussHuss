@@ -1,21 +1,22 @@
 ---
 area: ui-vfx-sfx
-status: idea
-updated: 2026-11-30
+status: planned
+updated: 2026-12-01
 sources:
   - StarterPlayerScripts/Client/UI/Onboarding.luau
   - StarterPlayerScripts/Client/UI/Intro.luau
   - StarterPlayerScripts/Client/ShowOffController.luau
   - StarterPlayerScripts/Client/Shows/BasicCrossover.luau
   - StarterPlayerScripts/Client/UI/Results.luau
+  - ServerScriptService/Server/HussService.luau
   - ReplicatedStorage/Shared/Config.luau
 ---
 # First-Time Tutorial
 
-A redesign of a new player's first half minute: the opening, HUSS, the walk, the first SHOW OFF and its payout, the first upgrade. **Nothing in this note is built.** What the game does today is in [[HUD and Panels]] (First session).
+A redesign of a new player's first half minute: the opening, HUSS, the way to the stage, the first SHOW OFF and its payout, the first upgrade. What the game does today is in [[HUD and Panels]] (First session).
 
-> [!tip] Idea: proposed on 2026-11-30, waiting for Andrew's decisions
-> Andrew's brief: *"Fable-led, research-backed tutorial overhaul. Approximately 30 seconds, intuitive and skippable. High-quality first HUSS → SHOW OFF → reward experience. Assumptions-first design approval and carefully justified UX decisions."* This is the design phase he asked for ([[Decision Log]]). The full proposal (`PROPOSAL.md`), the audit's captures and recordings and the research notes are kept outside Git, in the `review/tutorial/` folder of the working copy the design was made in.
+> [!todo] Planned: approved by Andrew on 2026-12-01, being built on `tutorial-overhaul`, not built yet
+> He approved the learn-by-doing direction with clarifications, and added the same day that the player is guided to the pad from the moment a show-off is possible ([[Decision Log]]). *"I want the tutorial to feel almost invisible."* A working prototype comes first; before his final approval it is watched with three to five people who have never played. Until this note says otherwise, nothing below is in the game. The proposal he read, the audit's captures and the research notes are kept outside Git, in the `review/tutorial/` folder of the working copy the design was made in.
 
 ## What the audit found
 
@@ -27,39 +28,35 @@ Measured in Studio on 2026-11-30 on a new profile, with a scripted player ([[Pla
 - **Words that do not fit:** see [[Known Issues]].
 - **No skip,** and no way to see the instructions again.
 
-## The proposal in brief
+## The design as approved
 
-> [!tip] Idea
-> **The first half minute is the joke, played by the player:** alone on the court, across the street into the party, and the party stops and some of them copy him. One thing is live at a time and the instruction is on that thing. Nothing is blocked, nothing is a sentence, and the celebration is the crowd.
+> [!todo] Planned
+> **The player learns the loop by playing it, with control from the first frame:** HUSS, energy ready, GO SHOW OFF!, the highlighted stage, SHOW OFF, the crowd's reaction, the HUSS Power. One action is emphasised at a time and its words stand on it. Nothing is blocked, nothing is a sentence, and the celebration is the crowd.
 
-- **Opening:** the three lines of [Intro.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Intro.luau) over the live world while the camera pulls back from the party to the court; the first input starts play.
-- **HUSS:** only HUSS and the energy bar on screen, a label for the input in use (tap, click, or the trigger's glyph), the player lit and uncovered.
-- **Full, and the walk:** SHOW OFF arrives when the tank fills; a trail of light on the ground leads to the stage and stays until the player is there; no words over the game.
-- **The first show:** the same three shots, re-timed for a player's first show-off so the close shot covers his three HUSSes and the crowd HUSSing back.
-- **The payout:** no card; the amount flies into the HUSS Power counter, which appears as it lands, with the converts still HUSSing in view ([[Reward Feedback]]'s ordinary payout). The breakdown stays behind the receipt's plus.
-- **The first upgrade:** UPGRADES arrives when there is something to buy, one card is marked as the place to start, and a closing line names the next goal.
-- **The rest of the HUD** arrives in steps over the next two loops, each piece when it first has a use, with a time limit so nothing stays hidden.
-- **Skip:** a small pill, one press, no confirmation; the server marks the tutorial done; never shown again; a HOW TO PLAY card in SETTINGS. A skipper keeps the reminders the game already gives after the tutorial (SHOW OFF's tab, the marker, the bubbles).
+- **The opening:** the three lines of [Intro.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Intro.luau) over the live game while the camera eases from a wide view behind the player into the play camera. He is in the picture and can HUSS or walk throughout; the first input sends the camera home.
+- **The HUD:** HUSS, SHOW OFF and the energy bar are always there. Everything else arrives in its final place when it first has a use (HUSS Power and the title as the first show-off starts, UPGRADES when something can be bought, BALLS and MOVES with the first upgrade, the menus and the goal after the second payout or when the player walks off down the street), and nothing already on screen moves.
+- **HUSS:** a hand and a short label on the HUSS button, for the input in use; nothing drawn over the character.
+- **GO SHOW OFF!:** from the moment the player has the game's own minimum for a show-off (the server's rule; a full tank is not waited for), one chip carries the words and an arrow. It stands over the pad while the pad is in view, holds to the screen's edge pointing at it when it is not, and is drawn in the HUD's layer so no HUD piece hides it. The pad pulses. It stays until the player is on the pad and comes back if they leave. The server's first step ends at the same minimum (`HussService.apply`).
+- **On the pad:** the chip docks beside SHOW OFF.
+- **The first show:** the shared camera's three shots, re-timed for a player's first show-off so the close shot holds his three HUSSes and the crowd HUSSing back; an eased return.
+- **The payout:** no card. The amount flies into the HUSS Power counter with a first-time accent, the converts still HUSSing in view ([[Reward Feedback]]). The breakdown stays behind the receipt's plus.
+- **Spending:** when the player can afford an upgrade, UPGRADES arrives with its words and one card is marked as the place to start. A first show-off at the minimum pays less than the cheapest upgrade, so until then the tutorial simply leads round the loop again.
+- **The end:** the title plate's next title is marked as the next goal for a few seconds. The closing LOCKED IN. banner is gone.
+- **Skip:** a pill, one press, no confirmation; the server marks the tutorial done and nothing else; never shown again; HOW TO PLAY in SETTINGS.
 - **Late hints** only for a player who stalls, once, for their input.
 
-It changes no gameplay number, and the server's five steps (`Config.Tutorial` in [Config.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ReplicatedStorage/Shared/Config.luau)) keep their meaning, so saved players are untouched. New work would be on the client, plus one server request for the skip and the onboarding funnel's events.
+It changes no gameplay number and grants nothing. The server's five steps (`Config.Tutorial` in [Config.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ReplicatedStorage/Shared/Config.luau)) keep their meaning, so saved players are untouched.
 
 ## Open questions
 
-> [!question] Open questions (Andrew's to decide)
-> 1. **How it teaches:** learning by doing with a staged HUD (proposed), guiding by hand with blocked input, or today's full HUD tidied.
-> 2. **The first payout:** without the card (proposed). This would change the rule of 2026-11-24 that the first show-off has one ([[Decision Log]]).
-> 3. **The first show-off's camera:** re-timed for the first show-off (proposed, behind a switch, shown as Roblox footage first) or left as it is.
-> 4. **The opening:** over the live world (proposed), the black card shortened, or none.
-> 5. **Skip:** one press with HOW TO PLAY in SETTINGS (proposed), a confirmation, or SETTINGS only.
-> 6. **What arrives after the tutorial:** in steps (proposed) or all at the first upgrade, as today.
-> 7. **The words,** the closing line above all: LOCKED IN. already names the full training meter, a rank and the rebirth.
-> 8. **Proof that it is intuitive:** a few people who have never seen the game, watched while they play the first minute, before the build is approved.
->
-> Also open: whether to publish a private test build to read the onboarding funnel, which cannot be read in Studio; and which upgrade is marked as the place to start, which depends on what is decided about the capacity trap ([[Decision Log]], 2026-11-30; [[Balancing]]).
+> [!question] Open questions
+> - **How good is a first show-off at the minimum?** By the game's formulas a new player who goes the moment the chip appears inspires one of the party's crowd and earns less than the cheapest upgrade; with a full tank it is five, and enough for two upgrades. Andrew asked for guidance from the minimum; whether that small first show-off is what he wants as the first payoff is his to say once he has seen both in footage. A price or threshold change would belong to the progression work ([[Balancing]]).
+> - **Whether a new player understands it:** to be watched with three to five people who have never played, before his final approval.
+> - **The onboarding funnel** can be read only in a published game ([[Decision Log]]: publishing is his call).
+> - **Words on SHOW OFF's own tab** (GO TO A STAGE) beside the chip's GO SHOW OFF!: one of the two may go once both are seen together.
 
 > [!warning] Unverified
-> The times are a scripted player's, who neither reads nor hesitates. Nobody new to the game has been watched playing it. Nothing ran on a real phone or with a gamepad, and the sound was not heard ([[Verification Status]]).
+> The audit's times are a scripted player's, who neither reads nor hesitates. Nobody new to the game has been watched playing it. Nothing ran on a real phone or with a gamepad, and the sound was not heard ([[Verification Status]]).
 
 ## Sources
 
