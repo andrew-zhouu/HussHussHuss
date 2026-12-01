@@ -128,8 +128,8 @@ PITCH = {"R": {0: 0, 22: 0, 27: -25, 34: -45, 70: -20, 75: -20, 80: -45, 130: -4
 
 # ---- the ball, before it is the sun's free flight ------------------------------------------------------
 CONTACTS = {6: V(0.9, BALL_R, -1.2), 13: V(0.45, BALL_R, -1.4), 20: V(0.0, BALL_R, -1.55)}
-SUN_BODY = {36: V(0.0, 3.95, -1.2), 44: V(0.0, 4.0, -1.35), 50: V(0.0, 4.5, -2.0), 58: V(0.0, 8.6, -1.1), 76: V(0.0, 8.9, -0.6),
-            96: V(0.0, 10.4, -0.2), 118: V(0.0, 10.4, -0.2)}
+SUN_BODY = {36: V(0.0, 3.95, -1.2), 44: V(0.0, 4.0, -1.35), 50: V(0.0, 4.5, -2.0), 58: V(0.0, 8.4, -1.1), 76: V(0.0, 8.7, -0.6),
+            96: V(0.0, 9.4, -0.2), 118: V(0.0, 9.4, -0.2)}
 
 
 def dribble_y(f):
@@ -368,31 +368,100 @@ def _under_hand(take, f):
 # THE CAMERA (rough for the first export): one slow drift, keyed by beat, the gate behind the lens
 # ======================================================================================================
 def cam_keys(venue):
-    """{frame: (eye, aim, fov)} in root space at scale 1."""
+    """{frame: (eye, aim, fov)} in root space at scale 1. He ends the lift-off facing about (0.34, 0.94)
+    on the floor (YAW_F); the ignition is seen 60 degrees round to his left, from the gate's side."""
     return {
         0: (V(2.6, 3.4, 7.6), V(-0.1, 1.4, -1.6), 50.0),
         20: (V(2.8, 3.6, 7.8), V(-0.1, 1.8, -1.6), 50.0),
-        30: (V(5.5, 5.0, 6.5), V(0.0, 5.0, -0.6), 46.0),
-        48: (V(6.0, 6.6, 4.2), V(0.1, 7.0, -0.4), 58.0),
-        62: (V(6.6, 5.0, 6.0), V(0.0, 8.6, -0.6), 66.0),
-        76: (V(6.6, 5.0, 6.4), V(0.0, 9.0, -0.6), 68.0),
-        92: (V(4.0, 2.0, EYE_Z), V(0.0, 9.6, -1.5), 76.0),
-        100: (V(2.4, 6.0, EYE_Z), V(0.0, 9.0, 0.0), 66.0),
-        117: (V(2.4, 6.0, EYE_Z), V(0.0, 9.0, 0.0), 66.0),
-        121: (V(2.2, 6.2, 7.6), V(0.0, 9.0, 0.0), 62.0),
-        134: (V(2.0, 4.6, EYE_Z), V(0.0, 4.0, 0.0), 55.0),
-        150: (V(1.8, 4.0, EYE_Z), V(0.1, 3.2, 0.0), 48.0),
-        LAST: (V(1.6, 4.2, EYE_Z), V(0.1, 3.4, 0.0), 46.0),
+        30: (V(8.2, 5.2, 5.6), V(0.0, 5.0, -0.6), 44.0),
+        36: (V(10.0, 6.4, 2.4), V(0.0, 6.2, -0.6), 40.0),
+        48: (V(7.0, 6.4, 1.6), V(0.0, 6.6, -0.6), 58.0),          # in, while the lens widens
+        56: (V(7.2, 4.0, 4.2), V(0.0, 8.6, -0.6), 64.0),
+        70: (V(6.6, 3.4, 5.6), V(0.0, 8.8, -0.6), 66.0),
+        78: (V(6.2, 3.0, 6.6), V(0.0, 9.2, -0.8), 68.0),
+        92: (V(4.0, 1.6, EYE_Z), V(0.0, 10.8, -1.5), 76.0),
+        100: (V(9.6, 6.8, EYE_Z), V(0.0, 10.6, 0.0), 62.0),
+        117: (V(9.6, 6.8, EYE_Z), V(0.0, 10.6, 0.0), 62.0),
+        121: (V(8.6, 6.8, 7.8), V(0.0, 10.4, 0.0), 58.0),
+        130: (V(5.0, 4.6, EYE_Z), V(0.0, 4.6, 0.0), 56.0),
+        150: (V(2.6, 4.0, EYE_Z), V(0.1, 3.2, 0.0), 48.0),
+        LAST: (V(2.2, 4.2, EYE_Z), V(0.1, 3.4, 0.0), 46.0),
     }
 
 
-def cameras(take, venue="party"):
+def ORBIT_ROOM(f):
+    """Room kept in the picture round the sun for the planets' orbits (studs, at scale 1)."""
+    if f < E["sun"]:
+        return 0.0
+    return keyed({E["sun"]: 2.5, E["launch3"]: 6.0, E["grow"]: 6.0, E["align"]: 9.0, E["impact"]: 9.0, E["huss1"]: 4.0, E["huss3"]: 0.0}, f)
+
+
+MIN_SIZE = 0.38                           # his height in the picture, at least
+BAND = 0.74                               # him and the sun inside this share of the half-height
+LOCKED = (100, 117)                       # square on, still, through the alignment and totality
+
+
+def camera_plan(take, venue="party"):
+    """Eye from the beat's keys; aim and lens fitted to him and the sun together, then averaged over
+    nine frames (one slow drift, never a lens tuned frame by frame); locked through totality."""
+    if ("plan", venue) in MEMO:
+        return MEMO[("plan", venue)]
     keys = cam_keys(venue)
+    eye, aim, fov = {}, {}, {}
+    for f in range(0, LAST + 1):
+        eye[f] = keyed({k: v[0] for k, v in keys.items()}, f)
+        pts, ball = G.body_points(take, f)
+        r = BALL_R * size_at(f)
+        union = list(pts) + [ball + Vector((0, r, 0)), ball - Vector((0, r, 0)), ball + Vector((r, 0, 0)), ball - Vector((r, 0, 0))]
+        orbit = ORBIT_ROOM(f)
+        if orbit:
+            union += [ball + Vector((dx, 0, dz)) for dx, dz in ((orbit, 0), (-orbit, 0), (0, orbit), (0, -orbit))]
+        lo = Vector((min(p.x for p in union), min(p.y for p in union), min(p.z for p in union)))
+        hi = Vector((max(p.x for p in union), max(p.y for p in union), max(p.z for p in union)))
+        aim[f] = (lo + hi) / 2
+        want = G.fov_for(eye[f], aim[f], union, BAND)
+        core = list(pts) + [ball + Vector((0, r, 0)), ball - Vector((0, r, 0))]
+        need = G.fov_for(eye[f], aim[f], core, BAND)                 # him and the sun, always
+        y0, y1, _x0, _x1 = G.extent(eye[f], aim[f], pts)
+        cap = math.degrees(2 * math.atan((y1 - y0) / (2 * MIN_SIZE)))  # him never under MIN_SIZE
+        fov[f] = (max(need, min(want, cap)), core)
+    plan = {}
+    for f in range(0, LAST + 1):
+        win = range(max(0, f - 4), min(LAST, f + 4) + 1)
+        a = sum((aim[g] for g in win), Vector()) / len(win)
+        fv = max(G.fov_for(eye[f], a, fov[f][1], BAND), sum(fov[g][0] for g in win) / len(win))
+        plan[f] = [eye[f], a, fv]
+    lo, hi = LOCKED
+    a = sum((plan[f][1] for f in range(lo, hi + 1)), Vector()) / (hi - lo + 1)
+    fv = max(G.fov_for(plan[lo][0], a, fov[f][1], BAND) for f in range(lo, hi + 1))
+    for f in range(lo, hi + 1):
+        plan[f] = [plan[lo][0], a, fv]
+    for f in list(range(lo - 4, lo)) + list(range(hi + 1, hi + 5)):    # into and out of the lock
+        u = smooth(lo - 5, lo, f) if f < lo else 1 - smooth(hi, hi + 5, f)
+        plan[f] = [plan[f][0], plan[f][1].lerp(a, u), plan[f][2] + (fv - plan[f][2]) * u]
+    MEMO[("plan", venue)] = plan
+    return plan
+
+
+def camera_sizes(take, venue="party"):
+    plan = camera_plan(take, venue)
+    out = {}
+    for f in range(0, LAST + 1):
+        e, a, fv = plan[f]
+        pts, ball = G.body_points(take, f)
+        r = BALL_R * size_at(f)
+        y0, y1, x0, x1 = G.extent(e, a, pts)
+        b0, b1, _bx0, _bx1 = G.extent(e, a, [ball + Vector((0, r, 0)), ball - Vector((0, r, 0))])
+        t = math.tan(math.radians(fv) / 2)
+        out[f] = ((y1 - y0) / (2 * t), max(abs(y0), abs(y1), abs(b0), abs(b1)) / t)
+    return out
+
+
+def cameras(take, venue="party"):
+    plan = camera_plan(take, venue)
     take.shot("A", 0, track=False)
     for f in range(0, LAST + 1):
-        e = keyed({k: v[0] for k, v in keys.items()}, f)
-        a = keyed({k: v[1] for k, v in keys.items()}, f)
-        fv = keyed({k: v[2] for k, v in keys.items()}, f)
+        e, a, fv = plan[f]
         take.cam("A", f, tuple(e), tuple(a), fov=fv, up=(0, 1, 0))
 
 
@@ -428,4 +497,11 @@ def check(take):
         r = BALL_R * take.ball.scale.x
         gaps.append((G.box_gap(take.ball_where(), head) - r, f))
     out.append("  sun's surface above his head (58-118): nearest %.2f on %d" % min(gaps))
+    sz = camera_sizes(take)
+    for a, b, name in ((0, 21, "bounces"), (22, 35, "lift"), (36, 50, "ignite"), (51, 75, "planets"), (76, 95, "grow"),
+                       (96, 117, "align/totality"), (118, 150, "re-entry"), (151, LAST, "landing")):
+        seg = [(sz[f][0], f) for f in range(a, b + 1)]
+        edge = max(sz[f][1] for f in range(a, b + 1))
+        out.append("%s %s %d-%d: him %.2f (%d) to %.2f; furthest of him and the sun from the centre %.2f of the half-height" % (
+            "!" if min(seg)[0] < 0.30 or edge > 0.82 else " ", name, a, b, min(seg)[0], min(seg)[1], max(seg)[0], edge))
     return out
