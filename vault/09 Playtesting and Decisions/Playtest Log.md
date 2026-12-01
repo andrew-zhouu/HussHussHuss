@@ -11,6 +11,14 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-11-30: The Tornado's camera at the party at the size cap, frame 56
+
+**Build:** `showoff-advanced` with the Tornado's fourth export (8408399). **Kind of evidence:** the offline sight check on the exported clip (both venues, character scale 1.0, 1.48 and 1.6, whole frames and half frames 48 to 66) and one live sight probe on a real show-off at the party at 1.6.
+
+The one failing frame of the integration check below (his head behind the string of bulbs on frame 56 at the party at 1.6) is gone: the camera's climb on frames 53 to 62 was re-solved as one smooth move that passes lower, and every line from the lens to his head, torso or ball is now at least 0.82 stud from a bulb or wire on frames 50 to 64 at 1.6. Live, frames 48 to 66 are clean and nothing is hidden anywhere in the show. With the ball now counted as something that can hide him, the offline check reports his lower torso behind his own held ball on frames 11, 12 and 41, as before the change; that is the ball in his hands, not an obstruction.
+
+---
+
 ## 2026-11-30: The three pilots (Tornado Handles, Galaxy Dribble, ASCENSION) with their effects, at both venues
 
 **Build:** `showoff-advanced` after the merges of `showoff-tornado`, `showoff-ascension` and `showoff-galaxy` (d3bf805); each move behind its pilot switch ([[Advanced Show-Offs]]). **Kind of evidence:** Studio playtests of the lab and the game place driven through the dev link by three agents, nobody at the controls; the sight check offline (`tools/lab/sight.py` on the exported clip against the venue dumps) for all three, and live (`sight_probe.luau` on real show-offs) for the Tornado, at the party and OVERTIME at character scale 1.0 and 1.6; recordings at 30 frames a second read as frame sheets by the lead. Not judged at full speed by a person; silent recordings.
