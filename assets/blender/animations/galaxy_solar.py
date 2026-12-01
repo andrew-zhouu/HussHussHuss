@@ -114,11 +114,11 @@ WRIST_R = {24: V(1.5, 3.4, -0.9), 30: V(1.5, 3.9, -1.0), 34: V(1.3, 4.0, -1.3), 
            55: V(0.5, 5.2, -0.55), 58: V(1.5, 3.2, -0.6), 66: V(1.5, 3.2, -0.6), 70: V(2.2, 3.0, 1.4),
            75: V(2.2, 3.0, 1.4), 79: V(0.5, 3.9, -0.9), 82: V(0.55, 3.8, -0.95), 92: V(1.75, 3.55, -0.95),
            96: V(1.4, 4.8, -0.9), 99: V(0.8, 5.45, -0.4), 101: V(0.8, 5.45, -0.45), 106: V(0.6, 3.05, -1.05),
-           110: V(1.85, 5.25, 0.0), 112: V(1.8, 5.35, 0.0), 117: V(1.8, 5.35, 0.0), 118: V(1.7, 4.55, -0.85),
+           110: V(2.1, 5.0, -0.1), 112: V(2.12, 5.03, -0.1), 117: V(2.12, 5.03, -0.1), 118: V(2.05, 4.45, -0.55),
            120: V(1.6, 4.4, -0.85), 124: V(1.45, 3.9, -0.7)}
 HAND_R = {24: (0, 0, 20), 34: (0, 0, 20), 38: (0, 0, 80), 44: (0, 0, 80), 47: (0, 0, 40), 49: (-20, 0, 0),
           52: (70, 0, 0), 55: (150, 0, 0), 58: (0, 0, 0), 66: (0, 0, 0), 70: (0, 0, 40), 79: (90, 0, 0), 82: (90, 0, 0),
-          92: (90, 0, 40), 96: (150, 0, 0), 101: (175, 0, 0), 106: (20, 0, 0), 110: (175, 0, -15), 117: (175, 0, -15), 118: (110, 0, 10), 120: (115, 0, 10)}
+          92: (90, 0, 40), 96: (150, 0, 0), 101: (175, 0, 0), 106: (20, 0, 0), 110: (-35, 0, 140), 117: (-35, 0, 140), 118: (15, 0, 100), 120: (10, 0, 95)}
 FEET = {"R": {0: V(FOOT_X, 0, 0), 2: V(0.55, 0, -0.25), 22: V(0.55, 0, -0.25), 27: V(0.5, 0.05, -0.15), 34: V(0.4, 0.3, 0.05),
               60: V(0.42, 0.25, 0.1), 70: V(0.45, 1.15, -0.95), 75: V(0.45, 1.15, -0.95), 80: V(0.4, 0.25, 0.05),
               118: V(0.4, 0.25, 0.05), 130: V(0.45, 0.15, 0.0), 146: V(0.55, 0.0, -0.25), 150: V(0.55, 0, -0.2),
@@ -219,7 +219,7 @@ def pose_at(f):
         G.stance_pose(p)
         p.R, p.T = Matrix.Identity(3), Vector((0, 0, 0))
         p.feet = {"R": (Vector((FOOT_X, 0, 0)), (0.0, 0.0, 0.0)), "L": (Vector((-FOOT_X, 0, 0)), (0.0, 0.0, 0.0))}
-    p.poles["pole_elbow.R"] = Vector((2.4, 3.2, 1.5)).lerp(Vector((3.2, 3.6, 0.2)), smooth(106, 110, f) * (1 - smooth(119, 123, f)))
+    p.poles["pole_elbow.R"] = Vector((2.4, 3.2, 1.5)).lerp(Vector((3.0, 2.8, 0.6)), smooth(106, 110, f) * (1 - smooth(119, 123, f)))
     p.poles["pole_elbow.L"] = Vector((-2.4, 3.2, 1.5))
     return p
 
@@ -584,6 +584,30 @@ def check(take):
         r = BALL_R * take.ball.scale.x
         gaps.append((G.box_gap(take.ball_where(), head) - r, f))
     out.append("  sun's surface above his head (58-118): nearest %.2f on %d" % min(gaps))
+    plan = camera_plan(take)
+    worst_edge, worst_disc = (9, 0), (9, 0)
+    for f in range(E["cock"] - 4, E["impact"] + 1):
+        take.set_frame(f)
+        e, a, fv = plan[f]
+        t = math.tan(math.radians(fv) / 2)
+        hand = G.corners(take, "RightHand")
+        _y0, _y1, x0, x1 = G.extent(e, a, hand)
+        y0, y1 = _y0, _y1
+        edge = min(BAND_LOCK - abs(y0) / t, BAND_LOCK - abs(y1) / t, 1.333 - abs(x0) / t, 1.333 - abs(x1) / t)
+        worst_edge = min(worst_edge, (edge, f))
+        ball = take.ball_where()
+        r = BALL_R * size_at(f)
+        fwd, right, top = G.basis(e, a)
+        def scr(q):
+            d = q - e
+            z = d.dot(fwd)
+            return Vector((d.dot(right) / z, d.dot(top) / z))
+        sc = scr(ball)
+        rr = r / (ball - e).dot(fwd)
+        gap = min((scr(q) - sc).length for q in hand) - rr
+        worst_disc = min(worst_disc, (gap / t, f))
+    out.append("%s cocked hand %d-%d: nearest the picture's edge (4:3, the band) %.2f of the half-height on %d; nearest the sun's disc %.2f on %d" % (
+        "!" if worst_edge[0] < 0 or worst_disc[0] < 0 else " ", E["cock"] - 4, E["impact"], worst_edge[0], worst_edge[1], worst_disc[0], worst_disc[1]))
     sz = camera_sizes(take)
     for a, b, name in ((0, 21, "bounces"), (22, 35, "lift"), (36, 50, "ignite"), (51, 75, "planets"), (76, 95, "grow"),
                        (96, 117, "align/totality"), (118, 150, "re-entry"), (151, LAST, "landing")):
