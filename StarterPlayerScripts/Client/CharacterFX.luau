@@ -1031,7 +1031,9 @@ local function animate(dt: number)
 			local clip = clipMove.clip
 			local i0, i1, a, blend = clipMove.i0, clipMove.i1, clipMove.a, clipMove.blend
 			local reach = rig.humanoid.HipHeight / clip.hipHeight
-			rig.showLight.Brightness = SHOW_LIGHT * blend * (1 - (1 - SHOW_LIGHT_IN_SILHOUETTE) * (rig.moon and rig.moon.k or 0))
+			-- (x ShowDim.boost(): his key light keeps its look while the performer's venue is dimmed.)
+			local boost = rig.isLocal and require(script.Parent.ShowDim).boost() or 1
+			rig.showLight.Brightness = SHOW_LIGHT * blend * (1 - (1 - SHOW_LIGHT_IN_SILHOUETTE) * (rig.moon and rig.moon.k or 0)) * boost
 			-- (The start blend from the pose drawn as it began, when playMove kept one.)
 			local from = clipMove.from and clipMove.clipTime < (clipMove.definition.clipBlendIn or CLIP_BLEND_IN) and clipMove.from
 			for key, motor in rig.joints do
