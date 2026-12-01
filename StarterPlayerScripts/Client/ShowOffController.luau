@@ -141,12 +141,15 @@ end
 -- from one of the move's own beats (its choreography's `impact`, `handover` or first `huss`), so a timing holds for
 -- any move performed from choreography. Which one plays: ShowOffController.firstCuts (DevTools `firstshow`);
 -- "off" gives the first show-off the ordinary cuts. The times in brackets are the Basic Crossover's.
+-- A timing whose two cuts fall together has no far shot: the front shot cuts straight to the close one.
 ShowOffController.FIRST_CUTS = {
-	beats = { far = { "handover", -0.48 }, close = { "handover", -0.10 } }, -- he starts back, he drops into the stance (1.92, 2.30)
-	late = { far = { "handover", -0.34 }, close = { "handover", 0 } }, -- (2.06, 2.40): the far shot as short, the close one shorter
-	early = { far = { "impact", 0.34 }, close = { "handover", -0.20 } }, -- up into the long lean, standing up (1.58, 2.20)
+	-- Front until he has stood up (0.2 s before the HUSS takes over: the Basic Crossover's UP, 2.20), then one cut
+	-- to the close shot to the end. The lead's call, 2026-12-01: two cuts a third of a second apart do not read.
+	two = { far = { "handover", -0.20 }, close = { "handover", -0.20 } },
+	-- Three shots: far when he starts back, close as he drops into the stance (1.92, 2.30); the far shot lasts 0.38 s.
+	beats = { far = { "handover", -0.48 }, close = { "handover", -0.10 } },
 }
-ShowOffController.firstCuts = "beats"
+ShowOffController.firstCuts = "two"
 
 -- The first show-off's two cuts as fractions of the move (far, close), or nil for the ordinary ones.
 local function firstCutsFor(show): (number?, number?)
@@ -159,7 +162,7 @@ local function firstCutsFor(show): (number?, number?)
 		return type(beat) == "number" and math.clamp((beat + cut[2]) / show.length, 0.05, 0.98) or nil
 	end
 	local far, close = at(timing.far), at(timing.close)
-	if not far or not close or close <= far then
+	if not far or not close or close < far then
 		return nil, nil
 	end
 	return far, close
