@@ -1,13 +1,37 @@
 ---
 area: playtesting
 status: log
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 # Playtest Log
 
 Dated results, newest first. Entries are not rewritten; a correction is a new entry. Each says what was run, on which build, and what kind of evidence it is. Use the [[Playtest Entry]] template.
 
 Numbers here are a record of what was true on the date. The current values live in the code.
+
+---
+
+## 2026-12-01: The first-time tutorial prototype on `tutorial-overhaul`, scripted runs
+
+**Build:** `tutorial-overhaul` at 89f3e98 (from `showoff-advanced` at bb6a879, with both builders' branches merged in), the game place, run in the lead's own Studio window with its own dev link port. **Kind of evidence:** Studio playtests on new profiles driven through the dev link by a script with nobody at the controls, using the game's own tap, walk and SHOW OFF calls: a "player" who acts the moment each prompt appears. The lab's popup recorder for the times; recordings read as frames; the lab's `tutorial check`, `rects`, `guide` and `motion` read-outs; the two builders' own tests on their branches. The recordings are silent. These are a scripted player's shortest times, not a person's. Neither Andrew nor anyone new to the game has seen this build.
+
+- **The build:** 105 scripts compile; no script errors in the console during the runs.
+- **A player who goes to the pad the moment GO SHOW OFF! appears** (5 HUSSes, desktop): GO SHOW OFF! at 1.4 s after the first frame, on the pad at 7.3, the first show-off started at 8.2, its payout (+6, 1 of 42 inspired) had landed at 13.5; FILL YOUR ENERGY!, then SHOW OFF! again at 15.1 once the cooldown was over; the second payout (+6), SPEND at 20.5, the first upgrade and END at 22.3 s. The menu had not arrived by then.
+- **A player who fills the tank first** (18 HUSSes, desktop): GO at 1.0 s, while still HUSSing (no move hint appeared: it counts from the last HUSS or step), on the pad at 10.6, show-off at 11.3, its payout (+43, 5 of 42) appeared at 14.7, SPEND at 16.6, the first upgrade and END at 18.5 s. The same run on the `phone` preset (touch layout): END at 18.4 s.
+- **END** stood under the payout's receipt when one was showing.
+- **The first show-off with the `two` timing:** one cut, 2.2 s into the move; the close shot runs 1.2 s and holds all three HUSSes, with the performer 0.54 of the picture's height; the eased return takes 0.38 s. The payout's amount appears at the move's end and has landed 1.9 s later (an ordinary one: 1.3 s). With the cinematic's own SKIP pressed early and late, the payout still arrived on time with its accent.
+- **The opening:** with no input the lines came at 0.2, 0.9 and 1.6 s and were gone by about 3.05 s, the camera home at 3.0 s. With a HUSS at 0.2 s the camera was home about a second later and the lines kept their schedule; a step brought it home in about a third of a second.
+- **Phone and small-phone presets** (touch layout, Roblox's controls drawn in as ghosts): nothing of the tutorial over the character's box on screen in any phase; the words 15 to 16 points high, the chip's 16.5 to 17. HUSS, SHOW OFF, the energy bar, UPGRADES and the counter kept identical rectangles across every arrival.
+- **Skip at eight moments** (before the first HUSS, mid-fill, GO, on the pad, during the first cinematic, while the payout landed, SPEND, with UPGRADES open): each time the server's step went to DONE, energy and HUSS Power were unchanged, no tutorial element was left on screen, and one toast showed. Checked again on the merged build mid-fill: energy 4.3 before and after, the whole HUD at once, the toast HOW TO PLAY IS IN SETTINGS; the HOW TO PLAY card opened from the lab.
+- **The opening replayed from the lab:** the player's light takes most of the first second to come up, so he is dim in the first frames. A real first join was not checked for it.
+- **The guide walking in** from the court and from Main Street east and west: the chip on screen and clear of the HUD and the character at every sample; from the strip beside the lot it aimed at the gate. The arrow's angle was judged from stills, not measured independently.
+- **A later join** (`tutorial rejoin`): the whole HUD at once, nothing of the tutorial.
+- **Reduced effects:** nothing of the tutorial moves; the pad's ring holds still.
+- **A trial merge with `ui-polish-2` and `progression-fixes`** on a throwaway branch (`tutorial-trial`, not for merging): 112 scripts compile; the same quick run reached END at 18.4 s; the counter stood above UPGRADES and held its place; with Lung Capacity bought ten levels ahead on a new profile (a 424 tank), GO came at 11.5 energy, the server's minimum being 6. Conflicts in code: `Rewards.luau` (one hunk: the other branch's three-value `note()` with the reveal's test) and `Onboarding.luau` (the tutorial's version stands; it reads `derived.showMin` itself).
+
+**Not covered:** a person at the controls; anyone new to the game; a real phone or tablet; a real gamepad (the held B); the sound; two players in one server; the funnel in a published game; the presets other than desktop, phone, phoneSmall and console; a player returning half-way through the tutorial with a saved profile.
+
+**Result:** the prototype runs from joining to the first upgrade on every path tried, and a skip at any of eight moments ends it cleanly. What it showed that is still wrong is in [[Known Issues]]; the design and its open questions are in [[First-Time Tutorial]]. Andrew reviews it next.
 
 ---
 

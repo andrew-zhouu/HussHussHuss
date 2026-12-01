@@ -1,8 +1,9 @@
 ---
 area: architecture
 status: implemented
-updated: 2026-11-30
+updated: 2026-12-01
 sources:
+  - ServerScriptService/Server/TutorialService.luau
   - ReplicatedStorage/Shared/Net.luau
   - ServerScriptService/Server/Profiles.luau
   - ServerScriptService/Server/DataService.luau
@@ -37,6 +38,10 @@ All remotes live in one folder created by the server ([ReplicatedStorage/Shared/
 - **Show-offs** are validated on the server: the stage, whether the player is on that venue's list, enough energy, and the cooldown.
 - **Purchases and claims** go through `Actions`, which only runs handlers for a player whose profile is loaded.
 - **Robux purchases** are recorded in the profile and saved before they are acknowledged, so a crash makes Roblox retry rather than lose or duplicate one.
+
+> [!todo] Built on `tutorial-overhaul`, not on `main` (2026-12-01): the tutorial's skip and funnel
+> - **`skipTutorial`**, a new `Action` registered by [TutorialService.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ServerScriptService/Server/TutorialService.luau): the profile's tutorial step becomes DONE if it is lower; energy, power and everything else stay as they were. The client sends the phase it was in, for the record only.
+> - **The onboarding funnel:** the same service reads each new player's profile a few times a second and logs six one-time steps through `AnalyticsService:LogOnboardingFunnelStepEvent` (joined, first HUSS, energy ready, on a stage, first SHOW OFF, first upgrade), and a custom event for a skip with the step it came at. Roblox records these only in a published game; in Studio the service keeps a log of what would have been sent. Nothing new is saved in the profile. See [[First-Time Tutorial]].
 
 ## The profile
 

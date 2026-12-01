@@ -1,7 +1,8 @@
 -- HOW TO PLAY (build spec section 5): a button in SETTINGS (the Glaze window and the classic settings) that opens a
 -- small card: four short lines with icons and the keys of the input in use, and GOT IT. It changes nothing in the
 -- profile. The Glaze window's button stands under the code card (SettingsWindow.addFooter, one line there); the
--- classic settings get it as a section of their own (Panels.registerSettingsSection, no edit there).
+-- classic settings have no room for another card, so there the button stands at the right end of the credit line
+-- (found by its text while that window is open, no edit to Panels).
 
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")

@@ -1891,7 +1891,8 @@ function commands.popups(mode)
 	return "recording popups"
 end
 
--- tutorial status|skip|howto|rects|again|guide|stall <s>: the first-time tutorial (UI/Onboarding.lab).
+-- tutorial status|skip|howto|rects|again|rejoin|guide|check|motion|reduce on|off|stall <s>: the first-time tutorial
+-- (UI/Onboarding.lab).
 function commands.tutorial(action, a, b)
 	return Onboarding.lab(action, a, b)
 end

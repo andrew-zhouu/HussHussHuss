@@ -5,8 +5,8 @@
 --   upgrades UPGRADES, the first time something can be bought after a show-off
 --   prog     BALLS and MOVES, a fifth of a second apart, when the first upgrade is bought
 --   menu     every other menu button (found at run time from what the HUD built), the goal card and REWARDS'
---            bubble and note: a short cascade on the second show-off's payout, on leaving for the street, on
---            a later join, or on skip
+--            bubble and note: a short cascade on the first payout that lands after the tutorial is done, on
+--            leaving for the street, on a later join, or on skip
 -- A hidden piece keeps its cell: it is made invisible and a transparent placeholder of the same size, order and
 -- place stands in for it, so nothing already visible moves when it arrives. The HUD builds its buttons again
 -- when the look, the device or the layout changes: the pieces are found again every frame, so that survives it.

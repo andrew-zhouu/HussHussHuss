@@ -11,6 +11,21 @@ Decisions that shaped the game, newest first, with who made them and why. Entrie
 
 ---
 
+## 2026-12-01: Calls made while building the tutorial prototype
+
+**By:** Claude, while building the approved design on `tutorial-overhaul` ([[First-Time Tutorial]]); each is Andrew's to change when he reviews the prototype. **Status:** built on the branch, not on `main`, not yet seen by him. It carries out the entry below.
+
+- **The first show-off's default timing is two shots, not three.** **Why:** in the three-shot timing the far shot is on screen for about a third of a second, which reads as a flicker, and the front view cannot give up more time without losing the crossover's last pose. Both timings stay switchable (`firstshow two|beats` in the [[UI Lab]]).
+- **The rest of the menu arrives with the first payout after the tutorial is done,** not with "the second payout" of the design. **Why:** a player who goes at the minimum needs two show-offs before anything can be bought, and the menu must not land on top of SPEND.
+- **No SHOW OFF prompt inside the server's cooldown.** **Why:** the player must never be told to press while the server would refuse.
+- **The end tag names the goal:** NEXT GOAL: and the next title.
+- **SHOW OFF's away tab is silent while the chip is up.** **Why:** the same instruction is not said twice in different words. This answers the open question of the design about GO TO A STAGE beside GO SHOW OFF!.
+- **A HUSS does not cancel the opening.** **Why:** a quick player would otherwise never see the three lines.
+- **The pad is not marked from the court** (no light shaft, no trail): one chip and one pulse, as Andrew asked for the simplest combination; the chip carries GO SHOW OFF! until the pad comes into view. Whether that is enough is an open question.
+- **BALLS and MOVES arrive together with the first upgrade.** The progression session suggested following the order of the purchases instead; that is Andrew's to choose once the new prices are decided.
+
+---
+
 ## 2026-12-01: The first-time tutorial's design is approved: learn by doing, built as a prototype first
 
 **By:** Andrew, after reading the audit and the eight proposed decisions, with an addition the same day; the lead's own calls are marked Claude below. **Status:** in force; being built on `tutorial-overhaul` ([[First-Time Tutorial]]). It answers the entry of 2026-11-30 below.

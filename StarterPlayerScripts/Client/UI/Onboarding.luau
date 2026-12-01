@@ -1029,7 +1029,7 @@ function Onboarding.lab(action: string?, a, b)
 		Onboarding.STALL = { HUSS = tonumber(a) or 4, GO = tonumber(a) or 4, SHOW = tonumber(a) or 4 }
 		return "stall " .. tostring(a)
 	end
-	return "tutorial status|skip|howto|rects|again|guide|stall <s>"
+	return "tutorial status|skip|howto|rects|again|rejoin|guide|check|motion|reduce on|off|stall <s>"
 end
 
 function Onboarding.init()
