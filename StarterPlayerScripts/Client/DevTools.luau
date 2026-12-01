@@ -275,7 +275,7 @@ function commands.skipfail(which)
 	return string.format("next pill show fails %s | next follow start fails %s", tostring(fail.pill), tostring(fail.follow))
 end
 
--- The first show-off (tutorial, builder B): `firstshow [beats|late|early|off]` picks the first show-off's cut timing
+-- The first show-off (tutorial, builder B): `firstshow [two|beats|off]` picks the first show-off's cut timing
 -- (ShowOffController.FIRST_CUTS; off: the ordinary cuts); `firstshow last` says how the last show-off and its payout
 -- went (its cuts as filmed, when the amount showed and landed, when Results.busy() went false). `intro`: the opening
 -- again, as on a first join (Intro.replay).
@@ -309,8 +309,12 @@ function commands.firstshow(mode)
 		firstShowWatch.busyFor and string.format("%.3f s", firstShowWatch.busyFor) or "-", tostring(Results.busy()))
 end
 
-function commands.intro()
+function commands.intro(mode)
 	local Intro = require(script.Parent.UI.Intro)
+	if mode == "status" then
+		return string.format("active %s | taken over at %s | camera home %s s after it began | lines gone from %s s", tostring(Intro.active), Intro.hurriedAt and string.format("%.2f", Intro.hurriedAt) or "-",
+			Intro.homeAt and string.format("%.2f", Intro.homeAt) or "-", Intro.linesGoneAt and string.format("%.2f", Intro.linesGoneAt) or "-")
+	end
 	if not Intro.replay then
 		return "no Intro.replay"
 	end
