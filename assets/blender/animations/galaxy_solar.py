@@ -400,7 +400,7 @@ def cam_keys(venue):
     is on the gate's side of the stage looking toward the crowd, so the gate is always behind the lens."""
     return {
         0: (V(2.6, 3.4, 7.6), None, None),
-        20: (V(2.8, 3.6, 7.8), None, None),
+        12: (V(2.8, 3.6, 7.8), None, None),        # the drift round to his side starts early: never a whip
         30: (V(3.8, 5.6, EYE_Z), None, None),
         36: (V(4.2, 6.6, EYE_Z), None, None),
         48: (V(2.6, 6.4, 6.2), None, None),         # in, while the lens widens: the dolly-zoom
