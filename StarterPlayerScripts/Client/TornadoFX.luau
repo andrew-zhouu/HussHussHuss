@@ -144,8 +144,16 @@ local function loudness(show): number
 	return math.clamp(1 - distance / 140, 0, 1)
 end
 
+-- What sounded when (the performer's client): _G.TornadoSoundLog, for checking the sheet's timing.
+local function logSound(show, kind: string, name: string, level: number, pitch: number?)
+	if show.ctx.isLocal and show.log then
+		table.insert(show.log, string.format("%6.1f %s %s vol %.2f pitch %.2f", show.f or 0, kind, name, level, pitch or 1))
+	end
+end
+
 local function cue(show, name: string, volume: number, pitch: number?)
 	local level = loudness(show) * volume
+	logSound(show, "cue", name, level, pitch)
 	if level > 0.03 then
 		Audio.cue(name, { volume = level, pitch = pitch })
 	end
@@ -153,6 +161,7 @@ end
 
 local function play(show, name: string, volume: number, pitch: number?)
 	local level = loudness(show) * volume
+	logSound(show, "play", name, level, pitch)
 	if level > 0.03 then
 		Audio.play(name, { volume = level, pitch = pitch })
 	end
@@ -220,7 +229,8 @@ local function buildRing(show, index: number)
 	local ring = { index = index, spec = spec, segments = {}, phase = show.ballAngle or 0, born = show.f, fallAt = nil }
 	for arc = 0, 1 do
 		for k = 0, SEGMENTS - 1 do
-			local part = piece(show, show.color:Lerp(WHITE, 0.55 * (1 - k / SEGMENTS)))
+			-- The move's colour, pale toward white only at the arc's leading end.
+			local part = piece(show, show.color:Lerp(WHITE, 0.7 * (1 - k / SEGMENTS) ^ 3))
 			table.insert(ring.segments, { part = part, arc = arc, k = k })
 		end
 	end
@@ -250,7 +260,9 @@ local function placeRing(show, ring, lens: Vector3, dt: number)
 		if fall >= 1 and not ring.fronted then
 			ring.fronted = true
 			local center = at(show, 0, 0.25, 0)
-			airRing(center, show.color, radius * 2 * s, FRONT_REACH * 2 * s, FRONT_SECONDS, 0.45)
+			if ring.index > 1 then -- (ring 1's front is the leader: leaderFront)
+				airRing(center, show.color, radius * 2 * s, FRONT_REACH * 2 * s, FRONT_SECONDS, 0.6 + 0.04 * ring.index)
+			end
 			for n = 0, 7 do
 				local a = math.rad(ring.phase + n * 45)
 				local dir = show.stage:VectorToWorldSpace(Vector3.new(math.cos(a), 0, -math.sin(a)))
@@ -258,7 +270,11 @@ local function placeRing(show, ring, lens: Vector3, dt: number)
 			end
 		end
 	end
-	local tilt = spec.wobble and math.rad(4) * math.sin(f / 6 + ring.index) or 0
+	-- (The wobble holds still in the eye: nothing pulses there.)
+	local calm = smooth(show.at.brake, show.at.brake + 2, f) * (1 - smooth(show.at.windup, show.at.windup + 2, f))
+	ring.wobbleTime = (ring.wobbleTime or f) + (f - (ring.lastF or f)) * (1 - calm)
+	ring.lastF = f
+	local tilt = spec.wobble and math.rad(4) * math.sin(ring.wobbleTime / 6 + ring.index) or 0
 	local step = ARC_DEGREES / SEGMENTS
 	local width = lerp(0.25, 0.4, ring.index / #RINGS) * s
 	for _, seg in ring.segments do
@@ -279,6 +295,10 @@ local function placeRing(show, ring, lens: Vector3, dt: number)
 		part.Size = Vector3.new(0.06 * s, width, length + 0.05)
 		part.CFrame = CFrame.lookAt(mid, p1)
 		local fade = 0.35 + 0.65 * (seg.k / SEGMENTS) ^ 0.8
+		-- The eye is calm: a third dimmer from the brake; the inhale brightens them again.
+		fade = 1 - (1 - fade) * math.min(1, 1 - 0.35 * calm + 0.2 * inhale)
+		-- Nothing near the lens: gone within 5 studs of it, full beyond 9 (x his size).
+		fade = 1 - (1 - fade) * smooth(5 * s, 9 * s, (mid - lens).Magnitude)
 		fade = lerp(fade, 1, alpha)
 		if covers(show, mid, lens, 1.3 * s) then
 			fade = 1
@@ -339,7 +359,7 @@ local function buildConfetti(show)
 		part.Size = Vector3.new(0.28, 0.04, 0.18) * show.s
 		table.insert(show.confetti, {
 			part = part, radius = rng:NextNumber(4, 6), height = rng:NextNumber(0.4, 3.2), phase = rng:NextNumber(0, 360),
-			rate = rng:NextNumber(160, 260), spin = rng:NextUnitVector() * 8, start = show.at.ring3 + rng:NextNumber(0, 10),
+			rate = rng:NextNumber(160, 260), spin = rng:NextUnitVector() * 8, start = show.at.ring3 + rng:NextNumber(0, 10), odd = i % 2 == 1,
 		})
 	end
 end
@@ -366,7 +386,9 @@ local function placeConfetti(show, dt: number)
 		local a = math.rad(c.phase)
 		local p = at(show, math.cos(a) * r, c.height, -math.sin(a) * r)
 		part.CFrame = CFrame.new(p) * CFrame.Angles(c.spin.X * f / 30, c.spin.Y * f / 30, c.spin.Z * f / 30)
-		part.Transparency = 0.1
+		-- The eye: none inside radius 4, every other one outside it.
+		local calm = f >= show.at.brake and f < show.at.windup
+		part.Transparency = (calm and (r < 4 or c.odd)) and 1 or 0.1
 		if f >= show.at.impact then
 			c.thrown = true
 			local out = flat(p - show.center)
@@ -408,6 +430,9 @@ local function finish(show)
 	show.finished = true
 	if show.connection then
 		show.connection:Disconnect()
+	end
+	if show.log and RunService:IsStudio() and workspace:GetAttribute("TornadoSoundLog") then -- (a test switch)
+		print("[TornadoSound] " .. table.concat(show.log, " | "))
 	end
 	for _, instance in show.parts do
 		instance:Destroy()
@@ -534,6 +559,11 @@ local function step(show, dt: number)
 		end
 		level *= loudness(show) * 0.9
 		bed.Volume = level
+		local beat = math.floor(f / 3)
+		if show.log and beat ~= show.bedBeat then
+			show.bedBeat = beat
+			table.insert(show.log, string.format("%6.1f bed vol %.2f pitch %.2f muffle %.2f", f, level, pitch, muffle))
+		end
 		bed.PlaybackSpeed = pitch
 		show.bedEq.HighGain = lerp(-4, -36, muffle)
 		show.bedEq.MidGain = lerp(0, -14, muffle)
@@ -569,12 +599,16 @@ local function step(show, dt: number)
 	end
 	local riding = f >= A.drop + 1 and f < A.ring5
 	local rising = f >= A.impact and f < A.catch
-	ribbon.trail.Enabled = (riding or rising) and ballPos ~= nil
+	ribbon.trail.Enabled = riding and ballPos ~= nil
 	if riding then
 		ribbon.trail.Lifetime = lerp(0.05, 0.3, smooth(A.drop, A.ring5, f))
-	elseif rising then
-		ribbon.trail.Lifetime = 0.12
 	end
+	-- The rebound's streak: the brightest line in the picture, narrow and straight.
+	local streak = show.streak
+	if ballPos then
+		streak.part.CFrame = CFrame.new(ballPos)
+	end
+	streak.trail.Enabled = rising and ballPos ~= nil
 
 	-- The drop: a low ring of dust jumps out from the bounce and starts to turn.
 	if once(show, "dropDust", A.drop) and ballPos then
@@ -607,7 +641,8 @@ local function step(show, dt: number)
 		end
 	end
 	if f >= A.impact then
-		show.sweptRadius = lerp(EYE * s, FRONT_REACH * s, smooth(A.impact + 2, A.impact + 2 + FRONT_SECONDS * show.fps, f))
+		local t = (f - A.impact) / show.fps -- (the leader's radius, as below)
+		show.sweptRadius = (t < 0.2 and lerp(3.5, 12, t / 0.2) or lerp(12, 40, 1 - (1 - math.clamp((t - 0.2) / 0.8, 0, 1)) ^ 2)) * s
 	end
 	placeBands(show, frameDt)
 	if show.confetti then
@@ -624,13 +659,51 @@ local function step(show, dt: number)
 
 	-- The pound: sixteen streaks of dust out from radius 3 with the first front, and one knock.
 	if once(show, "starburst", A.impact) then
+		show.burst = {}
 		for n = 0, 15 do
-			local a = n / 16 * TAU
-			local dir = show.stage:VectorToWorldSpace(Vector3.new(math.cos(a), 0, -math.sin(a)))
-			dust(show.center + dir * 3 * s + Vector3.new(0, 0.3, 0), 2, 46 * s, 1.1 * s, 0.55, dir)
+			table.insert(show.burst, { part = piece(show, DUST:Lerp(WHITE, 0.45)), angle = n / 16 * TAU + 0.1 })
+		end
+		show.leader = {}
+		for n = 0, 47 do
+			table.insert(show.leader, { part = piece(show, WHITE:Lerp(show.color, 0.25)), angle = n / 48 * TAU })
 		end
 		if ctx.isLocal then
 			VFX.jolt(Vector3.new(0, 0.28, 0.3), 0.25, 0.8)
+		end
+	end
+	if show.leader then
+		-- The leader: a thin bright edge from the funnel's foot across the stage's rim within six frames
+		-- (radius 12), then on through the crowd to 40, slowing; a darker dust band behind it.
+		local t = (f - A.impact) / show.fps
+		local radius = t < 0.2 and lerp(3.5, 12, t / 0.2) or lerp(12, 40, 1 - (1 - math.clamp((t - 0.2) / 0.8, 0, 1)) ^ 2)
+		local fade = smooth(0.7, 1.0, t)
+		local chord = 2 * math.sin(math.pi / 48) * radius * s
+		for _, seg in show.leader do
+			local dir = show.stage:VectorToWorldSpace(Vector3.new(math.cos(seg.angle), 0, -math.sin(seg.angle)))
+			local p = show.center + dir * radius * s + Vector3.new(0, 0.3, 0)
+			seg.part.Size = Vector3.new(0.3 * s, 0.05, chord + 0.1)
+			seg.part.CFrame = CFrame.lookAt(p, p + Vector3.yAxis:Cross(dir))
+			local near = smooth(5 * s, 9 * s, (p - lens).Magnitude)
+			seg.part.Transparency = 1 - (1 - (0.05 + 0.95 * fade)) * near
+		end
+		local beat = math.floor(f / 2)
+		if t < 0.6 and beat ~= show.leaderBeat then
+			show.leaderBeat = beat
+			for n = 0, 7 do
+				local a = n / 8 * TAU + beat
+				local dir = show.stage:VectorToWorldSpace(Vector3.new(math.cos(a), 0, -math.sin(a)))
+				dust(show.center + dir * math.max(radius - 1.5, 3) * s + Vector3.new(0, 0.2, 0), 1, 6 * s, 0.7 * s, 0.35, dir)
+			end
+		end
+		-- The sixteen streaks: straight lines out from radius 3, to 16 studs in six frames, gone by 14.
+		local grow = smooth(0, 0.2, t)
+		for _, ray in show.burst do
+			local dir = show.stage:VectorToWorldSpace(Vector3.new(math.cos(ray.angle), 0, -math.sin(ray.angle)))
+			local length = (13 * grow + 0.1) * s
+			local p = show.center + dir * (3 * s + length / 2) + Vector3.new(0, 0.28, 0)
+			ray.part.Size = Vector3.new(0.22 * s, 0.05, length)
+			ray.part.CFrame = CFrame.lookAt(p, p + dir)
+			ray.part.Transparency = 0.15 + 0.85 * smooth(0.25, 0.47, t)
 		end
 	end
 
@@ -683,8 +756,13 @@ function TornadoFX.begin(ctx)
 	-- The whooshes of the laps and the lasso: each a semitone up on the last.
 	show.whooshes = { { 17, 0.55, 0.9 }, { 29, 0.6, 0.95 }, { 38, 0.65, 1.01 }, { 45, 0.75, 1.07 }, { 50, 0.8, 1.13 } }
 	windBed(show)
+	if ctx.isLocal then
+		show.log = {}
+		_G.TornadoSoundLog = show.log
+	end
 	if show.visual then
 		show.ribbon = trailOn(show, 0.35 * show.s, 0.1, ColorSequence.new(WHITE, show.color), NumberSequence.new({ kp(0, 0.25), kp(1, 1) }))
+		show.streak = trailOn(show, 0.3 * show.s, 0.14, ColorSequence.new(WHITE), NumberSequence.new({ kp(0, 0), kp(1, 1) }))
 		buildBands(show)
 		if not VFX.reduceEffects then
 			buildConfetti(show)
