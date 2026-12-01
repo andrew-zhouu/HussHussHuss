@@ -1506,9 +1506,11 @@ function Hud.placeCinematicText()
 	if Hud.cinematicOverlay then
 		titleSlam.Position = UDim2.new(0.5, 0, 0, 84)
 		titleSlam.TextSize = 84
-		inspireLabel.AnchorPoint = Vector2.new(0.5, 1)
-		inspireLabel.Position = UDim2.new(0.5, 0, 1, -96)
-		inspireLabel.TextSize = 58
+		-- The counter is out of the picture: centred in the top letterbox bar, between Roblox's own top
+		-- bar buttons at the corners. (The title sits under the bar, so the two never overlap.)
+		inspireLabel.AnchorPoint = Vector2.new(0.5, 0.5)
+		inspireLabel.Position = UDim2.new(0.5, 0, 0, Hud.LETTERBOX / 2)
+		inspireLabel.TextSize = 40
 	else
 		-- (Lower than a fifth: the Glaze desktop's status module stands at the top centre.)
 		titleSlam.Position = UDim2.new(0.5, 0, 0.3, 0)
