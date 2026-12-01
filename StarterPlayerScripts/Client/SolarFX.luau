@@ -108,7 +108,6 @@ local TUNE = {
 		farShare = { 0.75, 0.62 }, -- the far planets' distance behind the sun (share of their orbit)
 	},
 	diamond = { frames = 5, length = 4.2, glow = 10, color = rgb(255, 255, 255) },
-	wave = { frames = 8, range = 70, brightness = 4, color = rgb(255, 238, 210) }, -- the light flooding back from the sun
 	snapSpark = { frames = 4, length = 0.9, glow = 9, screen = 1 / 9 },
 	-- the space
 	starSize = 0.18, starGlow = 3, starMinScreen = 0.006, starPush = 0.35,
@@ -297,6 +296,36 @@ local function placeFlare(flare, position: Vector3, camera: Camera, length: numb
 	setGlow(flare.glow, length * 0.9, alpha)
 end
 
+-- A SpotLight of ours that lights HIM and the floor under him and nothing else: its own holder part,
+-- aimed from `from` at his chest, its reach ending just past his feet, its cone just wider than his body
+-- (no light of SOLAR's may reach the venue's structures: the party's gate, OVERTIME's columns and bar).
+local function newSpot(show, color: Color3): SpotLight
+	local holder = part(show, nil, color)
+	holder.Transparency = 1
+	local spot = Instance.new("SpotLight")
+	spot.Face = Enum.NormalId.Front
+	spot.Color = color
+	spot.Brightness = 0
+	spot.Range = 0
+	spot.Shadows = false
+	spot.Parent = holder
+	return spot
+end
+
+local function aimSpot(show, spot: SpotLight, from: Vector3, beyond: number, minAngle: number)
+	local torso = show.torso and show.torso.Parent and show.torso
+	local chest = torso and torso.Position or (show.home + Vector3.new(0, 3 * show.s, 0))
+	local feet = Vector3.new(chest.X, show.floorY, chest.Z)
+	local d = (chest - from).Magnitude
+	if d < 0.05 then
+		return
+	end
+	spot.Parent.CFrame = CFrame.lookAt(from, chest)
+	spot.Range = math.min(60, math.max((feet - from).Magnitude, d) + beyond * show.s)
+	-- a cone that covers him: about 3.8 studs of body (x reach) seen from d
+	spot.Angle = math.clamp(math.deg(2 * math.atan(1.9 * show.s / d)), minAngle, 120)
+end
+
 -- Whether his body is right behind `position` for this camera (a thing there would cover him).
 local function overBody(show, position: Vector3, camera: Camera): boolean
 	local character = show.ctx.character
@@ -367,20 +396,7 @@ local function buildSun(show)
 		disc.Transparency = 1
 		table.insert(sun.discs, disc)
 	end
-	local light = Instance.new("PointLight")
-	light.Color = S.lightColor
-	light.Range = S.range * show.s
-	light.Brightness = 0
-	light.Shadows = false
-	light.Parent = sun.core
-	sun.light = light
-	local wave = Instance.new("PointLight")
-	wave.Color = TUNE.wave.color
-	wave.Brightness = 0
-	wave.Range = 0
-	wave.Shadows = false
-	wave.Parent = sun.core
-	show.waveLight = wave
+	sun.light = newSpot(show, S.lightColor) -- (aimed at him from the sun every frame: placeSun)
 	for _, p in { sun.core, sun.inner, sun.outer } do
 		p.Transparency = 1
 	end
@@ -441,7 +457,7 @@ local function placeSun(show, f: number, centre: Vector3, radius: number, heat: 
 	setGlow(sun.halo, radius * 2 * S.corona * 1.5 * pulse, 1 - S.haloAlpha * visible)
 	-- the light: down to a glimmer in totality, back from the snap
 	-- its real light on him: strong from the ignition (before the dark is full), a glimmer in totality
-	sun.light.Range = S.lightRange * show.s
+	aimSpot(show, sun.light, centre, 0.6, 20)
 	sun.light.Brightness = S.light * math.max(heat, show.lit or 0) * (1 - 0.9 * covered) * ShowDim.boost() * (show.cooling and S.lightAfter or 1)
 end
 
@@ -710,12 +726,7 @@ local function buildEclipse(show)
 	e.coronaGlow.ZOffset = -2
 	e.living = livingGlow(e.ring, E.livingFrom, E.livingTo, 9 * VFX.density() + 3 * (1 - VFX.density()), 1.2, 0.5)
 	-- a cool rim light on him from the corona's side
-	local rim = Instance.new("PointLight")
-	rim.Color = E.rim
-	rim.Brightness = 0
-	rim.Shadows = false
-	rim.Parent = e.ring
-	e.rim = rim
+	e.rim = newSpot(show, E.rim) -- (a narrow spot from the corona's side onto him: placeEclipse)
 	e.holder = part(show, nil, E.corona)
 	e.holder.Transparency = 1
 	e.centre = Instance.new("Attachment")
@@ -765,7 +776,7 @@ local function placeEclipse(show, camera: Camera, sun: Vector3, discRadius: numb
 	e.ring.Transparency = 1 - k
 	-- brightest right at the limb: a tight bright glow, then a fainter crown, then the living smoke
 	setGlow(e.ringGlow, discRadius * 2 * E.ringGlowSize, 1 - 0.75 * k)
-	e.rim.Range = E.rimRange * show.s
+	aimSpot(show, e.rim, behind, 0.4, 15)
 	e.rim.Brightness = E.rimLight * k * ShowDim.boost()
 	setGlow(e.coronaGlow, discRadius * 2 * E.coronaGlow, 1 - 0.45 * k)
 	-- the living pearly corona: white at the limb going to pale blue outward, about three disc radii
@@ -1075,8 +1086,7 @@ local function step(show, dt: number): boolean
 		local body = show.torso.Position
 		local toLens = camPos - body
 		toLens = toLens.Magnitude > 0.1 and toLens.Unit or Vector3.zAxis
-		show.fill.Parent.CFrame = CFrame.new(body + toLens * F.toward * show.s + Vector3.new(0, 1, 0) * show.s)
-		show.fill.Range = F.range * show.s
+		aimSpot(show, show.fill, body + toLens * F.toward * show.s + Vector3.new(0, 1, 0) * show.s, 0.5, 40)
 		if show.onHim then
 			show.onHim.FillTransparency = 1 - TUNE.glowOnHim.opacity * math.min(1, ShowDim.level() / TUNE.dark) * (1 - smooth(at.settle, at.settle + 8, f))
 		end
@@ -1232,13 +1242,8 @@ local function step(show, dt: number): boolean
 	local Dm = TUNE.diamond
 	local grow = smooth(at.impact - 0.5, at.impact + Dm.frames, f)
 	local dK = smooth(at.impact - 0.5, at.impact + 0.5, f) * (1 - smooth(at.impact + Dm.frames, at.impact + Dm.frames + 3, f))
-	-- the light flooding back from the sun: a light whose reach runs out from it
-	local W = TUNE.wave
-	local wK = smooth(at.impact + Dm.frames - 1, at.impact + Dm.frames + W.frames, f)
-	if show.waveLight then
-		show.waveLight.Range = W.range * show.s * wK
-		show.waveLight.Brightness = show.ctx.isLocal and W.brightness * math.sin(math.pi * wK) * ShowDim.boost() or 0
-	end
+	-- (the light comes back with the grade and ShowDim letting go, the floor ring and the pulses: no
+	-- light of ours floods the venue)
 	if dK > 0.001 then
 		local dir = (camera.CFrame.RightVector * 0.8 + camera.CFrame.UpVector * 0.6).Unit
 		local point = sunPos - dir * discAtSun * 0.98 + (camPos - sunPos).Unit * sunRadius
@@ -1321,15 +1326,8 @@ function SolarFX.begin(ctx)
 			buildStars(show)
 			buildMotes(show)
 			show.torso = ctx.character and (ctx.character:FindFirstChild("UpperTorso") or ctx.character:FindFirstChild("Torso"))
-			local holder = ctx.isLocal and part(show, nil, Color3.new(1, 1, 1))
-			if holder then
-				holder.Transparency = 1
-				local fill = Instance.new("PointLight")
-				fill.Color = TUNE.fill.color
-				fill.Brightness = 0
-				fill.Shadows = false
-				fill.Parent = holder
-				show.fill = fill
+			if ctx.isLocal then
+				show.fill = newSpot(show, TUNE.fill.color)
 				if ctx.character then
 					local h = Instance.new("Highlight")
 					h.Name = "SolarFill"
