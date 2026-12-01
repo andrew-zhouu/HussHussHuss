@@ -124,18 +124,24 @@ function HowToPlay.init()
 			Parent = face,
 		})
 	end
-	-- The classic settings: a section of their own.
-	require(script.Parent.Panels).registerSettingsSection({
-		name = "howto",
-		title = "HOW TO PLAY",
-		sub = "The game in four lines.",
-		icon = "star",
-		color = "blue",
-		looks = { classic = true },
-		build = function(face)
-			HowToPlay.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(200, 48), TextSize = 20, Parent = face })
-		end,
-	})
+	-- The classic settings (a tab of the classic REWARDS window, no room for another card): the button at the right
+	-- end of its credit line, found by its text while that window is open (no edit to Panels).
+	local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
+	local Panels = require(script.Parent.Panels)
+	local credit = Config.GAME_NAME .. "  ·  by " .. Config.STUDIO_NAME
+	task.spawn(function()
+		while true do
+			task.wait(0.25)
+			if Theme.look == "classic" and Panels.current == "more" then
+				local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+				for _, item in playerGui and playerGui:GetDescendants() or {} do
+					if item:IsA("TextLabel") and item.Text == credit and item.Parent and not item.Parent:FindFirstChild("HowToPlay") then
+						HowToPlay.button({ AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0, item.Position.Y.Offset + item.Size.Y.Offset / 2), Size = UDim2.fromOffset(190, 40), TextSize = 19, ZIndex = item.ZIndex + 1, Parent = item.Parent })
+					end
+				end
+			end
+		end
+	end)
 end
 
 return HowToPlay
