@@ -1552,8 +1552,12 @@ def camera_design(f):
         # z 18) off the edges of the picture at scale 1.6 while the rope's ball is out wide
         # 47-55 (lead, round 2 note 5): a lens of 40, never wide; the eye far enough and high enough that the
         # rope's ball stays in the band with him large and in the middle half; the pillars kept out by height
-        y = track({20: 3.6, 27: 3.5, 36: 3.45, 43: 3.7, 47: 7.8, 50: 11.4, 51: 12.9, 52: 14.2, 53: 14.0, 54: 12.9, 55: 11.6, 58: 11.8, 63: HOME_EYE.y}, f)
-        r = track({20: 8.6, 27: 8.5, 43: 8.5, 45: 8.5, 46: 9.0, 47: 9.9, 48: 10.8, 50: 12.4, 54: 12.0, 58: 11.6, 63: HOME_R}, f)
+        # fix56 (lead, 2026-11-30): from the top (52) the eye comes down in one move to 9.6 on 56 and in closer
+        # (10.6), then climbs back to HOME: at scales 1.48-1.6 it passes the plane of the party's front string of
+        # bulbs (9 in front of him, 16.3-17.8 up) under it, so no line to his head, torso or ball crosses the
+        # string (it grazed a bulb on 55-56 at 1.6 when the eye passed it at 11.6 up and out at 12)
+        y = track({20: 3.6, 27: 3.5, 36: 3.45, 43: 3.7, 47: 7.8, 50: 11.4, 51: 12.9, 52: 14.2, 56: 9.6, 63: HOME_EYE.y}, f)
+        r = track({20: 8.6, 27: 8.5, 43: 8.5, 45: 8.5, 46: 9.0, 47: 9.9, 48: 10.8, 50: 12.4, 54: 12.0, 56: 10.6, 63: HOME_R}, f)
         lens = LOCK_LENS if 47 <= f <= 55 else None
         fx = track({50: 0.0, 52: -0.15, 54: -0.15, 56: 0.0}, f) if 50 <= f <= 56 else 0.0   # v3: the far pillar out right
         return orbit_eye(b, y, r), None, lens, track({20: 0.45, 43: 0.46, 46: 0.5, 56: 0.5, 60: 0.5, 62: 0.48}, f), fx
