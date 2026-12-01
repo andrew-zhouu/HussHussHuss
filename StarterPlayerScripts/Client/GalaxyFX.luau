@@ -51,7 +51,8 @@ local EVENT_FRAMES = { takeoff = 10, star1 = 14, star2 = 25, star3 = 38, stop = 
 local SPIRAL_POINTS = 40 -- per arm
 local SPIRAL_REACH = 45 -- studs at scale 1 (x reach)
 local SPIRAL_PITCH = math.tan(math.rad(22.5))
-local MIN_SCREEN = 0.007 -- a point is never smaller than this share of the picture's height
+local MIN_SCREEN = 0.011 -- a point is never smaller than this share of the picture's height
+local STAGE_RADIUS = 12 -- WorldSpec: both venues' show-off stages -- a point is never smaller than this share of the picture's height
 
 local quieting, quietBefore = 0, false
 
@@ -95,8 +96,13 @@ local function floorUnder(show, p: Vector3): number
 		table.insert(skip, clientFx)
 	end
 	params.FilterDescendantsInstances = skip
+	-- On the stage itself its top is the floor: the stage's own parts may not take a raycast (CanQuery
+	-- off), and a ray would find the lawn under it and bury the points.
+	if (Vector3.new(p.X, 0, p.Z) - Vector3.new(show.ctx.ground.X, 0, show.ctx.ground.Z)).Magnitude < STAGE_RADIUS * 1.02 then
+		return show.floorY
+	end
 	local hit = workspace:Raycast(Vector3.new(p.X, show.floorY + 6, p.Z), Vector3.new(0, -14, 0), params)
-	return hit and hit.Position.Y or show.floorY
+	return hit and math.max(hit.Position.Y, show.floorY - 3) or show.floorY
 end
 
 -- A star: a small round core and a four-pointed glint (two thin bars that face the lens).
@@ -224,7 +230,7 @@ local function firstLight(show, ctx)
 			local p = center + Vector3.new(math.cos(a) * r + jitter, 0, math.sin(a) * r - jitter)
 			p = Vector3.new(p.X, floorUnder(show, p) + 0.18 * s, p.Z)
 			local size = (0.32 - 0.1 * u + (math.random() - 0.5) * 0.06) * s
-			table.insert(show.points, { pos = p, size = size, at = 20 / 30 * u ^ 0.85, phase = math.random() * TAU, glint = i % 3 == 1 })
+			table.insert(show.points, { pos = p, size = size, at = 12 / 30 * u ^ 0.85, phase = math.random() * TAU, glint = i % 3 == 1 })
 		end
 	end
 	show.lightAt = os.clock()
@@ -241,6 +247,11 @@ local function stepPoints(show, now: number)
 			part.Shape = Enum.PartType.Ball
 			part.Color = STAR:Lerp(BLUE, 0.35 + 0.3 * math.sin(point.phase))
 			point.part, point.t0 = part, now
+			-- a soft halo round each point so it reads as light against a bright venue
+			local halo = ghost(show, Vector3.one * point.size * 2.6, CFrame.new(point.pos), BLUE)
+			halo.Shape = Enum.PartType.Ball
+			halo.Transparency = 0.72
+			point.halo = halo
 			if point.glint then
 				point.bars = {}
 				for _ = 1, 2 do
@@ -260,6 +271,7 @@ local function stepPoints(show, now: number)
 				floor = d * 2 * math.tan(math.rad(camera.FieldOfView) / 2) * MIN_SCREEN
 			end
 			point.part.Size = Vector3.one * math.max(point.size, floor) * pop * tw
+			point.halo.Size = point.part.Size * 2.6
 			if point.bars then
 				local camera = workspace.CurrentCamera
 				local look = camera and CFrame.lookAt(point.pos, camera.CFrame.Position) or CFrame.new(point.pos)

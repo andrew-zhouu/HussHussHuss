@@ -893,8 +893,8 @@ def camera_plan(take, venue):
     belt_eye = eye_on(belt_aim, 1.2)
     bow_aim, _lo, _hi, pts_w = centre(range(151, LAST + 1))
     bow_eye = eye_on(bow_aim, 1.6)
-    keys_e = {IMPACT: eye_s, 113: high_eye, 119: high_eye + V(0, -0.6, 0), 126: belt_eye, 150: belt_eye, LAST: bow_eye}
-    keys_a = {IMPACT: land_aim, 113: aim_hi, 119: aim_hi + V(0, 0, 0.6), 126: belt_aim, 150: belt_aim, LAST: bow_aim}
+    keys_e = {IMPACT: eye_s, 112: high_eye, 120: high_eye + V(0, -0.6, 0), 127: belt_eye, 150: belt_eye, LAST: bow_eye}
+    keys_a = {IMPACT: land_aim, 112: aim_hi, 120: aim_hi + V(0, 0, 0.6), 127: belt_aim, 150: belt_aim, LAST: bow_aim}
     for f in range(IMPACT + 1, LAST + 1):
         plan[f] = [keyed(keys_e, f), keyed(keys_a, f), None]
     # their lenses: fitted on every frame to him and the ball, then smoothed (no lens that breathes); the
