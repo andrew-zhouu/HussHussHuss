@@ -999,17 +999,23 @@ EVENTS = {"takeoff": 12, "stage1": SET_DOWN, "lap": LAP - 2, "shoulder": SHOULDE
           "shiver": SHIVER, "unfurl": UNFURL, "spread": SPREAD, "beat1": BEAT1, "toes": TOES_G, "beat2": BEAT2,
           "letgo": LETGO_G, "rise": RISE, "glory": GLORY, "take": TAKE, "dive": DIVE, "brake": BRAKE, "impact": LAND,
           "huss1": HUSS[0], "huss2": HUSS[1], "huss3": HUSS[2], "fold": FOLD, "catch": CATCH}
-HOVER = V(0.0, 10.6, 3.0)                                  # the ball behind his head at THE GLORY (the lens decides it)
-HOLDS = [(0, 1, True), (LETGO_G - 1, 1, False), (LETGO_G + 1, 0, True), (TAKE, 0, False), (TAKE + 3, 1, True),
+HOVER = V(0.0, 9.6, 4.0)                                  # the ball behind his head at THE GLORY (the lens decides it)
+HOLDS = [(0, 1, True), (LETGO_G - 1, 1, False), (LETGO_G + 1, 0, True), (TAKE + 4, 0, False), (TAKE + 7, 1, True),
          (155, 1, False), (157, 0, True), (CATCH, 1, True)]
 
 
 def holding(f):
-    return f < LETGO_G + 1 or (TAKE + 3 <= f < 157) or f >= CATCH
+    return f < LETGO_G + 1 or (TAKE + 4 <= f < 157) or f >= CATCH
 
 
 def heading(f):
-    return 0.0
+    """He turns to the lens as he lets go (the gate side: at the 1.6 cap only a lens on that side keeps
+    the party's gate out of a level picture of him and the wings), and back to the crowd in the fold."""
+    if f <= LETGO_G:
+        return 0.0
+    if f <= FOLD:
+        return 177.0 * smooth(LETGO_G, 90, f)
+    return 177.0 + 183.0 * smooth(FOLD, 177, f)
 
 
 def axis(f):
@@ -1036,11 +1042,11 @@ def path_his(f):
     if f <= 44:
         return _path_lift(f)
     if f <= LETGO_G + 2:                                   # the dangle: the ball surges on each downstroke
-        y = track({48: 8.1, BEAT1: 8.3, 61: 9.2, 64: 9.4, BEAT2: 9.9, 77: 11.0}, f)
+        y = track({48: 8.1, BEAT1: 8.25, 61: 9.25, 64: 9.15, 68: 9.05, BEAT2: 9.0, 77: 10.5}, f)
         return V(0.0, y, 0.0)
-    if f <= TAKE:                                          # it rises faster than he does and goes behind him
-        y = track({LETGO_G + 2: 11.3, RISE: 12.2, 92: 11.6, GLORY: HOVER.y, TAKE: HOVER.y}, f)
-        z = track({LETGO_G + 2: 0.1, 84: 1.6, RISE: 2.6, GLORY: HOVER.z, TAKE: HOVER.z}, f)
+    if f <= TAKE + 6:                                      # it rises faster than he does and goes behind him; then over his head
+        y = track({LETGO_G + 2: 10.9, 82: 11.6, RISE: 11.2, 92: 9.6, GLORY: HOVER.y, TAKE: HOVER.y, 106: 10.4, 108: 12.5, 110: 12.4}, f)
+        z = track({LETGO_G + 2: 0.1, 80: 0.9, 84: 2.6, RISE: 3.4, GLORY: HOVER.z, TAKE: HOVER.z, 106: 3.7, 108: 1.6, 110: 0.2}, f)
         return V(0.0, y, z)
     if HUSS[2] - 6 <= f <= POP0:                           # the third pose: it hovers over his raised palm
         return V(0.25, track({HUSS[2] - 6: 7.0, HUSS[2]: 7.25, POP0: 7.2}, f), -0.1)
@@ -1073,15 +1079,15 @@ def ball_modes(f):
     if f < 64:
         w = smooth(57.5, 64, f)
         return {"palms": 1 - w, "path": w}
-    if f < TAKE:
-        return {"path": 1.0}
     if f < TAKE + 4:
-        w = smooth(TAKE, TAKE + 4, f)
+        return {"path": 1.0}
+    if f < TAKE + 7:
+        w = smooth(TAKE + 4, TAKE + 7, f)
         return {"path": 1 - w, "palms": w}
-    if f < HUSS[1] - 7:
+    if f < HUSS[0] + 3:
         return {"palms": 1.0}
-    if f < HUSS[1] - 3:
-        w = smooth(HUSS[1] - 7, HUSS[1] - 3, f)
+    if f < HUSS[0] + 7:
+        w = smooth(HUSS[0] + 3, HUSS[0] + 7, f)
         return {"palms": 1 - w, "palmR": w}
     if f < HUSS[2] - 8:
         return {"palmR": 1.0}
@@ -1105,7 +1111,7 @@ PELVIS = _keep(PELVIS) + [
     (62, ("abs", (-0.40, 3.10, 0.06))),
     (64, ("hang", (-0.90, -3.06, 0.05))), (68, ("hang", (-0.92, -3.04, 0.30))), (BEAT2, ("hang", (-0.90, -3.06, 0.0))),
     (LETGO_G, ("hang", (-0.80, -3.06, 0.0))),
-    (80, ("abs", (-0.30, 5.55, 0.0))), (RISE, ("abs", (0.0, 6.30, 0.0))), (GLORY, ("abs", (0.0, 6.80, 0.0))),
+    (80, ("abs", (-0.30, 5.55, 0.0))), (RISE, ("abs", (0.0, 6.30, 0.0))), (GLORY, ("abs", (0.0, 6.80, 0.0))), (100, ("abs", (0.0, 6.84, 0.0))),
     (TAKE, ("abs", (0.0, 6.80, 0.0))), (DIVE, ("abs", (0.0, 6.55, -0.10))), (116, ("abs", (0.0, 5.40, -0.10))),
     (BRAKE, ("abs", (0.0, 3.60, -0.05))), (125, ("abs", (0.0, 2.40, 0.0))), (LAND, ("abs", (0.0, 1.50, 0.05))),
     (130, ("abs", (0.0, 1.12, 0.10))), (134, ("abs", (0.0, 1.20, 0.10))),
@@ -1118,7 +1124,7 @@ PELVIS = _keep(PELVIS) + [
 ]
 HIPS = {**_keep(HIPS), 46: (2, 0, 0), 50: (0, 0, 0), BEAT1: (0, 0, 0), TOES_G: (4, 0, -2), 64: (0, 0, -12), 68: (-6, 0, -12),
         BEAT2: (4, 0, -10), LETGO_G: (2, 0, -6), 80: (4, 0, 0), RISE: (6, 0, 0), GLORY: (4, 0, 0), TAKE: (2, 0, 0),
-        DIVE: (-8, 0, 0), BRAKE: (-4, 0, 0), LAND: (-22, 0, 0), 130: (-28, 0, 0), HUSS[0]: (2, 0, 0), 145: (2, 0, 0),
+        DIVE: (-8, 0, 0), BRAKE: (-4, 0, 0), LAND: (-10, 0, 0), 130: (-14, 0, 0), HUSS[0]: (2, 0, 0), 145: (2, 0, 0),
         HUSS[1]: (0, -8, -6), 157: (0, -8, -6), HUSS[2]: (-6, 0, 0), FOLD: (-4, 0, 0), 175: (0, -6, -5), CATCH: (0, -6, -5),
         HOME: (0, 0, 0), LAST: (0, 0, 0)}
 CHEST = {**_keep(CHEST), 46: (-2, 0, 0), 50: (4, 0, 0), BEAT1: (2, 0, 0), 64: (4, 0, -6), BEAT2: (4, 0, -6), 80: (10, 0, 0),
@@ -1127,7 +1133,7 @@ CHEST = {**_keep(CHEST), 46: (-2, 0, 0), 50: (4, 0, 0), BEAT1: (2, 0, 0), 64: (4
          CATCH: (0, 4, 6), HOME: STANCE["chest"], LAST: STANCE["chest"]}
 HEAD = {**_keep(HEAD), 46: (22, 0, 0), 48: (44, 0, 0), 50: (-12, 18, 0), 51: (-14, 20, 0), 53: (40, -6, 0), 55: (30, 0, 0),
         BEAT1: (36, 0, 0), TOES_G: (-30, 0, 0), 64: (-34, 0, 6), 68: (-30, 0, 6), BEAT2: (-10, 0, 4), LETGO_G: (8, 0, 0),
-        80: (24, 0, 0), RISE: (30, 0, 0), 92: (32, 0, 0), GLORY: (20, 0, 0), 100: (4, 0, 0), TAKE: (24, 0, 0),
+        80: (24, 0, 0), RISE: (30, 0, 0), 92: (32, 0, 0), GLORY: (12, 0, 0), 100: (2, 0, 0), TAKE: (28, 0, 0),
         DIVE: (14, 0, 0), BRAKE: (6, 0, 0), LAND: (-6, 0, 0), 130: (10, 0, 0), HUSS[0]: (24, 0, 0), HUSS[1]: (8, -16, 0),
         157: (8, -16, 0), HUSS[2]: (2, 20, 0), FOLD: (10, 0, 0), 173: (6, 4, 0), 175: (14, -8, -3), CATCH: (14, -8, -3),
         HOME: STANCE["head"], LAST: STANCE["head"]}
@@ -1176,9 +1182,9 @@ HANDS = {
         (48, PALMS), (52, ("sh", (0.30, 1.58, 0.0), UP)), (BEAT1, ("sh", (0.20, 1.61, 0.0), UP)), (TOES_G, ("sh", (0.05, 1.62, 0.0), UP)),
         (64, ("ball", (0.0, -1.0, 0.0), (0, 0, -1))), (LETGO_G - 1, ("ball", (0.0, -1.0, 0.0), (0, 0, -1))),
         (80, ("sh", (0.70, -0.40, -1.20), ang(-60, 0, 0))), (84, ASCEND_R), (RISE, ASCEND_R), (GLORY, GLORY_R), (TAKE - 2, GLORY_R),
-        (TAKE, ("sh", (0.40, 1.45, 0.55), UP)), (TAKE + 4, PALMS), (BRAKE, PALMS), (LAND, PALMS), (130, PALMS),
+        (TAKE, ("sh", (0.45, 1.25, 0.95), UP)), (106, ("sh", (0.45, 1.35, 0.90), UP)), (108, ("sh", (0.42, 1.50, 0.45), UP)), (TAKE + 7, PALMS), (BRAKE, PALMS), (LAND, ("sh", (0.42, 1.52, 0.30), UP)), (130, ("sh", (0.42, 1.50, 0.38), UP)),
         (134, ("sh", (0.42, 1.20, -0.30), UP)), (HUSS[0], PALMS), (145, PALMS),
-        (HUSS[1] - 6, ("sh", (0.20, 1.60, 0.0), UP)), (HUSS[1], ("sh", (0.08, 1.62, 0.0), UP)), (157, ("sh", (0.08, 1.62, 0.0), UP)),
+        (HUSS[0] + 3, PALMS), (HUSS[0] + 7, ("sh", (0.20, 1.60, 0.0), UP)), (HUSS[1], ("sh", (0.08, 1.62, 0.0), UP)), (157, ("sh", (0.08, 1.62, 0.0), UP)),
         (HUSS[2] - 3, ("sh", (1.05, 0.65, -0.25), FIST)), (HUSS[2], ("sh", (1.15, 0.80, -0.10), FIST)), (FOLD, ("sh", (1.15, 0.78, -0.10), FIST)),
         (170, ("sh", (1.30, 0.20, -0.60), UP)), (174, ("sh", (1.55, 0.05, -0.15), UP)), (CATCH, ("sh", (1.56, 0.02, -0.15), UP)),
         (180, ("sh", (1.50, -0.30, -0.25), UP)), (HOME, ("stance",)), (LAST, ("stance",)),
@@ -1187,9 +1193,9 @@ HANDS = {
         (48, PALMS_L), (52, ("sh", (-0.30, 1.58, 0.0), UP)), (BEAT1, ("sh", (-0.20, 1.61, 0.0), UP)), (TOES_G, ("sh", (-0.05, 1.62, 0.0), UP)),
         (62, ("sh", (-0.60, 1.40, -0.40), UP)), (64, ("sh", (-1.20, 0.90, -0.40), ang(0, 0, -140))), (68, WAVE[0]), (LETGO_G, WAVE[1]),
         (80, ("sh", (-0.70, -0.40, -1.20), ang(-60, 0, 0))), (84, ASCEND_L), (RISE, ASCEND_L), (GLORY, GLORY_L), (TAKE - 2, GLORY_L),
-        (TAKE, ("sh", (-0.40, 1.45, 0.55), UP)), (TAKE + 4, PALMS_L), (BRAKE, PALMS_L), (LAND, PALMS_L), (130, PALMS_L),
+        (TAKE, ("sh", (-0.45, 1.25, 0.95), UP)), (106, ("sh", (-0.45, 1.35, 0.90), UP)), (108, ("sh", (-0.42, 1.50, 0.45), UP)), (TAKE + 7, PALMS_L), (BRAKE, PALMS_L), (LAND, ("sh", (-0.42, 1.52, 0.30), UP)), (130, ("sh", (-0.42, 1.50, 0.38), UP)),
         (134, ("sh", (-0.42, 1.20, -0.30), UP)), (HUSS[0], PALMS_L), (145, PALMS_L),
-        (HUSS[1] - 6, ("pel", (-1.05, 0.30, -0.05), ang(0, 0, -100))), (HUSS[1], ("pel", (-1.05, 0.30, -0.05), ang(0, 0, -100))),
+        (HUSS[0] + 7, PALMS_L), (HUSS[1] - 3, ("pel", (-1.05, 0.30, -0.05), ang(0, 0, -100))), (HUSS[1], ("pel", (-1.05, 0.30, -0.05), ang(0, 0, -100))),
         (157, ("pel", (-1.05, 0.30, -0.05), ang(0, 0, -100))),
         (HUSS[2] - 3, ("sh", (-1.05, 0.65, -0.25), FIST)), (HUSS[2], ("sh", (-1.15, 0.80, -0.10), FIST)), (FOLD, ("sh", (-1.15, 0.78, -0.10), FIST)),
         (170, ("sh", (-0.90, -0.60, -0.60), FIST)), (174, ("pel", (-1.05, 0.30, -0.05), ang(0, 0, -100))),
@@ -1203,15 +1209,22 @@ ELBOWS = {**_keep(ELBOWS), 48: (2.6, 0.6, 0.8), 64: (2.0, 0.5, 1.0), 80: (1.8, -
           LAST: (1.6, -0.6, 1.5)}
 
 # The camera (G0: simple; the stone lift's eyes as built, one shot). Wings: about 5 ball radii each side.
-CUT = 999
 EYES = {"party": {k: v for k, v in EYES["party"].items() if k <= 44}}
-EYES["party"].update({50: (0.0, 11.0, -19.5), BEAT1: (0.5, 10.0, -20.0), 64: (1.5, 7.0, -19.0), BEAT2: (1.5, 8.0, -20.0),
-                      RISE: (0.5, 11.0, -22.0), GLORY: (0.0, 11.0, -22.0), TAKE: (0.0, 11.0, -22.0), DIVE: (1.0, 10.0, -21.0),
-                      LAND: (3.0, 6.0, -17.0), 140: (1.0, 7.0, -16.0), FOLD: (0.5, 7.5, -14.0), 178: (-1.8, 9.0, -5.4),
-                      185: (-1.8, 9.1, -5.5)})
+# The icon of the lockout holds on the centre line and widens for the wings to 55; ONE cut on 56 to the gate
+# side (the sky and the party beyond, never the gate): low under the dangle, rising and coming square on to
+# him at chest height for THE GLORY, falling with him, low three-quarter for the landing, his front for the
+# poses; round his right in the fold to the high front for the no-look catch.
+CUT = BEAT1
+EYES["party"].update({50: (0.0, 11.8, -18.5), 55: (0.0, 12.2, -19.5),
+                      BEAT1: (1.8, 2.2, 8.4), 64: (2.0, 2.6, 8.4), BEAT2: (1.5, 4.0, 8.5), 80: (1.0, 6.0, 8.6),
+                      RISE: (0.3, 7.8, 8.7), GLORY: (0.0, 8.2, 8.7), TAKE: (0.0, 8.6, 8.7), DIVE: (0.5, 6.5, 8.7),
+                      BRAKE: (2.0, 3.5, 8.6), LAND: (4.5, 3.1, 7.5), 134: (3.0, 3.4, 8.2), 140: (1.0, 3.6, 8.6),
+                      HUSS[2]: (0.5, 3.4, 7.5), FOLD: (1.5, 4.5, 8.0), 170: (7.5, 9.0, 0.5), 174: (3.0, 9.2, -6.0),
+                      178: (-1.8, 9.0, -5.4), 185: (-1.8, 9.1, -5.5)})
 EYES["overtime"] = dict(EYES["party"])
 SIZE = {0: 0.48, 12: 0.45, 33: 0.45, 41: 0.40, 44: 0.40, 56: 0.30, 96: 0.40, 110: 0.36, 127: 0.40, 166: 0.44, 185: 0.50}
-LENS = {0: (28, 68)}
+LENS = {0: (28, 68), 45: (28, 74), FOLD: (28, 58)}
+ICON = (39, 55)
 WING_TIP = 5.0                                            # wing tips from the ball's centre, in radii
 
 
@@ -1227,7 +1240,21 @@ def frame_points(take, f):
     w = wings_open(f)
     if w > 0.05 and ("wings", f) not in _PTS:
         c, r = ball[0], R0 * take.ball.scale.x
-        ball = ball + [c + V(sx * WING_TIP * r * w, 0.6 * r * w, 0) for sx in (-1, 1)]
+        # (three quarters of the tip: the solver fits 4:3 at 0.74, which puts the real tips inside 16:9)
+        ball = ball + [c + V(sx * 0.75 * WING_TIP * r * w, 0.6 * r * w, 0) for sx in (-1, 1)]
         _PTS[f] = (core, arms, ball)
         _PTS[("wings", f)] = True
     return _PTS[f]
+
+
+def _tidy(keys):
+    """Keys in frame order; a later key for the same frame replaces an earlier one."""
+    out = {}
+    for frame, spec in keys:
+        out[frame] = spec
+    return sorted(out.items())
+
+
+PELVIS = _tidy(PELVIS)
+FEET = {side: _tidy(keys) for side, keys in FEET.items()}
+HANDS = {side: _tidy(keys) for side, keys in HANDS.items()}
