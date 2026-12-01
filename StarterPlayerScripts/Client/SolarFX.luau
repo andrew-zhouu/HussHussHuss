@@ -66,7 +66,8 @@ local TUNE = {
 		{ name = "ocean", radius = 0.8, core = rgb(22, 66, 205), material = Enum.Material.Slate, shell = rgb(60, 220, 215), shellAlpha = 0.74, shellSize = 1.2, glow = rgb(70, 210, 230), seam = rgb(14, 30, 92), trail = rgb(80, 200, 235), moon = rgb(205, 210, 225) },
 	},
 	planetGlow = 1.0,
-	planetGlowAlpha = 0.6, -- how see-through a planet's glow is once it is a planet (an orb's is 0.25)
+	planetGlowAlpha = 0.82,
+	night = { size = 1.12, offset = 0.55, alpha = 0.12 }, -- a planet's dark side (x its radius), how see-through -- how see-through a planet's glow is once it is a planet (an orb's is 0.25)
 	ringRadius = 1.9, ringTilt = { 24, -18 }, ringAlpha = 0.15, -- the ringed giant's ring (x its radius) -- the soft glow round a planet (x a normal light: survives the lowered exposure)
 	nearLens = { 3, 7 }, -- a planet fades out between these distances from the lens (x reach)
 	minScreen = 1 / 19, -- a planet's diameter is never smaller than this share of the picture's height
@@ -77,24 +78,30 @@ local TUNE = {
 	sun = {
 		core = rgb(255, 150, 30), inner = rgb(255, 110, 20), outer = rgb(120, 178, 255),
 		innerSize = 1.08, outerSize = 1.2, corona = 3.2, coronaColor = rgb(255, 170, 70), coronaEdge = rgb(110, 160, 255),
-		glow = 6, glowAlpha = 0, haloAlpha = 0, light = 5,
+		glow = 6, glowAlpha = 0, haloAlpha = 0, light = 7,
 		-- the soft corona: two lens-facing translucent glowing discs behind it (warm, then pale blue);
 		-- radius (x the sun's) and opacity at full heat
-		discs = { { 1.22, 0.24, rgb(255, 222, 160) }, { 1.45, 0.16, rgb(255, 236, 200) }, { 1.75, 0.1, rgb(210, 222, 255) },
-			{ 2.15, 0.06, rgb(165, 195, 255) }, { 2.7, 0.035, rgb(140, 170, 255) } },
+		discs = { { 1.12, 0.34, rgb(255, 242, 210) }, { 1.35, 0.2, rgb(255, 234, 190) }, { 1.65, 0.11, rgb(255, 226, 175) },
+			{ 2.0, 0.055, rgb(255, 220, 170) },
+			-- and in front of it, a hot pale heart (front = true): gold at the limb, white at the centre
+			{ 0.88, 0.35, rgb(255, 228, 160), true }, { 0.62, 0.55, rgb(255, 250, 232), true } },
+		-- the colour as it cools after the snap (heat 1 > 0): white-gold, gold, orange, his own ball
+		cooling = { rgb(255, 236, 180), rgb(255, 196, 90), rgb(255, 130, 40) },
+		rays = 7, rayLength = { 1.7, 2.3 }, rayWidth = 0.55, rayColor = rgb(255, 236, 196), rayBrightness = 3,
 		range = 22, lightColor = rgb(255, 226, 180), spin = 0.7,
 		glowTexture = "rbxasset://textures/particles/explosion01_core_main.dds", -- a soft round bright core
 	},
 	-- the eclipse: the disc's share of the picture's height at least; the ring and corona round it
 	eclipse = {
 		minScreen = 1 / 11, cover = 1.05, ring = 1.045, ringColor = rgb(240, 247, 255),
-		streamers = 9, streamerLength = { 1.5, 2.7 }, streamerWidth = 0.95, streamerEnd = 0.4, corona = rgb(196, 218, 255),
-		coronaGlow = 3.4, coronaBrightness = 4, rim = rgb(190, 214, 255), rimLight = 3, rimRange = 30, shimmer = 0.07, slide = 1.25, slideFrames = 6,
+		streamers = 9, streamerLength = { 2.3, 3.2 }, streamerWidth = 0.95, streamerEnd = 0.4, corona = rgb(196, 218, 255),
+		coronaGlow = 3.4, coronaBrightness = 6, rim = rgb(190, 214, 255), rimLight = 5, rimRange = 30, shimmer = 0.07, slide = 1.25, slideFrames = 6,
 		near = 0.42, -- the covering planet sits at most this share of the way from the sun to the lens
 		skew = 0.3, rise = 0.22, -- the far planets' line, sideways and up in the picture (share of their distance)
 		farShare = { 0.75, 0.62 }, -- the far planets' distance behind the sun (share of their orbit)
 	},
-	diamond = { frames = 4, length = 2.4, glow = 9, color = rgb(255, 255, 255) },
+	diamond = { frames = 5, length = 4.2, glow = 10, color = rgb(255, 255, 255) },
+	wave = { frames = 8, range = 70, brightness = 4, color = rgb(255, 238, 210) }, -- the light flooding back from the sun
 	snapSpark = { frames = 4, length = 0.9, glow = 7 },
 	-- the space
 	starSize = 0.18, starGlow = 3, starMinScreen = 0.006, starPush = 0.35,
@@ -102,7 +109,7 @@ local TUNE = {
 	-- the performer's own grade (his client only), as deep as ShowDim's dark: the venue becomes a dim
 	-- blue-violet ghost of itself, deepest in totality (the lead's call, 2026-12-01, over the brief's 8%)
 	grade = { saturation = -0.5, contrast = 0.12, brightness = -0.03, tint = rgb(196, 192, 255),
-		totality = { saturation = -0.2, tint = rgb(176, 176, 255) } },
+		totality = { saturation = -0.45, brightness = -0.08, tint = rgb(128, 136, 225) } },
 	dimSeconds = 0.45,
 	-- the venue's own coloured round things in the sky (the party's bulbs and balloons) fade for the
 	-- performer's picture as deep as ShowDim's dark (LocalTransparencyModifier: his client only)
@@ -256,6 +263,44 @@ local function buildSun(show)
 	sun.glow = glowOn(sun.core, S.coronaColor, S.glow, S.glowTexture)
 	sun.halo = glowOn(sun.core, S.coronaEdge, S.glow * 0.6, S.glowTexture)
 	sun.halo.ZOffset = -1
+	-- soft rays that breathe (beams from its centre, the smoke texture stretched along them)
+	sun.rayHolder = part(show, nil, S.rayColor)
+	sun.rayHolder.Transparency = 1
+	sun.rayCentre = Instance.new("Attachment")
+	sun.rayCentre.Parent = sun.rayHolder
+	sun.rays = {}
+	for j = 1, S.rays do
+		local tip = Instance.new("Attachment")
+		tip.Parent = sun.rayHolder
+		local b = Instance.new("Beam")
+		b.Attachment0, b.Attachment1 = sun.rayCentre, tip
+		b.FaceCamera = true
+		b.LightEmission = 1
+		b.LightInfluence = 0
+		b.Brightness = S.rayBrightness
+		b.Segments = 4
+		b.Texture = VFX.TEXTURES.smoke
+		b.TextureMode = Enum.TextureMode.Stretch
+		b.Color = ColorSequence.new(rgb(255, 255, 240), S.rayColor)
+		b.Transparency = NumberSequence.new(1)
+		b.Parent = sun.rayHolder
+		table.insert(sun.rays, { beam = b, tip = tip, angle = (j - 1) / S.rays * TAU + (math.random() - 0.5) * 0.4,
+			length = S.rayLength[1] + (S.rayLength[2] - S.rayLength[1]) * math.random(), phase = math.random() * TAU })
+	end
+	-- its streak as it falls after the snap
+	local t0, t1 = Instance.new("Attachment"), Instance.new("Attachment")
+	t0.Parent, t1.Parent = sun.core, sun.core
+	local trail = Instance.new("Trail")
+	trail.Attachment0, trail.Attachment1 = t0, t1
+	trail.Lifetime = 0.18
+	trail.LightEmission = 1
+	trail.LightInfluence = 0
+	trail.FaceCamera = true
+	trail.Color = ColorSequence.new(rgb(255, 240, 200), rgb(255, 170, 80))
+	trail.Transparency = NumberSequence.new({ kp(0, 0.2), kp(1, 1) })
+	trail.Enabled = false
+	trail.Parent = sun.core
+	sun.trail, sun.t0, sun.t1 = trail, t0, t1
 	sun.discs = {}
 	for _, d in S.discs do
 		local disc = part(show, Enum.PartType.Cylinder, d[3])
@@ -269,6 +314,13 @@ local function buildSun(show)
 	light.Shadows = false
 	light.Parent = sun.core
 	sun.light = light
+	local wave = Instance.new("PointLight")
+	wave.Color = TUNE.wave.color
+	wave.Brightness = 0
+	wave.Range = 0
+	wave.Shadows = false
+	wave.Parent = sun.core
+	show.waveLight = wave
 	for _, p in { sun.core, sun.inner, sun.outer } do
 		p.Transparency = 1
 	end
@@ -283,7 +335,9 @@ local function placeSun(show, f: number, centre: Vector3, radius: number, heat: 
 	local visible = heat * (1 - covered)
 	sun.core.Size = Vector3.one * radius * 2 * 1.015
 	sun.core.CFrame = CFrame.new(centre)
-	sun.core.Color = rgb(255, 170, 90):Lerp(S.core, smooth(0.3, 1, heat))
+	local C = S.cooling
+	local cool = heat >= 0.66 and C[2]:Lerp(C[1], (heat - 0.66) / 0.34) or heat >= 0.33 and C[3]:Lerp(C[2], (heat - 0.33) / 0.33) or rgb(200, 110, 60):Lerp(C[3], heat / 0.33)
+	sun.core.Color = show.cooling and cool or rgb(255, 170, 90):Lerp(S.core, smooth(0.3, 1, heat))
 	sun.core.Transparency = 1 - smooth(0.3, 0.75, visible)
 	sun.inner.Size = Vector3.one * radius * 2 * S.innerSize
 	sun.inner.CFrame = CFrame.new(centre) * CFrame.Angles(spin, spin * 0.6, 0)
@@ -291,7 +345,7 @@ local function placeSun(show, f: number, centre: Vector3, radius: number, heat: 
 	sun.outer.Size = Vector3.one * radius * 2 * S.outerSize
 	sun.outer.CFrame = CFrame.new(centre) * CFrame.Angles(-spin * 0.7, -spin, spin * 0.3)
 	sun.outer.Transparency = 1 - 0.7 * smooth(0.3, 1, visible)
-	local pulse = 1 + 0.04 * math.sin(now * 5.3)
+	local pulse = 1 + 0.04 * math.sin(now * 5.3) + 0.35 * (show.arrival or 0)
 	setGlow(sun.glow, radius * 2 * S.corona * pulse, 1 - S.glowAlpha * visible)
 	local camera = workspace.CurrentCamera
 	if camera then
@@ -299,12 +353,25 @@ local function placeSun(show, f: number, centre: Vector3, radius: number, heat: 
 		local back = (centre - camPos).Unit
 		for j, disc in sun.discs do
 			local d = S.discs[j]
-			local at = centre + back * radius * (1.05 + 0.05 * j)
+			local at = d[4] and centre - back * radius * (1.01 + 0.01 * j) or centre + back * radius * (1.05 + 0.05 * j)
 			disc.Size = Vector3.new(0.02, radius * 2 * d[1] * pulse, radius * 2 * d[1] * pulse)
 			disc.CFrame = CFrame.lookAt(at, camPos) * CFrame.Angles(0, math.rad(90), 0)
 			disc.Color = d[3]
-			disc.Transparency = 1 - d[2] * visible
+			disc.Transparency = 1 - math.min(1, d[2] * visible * (1 + 1.5 * (show.arrival or 0)))
 		end
+		local face = CFrame.lookAt(centre, camPos)
+		sun.rayCentre.WorldPosition = centre + back * radius * 1.3
+		for _, ray in sun.rays do
+			local breathe = 1 + 0.12 * math.sin(now * 1.6 + ray.phase)
+			local dir = face:VectorToWorldSpace(Vector3.new(math.cos(ray.angle), math.sin(ray.angle), 0))
+			ray.tip.WorldPosition = centre + back * radius * 1.3 + dir * radius * ray.length * breathe * pulse
+			ray.beam.Width0 = radius * S.rayWidth * 2
+			ray.beam.Width1 = radius * 0.1
+			ray.beam.Transparency = NumberSequence.new({ kp(0, 1 - 0.5 * visible), kp(0.5, 1 - 0.25 * visible), kp(1, 1) })
+		end
+		sun.t0.Position = Vector3.new(0, radius * 0.7, 0)
+		sun.t1.Position = Vector3.new(0, -radius * 0.7, 0)
+		sun.trail.Enabled = show.cooling == true and visible > 0.3
 	end
 	setGlow(sun.halo, radius * 2 * S.corona * 1.5 * pulse, 1 - S.haloAlpha * visible)
 	-- the light: down to a glimmer in totality, back from the snap
@@ -369,6 +436,10 @@ local function buildPlanet(show, index: number)
 	if P.moon then
 		planet.moon = part(show, Enum.PartType.Ball, P.moon, Enum.Material.Slate)
 	end
+	-- its night side: a dark sphere a little off its centre, away from the sun, so it shows a lit side,
+	-- a terminator and crescents as it goes round (against the dark sky its outer edge is not seen)
+	planet.night = part(show, Enum.PartType.Ball, Color3.new(0, 0, 0), Enum.Material.SmoothPlastic)
+	planet.night.Transparency = 1
 	if P.name == "ice" then
 		planet.glint = part(show, Enum.PartType.Ball, TUNE.specular)
 		planet.glint.Transparency = 1
@@ -459,6 +530,13 @@ local function placePlanet(show, planet, position: Vector3, k: number, alpha: nu
 		planet.moon.Size = Vector3.one * r * 0.5
 		planet.moon.CFrame = CFrame.new(position) * tilt * CFrame.new(math.cos(m) * r * 1.9, 0, math.sin(m) * r * 1.9)
 		planet.moon.Transparency = math.max(a, black, 1 - smooth(0.5, 1, k))
+	end
+	if show.sunPos then
+		local away = position - show.sunPos
+		local night = away.Magnitude > 1e-3 and math.max(a, black, 1 - smooth(0.7, 1, k)) or 1
+		planet.night.Size = Vector3.one * r * 2 * TUNE.night.size
+		planet.night.CFrame = CFrame.new(position + (away.Magnitude > 1e-3 and away.Unit or Vector3.yAxis) * r * TUNE.night.offset)
+		planet.night.Transparency = night + (1 - night) * TUNE.night.alpha
 	end
 	if planet.glint then
 		-- a hard bright highlight where the sun's light would glint toward this lens
@@ -835,7 +913,7 @@ local function step(show, dt: number): boolean
 			ShowDim.set(ctx.venue or "party", 1, TUNE.dimSeconds)
 		end
 	end
-	if not show.released and f >= at.impact + 3 then
+	if not show.released and f >= at.impact + TUNE.diamond.frames then
 		show.released = true
 		if ctx.isLocal then
 			ShowDim.release(TUNE.releaseFrames / show.fps)
@@ -851,7 +929,7 @@ local function step(show, dt: number): boolean
 		local deep = L * smooth(at.totality - 4, at.totality, f) * (1 - smooth(at.impact + 2, at.impact + TUNE.releaseFrames, f))
 		show.grade.Saturation = G.saturation * L + G.totality.saturation * deep
 		show.grade.Contrast = G.contrast * L
-		show.grade.Brightness = G.brightness * L
+		show.grade.Brightness = G.brightness * L + G.totality.brightness * deep
 		show.grade.TintColor = Color3.new(1, 1, 1):Lerp(G.tint, L):Lerp(G.totality.tint, deep)
 		if show.muted and math.abs(L - (show.mutedAt or -1)) > 0.01 then
 			show.mutedAt = L
@@ -869,9 +947,12 @@ local function step(show, dt: number): boolean
 	end
 	-- the sun's heat: 0 (his ball) to 1, cooling a step a bounce after the snap
 	local heat = smooth(at.ignite, at.sun, f)
+	show.cooling = f > at.impact
 	if f > at.impact then
-		heat = 1 - 0.3 * smooth(at.impact + 2, at.huss1, f) - 0.3 * smooth(at.huss1, at.huss2, f) - 0.4 * smooth(at.huss2, at.settle, f)
+		-- a step cooler at each bounce: white-gold, gold, orange, his own ball
+		heat = 1 - 0.34 * smooth(at.huss1 - 1, at.huss1 + 2, f) - 0.33 * smooth(at.huss2 - 1, at.huss2 + 2, f) - 0.33 * smooth(at.huss3 - 1, at.huss3 + 3, f)
 	end
+	show.arrival = show.arrivalAt and (1 - smooth(show.arrivalAt, show.arrivalAt + 6, f)) or 0
 	-- the eclipse's cover: the disc in front from totality, sliding off on the snap
 	local slide = smooth(at.impact, at.impact + TUNE.eclipse.slideFrames, f)
 	local inTotality = f >= at.totality - 1 and slide < 1
@@ -881,7 +962,7 @@ local function step(show, dt: number): boolean
 	local discAtSun = math.max(sunRadius * 1.1 * TUNE.eclipse.cover, viewHeight(camera, sunDist) * TUNE.eclipse.minScreen / 2)
 	-- corona: rises at totality, holds, fades with the light coming back
 	local corona = smooth(at.totality - 2, at.totality + 2, f) * (1 - smooth(at.impact + 2, at.impact + TUNE.releaseFrames, f))
-	local slideEnd = at.impact + TUNE.eclipse.slideFrames
+	local slideEnd = at.impact + math.max(TUNE.eclipse.slideFrames, TUNE.diamond.frames)
 	local covered = smooth(at.totality - 2, at.totality, f) * (1 - smooth(slideEnd - 1, slideEnd + 3, f))
 	placeSun(show, f, sunPos, sunRadius, heat, covered, now)
 	if corona > 0.001 then
@@ -985,7 +1066,11 @@ local function step(show, dt: number): boolean
 				planet.shrink = 1 - 0.8 * inK
 			end
 		else
-			-- taken back into the sun
+			-- taken back into the sun: a pulse of its light as it arrives
+			if not planet.arrived then
+				planet.arrived = true
+				show.arrivalAt = f
+			end
 			alpha = 1
 			position = sunPos
 		end
@@ -1013,12 +1098,21 @@ local function step(show, dt: number): boolean
 		placeOrbitLine(show, i, plane, radiusAt(show, i, f), 1 - 0.7 * lineK * onIt)
 	end
 	-- the diamond ring: a white point at the disc's edge where the sun comes out first, for a few frames
-	local dK = smooth(at.impact - 0.5, at.impact + 0.5, f) * (1 - smooth(at.impact + TUNE.diamond.frames - 1, at.impact + TUNE.diamond.frames + 3, f))
+	local Dm = TUNE.diamond
+	local grow = smooth(at.impact - 0.5, at.impact + Dm.frames, f)
+	local dK = smooth(at.impact - 0.5, at.impact + 0.5, f) * (1 - smooth(at.impact + Dm.frames, at.impact + Dm.frames + 3, f))
+	-- the light flooding back from the sun: a light whose reach runs out from it
+	local W = TUNE.wave
+	local wK = smooth(at.impact + Dm.frames - 1, at.impact + Dm.frames + W.frames, f)
+	if show.waveLight then
+		show.waveLight.Range = W.range * show.s * wK
+		show.waveLight.Brightness = W.brightness * math.sin(math.pi * wK) * ShowDim.boost()
+	end
 	if dK > 0.001 then
 		local dir = (camera.CFrame.RightVector * 0.8 + camera.CFrame.UpVector * 0.6).Unit
 		local point = sunPos - dir * discAtSun * 0.98 + (camPos - sunPos).Unit * sunRadius
 		local d = (point - camPos).Magnitude
-		local length = TUNE.diamond.length * viewHeight(camera, d) / 12 * (0.7 + 0.3 * dK)
+		local length = Dm.length * viewHeight(camera, d) / 12 * (0.25 + 0.75 * grow)
 		placeFlare(show.diamond, point, camera, length, 1 - dK)
 		show.diamondShown = true
 	elseif show.diamondShown then
@@ -1157,11 +1251,18 @@ local function home(n: number)
 	return function(ctx)
 		bounceAt(ctx)
 		play(ctx, "chime", 0.35, 0.9 - 0.12 * (n - 1))
+		if n == 1 then
+			play(ctx, "sub", 0.7, 0.9) -- the blazing sun hits the stage
+		end
 		local show = showOf(ctx)
 		local ball = ctx.ball
 		if show and show.visual and ball and ball.Parent then
 			local spot = Vector3.new(ball.Position.X, ctx.ground.Y + 0.25, ball.Position.Z)
 			VFX.ring(spot, TUNE.planets[n].glow, ball.Size.X, ball.Size.X + 5 * show.s, 0.4, 0.12)
+			if n == 1 then
+				-- the blazing sun's first hit: a pale ring of light runs out along the floor
+				VFX.ring(spot, rgb(255, 240, 215), ball.Size.X, 70 * show.s, 0.9, 0.1)
+			end
 		end
 	end
 end
@@ -1210,12 +1311,6 @@ SolarFX.events = {
 			play(ctx, "chime", 0.5, 1.2)
 			cue(ctx, "erupt", 0.7)
 		end)
-		local show = showOf(ctx)
-		if show and show.visual then
-			local ball = ctx.ball
-			local spot = Vector3.new((ball and ball.Position or ctx.ground).X, ctx.ground.Y + 0.25, (ball and ball.Position or ctx.ground).Z)
-			task.delay(4 / 30, VFX.ring, spot, rgb(220, 232, 255), 2 * show.s, 60 * show.s, 0.9, 0.08)
-		end
 	end,
 	huss1 = home(1),
 	huss2 = home(2),
