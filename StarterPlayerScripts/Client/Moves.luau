@@ -920,7 +920,18 @@ local function galaxyPilot()
 	entry.pilot, entry.clip, entry.begin, entry.events, entry.wave = v.pilot, v.clip, v.begin, v.events, v.wave
 end
 galaxyPilot()
-pilot(Moves.list[8], "ascensionPilot", "Ascension", "AscensionFX")
+-- ASCENSION's pilot is GLORY (AscensionGlory, GloryFX); DevFlags.ascensionMirrorBall makes it THE MIRROR
+-- BALL (Ascension, AscensionFX) instead (`ascension mirrorball on|off`).
+local function ascensionPilot()
+	local entry = Moves.list[8]
+	entry.begin, entry.events, entry.wave = nil, nil, nil
+	if DevFlags.ascensionMirrorBall then
+		pilot(entry, "ascensionPilot", "Ascension", "AscensionFX")
+	else
+		pilot(entry, "ascensionPilot", "AscensionGlory", "GloryFX")
+	end
+end
+ascensionPilot()
 
 -- The dev tools' view of the pilots (DevTools and the lab: `tornado|galaxy|ascension on|off|status`,
 -- `... camera on|off`, F8 cycles them). For this session, on this client.
@@ -945,6 +956,9 @@ function Moves.pilotCommand(command: string, a, b): string
 		galaxyPilot()
 	elseif a == "camera" then
 		DevFlags[entry.camera] = b == "on" or b == true
+	elseif a == "mirrorball" and command == "ascension" then
+		DevFlags.ascensionMirrorBall = b == "on" or b == true
+		ascensionPilot()
 	elseif a == "on" or a == "new" or a == true then
 		DevFlags[entry.switch] = true
 	elseif a == "off" or a == "old" or a == false then
