@@ -876,9 +876,9 @@ def camera_plan(take, venue):
         plan[f] = [e, a, fv]
     # the landing, the hold and the throw (97..105): the same eye, the aim comes down to him
     land_aim, _lo, _hi, pts_l = centre(range(LAND, IMPACT + 1))
-    fov_l = fov_for(eye_s, land_aim, pts_l)
+    fov_l = max(46.0, fov_for(eye_s, land_aim, pts_l))     # no snap zoom onto the landing
     for f in range(HAND1 + 1, IMPACT + 1):
-        u = smooth(HAND1, LAND + 1, f)
+        u = smooth(HAND1, LAND + 3, f)
         plan[f] = [eye_s.copy(), C.lerp(land_aim, u), fov_s + (fov_l - fov_s) * u]
     # after FIRST LIGHT: low across the floor (the arms run away from the lens), him sinking into the
     # picture; then up to his front for the belt and the bow

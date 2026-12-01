@@ -195,7 +195,7 @@ local function firstLight(show, ctx)
 	local ball = ctx.ball
 	local center = ball and Vector3.new(ball.Position.X, show.floorY, ball.Position.Z) or show.slam
 	local s = show.s
-	show.core = ghost(show, Vector3.one * 1.6 * s, CFrame.new(center + Vector3.new(0, 0.5 * s, 0)), WARM)
+	show.core = ghost(show, Vector3.one * 0.9 * s, CFrame.new(center + Vector3.new(0, 0.3 * s, 0)), WARM)
 	show.core.Shape = Enum.PartType.Ball
 	local light = Instance.new("PointLight")
 	light.Color = WARM
@@ -222,8 +222,8 @@ local function firstLight(show, ctx)
 			local jitter = (math.random() - 0.5) * 0.25 * s
 			local p = center + Vector3.new(math.cos(a) * r + jitter, 0, math.sin(a) * r - jitter)
 			p = Vector3.new(p.X, floorUnder(show, p) + 0.18 * s, p.Z)
-			local size = (0.26 - 0.1 * u + (math.random() - 0.5) * 0.06) * s
-			table.insert(show.points, { pos = p, size = size, at = 20 / 30 * u ^ 0.85, phase = math.random() * TAU, glint = i % 5 == 1 })
+			local size = (0.32 - 0.1 * u + (math.random() - 0.5) * 0.06) * s
+			table.insert(show.points, { pos = p, size = size, at = 20 / 30 * u ^ 0.85, phase = math.random() * TAU, glint = i % 2 == 1 })
 		end
 	end
 	show.lightAt = os.clock()
@@ -265,7 +265,7 @@ local function stepPoints(show, now: number)
 	end
 	if show.core then
 		local a = now - show.coreBorn
-		show.core.Size = Vector3.one * (1.6 - 1.05 * smooth(0, 1.0, a)) * show.s
+		show.core.Size = Vector3.one * (0.9 - 0.5 * smooth(0, 1.0, a)) * show.s
 		show.core.Color = WARM:Lerp(STAR, smooth(0.4, 1.4, a))
 		show.coreLight.Brightness = 3 - 1.8 * smooth(0, 1.2, a)
 	end
