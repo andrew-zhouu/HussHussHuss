@@ -72,6 +72,9 @@ local TUNE = {
 	nearLens = { 3, 7 }, -- a planet fades out between these distances from the lens (x reach)
 	minScreen = 1 / 14, -- a planet's diameter is never smaller than this share of the picture's height
 	maxScreen = 1 / 10,
+	worldCap = 2.4, -- ... and never more than this radius in the world (studs x reach)
+	starCap = 1.2, -- a star's largest size in the world (studs x reach)
+	farLimit = 140, -- a client whose camera is farther than this from the performer draws none of it
 	-- the re-entry: radius of each tight orbit round the falling sun (studs x reach), phases, turns a
 	-- second, how far behind the sun from the lens, how fast they follow (per frame), frames to catch
 	-- up after the snap, frames of the final dive before each one's bounce
@@ -96,7 +99,7 @@ local TUNE = {
 	},
 	-- the eclipse: the disc's share of the picture's height at least; the ring and corona round it
 	eclipse = {
-		minScreen = 1 / 11, cover = 1.05, ring = 1.045, ringColor = rgb(240, 247, 255),
+		minScreen = 1 / 11, maxRadii = 3, cover = 1.05, ring = 1.045, ringColor = rgb(240, 247, 255),
 		streamers = 9, streamerLength = { 2.3, 3.2 }, streamerWidth = 0.95, streamerEnd = 0.4, corona = rgb(196, 218, 255),
 		coronaGlow = 2.3, coronaBrightness = 6, livingFrom = rgb(255, 255, 255), livingTo = rgb(176, 204, 255),
 		livingSize = 4.4, livingBrightness = 2.2, ringGlowSize = 1.3, ringGlowBrightness = 7, rim = rgb(190, 214, 255), rimLight = 5, rimRange = 30, shimmer = 0.07, slide = 1.25, slideFrames = 6,
@@ -252,10 +255,24 @@ local function livingGlow(p: BasePart, from: Color3, to: Color3, rate: number, l
 	return e
 end
 
+local glowWas = setmetatable({}, { __mode = "k" }) -- emitter -> { size, alpha } last written
 local function setGlow(e: ParticleEmitter, size: number, alpha: number)
-	if e.Parent then
-		e.Size = NumberSequence.new(math.max(size, 0.01))
-		e.Transparency = NumberSequence.new(math.clamp(alpha, 0, 1))
+	if not e.Parent then
+		return
+	end
+	size, alpha = math.max(size, 0.01), math.clamp(alpha, 0, 1)
+	local was = glowWas[e]
+	if not was then
+		was = {}
+		glowWas[e] = was
+	end
+	if not was[1] or math.abs(was[1] - size) > size * 0.005 then
+		was[1] = size
+		e.Size = NumberSequence.new(size)
+	end
+	if was[2] ~= alpha and (not was[2] or math.abs(was[2] - alpha) > 0.003 or alpha == 1 or alpha == 0) then
+		was[2] = alpha
+		e.Transparency = NumberSequence.new(alpha)
 	end
 end
 
@@ -528,6 +545,7 @@ local function placePlanet(show, planet, position: Vector3, k: number, alpha: nu
 		local d = (camera.CFrame.Position - position).Magnitude
 		local h = viewHeight(camera, d)
 		r = math.min(math.max(r, h * TUNE.minScreen / 2 * k), h * TUNE.maxScreen / 2)
+		r = math.min(r, TUNE.worldCap * show.s) -- (a far camera never makes a planet huge in the world)
 		r *= planet.shrink or 1
 	end
 	if forced then
@@ -539,7 +557,7 @@ local function placePlanet(show, planet, position: Vector3, k: number, alpha: nu
 	planet.hide += ((cover and 1 or 0) - planet.hide) * 0.35
 	-- and never a blob on the lens: gone as it comes within a few studs of this camera
 	local near = 0
-	if camera then
+	if camera and black <= 0.5 then -- (never while it is the eclipse's disc)
 		local d = (camera.CFrame.Position - position).Magnitude
 		near = 1 - smooth(TUNE.nearLens[1] * show.s, TUNE.nearLens[2] * show.s, d)
 	end
@@ -818,7 +836,7 @@ local function placeStars(show, camera: Camera, k: number, push: number, sun: Ve
 			end
 		end
 		local d = (pos - camPos).Magnitude
-		local size = math.max(star.size * show.s, viewHeight(camera, d) * TUNE.starMinScreen)
+		local size = math.min(math.max(star.size * show.s, viewHeight(camera, d) * TUNE.starMinScreen), TUNE.starCap * show.s)
 		local tw = 0.85 + 0.2 * math.sin(star.phase + now * 2.3)
 		star.part.Size = Vector3.one * size
 		star.part.CFrame = CFrame.new(pos)
@@ -883,19 +901,41 @@ local function finish(show)
 			VFX.quiet = quietBefore
 		end
 	end
-	if show.grade then
-		show.grade:Destroy()
-	end
+	-- (cut short by an error, not ended: the move still plays, so let go of what is ours to let go of;
+	-- when the move has ended, ShowDim and the ball's trail are CharacterFX's and ShowDim's again)
+	local cut = show.ctx.progress() ~= nil
 	if show.bloom then
 		show.bloom:Destroy()
 	end
-	for p in show.muted or {} do
-		p.LocalTransparencyModifier = 0
+	-- the grade and the muted parts ease back with the lighting rather than jump
+	local grade, muted = show.grade, show.muted
+	if grade or muted then
+		local from = {}
+		for p in muted or {} do
+			from[p] = p.LocalTransparencyModifier
+		end
+		if grade then
+			TweenService:Create(grade, TweenInfo.new(0.3), { Saturation = 0, Contrast = 0, Brightness = 0, TintColor = Color3.new(1, 1, 1) }):Play()
+		end
+		local t0 = os.clock()
+		local connection
+		connection = RunService.Heartbeat:Connect(function()
+			local k = math.min(1, (os.clock() - t0) / 0.3)
+			for p, v in from do
+				p.LocalTransparencyModifier = v * (1 - k)
+			end
+			if k >= 1 then
+				connection:Disconnect()
+				if grade then
+					grade:Destroy()
+				end
+			end
+		end)
 	end
-	if show.ctx.isLocal and show.dimmed and not show.released then
+	if cut and show.ctx.isLocal and show.dimmed and not show.released then
 		ShowDim.release(0.3)
 	end
-	if show.trail and show.trail.Parent then
+	if cut and show.trailOff and show.trail and show.trail.Parent then
 		show.trail.Enabled = show.trailWas
 	end
 	local folder = show.folder
@@ -1001,8 +1041,12 @@ local function step(show, dt: number): boolean
 	-- the ball's own streak would be a comet's tail on the sun: off from LIFT-OFF to the settle
 	if show.trail and show.trail.Parent then
 		local off = f >= at.takeoff and f < at.settle
-		if show.trail.Enabled == off then
-			show.trail.Enabled = not off and show.trailWas
+		if off and not show.trailOff then
+			show.trailOff, show.trailWas = true, show.trail.Enabled
+			show.trail.Enabled = false
+		elseif not off and show.trailOff then
+			show.trailOff = false
+			show.trail.Enabled = show.trailWas
 		end
 	end
 	-- the sun's heat: 0 (his ball) to 1, cooling a step a bounce after the snap
@@ -1020,7 +1064,7 @@ local function step(show, dt: number): boolean
 	-- the disc's radius as seen at the sun's distance (this camera), never under minScreen of the picture
 	local camPos = camera.CFrame.Position
 	local sunDist = (sunPos - camPos).Magnitude
-	local discAtSun = math.max(sunRadius * 1.1 * TUNE.eclipse.cover, viewHeight(camera, sunDist) * TUNE.eclipse.minScreen / 2)
+	local discAtSun = math.max(sunRadius * 1.1 * TUNE.eclipse.cover, math.min(viewHeight(camera, sunDist) * TUNE.eclipse.minScreen / 2, sunRadius * TUNE.eclipse.maxRadii))
 	-- corona: rises at totality, holds, fades with the light coming back
 	local corona = smooth(at.totality - 2, at.totality + 2, f) * (1 - smooth(at.impact + 2, at.impact + TUNE.releaseFrames, f))
 	local slideEnd = at.impact + math.max(TUNE.eclipse.slideFrames, TUNE.diamond.frames)
@@ -1058,8 +1102,7 @@ local function step(show, dt: number): boolean
 		local launch = at["launch" .. i]
 		local back = at["huss" .. i]
 		if f < born then
-			placePlanet(show, planet, show.home, 0, 1, camera, now, 0)
-			continue
+			continue -- (built transparent; nothing to place or test until it is born)
 		end
 		if not planet.hang then
 			-- born where the bounce hit: on the floor under the ball, risen to knee height
@@ -1179,7 +1222,8 @@ local function step(show, dt: number): boolean
 	end
 	-- the orbit lines: while the planets are on them
 	local lineK = smooth(at.launch1 + 4, at.lounge, f) * (1 - smooth(at.align, at.align + 6, f))
-	for i = 1, 3 do
+	local linesOn = f >= at.launch1 and f < at.align + 7
+	for i = 1, linesOn and 3 or 0 do
 		local plane = planeAt(show, f, sunPos)
 		local onIt = f >= at["launch" .. i] + 2 and 1 or 0
 		placeOrbitLine(show, i, plane, radiusAt(show, i, f), 1 - 0.7 * lineK * onIt)
@@ -1193,7 +1237,7 @@ local function step(show, dt: number): boolean
 	local wK = smooth(at.impact + Dm.frames - 1, at.impact + Dm.frames + W.frames, f)
 	if show.waveLight then
 		show.waveLight.Range = W.range * show.s * wK
-		show.waveLight.Brightness = W.brightness * math.sin(math.pi * wK) * ShowDim.boost()
+		show.waveLight.Brightness = show.ctx.isLocal and W.brightness * math.sin(math.pi * wK) * ShowDim.boost() or 0
 	end
 	if dK > 0.001 then
 		local dir = (camera.CFrame.RightVector * 0.8 + camera.CFrame.UpVector * 0.6).Unit
@@ -1220,7 +1264,9 @@ local function step(show, dt: number): boolean
 	end
 	-- the space: stars from LIFT-OFF to the light's return; the motes hang through the suspended time
 	local starK = smooth(at.takeoff, at.ignite, f) * (1 - smooth(at.impact + 4, at.huss2, f))
-	placeStars(show, camera, starK, corona, sunPos, now)
+	if f >= at.takeoff and f < at.huss2 + 1 then
+		placeStars(show, camera, starK, corona, sunPos, now)
+	end
 	local flow = 1 - 0.97 * smooth(at.takeoff, at.takeoff + 10, f) * (1 - smooth(at.impact, at.impact + 8, f))
 	show.moteFrame = (show.moteFrame or 0) + 1
 	local moteK = smooth(0, 4, f) * (1 - smooth(at.huss3, at.settle + 8, f))
@@ -1245,7 +1291,8 @@ function SolarFX.begin(ctx)
 		show.quieted = true
 		VFX.quiet = true
 	end
-	show.visual = not (DevFlags.galaxyCameraOnly or VFX.quiet)
+	-- (a client far from the performer draws none of it: its size floors would make it huge)
+	show.visual = not (DevFlags.galaxyCameraOnly or VFX.quiet) and (ctx.isLocal or (ctx.cameraDistance or 0) <= TUNE.farLimit)
 	show.at = {}
 	for name, frame in EVENT_FRAMES do
 		local seconds = clip:eventTime(name)
@@ -1257,79 +1304,85 @@ function SolarFX.begin(ctx)
 	show.bodyRay = RaycastParams.new()
 	show.bodyRay.FilterType = Enum.RaycastFilterType.Include
 	show.bodyRay.FilterDescendantsInstances = ctx.character and { ctx.character } or {}
-	if show.visual then
-		local folder = Instance.new("Folder")
-		folder.Name = "SolarFX"
-		folder.Parent = VFX.folder()
-		show.folder = folder
-		buildSun(show)
-		show.planets = { buildPlanet(show, 1), buildPlanet(show, 2), buildPlanet(show, 3) }
-		buildOrbitLines(show)
-		buildEclipse(show)
-		show.diamond = newFlare(show, TUNE.diamond.color, TUNE.diamond.glow)
-		show.spark = newFlare(show, Color3.new(1, 1, 1), TUNE.snapSpark.glow)
-		placeFlare(show.diamond, show.home, workspace.CurrentCamera, 0.1, 1)
-		placeFlare(show.spark, show.home, workspace.CurrentCamera, 0.1, 1)
-		buildStars(show)
-		buildMotes(show)
-		show.torso = ctx.character and (ctx.character:FindFirstChild("UpperTorso") or ctx.character:FindFirstChild("Torso"))
-		local holder = part(show, nil, Color3.new(1, 1, 1))
-		holder.Transparency = 1
-		local fill = Instance.new("PointLight")
-		fill.Color = TUNE.fill.color
-		fill.Brightness = 0
-		fill.Shadows = false
-		fill.Parent = holder
-		show.fill = fill
-		if ctx.character then
-			local h = Instance.new("Highlight")
-			h.Name = "SolarFill"
-			h.Adornee = ctx.character
-			h.DepthMode = Enum.HighlightDepthMode.Occluded
-			h.FillColor = TUNE.glowOnHim.color
-			h.FillTransparency = 1
-			h.OutlineTransparency = 1
-			h.Parent = show.folder
-			show.onHim = h
-		end
-		if ctx.isLocal then
-			local grade = Instance.new("ColorCorrectionEffect")
-			grade.Name = "SolarGrade"
-			grade.Parent = game:GetService("Lighting")
-			show.grade = grade
-			if not game:GetService("Lighting"):FindFirstChildOfClass("BloomEffect") then
-				local bloom = Instance.new("BloomEffect")
-				bloom.Name = "SolarBloom"
-				for key, value in TUNE.sun.bloom do
-					bloom[key] = value
-				end
-				bloom.Enabled = false
-				bloom.Parent = game:GetService("Lighting")
-				show.bloom = bloom
-			end
-			local world = workspace:FindFirstChild("World")
-			show.muted = {}
-			for _, p in world and world:GetDescendants() or {} do
-				local k = p:IsA("BasePart") and TUNE.mute[p.Name]
-				if k and (p.Position - ctx.ground).Magnitude < 160 then
-					show.muted[p] = k
+	local built, why = pcall(function()
+		if show.visual then
+			local folder = Instance.new("Folder")
+			folder.Name = "SolarFX"
+			folder.Parent = VFX.folder()
+			show.folder = folder
+			buildSun(show)
+			show.planets = { buildPlanet(show, 1), buildPlanet(show, 2), buildPlanet(show, 3) }
+			buildOrbitLines(show)
+			buildEclipse(show)
+			show.diamond = newFlare(show, TUNE.diamond.color, TUNE.diamond.glow)
+			show.spark = newFlare(show, Color3.new(1, 1, 1), TUNE.snapSpark.glow)
+			placeFlare(show.diamond, show.home, workspace.CurrentCamera, 0.1, 1)
+			placeFlare(show.spark, show.home, workspace.CurrentCamera, 0.1, 1)
+			buildStars(show)
+			buildMotes(show)
+			show.torso = ctx.character and (ctx.character:FindFirstChild("UpperTorso") or ctx.character:FindFirstChild("Torso"))
+			local holder = ctx.isLocal and part(show, nil, Color3.new(1, 1, 1))
+			if holder then
+				holder.Transparency = 1
+				local fill = Instance.new("PointLight")
+				fill.Color = TUNE.fill.color
+				fill.Brightness = 0
+				fill.Shadows = false
+				fill.Parent = holder
+				show.fill = fill
+				if ctx.character then
+					local h = Instance.new("Highlight")
+					h.Name = "SolarFill"
+					h.Adornee = ctx.character
+					h.DepthMode = Enum.HighlightDepthMode.Occluded
+					h.FillColor = TUNE.glowOnHim.color
+					h.FillTransparency = 1
+					h.OutlineTransparency = 1
+					h.Parent = show.folder
+					show.onHim = h
 				end
 			end
-			local CollectionService = game:GetService("CollectionService")
-			for tag, k in TUNE.muteTags do
-				for _, p in CollectionService:GetTagged(tag) do
-					if p:IsA("BasePart") and (p.Position - ctx.ground).Magnitude < 160 then
+			if ctx.isLocal then
+				local grade = Instance.new("ColorCorrectionEffect")
+				grade.Name = "SolarGrade"
+				grade.Parent = game:GetService("Lighting")
+				show.grade = grade
+				if not game:GetService("Lighting"):FindFirstChildOfClass("BloomEffect") then
+					local bloom = Instance.new("BloomEffect")
+					bloom.Name = "SolarBloom"
+					for key, value in TUNE.sun.bloom do
+						bloom[key] = value
+					end
+					bloom.Enabled = false
+					bloom.Parent = game:GetService("Lighting")
+					show.bloom = bloom
+				end
+				local world = workspace:FindFirstChild("World")
+				show.muted = {}
+				for _, p in world and world:GetDescendants() or {} do
+					local k = p:IsA("BasePart") and TUNE.mute[p.Name]
+					if k and (p.Position - ctx.ground).Magnitude < 160 then
 						show.muted[p] = k
 					end
 				end
+				local CollectionService = game:GetService("CollectionService")
+				for tag, k in TUNE.muteTags do
+					for _, p in CollectionService:GetTagged(tag) do
+						if p:IsA("BasePart") and (p.Position - ctx.ground).Magnitude < 160 then
+							show.muted[p] = k
+						end
+					end
+				end
 			end
+			-- the ball's own streak would be a comet's tail on the sun: off for the move
+			local ball = ctx.ball
+			show.trail = ball and ball:FindFirstChildOfClass("Trail")
 		end
-		-- the ball's own streak would be a comet's tail on the sun: off for the move
-		local ball = ctx.ball
-		local trail = ball and ball:FindFirstChildOfClass("Trail")
-		if trail then
-			show.trail, show.trailWas = trail, trail.Enabled
-		end
+	end)
+	if not built then
+		warn("[SolarFX] " .. tostring(why))
+		finish(show)
+		return
 	end
 	count += 1
 	show.bind = "SolarFX" .. count
