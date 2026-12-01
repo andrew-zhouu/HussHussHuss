@@ -119,9 +119,11 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 
 **Nothing moves a face.** The meme's exhale is a face; ours is a body. See [[HUSS Animation]].
 
-**A clip that starts straight after quick HUSS taps jumps on its first drawn frame.** The hand moved 1.6 to 2.6 studs in the lab; the Meteor Dunk does the same, so it is in how a clip is blended in, not in one move. Measured with the Tornado pilot; cause not yet found. *2026-11-30.*
-
-**A skipped cinematic's glide home can pass through the performer.** The straight line from the scripted camera to the player's own went through his head and the ball for two drawn frames in one Tornado take. *2026-11-30.*
+**The three pilots (moves 5, 7 and 8 behind their switches, on `showoff-advanced`) have these faults left,** from their builders' notes of 2026-11-30 ([[Advanced Show-Offs]], [[Playtest Log]]):
+- *Tornado Handles:* the wind bed is one looped whoosh and sounds thin; with the effects the game ran at about 43 fps in one Studio measurement; a small step in his facing at the hand-over at both ends (the HUSS stance sits a few degrees off the clip's).
+- *Galaxy Dribble:* from the low eye the moon landing reads as him lying in the air; in the swing shot he is under the aimed share of the picture and the background crowd stretches at the edges; the hands miss their targets by up to a quarter of a stud on the belt's low pushes and the palm look; the stars' orbit and births not judged frame by frame; at OVERTIME a club column at the picture's edge on one low frame.
+- *ASCENSION:* on the shoulder the right arm passes into the ball's edge, and the press sweeps the ball across his head for two or three frames; the second apex is seen from behind mid-turn; on Andrew's avatar the surfer's soles sit a hair above the ball and the seat of the sit floats a little; the shins dip into the ball on the deepest squats; OVERTIME's "NO HUSSING INDOORS" sign was not checked (not in the venue dump).
+- *All three:* the dance floor's own neon stays fairly bright while `ShowDim` darkens the party; nobody has judged them at full speed or heard them.
 
 **An asset fails to load at start:** `rbxassetid://203785492`, "Asset type does not match requested type", three times a session in the game and in the lab (*Studio output, 2026-11-24*), and still in the regression check of 2026-11-30. Two observations disagree on its cause: one entry recorded it as not traced; another, undated, attributed the same warning to the test account's avatar, not the game, and called it safe to ignore. Neither was confirmed: the cause is not settled.
 
@@ -136,8 +138,6 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 ## In the tooling
 
 **`tools/lab/sight.py` can pick the previous frame's camera from a keys file.** A key time rounded to five decimals can fall just after its frame, so that frame is checked with the camera before it. Found by two agents in the concept round of 2026-11-30, who wrote exact frame times in their own keys files; the tool itself is unchanged. *2026-11-30.*
-
-**`tools/lab/sight.py` treats the ball as a point,** never as something that hides the body: a large ball between the lens and the performer is not reported. Matters for a move whose ball grows. *Found in the foundations prototype, 2026-11-30; the tool is unchanged.*
 
 **A Studio recording stops at thirty seconds.** Plan takes to fit. See [[Animation Lab]].
 

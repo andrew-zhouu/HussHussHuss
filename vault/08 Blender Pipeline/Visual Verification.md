@@ -110,7 +110,7 @@ A schematic set in Blender is not the venue. These tools test a camera against t
 
 A rebuilt move is recorded next to the move as it was, from the same cameras. For the Meteor Dunk the new move is the default and the old one is its rollback (`DevFlags.meteorDunkLegacy`); while it was a pilot the switch worked the other way round. Andrew asked that old and new stay comparable until each replacement is approved ([[Decision Log]]).
 
-- **The switch:** `meteor old` and `meteor new` on the dev link (client), or F8 in a Studio playtest, in the game and in the [[Animation Lab]]. `meteor` alone says which version plays and which venues the clip has a camera for.
+- **The switch:** `meteor old` and `meteor new` on the dev link (client), or Shift+F8 in a Studio playtest (F8 steps through the three pilots), in the game and in the [[Animation Lab]]. `meteor` alone says which version plays and which venues the clip has a camera for.
 - **Camera-only mode:** `meteor camera on` plays the Meteor Dunk with every effect in the game off for the move (its own, the shared impact, the crowd's confetti, the CO2 jets, the ball's trail; the sounds stay), so particles cannot hide a camera problem in a recording.
 - **In the lab:** `venue party` or `venue overtime` picks which of the clip's cameras and which venue's limits apply; `cam clip` looks through the clip's own camera; `cam ground` and `cam flight` are two fixed cameras for a move that flies, one at the stage's edge and one side-on holding the whole flight.
 - **Before and after:** with the new move switched out, slowed previews of the old moves are compared frame by frame with recordings made before the change, to show that nothing else moved.

@@ -10,6 +10,13 @@ sources:
   - StarterPlayerScripts/Client/ShowAnim.luau
   - StarterPlayerScripts/Client/VFX.luau
   - StarterPlayerScripts/Client/MeteorFX.luau
+  - StarterPlayerScripts/Client/TornadoFX.luau
+  - StarterPlayerScripts/Client/GalaxyFX.luau
+  - StarterPlayerScripts/Client/AscensionFX.luau
+  - StarterPlayerScripts/Client/ShowDim.luau
+  - assets/blender/animations/tornado_handles.py
+  - assets/blender/animations/galaxy_dribble.py
+  - assets/blender/animations/ascension.py
   - ReplicatedStorage/Shared/WorldSpec.luau
   - ReplicatedStorage/Shared/DevFlags.luau
   - ReplicatedStorage/Shared/Config.luau
@@ -121,7 +128,7 @@ How it is tested: both venues' real geometry is dumped from the running game (`r
 > [!success] Implemented on the `showoff-advanced` branch, 2026-11-30, and approved by Andrew; not on `main`
 > He played the pilot himself (F8) and approved it as the production move: *"It's a huge improvement over the original, and I'm approving it as the new production version."* ([[Decision Log]]). Move 6 now plays the `MeteorDunk` clip, with its camera per venue and `MeteorFX`'s effects and sound, in every game and through ordinary play, with nothing to switch on. The Studio-only pilot switch is gone. A focused regression check in the running playtest passed ([[Playtest Log]]).
 >
-> **The rollback:** `DevFlags.meteorDunkLegacy` in [DevFlags.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ReplicatedStorage/Shared/DevFlags.luau), off by default. On, move 6 is the previous procedural move. It is honoured in every game, so setting it in the file rolls production back. In a Studio playtest F8 or the dev link (`client meteor old|new`) flips it for the session, and the [[Animation Lab]] has the same command and key. `DevFlags.meteorCameraOnly` (the move without its own effects, for camera recordings) is kept, Studio only.
+> **The rollback:** `DevFlags.meteorDunkLegacy` in [DevFlags.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ReplicatedStorage/Shared/DevFlags.luau), off by default. On, move 6 is the previous procedural move. It is honoured in every game, so setting it in the file rolls production back. In a Studio playtest Shift+F8 (F8 now steps through the three pilots) or the dev link (`client meteor old|new`) flips it for the session, and the [[Animation Lab]] has the same command and key. `DevFlags.meteorCameraOnly` (the move without its own effects, for camera recordings) is kept, Studio only.
 
 **The idea** (unchanged). The move travels the line of three circles: he points at the sky, launches up through the ring, hangs in front of the moon, sets the ball alight, and comes back down the same line with the burning ball leading, through the ring, into the stage. Then he pounds the burning ball, puts the fire out with a HUSS, and points back at where he came from.
 
@@ -181,7 +188,7 @@ The procedural moves (1, 2 and 3 after their front view, and 5, 7 and 8) share `
 ## The directions for the other three
 
 > [!todo] Planned: approved by Andrew on 2026-11-30 ([[Decision Log]], "The three directions are approved; cinematics become skippable; one move at a time, the Tornado first")
-> He approved the three recommended directions (*The Eye*, *First Light*, *The Mirror Ball*) after the concept round, with notes for each move, the order Tornado, Galaxy, ASCENSION, one move at a time, and the mechanics the game lacked prototyped first (see The foundations). Nothing of the three moves is in the game yet. The direction document and the references (43 pages read, three more on lifting round stones added afterwards, with what could not be verified) are local: `review/showoff-advanced/directions/DIRECTIONS.md` and `research/REFERENCES.md`. The text below is the directions as they were put to him; his notes on each are in the Decision Log entry.
+> He approved the three recommended directions (*The Eye*, *First Light*, *The Mirror Ball*) after the concept round, with notes for each move, the order Tornado, Galaxy, ASCENSION, one move at a time, and the mechanics the game lacked prototyped first (see The foundations). Since then the three exist as pilots behind switches (see Production: the three pilots). The direction document and the references (43 pages read, three more on lifting round stones added afterwards, with what could not be verified) are local: `review/showoff-advanced/directions/DIRECTIONS.md` and `research/REFERENCES.md`. The text below is the directions as they were put to him; his notes on each are in the Decision Log entry.
 
 **The four as a set.** The escalation is in how much of the world answers him (the stage, the sky, space, the whole party), not in how high he goes. No two moves share a climax camera or a signature silhouette; no frame is blank; the body carries each move with the effects off.
 
@@ -213,7 +220,7 @@ The procedural moves (1, 2 and 3 after their front view, and 5, 7 and 8) share `
 
 ## The foundations: a body turn, a ball's size, standing on the ball
 
-> [!success] Implemented on the `showoff-advanced` branch, 2026-11-30; not on `main`, and used by no move in the game yet
+> [!success] Implemented on the `showoff-advanced` branch, 2026-11-30; not on `main`; used since by the three pilots (Studio only)
 > Asked for by Andrew before any detailed choreography ([[Decision Log]]). Built and measured in the [[Animation Lab]] with prototype clips that only the lab loads; an independent code review read it. Nothing of it was judged at full speed by a person ([[Playtest Log]], [[Verification Status]]). How an author uses each is in [[Animation Clip Pipeline]].
 
 - **A turn of the whole body inside a clip.** The root part still never moves; the turn is carried by the hips joint, and the feet, hands and IK poles are placed in root space turned with it (`huss_anim.Facing`). The exporter needed no change. Measured on `proto_turn.py`, which turns through a quarter, a half and a fast spin.
@@ -222,20 +229,46 @@ The procedural moves (1, 2 and 3 after their front view, and 5, 7 and 8) share `
 - **A performer on the ball** (`ball.under`, keyed by `Take.ball_under`). While it is on, the game puts the ball's top under his real soles, so a rider stands on it on any avatar; the ball never goes below the floor. A performer hanging from the ball needs no new field: a held ball with a grip keyed every frame does it.
 - Clips without the new tracks export byte for byte as before: the Windmill Dunk and the Meteor Dunk were re-exported and did not change.
 
-> [!todo] Planned: still missing
-> - Dimming the whole venue beyond the stage lights that `WorldFX.showLights` fades today (*First Light*, *The Mirror Ball*).
-> - The mirror ball's beams (*The Mirror Ball*).
-> - A small, crisp star emitter (*First Light*).
-> - An altitude rule for a ridden ball: `clip:keepAltitude` breaks a ridden ball that lands on the floor, so ASCENSION's ridden part needs another rule ([[Animation Clip Pipeline]], Limits).
+> [!todo] Planned: what was missing then
+> - Dimming the whole venue: since built as `ShowDim` (see Production: the three pilots).
+> - The mirror ball's beams and a small star: since built inside `AscensionFX` and `GalaxyFX`.
+> - An altitude rule for a ridden ball: `clip:keepAltitude` breaks a ridden ball that lands on the floor. ASCENSION avoids it by scaling everything with the character; no such rule is built ([[Animation Clip Pipeline]], Limits).
 > - For *The Conductor* (not chosen), lifting crowd figures.
 
-## Production
+## Production: the three pilots
 
-> [!todo] In progress on `showoff-advanced` (2026-11-30). No new move is finished.
-> The three moves are being built at the same time, one workstream each, implementation first ([[Decision Log]], "Ship the animations"). Each sits behind a switch in `DevFlags.luau` that is off by default and read only in Studio (`tornadoPilot`, `galaxyPilot`, `ascensionPilot`; F8 in a Studio playtest steps through them); with its switch off a move is exactly the old one. Each has a camera-only switch as the Meteor Dunk has.
-> - **Tornado Handles, *The Eye*:** its motion and camera exist as a clip (`tornado_handles.py`, `TornadoHandles.luau`) that plays in the game behind `tornadoPilot`. Measured in the lab and at both venues on the second export ([[Playtest Log]]): the body follows the clip, the statue does not move, feet and ball land together, no frame has the party's sign or the gate's beam in it up to the size cap. Four defects found there are being fixed in a third export: a snap in the last frames (the turn back ran into the clip's end blend), the ball in front of the face during the strokes on a real avatar, a stutter in the camera after the pound, and the ball passing through the legs on a few frames. Its effects and sound are not built.
-> - **Galaxy Dribble, *First Light*** and **ASCENSION, *The Mirror Ball*:** nothing in the game yet beyond their switches and empty effects modules.
-> - A move's entry may now set how long its clip blends in and out (`clipBlendIn`, `clipBlendOut` in `CharacterFX.luau`): a clip has to face the stance's way throughout its end blend, because the joints are blended the short way round.
+> [!success] Implemented on `showoff-advanced` as pilots, 2026-11-30; not on `main`, and none is the production move
+> Built in parallel, one workstream each ([[Decision Log]], "Ship the animations"). Each move is a clip with a camera per venue plus an effects module, behind a switch in [DevFlags.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ReplicatedStorage/Shared/DevFlags.luau) that is off by default and read only in Studio: `tornadoPilot` (move 5), `galaxyPilot` (move 7), `ascensionPilot` (move 8). With a switch off the move is exactly the old procedural one. In a Studio playtest F8 steps through them (all off, Tornado, Galaxy, ASCENSION, all off); the dev link has `tornado|galaxy|ascension on|off|status` and `<name> camera on|off` (the move with none of its own effects). The wiring is `pilot()` and `Moves.PILOTS` in [Moves.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/Moves.luau). All three wait for Andrew to play them. What was measured is in [[Playtest Log]].
+
+**Tornado Handles, *The Eye*** ([tornado_handles.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/assets/blender/animations/tornado_handles.py), [TornadoFX.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/TornadoFX.luau)).
+- **As built:** a wind check, the ball pounded into the floor, one lap of the ball at the ankles, the knees and the waist and two overhead that drag him into a spin; he stamps to a stop and stands dead still in the eye, the ball spinning on a fingertip. Then a wind-up, the pound in a sumo squat, a turning rise, the catch on the finger, three strokes for the HUSS beats with his back to the crowd, the weather presenter, one spin back to the stance. One unbroken camera take per venue.
+- **Effects and sound:** a ribbon behind the ball; seven rings of wind laid by the laps that breathe out into a funnel; dust bands on the floor; confetti drawn in; the venue a little darker (`ShowDim`). In the eye nothing new is born. On the pound the rings fall and run out along the floor as fronts, with straight streaks of dust. Each client hides the parts of a ring that cross him from its own camera. The game's own sounds, with a looped whoosh as a wind bed that follows the ball's speed.
+- **Where it differs from the approved direction** (the lead's calls, [[Decision Log]], "The three directions are approved"): one lap per level instead of up to two; the eye held still and seen from the opening camera's position, not from high above; the impact two frames later; the wind check with the left hand and a bent elbow; the pound as a sumo squat with the ball rebounding free; one closed clockwise orbit that stops when he stops; a mirrored ending that follows from the left hand. Why: Andrew's notes on stillness, readable ball handling and the overhead camera.
+- **Known faults:** the wind bed is one looped whoosh and sounds thin (a licensed wind loop is the lead's call); the game ran at about 43 frames a second with the effects in one Studio measurement; a small step in his facing at the hand-over at both ends (the HUSS stance sits a few degrees off the clip's).
+
+**Galaxy Dribble, *First Light*** ([galaxy_dribble.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/assets/blender/animations/galaxy_dribble.py), [GalaxyFX.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/GalaxyFX.luau)).
+- **As built:** he turns to the lens and presses the lights down; three loping bounces, each leaving a star; the ball stops dead in the air; his pat misses it, he looks up, jumps, hangs from it and swings round it one and a half turns like a gymnast on a bar into a handstand on top; he tips off with it and throws it down two-handed. That is FIRST LIGHT: two arms of star points unroll flat across the stage round a warm core, with a faint scatter past the rim, while he floats and sinks in a moon landing. Three pounds leave three stars in a row; a bow and the turn back.
+- **Effects and sound:** the venue darkens a step per bounce and stays dark through FIRST LIGHT; a warm light on the still ball; the three stars circle the ball and wind into it; a slight violet grade. A rising note per bounce, silence at the stop, a deep note and a shimmer on FIRST LIGHT.
+- **Where it differs:** three stars, the miss, the hang and the giant swing into a handstand instead of the poke and the one-arm freeze (the lead's call, [[Decision Log]], "Ship the animations": it reads at any angle). Filmed from the gate's side of the stage, so the gate is behind the lens. After the impact the camera rises behind and above him, because from a low eye the spiral flattens into rows.
+- **Known faults:** from the low eye the moon landing reads as him lying in the air; in the swing shot he is under the aimed share of the picture and the background crowd stretches at the edges (a wide lens); the hands miss their targets by a tenth to a quarter of a stud on the belt's low pushes and the palm look; the stars' orbit and births were not judged frame by frame; at OVERTIME a club column shows at the edge on one low frame.
+
+**ASCENSION, *The Mirror Ball*** ([ascension.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/assets/blender/animations/ascension.py), [AscensionFX.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/AscensionFX.luau)).
+- **As built:** a strongman's stone lift (set down, into the lap, onto the right shoulder, pressed overhead), the ball growing at each stage. At the lockout it is a mirror ball under a pin spot while the venue goes dark, with thin beams turning with it. It rises with him hanging from one hand; he runs up the turning ball, crouches on top, calls the beams up, jumps, and ball and rider drop into the stage. Three bounces, three landings (a wide squat, a low surfer's lunge in profile, sitting with arms crossed); the ball shrinks, he slides off and catches it on his palm without looking. One cut, on the held lockout.
+- **Effects and sound:** on the drop every light comes back at once, the beams double, rings of light run out through the crowd, the crowd's wave starts from the contact point and the game's impact fires the cannons and jets; a ring and a swell of light on each landing; the beams fold back into the ball as it shrinks. Each client drops any beam that points at its lens or passes close to the line from its lens to his chest. The game's own sounds.
+- **Where it differs:** everything scales with the character, the rise included (the held ball follows his real hand, the ridden ball his real soles), because a fixed height breaks a ridden ball that lands (the lead's call, [[Decision Log]], "Ship the animations"); he runs up the turning ball to get on top; three different landings, for Andrew's note on weak landings; the mirror ball is the game's own ball turned silver metal, with a tile grid and glinting facets built from parts.
+- **Known faults:** on the shoulder the right arm passes into the ball's edge, and the press sweeps the ball across his head for two or three frames; the second apex is seen from behind mid-turn; on Andrew's avatar the surfer's soles sit a hair above the ball and the seat of the sit floats a little; the shins dip into the ball on the deepest squats on top; OVERTIME's "NO HUSSING INDOORS" sign is not in the venue dump, so it was not checked.
+
+**Shared pieces** (on the branch, used by the pilots):
+- **[ShowDim.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/ShowDim.luau)** dims a venue for the performer's own client only: the venue's show lights, the ambient light and the camera's exposure, so neon and lit windows go dark too. It lets go by itself when the move ends, is skipped or he dies; Reduce Effects halves it. His key light is raised by `ShowDim.boost()`, and a move's own lights multiply their brightness by it to keep their level. The party's neon dance floor stays fairly bright.
+- **Clip blends per move:** an entry may set `clipBlendIn` and `clipBlendOut` (`CharacterFX`). The three pilots end on a two-frame blend and hold the exact stance on their last frames, because the joints blend the short way round: a clip must face the stance's way before its end blend.
+- **A clip started while the HUSS stance is on screen** blends in from the pose drawn at that moment (`CharacterFX.playMove`), which removed the jump on its first frame after quick HUSS taps.
+- **In a letterboxed cinematic the INSPIRED counter sits in the top bar,** out of the picture (`Hud.placeCinematicText`). A skip's glide home keeps a distance from his body that grows with his size ([[Show-Off Cinematics]]).
+
+> [!warning] Unverified
+> - **Nobody has judged any of the three at full speed in person.** The lead read 30 fps Studio recordings and frame sheets.
+> - **The sound has not been heard** (Studio recordings here are silent).
+> - **Two players in one server** were not tested; what others see is from the code.
+> - **Devices:** screen shapes by projection only; frame rate measured only in Studio.
 
 ## Agreed for the whole pass
 
