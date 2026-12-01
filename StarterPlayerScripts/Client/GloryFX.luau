@@ -45,9 +45,11 @@ local GloryFX = {}
 
 local TUNE = {
 	-- the ball
-	gold = Color3.fromRGB(204, 154, 52), -- a shaded metal body with a real highlight, not a flat neon disc
-	goldMaterial = Enum.Material.Metal,
-	goldReflectance = 0.22,
+	gold = Color3.fromRGB(200, 146, 48), -- a shaded metal body with a real highlight, not a flat neon disc
+	goldMaterial = Enum.Material.SmoothPlastic, -- (Metal and Foil render as a flat disc under the venue's lights)
+	goldReflectance = 0,
+	glint = 0.25, -- the highlight on the disc (transparency), up and to the left for the lens
+	shade = Color3.fromRGB(120, 74, 18), -- the shadowed side: a dark gold sphere showing past the edge
 	seam = Color3.fromRGB(255, 232, 178), -- fine bright lines (Neon)
 	ballLight = 1.4, -- its own warm light (x ShowDim.boost()); kept low so the wings never blow out
 	ballLightRange = 4, -- x ball diameter
@@ -69,9 +71,7 @@ local TUNE = {
 	venueScale = { party = 1, overtime = 1 },
 	-- the room: the wings' span is limited by what is round the ball (strings of bulbs, the gate's sign,
 	-- walls, CO2 jets), eased; they grow to the full span as the ball rises clear
-	roomMargin = 0.5, -- studs x scale kept clear
-	roomDepth = 0.9, -- x diameter: what lies this far in front of or behind the wings' plane counts
-	roomSteep = 72, -- degrees: what lies more steeply above or below the ball than this does not limit the span
+	roomMargin = 0.75, -- studs x scale kept clear
 	spanMin = 0.3,
 	spanGrow = 8, -- frames to grow to a larger span
 	spanShrink = 2.5, -- frames to shrink to a smaller one
@@ -89,7 +89,7 @@ local TUNE = {
 	poolAlpha = 0.72,
 	poolLight = 2.2,
 	motes = 26, -- a second
-	rimLight = 1.4,
+	rimLight = 0.9,
 	-- the rays of the glory
 	rays = 22,
 	rayLength = { 2.2, 5.2 }, -- x ball radius, uneven
@@ -372,6 +372,20 @@ local function build(show)
 	show.glow = glow
 	-- the flood: a bright latitude that runs up the ball
 	show.flood = part(show, "GloryFlood", Enum.PartType.Cylinder, Color3.fromRGB(255, 240, 200))
+	-- the gold disc's shading, its highlight and its seams (the ball's own seams do not grow with it)
+	local function blob(name: string, color: Color3, material: Enum.Material): BasePart
+		local b = part(show, name, nil, color, material)
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = b
+		return b
+	end
+	show.glint = blob("GloryGlint", Color3.fromRGB(255, 240, 200), Enum.Material.Neon)
+	show.shade = blob("GloryShade", TUNE.shade, Enum.Material.SmoothPlastic)
+	show.goldSeams = {}
+	for i = 1, 2 do
+		show.goldSeams[i] = part(show, "GlorySeam", Enum.PartType.Cylinder, TUNE.seam)
+	end
 	-- the column: three nested camera-facing bands behind him, the pool at its foot, the motes
 	show.column = {}
 	for i = 1, 3 do
@@ -426,7 +440,7 @@ local function build(show)
 	-- his rim light
 	show.rim = part(show, "GloryRim", nil, Color3.new(), Enum.Material.SmoothPlastic)
 	local rim = Instance.new("PointLight")
-	rim.Range = 9 * s
+	rim.Range = 6 * s
 	rim.Brightness = 0
 	rim.Color = Color3.fromRGB(255, 226, 170)
 	rim.Shadows = false
@@ -483,59 +497,85 @@ local function wingPose(show, f: number)
 end
 
 -- The room ------------------------------------------------------------------------------------------
--- What stands round the stage above its floor (the venue's own parts, queryable or not), as boxes.
+-- What the wings could touch round the stage: at the party its strings of bulbs (wires and bulbs) and the
+-- gate; at OVERTIME its walls, columns and CO2 jets. Each part is kept as points along its longest
+-- side, a stud or less apart, with the radius of its other two.
+local ROOM = {
+	party = { "Wire", "Bulb", "Gate", "Sign" },
+	overtime = { "Wall", "Column", "Co2", "Led" },
+}
+
 local function gatherRoom(show)
 	local ctx = show.ctx
-	local venueName = ctx.venue == "overtime" and "Overtime" or "Party"
+	local venue = ctx.venue == "overtime" and "overtime" or "party"
 	local world = workspace:FindFirstChild("World")
-	local root = world and world:FindFirstChild(venueName)
+	local root = world and world:FindFirstChild(venue == "overtime" and "Overtime" or "Party")
 	show.room = {}
 	if not root then
 		return
 	end
+	local names = ROOM[venue]
 	local centre = ctx.ground
-	local reach = 80 * show.s
+	local reach = 60 * show.s
 	for _, item in root:GetDescendants() do
 		if item:IsA("BasePart") and item.Transparency < 0.95 then
+			local wanted = false
+			for _, name in names do
+				if string.find(item.Name, name, 1, true) then
+					wanted = true
+					break
+				end
+			end
 			local cf, size = item.CFrame, item.Size
-			local half = Vector3.new(
-				math.abs(cf.RightVector.X) * size.X + math.abs(cf.UpVector.X) * size.Y + math.abs(cf.LookVector.X) * size.Z,
-				math.abs(cf.RightVector.Y) * size.X + math.abs(cf.UpVector.Y) * size.Y + math.abs(cf.LookVector.Y) * size.Z,
-				math.abs(cf.RightVector.Z) * size.X + math.abs(cf.UpVector.Z) * size.Y + math.abs(cf.LookVector.Z) * size.Z) / 2
-			local top = cf.Position.Y + half.Y
-			local flat = Vector3.new(cf.Position.X - centre.X, 0, cf.Position.Z - centre.Z)
-			if top > show.floorY + 1.2 * show.s and flat.Magnitude - math.max(half.X, half.Z) < reach then
-				table.insert(show.room, { cf = cf, half = size / 2 })
+			if wanted and (Vector3.new(cf.Position.X - centre.X, 0, cf.Position.Z - centre.Z)).Magnitude - size.Magnitude / 2 < reach then
+				-- along its longest side
+				local axis, long, r
+				if size.X >= size.Y and size.X >= size.Z then
+					axis, long, r = cf.RightVector, size.X, math.max(size.Y, size.Z) / 2
+				elseif size.Y >= size.Z then
+					axis, long, r = cf.UpVector, size.Y, math.max(size.X, size.Z) / 2
+				else
+					axis, long, r = cf.LookVector, size.Z, math.max(size.X, size.Y) / 2
+				end
+				local steps = math.max(1, math.ceil(long / 0.75))
+				for k = 0, steps do
+					table.insert(show.room, { p = cf.Position + axis * (long * (k / steps - 0.5)), r = r })
+				end
 			end
 		end
 	end
 end
 
--- The share of the full span the room allows round the ball this frame (0..1).
+-- The share of the full span the room allows this frame (0..1): the wings' real volume in the pose of
+-- the last frame (GloryWings: box, the right wing in the ball's frame at the span it was drawn with),
+-- scaled to the full span about its root, against the room's points, with a margin.
 local function roomFor(show, base: CFrame, D: number): number
 	local T = TUNE
-	local c = base.Position
-	local n = base.LookVector
-	local full = GloryWings.TUNE.reach * D
-	local root = 0.4 * D
+	local box = show.wings and show.wings.box
+	if not box or not show.room then
+		return 1
+	end
+	local k = math.max(0.05, box.scale) -- the share of the full span the box was drawn at
+	local root = box.root
+	local function full(v: number, r: number): number
+		return r + (v - r) / k
+	end
+	local xmax = full(box.xmax, root.X)
+	local ymin, ymax = full(box.ymin, root.Y), full(box.ymax, root.Y)
+	local zmin, zmax = full(box.zmin, root.Z), full(box.zmax, root.Z)
 	local margin = T.roomMargin * show.s
-	local steep = math.sin(math.rad(T.roomSteep))
 	local allowed = 1
+	local reach2 = (xmax + 2 * margin) ^ 2 + math.max(ymax * ymax, ymin * ymin)
+	local c = base.Position
 	for _, o in show.room do
-		-- the box's closest point to the ball's centre
-		local p = o.cf:PointToObjectSpace(c)
-		local h = o.half
-		local q = o.cf:PointToWorldSpace(Vector3.new(math.clamp(p.X, -h.X, h.X), math.clamp(p.Y, -h.Y, h.Y), math.clamp(p.Z, -h.Z, h.Z)))
-		local v = q - c
-		local d = v.Magnitude
-		if d < full + margin then
-			local across = math.abs(v:Dot(n))
-			if across < T.roomDepth * D then
-				local inPlane = v - n * v:Dot(n)
-				local dist = inPlane.Magnitude
-				local up = dist > 1e-3 and math.abs(inPlane.Y) / dist or 1
-				if up < steep or dist < 0.9 * D then
-					allowed = math.min(allowed, (dist - margin - root) / (full - root))
+		local d = o.p - c
+		if d:Dot(d) < reach2 + 4 then
+			local q = base:PointToObjectSpace(o.p)
+			local m = margin + o.r
+			if q.Y > ymin - m and q.Y < ymax + m and q.Z > zmin - m and q.Z < zmax + m then
+				local ax = math.abs(q.X)
+				if ax < xmax + m then
+					allowed = math.min(allowed, (ax - m - root.X) / math.max(0.01, xmax - root.X))
 				end
 			end
 		end
@@ -622,7 +662,7 @@ local function stepLight(show, f: number, lens: Vector3)
 	end
 	-- his rim light, above and behind him from the lens
 	local rimOn = smooth(at.gold, at.gold + 4, f) * (1 - smooth(at.impact, at.impact + 4, f))
-	show.rim.CFrame = CFrame.new(him + away * 2.5 * s + Vector3.new(0, 3 * s, 0))
+	show.rim.CFrame = CFrame.new(him + away * 1.6 * s - Vector3.new(0, 0.5 * s, 0)) -- behind his back, below the ball
 	show.rimLight.Brightness = TUNE.rimLight * rimOn * boost
 	-- the rays: from behind the disc, in the plane facing this lens
 	local rays = smooth(at.glory, at.glory + 4, f) * (1 - smooth(at.take, at.take + 6, f))
@@ -675,7 +715,27 @@ local function step(show, dt: number)
 		if trail and trail.Enabled and f >= at.gold - 1 then
 			trail.Enabled = false
 		end
-		goldLook(show, smooth(at.gold, at.gold + TUNE.floodFrames, f) * (1 - smooth(at.fold, at.fold + 6, f)))
+		local goldK = smooth(at.gold, at.gold + TUNE.floodFrames, f) * (1 - smooth(at.fold, at.fold + 6, f))
+		goldLook(show, goldK)
+		do
+			-- the disc's highlight (toward this lens, up and to the left), its shadowed side, its seams
+			local c, r = show.ballPos, ball.Size.X / 2
+			local face = CFrame.lookAt(c, lens)
+			local on = goldK > 0.5
+			local dir = face:VectorToWorldSpace(Vector3.new(-0.35, 0.45, -0.82).Unit)
+			show.glint.Size = Vector3.new(r * 0.5, r * 0.32, r * 0.08)
+			show.glint.CFrame = CFrame.lookAt(c + dir * r, c + dir * r * 2) * CFrame.Angles(0, 0, math.rad(35))
+			show.glint.Transparency = on and TUNE.glint or 1
+			show.shade.Size = Vector3.one * r * 2.02
+			show.shade.CFrame = CFrame.new(c + face:VectorToWorldSpace(Vector3.new(0.12, -0.16, 0.06)) * r)
+			show.shade.Transparency = on and 0 or 1
+			local turn = ball.CFrame - ball.Position
+			for i, seam in show.goldSeams do
+				seam.Size = Vector3.new(0.03 * r + 0.02, r * 2.015, r * 2.015)
+				seam.CFrame = CFrame.new(c) * turn * (i == 1 and CFrame.Angles(0, math.rad(90), 0) or CFrame.Angles(0, 0, math.rad(90)))
+				seam.Transparency = on and 0 or 1
+			end
+		end
 		show.anchor.CFrame = CFrame.new(show.ballPos)
 		local points = bodyPoints(show)
 		-- the wings' frame: on the ball, facing the crowd's way turned toward this lens
@@ -704,6 +764,9 @@ local function step(show, dt: number)
 		end
 		show.span = span
 		pose.span = span
+		if f >= at.spread and f < at.fold then
+			show.spans.least = math.min(show.spans.least or 1, math.floor(span * 100 + 0.5) / 100)
+		end
 		for _, name in { "spread", "glory", "impact", "huss1", "huss2", "huss3" } do
 			if not show.spans[name] and f >= at[name] then
 				show.spans[name] = math.floor(span * 100 + 0.5) / 100
@@ -763,7 +826,7 @@ local function finish(show)
 	if show.ctx.isLocal and show.spans and RunService:IsStudio() then
 		-- the span the room allowed at the beats (Studio only: for the venue checks)
 		local parts = {}
-		for _, name in { "spread", "glory", "impact", "huss1", "huss2", "huss3" } do
+		for _, name in { "spread", "glory", "impact", "huss1", "huss2", "huss3", "least" } do
 			table.insert(parts, name .. " " .. tostring(show.spans[name]))
 		end
 		print(string.format("[GloryFX] span at scale %.2f %s: %s", show.s, tostring(show.ctx.venue), table.concat(parts, ", ")))

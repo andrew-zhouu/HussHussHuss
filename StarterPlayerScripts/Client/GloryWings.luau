@@ -369,6 +369,7 @@ local function compute(self, t: number, base: CFrame, diameter: number, now, dt:
 	local cframes = self.cframes
 	local sizes = {}
 	local feathers = {}
+	local xmin, xmax, ymin, ymax, zmin, zmax = math.huge, -math.huge, math.huge, -math.huge, math.huge, -math.huge
 	for i, e in self.elements do
 		local bone = bones[e.bone]
 		local cf
@@ -404,9 +405,21 @@ local function compute(self, t: number, base: CFrame, diameter: number, now, dt:
 			sizes[i] = Vector3.new(L, e.width * G, T.thick * G)
 		end
 		cf = cf + shift
+		-- its box in the ball's frame (the real extents of the oriented blade)
+		local pos, h = cf.Position, sizes[i] / 2
+		local rx, ry, rz = cf.XVector, cf.YVector, cf.ZVector
+		local ex = math.abs(rx.X) * h.X + math.abs(ry.X) * h.Y + math.abs(rz.X) * h.Z
+		local ey = math.abs(rx.Y) * h.X + math.abs(ry.Y) * h.Y + math.abs(rz.Y) * h.Z
+		local ez = math.abs(rx.Z) * h.X + math.abs(ry.Z) * h.Y + math.abs(rz.Z) * h.Z
+		xmin, xmax = math.min(xmin, pos.X - ex), math.max(xmax, pos.X + ex)
+		ymin, ymax = math.min(ymin, pos.Y - ey), math.max(ymax, pos.Y + ey)
+		zmin, zmax = math.min(zmin, pos.Z - ez), math.max(zmax, pos.Z + ez)
 		cframes[i] = base * cf
 		cframes[i + n] = base * mirror(cf)
 	end
+	-- the right wing's volume in the ball's frame, and the share of the full span it was drawn at
+	self.box = { xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax, zmin = zmin, zmax = zmax, root = root * D,
+		scale = G / (D * (0.05 + 0.95 * size)) }
 	-- sizes only when the scale changes
 	local key = math.floor(G * 400 + 0.5)
 	if key ~= self.sizeKey then
