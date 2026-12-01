@@ -851,6 +851,9 @@ Moves.list = {
 	},
 	{
 		pose = galaxy,
+		-- The pilot clip (GalaxyDribble) holds the exact stance on its last frames, facing the crowd:
+		-- its end blend is the last two (CharacterFX: clipBlendOut).
+		clipBlendOut = 2 / 30,
 		-- The sky: planets come out with a shimmer, the stars chime, the hit is an orchestra.
 		trail = 0.6,
 		cues = {
