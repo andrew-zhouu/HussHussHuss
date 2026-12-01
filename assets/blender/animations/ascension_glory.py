@@ -1002,7 +1002,7 @@ EVENTS = {"takeoff": 12, "stage1": SET_DOWN, "lap": LAP - 2, "shoulder": SHOULDE
           "shiver": SHIVER, "unfurl": UNFURL, "spread": SPREAD, "beat1": BEAT1, "toes": TOES_G, "beat2": BEAT2,
           "letgo": LETGO_G, "rise": RISE, "glory": GLORY, "take": TAKE, "dive": DIVE, "brake": BRAKE, "impact": LAND,
           "huss1": HUSS[0], "huss2": HUSS[1], "huss3": HUSS[2], "fold": FOLD, "catch": CATCH}
-HOVER = V(0.0, 8.95, 3.95)                                 # the base of his neck, on the line from the lens                                  # the ball behind his head at THE GLORY (the lens decides it)
+HOVER = V(0.0, 18.0, 3.5)                                  # a sun above him: for the glory's lens 1.2 over the top of his head, 3.5 behind
 HOLDS = [(0, 1, True), (LETGO_G - 1, 1, False), (LETGO_G + 1, 0, True), (TAKE + 4, 0, False), (TAKE + 7, 1, True),
          (155, 1, False), (157, 0, True), (CATCH, 1, True)]
 
@@ -1027,7 +1027,7 @@ def axis(f):
     return Vector((0.0, 0.0, DRIFT * smooth(72, 92, f) * (1 - smooth(106, 122, f))))
 
 
-DRIFT = 1.8
+DRIFT = 1.0
 
 
 def size(f):
@@ -1050,11 +1050,11 @@ def path_his(f):
     if f <= 44:
         return _path_lift(f)
     if f <= LETGO_G + 1:                                   # the dangle: the ball surges on each downstroke
-        y = track({48: 8.1, BEAT1: 8.25, 61: 9.25, 64: 9.15, 68: 9.05, BEAT2: 9.0, 77: 10.5}, f)
+        y = track({48: 8.1, BEAT1: 8.25, 61: 9.6, 64: 9.5, 68: 9.4, BEAT2: 9.35, LETGO_G: 12.2, 77: 12.8}, f)
         return V(0.0, y, 0.0)
     if f <= TAKE + 6:                                      # it rises faster than he does and goes behind him; then over his head
-        y = track({LETGO_G + 1: 10.5, 78: 11.2, 80: 11.5, 82: 11.4, RISE: 10.4, 92: 9.3, GLORY: HOVER.y, TAKE: HOVER.y, 106: 10.4, 108: 12.5, 110: 12.4}, f)
-        z = track({LETGO_G + 1: 0.0, 78: 0.9, 80: 2.0, 84: 3.0, RISE: 3.7, 92: 4.0, GLORY: HOVER.z, TAKE: HOVER.z, 106: 3.7, 108: 1.6, 110: 0.2}, f)
+        y = track({LETGO_G + 1: 12.8, 78: 13.2, 80: 13.8, 84: 15.0, RISE: 16.4, 92: 17.6, GLORY: HOVER.y, TAKE: HOVER.y, 106: 17.8, 108: 17.4, 110: 16.5}, f)
+        z = track({LETGO_G + 1: 0.0, 78: 0.9, 80: 1.8, 84: 2.8, RISE: 3.5, 92: 3.8, GLORY: HOVER.z, TAKE: HOVER.z, 106: 3.1, 108: 1.5, 110: 0.2}, f)
         return V(0.0, y, z)
     if HUSS[2] - 6 <= f <= POP0:                           # the third pose: it hovers over his raised palm
         return V(0.0, track({HUSS[2] - 6: 6.8, HUSS[2]: 7.5, POP0: 7.45}, f), 0.1)
@@ -1119,9 +1119,11 @@ PELVIS = _keep(PELVIS) + [
     (62, ("abs", (-0.40, 3.10, 0.06))),
     (64, ("hang", (-0.90, -3.06, 0.05))), (68, ("hang", (-0.92, -3.04, 0.30))), (BEAT2, ("hang", (-0.90, -3.06, 0.0))),
     (LETGO_G, ("hang", (-0.80, -3.06, 0.0))),
-    (80, ("abs", (-0.30, 5.55, 0.0))), (RISE, ("abs", (0.0, 6.30, 0.0))), (GLORY, ("abs", (0.0, 6.80, 0.0))), (100, ("abs", (0.0, 6.84, 0.0))),
-    (TAKE, ("abs", (0.0, 6.80, 0.0))), (DIVE, ("abs", (0.0, 6.55, -0.10))), (116, ("abs", (0.0, 5.40, -0.10))),
-    (BRAKE, ("abs", (0.0, 3.60, -0.05))), (125, ("abs", (0.0, 2.40, 0.0))), (LAND, ("abs", (0.0, 1.50, 0.05))),
+    (80, ("abs", (-0.30, 7.60, 0.0))), (RISE, ("abs", (0.0, 9.6, 0.0))), (92, ("abs", (0.0, 10.25, 0.0))),
+    (GLORY, ("abs", (0.0, 10.45, 0.0))), (100, ("abs", (0.0, 10.50, 0.0))),
+    (TAKE, ("abs", (0.0, 10.45, 0.0))), (DIVE, ("abs", (0.0, 10.15, -0.10))), (114, ("abs", (0.0, 9.40, -0.10))),
+    (118, ("abs", (0.0, 7.00, -0.10))), (121, ("abs", (0.0, 4.60, -0.05))),
+    (BRAKE, ("abs", (0.0, 3.95, -0.05))), (125, ("abs", (0.0, 2.40, 0.0))), (LAND, ("abs", (0.0, 1.50, 0.05))),
     (130, ("abs", (0.0, 1.12, 0.10))), (134, ("abs", (0.0, 1.20, 0.10))),
     (HUSS[0], ("abs", (0.0, 2.40, 0.0))), (145, ("abs", (0.0, 2.38, 0.0))),
     (HUSS[1], ("abs", (0.32, 2.00, 0.0))), (157, ("abs", (0.32, 2.00, 0.0))),
@@ -1224,9 +1226,9 @@ EYES = {"party": {k: v for k, v in EYES["party"].items() if k <= 44}}
 # poses; round his right in the fold to the high front for the no-look catch.
 CUT = BEAT1
 EYES["party"].update({50: (0.0, 11.8, -18.5), 55: (0.0, 12.2, -19.5),
-                      BEAT1: (4.6, 2.5, 8.6), 64: (5.0, 2.6, 8.6), BEAT2: (4.3, 3.2, 8.6), 80: (1.0, 6.0, 8.6),
-                      RISE: (0.3, 7.8, 8.7), GLORY: (0.0, 8.2, 8.7), TAKE: (0.0, 8.6, 8.7), DIVE: (0.5, 6.5, 8.7),
-                      BRAKE: (2.0, 3.5, 8.6), LAND: (4.5, 3.1, 7.5), 134: (3.0, 3.4, 8.2), 140: (1.0, 3.6, 8.6),
+                      BEAT1: (4.6, 2.5, 8.6), 64: (5.0, 2.6, 8.6), BEAT2: (4.3, 3.2, 8.6), 80: (2.5, 6.0, 8.7),
+                      RISE: (1.0, 8.5, 8.75), 92: (0.3, 8.6, 8.75), GLORY: (0.0, 7.5, 8.75), TAKE: (0.0, 7.5, 8.75),
+                      DIVE: (0.4, 7.2, 8.7), 118: (1.5, 5.2, 8.6), BRAKE: (2.0, 3.8, 8.6), LAND: (4.5, 3.1, 7.5), 134: (3.0, 3.4, 8.2), 140: (1.0, 3.6, 8.6),
                       HUSS[2]: (0.5, 3.4, 7.5), FOLD: (0.5, 3.4, 7.5), 170: (7.5, 9.0, 0.5), 174: (3.0, 9.2, -6.0),
                       178: (-1.8, 9.0, -5.4), 185: (-1.8, 9.1, -5.5)})
 EYES["overtime"] = dict(EYES["party"])
@@ -1250,6 +1252,8 @@ def frame_points(take, f):
         c, r = ball[0], R0 * take.ball.scale.x
         # (three quarters of the tip: the solver fits 4:3 at 0.74, which puts the real tips inside 16:9)
         ball = ball + [c + V(sx * 0.75 * WING_TIP * r * w, 0.6 * r * w, 0) for sx in (-1, 1)]
+        if GLORY - 8 <= f <= TAKE + 2:                    # the rays above the disc need headroom
+            ball = ball + [c + V(0, 2.2 * r, 0)]
         _PTS[f] = (core, arms, ball)
         _PTS[("wings", f)] = True
     return _PTS[f]
@@ -1266,3 +1270,41 @@ def _tidy(keys):
 PELVIS = _tidy(PELVIS)
 FEET = {side: _tidy(keys) for side, keys in FEET.items()}
 HANDS = {side: _tidy(keys) for side, keys in HANDS.items()}
+
+
+
+# THE GLORY's lens (90-106): a little below his chest, looking UP 13 degrees, so his head and the disc stand
+# against the night sky (the house's roof sign drops below his chest); the lens wide enough for the whole
+# span and the rays; locked while it is held (96-104).
+GLORY_PITCH = 24.0
+_camera_plan_base = camera_plan
+
+
+def camera_plan(take, venue="party"):
+    plan = _camera_plan_base(take, venue)
+    held = {}
+    for f in range(GLORY - 6, TAKE + 3):
+        r = plan[f]
+        core, arms, ball = frame_points(take, f)
+        pts = core + arms + ball
+        eye = r["eye"]
+        mid = sum(core, Vector()) / len(core)
+        flat = V(mid.x - eye.x, 0.0, mid.z - eye.z).normalized()
+        a = math.radians(GLORY_PITCH)
+        aim = eye + (flat * math.cos(a) + V(0, math.sin(a), 0)) * (mid - eye).length
+        b = _basis(eye, aim)
+        x0, x1, y0, y1 = _bounds(eye, b, pts)
+        need = max(math.degrees(2 * math.atan(max(abs(y0), abs(y1)) / 0.86)),
+                   math.degrees(2 * math.atan(max(abs(x0), abs(x1)) / (0.86 * 4 / 3))))
+        held[f] = (aim, min(80.0, max(28.0, need, 72.0)))    # wide: him about 0.44 with the whole span
+    lock = held[GLORY]
+    for f, (aim, fov) in held.items():
+        if GLORY <= f <= TAKE:
+            aim, fov = lock[0], max(lock[1], max(v[1] for g, v in held.items() if GLORY <= g <= TAKE))
+        w = smooth(GLORY - 6, GLORY - 1, f) * (1 - smooth(TAKE, TAKE + 2, f))
+        r = plan[f]
+        r["aim"] = r["aim"].lerp(aim, w)
+        r["fov"] = r["fov"] + (fov - r["fov"]) * w
+        _x0, _x1, c0, c1 = _bounds(r["eye"], _basis(r["eye"], r["aim"]), frame_points(take, f)[0])
+        r["size"] = (c1 - c0) / (2 * math.tan(math.radians(r["fov"]) / 2))
+    return plan
