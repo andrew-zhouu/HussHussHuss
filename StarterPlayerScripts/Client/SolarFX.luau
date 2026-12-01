@@ -71,16 +71,20 @@ local TUNE = {
 	ringRadius = 1.9, ringTilt = { 24, -18 }, ringAlpha = 0.15, -- the ringed giant's ring (x its radius) -- the soft glow round a planet (x a normal light: survives the lowered exposure)
 	nearLens = { 3, 7 }, -- a planet fades out between these distances from the lens (x reach)
 	minScreen = 1 / 14, -- a planet's diameter is never smaller than this share of the picture's height
-	maxScreen = 1 / 9, -- ... and never bigger
+	maxScreen = 1 / 10,
+	-- the re-entry: radius of each tight orbit round the falling sun (studs x reach), phases, turns a
+	-- second, how far behind the sun from the lens, how fast they follow (per frame), frames to catch
+	-- up after the snap, frames of the final dive before each one's bounce
+	chase = { radius = { 1.6, 2.1, 2.6 }, phase = { 0.4, 2.5, 4.5 }, turns = 1.3, behind = 0.8, follow = 0.35, catchFrames = 7, dive = 5 }, -- ... and never bigger
 	specular = rgb(255, 255, 255), -- the ice world's hard highlight
 	orb = { radius = 0.26, color = rgb(255, 214, 160), seam = rgb(110, 60, 30), glow = 5, knee = 0.95 },
 	-- the sun (on the ball): core, two turning shells, a corona glow, a light
 	sun = {
 		core = Color3.new(1, 0.86, 0.56), inner = rgb(255, 196, 110), outer = rgb(255, 236, 200),
 		innerSize = 1.06, outerSize = 1.14, corona = 3.2, coronaColor = rgb(255, 170, 70), coronaEdge = rgb(110, 160, 255),
-		glow = 6, glowAlpha = 0, haloAlpha = 0, light = 10, lightRange = 18,
+		glow = 6, glowAlpha = 0, haloAlpha = 0, light = 5, lightRange = 14, lightAfter = 0.45, -- (x after the snap: no wash over the floor)
 		-- the living corona: additive smoke particles locked to it (diameter x its radius, brightness, rate)
-		living = { size = 5.4, brightness = 4.2, rate = 12, lifetime = 1, from = rgb(255, 214, 110), to = rgb(255, 160, 40), alpha = 0.3 },
+		living = { size = 4.6, brightness = 2.4, rate = 12, lifetime = 1, from = rgb(255, 214, 110), to = rgb(255, 160, 40), alpha = 0.3 },
 		-- a bloom of our own for his picture while the sun exists, when Lighting has none
 		bloom = { Intensity = 1.1, Size = 30, Threshold = 0.92 },
 		discs = {},
@@ -124,6 +128,8 @@ local TUNE = {
 	-- the venue's own coloured round things in the sky (the party's bulbs and balloons) fade for the
 	-- performer's picture as deep as ShowDim's dark (LocalTransparencyModifier: his client only)
 	mute = { Bulb = 0.9, Balloon = 0.85, BalloonString = 0.85 },
+	-- and by tag (the club's LED strips, rings and chasers)
+	muteTags = { VenueGlow = 0.85, Chase = 0.85 },
 	releaseFrames = 10,
 	trailLife = 0.45,
 }
@@ -386,7 +392,8 @@ local function placeSun(show, f: number, centre: Vector3, radius: number, heat: 
 	setGlow(sun.glow, radius * 2 * S.corona * pulse, 1 - S.glowAlpha * visible)
 	sun.living.Enabled = visible > 0.05
 	sun.living.Size = NumberSequence.new({ kp(0, radius * S.living.size * 0.8), kp(1, radius * S.living.size * pulse) })
-	sun.living.Brightness = S.living.brightness * visible * (1 + (show.arrival or 0)) * ShowDim.boost()
+	-- (not x ShowDim.boost(): at a high graphics quality the bloom would blow it out over him)
+	sun.living.Brightness = S.living.brightness * visible * (1 + (show.arrival or 0))
 	local camera = workspace.CurrentCamera
 	if camera then
 		local camPos = camera.CFrame.Position
@@ -418,7 +425,7 @@ local function placeSun(show, f: number, centre: Vector3, radius: number, heat: 
 	-- the light: down to a glimmer in totality, back from the snap
 	-- its real light on him: strong from the ignition (before the dark is full), a glimmer in totality
 	sun.light.Range = S.lightRange * show.s
-	sun.light.Brightness = S.light * math.max(heat, show.lit or 0) * (1 - 0.9 * covered) * ShowDim.boost()
+	sun.light.Brightness = S.light * math.max(heat, show.lit or 0) * (1 - 0.9 * covered) * ShowDim.boost() * (show.cooling and S.lightAfter or 1)
 end
 
 -- Planets ----------------------------------------------------------------------------------------------
@@ -1122,16 +1129,24 @@ local function step(show, dt: number): boolean
 				end
 			end
 			if f > at.impact then
-				-- spiralling home: its orbit shrinks onto the falling sun, taken in at its bounce
-				local inK = smooth(at.impact + 2, back, f)
-				show.sunAtSnap = show.sunAtSnap or sunPos
-				local centre = show.sunAtSnap:Lerp(sunPos, smooth(at.impact, back, f) ^ 1.5)
-				local plane = planeAt(show, f, centre)
-				local r = radiusAt(show, i, f) * (1 - inK)
-				local spiral = plane * Vector3.new(math.cos(planet.theta) * r, 0, math.sin(planet.theta) * r * show.venueTune.depth)
-				spiral = Vector3.new(spiral.X, math.max(spiral.Y, show.floorY + 0.5 * show.s), spiral.Z)
-				position = position:Lerp(spiral, smooth(at.impact + 1, math.min(back - 1, at.impact + 9), f))
-				planet.shrink = 1 - 0.8 * inK
+				-- THE CHASE: released by the snap, they follow the falling sun like a comet's tail into
+				-- tight orbits round it, turning in this camera's picture plane a little behind it (beside
+				-- and behind him, never between the lens and him); each dives in on its own bounce
+				local R = TUNE.chase
+				local inK = smooth(back - R.dive, back, f)
+				local phi = R.phase[i] + (f - at.impact) / show.fps * TAU * R.turns
+				local cf = camera.CFrame
+				local r = R.radius[i] * show.s * (1 - inK)
+				local target = sunPos + (cf.RightVector * math.cos(phi) + cf.UpVector * math.sin(phi)) * r + cf.LookVector * R.behind * show.s * (1 - inK)
+				planet.chase = planet.chase or position
+				planet.chase = planet.chase:Lerp(target, 1 - (1 - R.follow) ^ math.max(df, 0.01))
+				position = position:Lerp(planet.chase, smooth(at.impact + 1, at.impact + R.catchFrames, f))
+				planet.shrink = 1 - 0.6 * inK
+				if inK > 0 and not planet.diving then
+					planet.diving = true
+					planet.trail.Transparency = NumberSequence.new({ kp(0, 0.05), kp(1, 1) })
+					planet.trail.Lifetime = 0.3
+				end
 			end
 		else
 			-- taken back into the sun: a pulse of its light as it arrives
@@ -1294,6 +1309,14 @@ function SolarFX.begin(ctx)
 				local k = p:IsA("BasePart") and TUNE.mute[p.Name]
 				if k and (p.Position - ctx.ground).Magnitude < 160 then
 					show.muted[p] = k
+				end
+			end
+			local CollectionService = game:GetService("CollectionService")
+			for tag, k in TUNE.muteTags do
+				for _, p in CollectionService:GetTagged(tag) do
+					if p:IsA("BasePart") and (p.Position - ctx.ground).Magnitude < 160 then
+						show.muted[p] = k
+					end
 				end
 			end
 		end
