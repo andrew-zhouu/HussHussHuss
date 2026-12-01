@@ -59,6 +59,14 @@ local function lights(venue: string, level: number)
 end
 
 local function apply(level: number)
+	-- (Lighting is costly to change: only when the level has moved, in steps of a hundredth.)
+	if state.applied and math.abs(state.applied - level) < 0.01 and level ~= state.to then
+		return
+	end
+	if state.applied == level then
+		return
+	end
+	state.applied = level
 	local base = state.base
 	local k = 1 - AMBIENT_DOWN * level
 	Lighting.Ambient = Color3.new(base.ambient.R * k, base.ambient.G * k, base.ambient.B * k)
