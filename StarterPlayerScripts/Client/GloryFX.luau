@@ -77,6 +77,9 @@ local TUNE = {
 	-- walls, CO2 jets), eased; they grow to the full span as the ball rises clear
 	roomMargin = 0.75, -- studs x scale kept clear
 	spanMin = 0.3,
+	turnWanted = 0.9, -- below this span the wings' axis turns instead (smallest of TUNE.turns that reaches it)
+	turns = { 10, -10, 20, -20, 30, -30, 45, -45 },
+	turnFrames = 8,
 	spanGrow = 8, -- frames to grow to a larger span
 	spanShrink = 2.5, -- frames to shrink to a smaller one
 	hideRadius = 0.55, -- studs x scale round the line from the lens to his head and chest
@@ -638,43 +641,66 @@ end
 -- does not pump with the strokes) against the room's points with a margin. For each point the largest
 -- scale about the wing's root at which the point is still outside the scaled envelope on some axis;
 -- the least over the points. It may be below spanMin (or 0): the wings then fade (step).
-local function roomFor(show, base: CFrame, D: number): number
+local function roomFor(show, base: CFrame, D: number): (number, number, number)
 	local T = TUNE
 	local env = show.wings and show.wings.envelope
 	if not env or not show.room then
-		return 1
+		return 1, math.huge, -math.huge
 	end
 	local root = env.root
 	local margin = T.roomMargin * show.s
 	local reach = math.max(env.xmax, -env.ymin, env.ymax, math.abs(env.zmin), env.zmax) + 2 * margin
 	local c = base.Position
-	local allowed = 1
-	show.limit = nil
+	-- the points near the wings, in the ball's frame
+	local near = {}
 	for _, o in show.room do
 		local d = o.p - c
-		local m = margin + o.r
 		if d:Dot(d) < (reach + o.r) ^ 2 then
-			local q = base:PointToObjectSpace(o.p)
-			local qx = math.abs(q.X)
-			local k = 0 -- the largest scale at which the point is outside
-			local function side(v: number, lo: number, hi: number, r0: number)
-				if hi > r0 + 1e-3 then
-					k = math.max(k, (v - m - r0) / (hi - r0))
-				end
-				if lo < r0 - 1e-3 then
-					k = math.max(k, (r0 - v - m) / (r0 - lo))
-				end
-			end
-			side(qx, env.xmin, env.xmax, root.X)
-			side(q.Y, env.ymin, env.ymax, root.Y)
-			side(q.Z, env.zmin, env.zmax, root.Z)
-			if k < allowed then
-				allowed = k
-				show.limit = o.name
+			table.insert(near, { q = base:PointToObjectSpace(o.p), m = margin + o.r, name = o.name })
+		end
+	end
+	-- a great bird in a low room beats shallower: the lowest thing above the wings' footprint caps how
+	-- high they may reach (the stroke's top comes down), the highest below caps the downstroke
+	local roomTop, roomBottom = env.ymax, env.ymin
+	for _, n in near do
+		local q, m = n.q, n.m
+		local qx = math.abs(q.X)
+		if qx > root.X - m and qx < env.xmax + m and q.Z > env.zmin - m and q.Z < env.zmax + m then
+			if q.Y > root.Y then
+				roomTop = math.min(roomTop, q.Y - m)
+			else
+				roomBottom = math.max(roomBottom, q.Y + m)
 			end
 		end
 	end
-	return math.clamp(allowed, 0, 1)
+	local floorTop = root.Y + 0.15 * D -- the flattest the wings can lie
+	roomTop = math.max(roomTop, floorTop)
+	roomBottom = math.min(roomBottom, root.Y - 1.1 * D)
+	-- then the span, with the wings' height held inside those caps
+	local ymin, ymax = math.max(env.ymin, roomBottom), math.min(env.ymax, roomTop)
+	local allowed = 1
+	show.limit = nil
+	for _, n in near do
+		local q, m = n.q, n.m
+		local k = 0 -- the largest scale at which the point is outside
+		local function side(v: number, lo: number, hi: number, r0: number)
+			if hi > r0 + 1e-3 then
+				k = math.max(k, (v - m - r0) / (hi - r0))
+			end
+			if lo < r0 - 1e-3 then
+				k = math.max(k, (r0 - v - m) / (r0 - lo))
+			end
+		end
+		side(math.abs(q.X), env.xmin, env.xmax, root.X)
+		side(q.Y, ymin, ymax, root.Y)
+		side(q.Z, env.zmin, env.zmax, root.Z)
+		if k < allowed then
+			allowed = k
+			show.limit = n.name
+		end
+	end
+	-- the room's caps as heights over the root, at full span
+	return math.clamp(allowed, 0, 1), roomTop - root.Y, roomBottom - root.Y
 end
 
 -- Light, column, rays ---------------------------------------------------------------------------------
@@ -862,9 +888,51 @@ local function step(show, dt: number)
 		local base = CFrame.lookAt(show.ballPos, show.ballPos + facing)
 		local D = ball.Size.X * (TUNE.venueScale[ctx.venue or "party"] or 1)
 		local pose = wingPose(show, f)
-		local want = roomFor(show, base, D)
-		if want < TUNE.spanMin then
-			want = 0 -- no room even for the smallest wings: they fade instead of passing through
+		-- when the room limits the span sideways, TURN the wings' axis a little (the smallest turn that
+		-- gives them their span back) rather than shorten them; eased over TUNE.turnFrames
+		local want, top, bottom = roomFor(show, base, D)
+		local turnTo = 0
+		if want < TUNE.turnWanted then
+			local best, bestWant = 0, want
+			for _, a in TUNE.turns do
+				local w = roomFor(show, base * CFrame.Angles(0, math.rad(a), 0), D)
+				if w >= TUNE.turnWanted then
+					best, bestWant = a, w
+					break
+				elseif w > bestWant + 0.05 then
+					best, bestWant = a, w
+				end
+			end
+			turnTo = best
+		end
+		local stepTurn = math.max(math.abs(turnTo - (show.turn or 0)) * math.min(1, dt * show.fps / TUNE.turnFrames), 0)
+		show.turn = (show.turn or 0) + math.sign(turnTo - (show.turn or 0)) * stepTurn
+		if math.abs(show.turn) > 0.01 then
+			base = base * CFrame.Angles(0, math.rad(show.turn), 0)
+			want, top, bottom = roomFor(show, base, D)
+		end
+		-- the stroke capped to the room's height: how far the tips may rise (and fall) at full reach
+		local W = GloryWings.TUNE
+		local env = show.wings.envelope
+		local R = env and (env.xmax - env.root.X) or W.reach * D
+		local function strokeFor(height: number, perStroke: number): number
+			local sine = math.clamp(height / math.max(R, 0.1), -1, 1)
+			return (math.deg(math.asin(sine)) - W.shoulderSpread) / perStroke
+		end
+		local capUp = top < math.huge and strokeFor(top - 0.12 * D, W.strokeUp) or 1
+		local capDown = bottom > -math.huge and strokeFor(bottom + 1.05 * D, W.strokeDown) or -1
+		local k = math.min(1, dt * show.fps / 4)
+		show.capUp = (show.capUp or capUp) + (capUp - (show.capUp or capUp)) * (capUp < (show.capUp or capUp) and 1 or k)
+		show.capDown = (show.capDown or capDown) + (capDown - (show.capDown or capDown)) * (capDown > (show.capDown or capDown) and 1 or k)
+		local up, down = math.clamp(show.capUp, -0.6, 1), math.clamp(show.capDown, -1, 0.6)
+		if pose.stroke > 0 then
+			pose.stroke = pose.stroke * math.clamp(up, 0, 1)
+		elseif pose.stroke < 0 then
+			pose.stroke = pose.stroke * math.clamp(-down, 0, 1)
+		end
+		pose.stroke = math.clamp(pose.stroke, math.min(down, up), math.max(up, down))
+		if want < 0.15 then
+			want = 0 -- no room even for a folded wing: they fade instead of passing through
 		end
 		local frames = dt * show.fps
 		local span = show.span or want
@@ -874,13 +942,19 @@ local function step(show, dt: number)
 			span = math.max(want, span - frames / TUNE.spanShrink)
 		end
 		show.span = span
-		pose.span = math.max(span, TUNE.spanMin)
-		pose.alpha = smooth(0, TUNE.spanMin, span)
+		pose.span = math.max(span, 0.15)
+		pose.alpha = smooth(0, 0.15, span)
 		if f >= at.spread and f < at.fold then
 			local v = math.floor(span * 100 + 0.5) / 100
 			if v < (show.spans.least or 1) then
 				show.spans.least = v
 				show.spans.leastAt = string.format("f%d:%s", math.floor(f), tostring(show.limit))
+			end
+			if math.abs(show.turn or 0) > (show.spans.turnMax or 0) then
+				show.spans.turnMax = math.floor(math.abs(show.turn) + 0.5)
+			end
+			if up < (show.spans.capLeast or 1) then
+				show.spans.capLeast = math.floor(up * 100 + 0.5) / 100
 			end
 		end
 		for _, name in { "spread", "glory", "impact", "huss1", "huss2", "huss3" } do
@@ -955,7 +1029,7 @@ local function finish(show)
 	if show.ctx.isLocal and show.spans and RunService:IsStudio() then
 		-- the span the room allowed at the beats (Studio only: for the venue checks)
 		local parts = {}
-		for _, name in { "spread", "glory", "impact", "huss1", "huss2", "huss3", "least", "leastAt" } do
+		for _, name in { "spread", "glory", "impact", "huss1", "huss2", "huss3", "least", "leastAt", "capLeast", "turnMax" } do
 			table.insert(parts, name .. " " .. tostring(show.spans[name]))
 		end
 		print(string.format("[GloryFX] span at scale %.2f %s: %s", show.s, tostring(show.ctx.venue), table.concat(parts, ", ")))
