@@ -77,6 +77,9 @@ local TUNE = {
 	-- walls, CO2 jets), eased; they grow to the full span as the ball rises clear
 	roomMargin = 0.75, -- studs x scale kept clear
 	spanMin = 0.3,
+	turnWanted = 0.9, -- below this span the wings' axis turns instead (smallest of TUNE.turns that reaches it)
+	turns = { 10, -10, 20, -20, 30, -30, 45, -45 },
+	turnFrames = 8,
 	spanGrow = 8, -- frames to grow to a larger span
 	spanShrink = 2.5, -- frames to shrink to a smaller one
 	hideRadius = 0.55, -- studs x scale round the line from the lens to his head and chest
@@ -885,7 +888,29 @@ local function step(show, dt: number)
 		local base = CFrame.lookAt(show.ballPos, show.ballPos + facing)
 		local D = ball.Size.X * (TUNE.venueScale[ctx.venue or "party"] or 1)
 		local pose = wingPose(show, f)
+		-- when the room limits the span sideways, TURN the wings' axis a little (the smallest turn that
+		-- gives them their span back) rather than shorten them; eased over TUNE.turnFrames
 		local want, top, bottom = roomFor(show, base, D)
+		local turnTo = 0
+		if want < TUNE.turnWanted then
+			local best, bestWant = 0, want
+			for _, a in TUNE.turns do
+				local w = roomFor(show, base * CFrame.Angles(0, math.rad(a), 0), D)
+				if w >= TUNE.turnWanted then
+					best, bestWant = a, w
+					break
+				elseif w > bestWant + 0.05 then
+					best, bestWant = a, w
+				end
+			end
+			turnTo = best
+		end
+		local stepTurn = math.max(math.abs(turnTo - (show.turn or 0)) * math.min(1, dt * show.fps / TUNE.turnFrames), 0)
+		show.turn = (show.turn or 0) + math.sign(turnTo - (show.turn or 0)) * stepTurn
+		if math.abs(show.turn) > 0.01 then
+			base = base * CFrame.Angles(0, math.rad(show.turn), 0)
+			want, top, bottom = roomFor(show, base, D)
+		end
 		-- the stroke capped to the room's height: how far the tips may rise (and fall) at full reach
 		local W = GloryWings.TUNE
 		local env = show.wings.envelope
