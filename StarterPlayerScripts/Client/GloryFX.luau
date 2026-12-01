@@ -76,7 +76,7 @@ local TUNE = {
 	spanGrow = 8, -- frames to grow to a larger span
 	spanShrink = 2.5, -- frames to shrink to a smaller one
 	hideRadius = 0.55, -- studs x scale round the line from the lens to his head and chest
-	nearLens = 3.5, -- studs x scale: feathers this close to the lens are not drawn
+	nearLens = 2.2, -- studs x scale: feathers this close to the lens are not drawn
 	-- the second pair, of light
 	lightPair = true,
 	lightBack = 0.35, -- x diameter behind the first
@@ -84,9 +84,9 @@ local TUNE = {
 	shaftWidth = 0.7, -- x ball diameter, the thin shaft onto the ball
 	columnWidth = 4.6, -- studs x scale, the column round them both
 	columnHeight = 70, -- studs x scale above the stage
-	columnBack = 2.2, -- studs x scale behind him for the lens
+	columnBack = 1.2, -- studs x scale behind the disc for the lens
 	columnColor = Color3.fromRGB(255, 226, 160),
-	columnAlpha = 0.86, -- the transparency of each of its three nested bands at full
+	columnAlpha = 0.7, -- the transparency of each of its three nested bands at full
 	poolAlpha = 0.72,
 	poolLight = 2.2,
 	motes = 26, -- a second
@@ -382,17 +382,21 @@ local function build(show)
 		return b
 	end
 	show.glint = blob("GloryGlint", Color3.fromRGB(255, 240, 200), Enum.Material.Neon)
-	show.shade = blob("GloryShade", TUNE.shade, Enum.Material.SmoothPlastic)
+	show.shade = blob("GloryShade", TUNE.shade, Enum.Material.SmoothPlastic) -- (off: two spheres cut a sawtooth edge)
 	show.goldSeams = {}
 	for i = 1, 2 do
 		show.goldSeams[i] = part(show, "GlorySeam", Enum.PartType.Cylinder, TUNE.seam)
 	end
 	-- the column: three nested camera-facing bands behind him, the pool at its foot, the motes
 	show.column = {}
-	for i = 1, 5 do
+	for i = 1, 2 do
 		local b, a0, a1 = beam(show, show.anchor, TUNE.columnColor)
 		b.Segments = 2
-		table.insert(show.column, { beam = b, a0 = a0, a1 = a1, k = ({ 1, 0.8, 0.6, 0.4, 0.22 })[i] })
+		-- soft edges: one soft blob stretched over the whole band
+		b.Texture = VFX.TEXTURES.smoke
+		b.TextureMode = Enum.TextureMode.Stretch
+		b.TextureLength = 1
+		table.insert(show.column, { beam = b, a0 = a0, a1 = a1, k = ({ 1.3, 0.6 })[i] })
 	end
 	show.pool = part(show, "GloryPool", Enum.PartType.Cylinder, TUNE.columnColor)
 	local poolLight = Instance.new("SpotLight")
@@ -436,7 +440,7 @@ local function build(show)
 	pulseLight.Brightness = 0
 	pulseLight.Color = TUNE.heavenColor
 	pulseLight.Shadows = false
-	pulseLight.Parent = show.heavenHolder
+	pulseLight.Parent = show.poolHolder -- low, on the floor: it lights the stage and the crowd, not the wings above
 	show.pulseLight = pulseLight
 	-- his rim light
 	show.rim = part(show, "GloryRim", nil, Color3.new(), Enum.Material.SmoothPlastic)
@@ -632,7 +636,8 @@ local function stepLight(show, f: number, lens: Vector3)
 	width *= 1 + 0.5 * flare
 	local foot = show.floorY + (centre.Y + D * 0.5 - show.floorY) * (1 - column)
 	local top = show.floorY + TUNE.columnHeight * s
-	local axis = Vector3.new((centre.X + him.X) / 2, 0, (centre.Z + him.Z) / 2) + away * TUNE.columnBack * s * column
+	-- the column stands BEHIND the disc for this lens (the ball is behind him at the glory), never in front
+	local axis = Vector3.new(centre.X, 0, centre.Z) + away * (D / 2 + TUNE.columnBack * s) * column
 	if not show.visual or on <= 0.01 then
 		for _, c in show.column do
 			c.beam.Enabled = false
@@ -729,7 +734,7 @@ local function step(show, dt: number)
 			show.glint.Transparency = on and TUNE.glint or 1
 			show.shade.Size = Vector3.one * r * 2.02
 			show.shade.CFrame = CFrame.new(c + face:VectorToWorldSpace(Vector3.new(0.12, -0.16, 0.06)) * r)
-			show.shade.Transparency = on and 0 or 1
+			show.shade.Transparency = 1
 			local turn = ball.CFrame - ball.Position
 			for i, seam in show.goldSeams do
 				seam.Size = Vector3.new(0.03 * r + 0.02, r * 2.015, r * 2.015)
