@@ -1,9 +1,10 @@
 -- The opening for brand-new players (the tutorial, 2026-12-01): no black card. The three lines that set up
--- the whole joke appear over the live game in the upper middle, one at a time, while the camera eases from a
+-- the whole joke appear over the live game in the sky at the top of the screen, one at a time, while the camera eases from a
 -- wide view (high and far behind him: the dark court in front of him, the lit party beyond) into the ordinary
 -- play camera. He has full control from the first frame: nothing here takes or blocks input, and his first
 -- HUSS or first step (or a turn of the camera) sends the camera home within a third of a second and fades the
--- lines. A soft light keeps him visible until his first HUSS turns the HUSS light on. It plays only on a first
+-- lines. Alone under one light: a soft pool on the court round him and a light on him keep his outline and his
+-- ball readable from the wide view, until his first HUSS turns the HUSS light on (it fades, no pop). It plays only on a first
 -- join. Intro.active while it runs. REDUCE EFFECTS / Reduce Motion: no camera move and no pops, the lines
 -- fade in and out over the play camera.
 
@@ -28,50 +29,78 @@ Intro.active = false
 
 local C = Theme.colors
 
--- y: the line's centre as a share of the screen's height (the upper middle, over the sky and the party's glow,
--- clear of him: he stands in the lower half of every frame of the camera's way in).
+-- The caption block stands in the sky above the horizon: the top band of the screen (BLOCK: from 3% to 18% of the
+-- height, above the party's roof in the wide view and in the play camera), centred and narrow enough to stay clear of
+-- Roblox's own buttons at the top left of a phone, never over the party's building or him. Each line takes `share`
+-- of the block's height and its type shrinks to fit (never above `size` points); EXCEPT ME. is the largest.
+local BLOCK = { top = 0.03, height = 0.15, width = 0.6 }
 local LINES = {
-	{ text = "IN THIS TOWN...", size = 40, color = Color3.fromRGB(235, 238, 255), at = 0.2, y = 0.17 },
-	{ text = "EVERYONE'S OUT PARTYING.", size = 46, color = C.pink, at = 1.25, y = 0.25 },
-	{ text = "EXCEPT ME.", size = 78, color = C.orange, at = 2.45, y = 0.355 },
+	{ text = "IN THIS TOWN...", size = 28, share = 0.27, color = Color3.fromRGB(235, 238, 255), at = 0.2 },
+	{ text = "EVERYONE'S OUT PARTYING.", size = 32, share = 0.31, color = C.pink, at = 1.25 },
+	{ text = "EXCEPT ME.", size = 52, share = 0.42, color = C.orange, at = 2.45 },
 }
 local HOLD_UNTIL = 4.2 -- the lines fade from here when nobody did anything
 local EASE = 3.0 -- the wide view to the play camera, untouched
 local HURRY = 0.3 -- the rest of the way home after his first HUSS or step
 -- The wide view, from his focus: this far back from him (away from the party), this high, looking at a point this
 -- far toward the party; the lens a little narrower than the play camera's.
-local WIDE = { back = 22, up = 8.5, ahead = 21, aimUp = -3, fov = 60 } -- (from the spawn: over the court's end, him at about 0.6 of the height)
+local WIDE = { back = 18, up = 4.4, ahead = 40, aimUp = -2.1, fov = 60 } -- (from the spawn: inside the court's fence, nearly level, so the party sits under the caption band and he at about 0.55-0.73 of the height)
 
 local runId = 0
-local softLight: PointLight? = nil
+local lights: { Light }? = nil -- the light on him while the opening's light is on
 
 local function smooth(k: number): number
 	k = math.clamp(k, 0, 1)
 	return k * k * (3 - 2 * k)
 end
 
--- The soft light on him: on until his first HUSS (the HUSS light takes over from there).
+-- Alone under one light: a soft pool on the court round him (a spot high over him, looking down) and a fill on him,
+-- both riding with him (attachments in his root; this client's own, never replicated). On until his first HUSS, then
+-- they fade as the HUSS light comes up; with effects reduced they simply go off.
+local LIGHT = { poolHeight = 14, poolAngle = 70, poolRange = 30, poolBrightness = 6, fillBrightness = 3, fillRange = 12, color = Color3.fromRGB(255, 232, 200) }
 local function lightHim(root: BasePart)
-	if softLight and softLight.Parent then
+	if lights and lights[1].Parent then
 		return
 	end
-	local light = Instance.new("PointLight")
-	light.Name = "IntroSoftLight"
-	light.Range = 16
-	light.Brightness = 1.1
-	light.Color = Color3.fromRGB(255, 236, 214)
-	light.Shadows = false
-	light.Parent = root -- this client's own: it is not replicated
-	softLight = light
+	local high = Instance.new("Attachment")
+	high.Name = "IntroPool"
+	high.Position = Vector3.new(0, LIGHT.poolHeight, 0)
+	high.Parent = root
+	local pool = Instance.new("SpotLight")
+	pool.Face = Enum.NormalId.Bottom
+	pool.Angle = LIGHT.poolAngle
+	pool.Range = LIGHT.poolRange
+	pool.Brightness = LIGHT.poolBrightness
+	pool.Color = LIGHT.color
+	pool.Shadows = false
+	pool.Parent = high
+	local front = Instance.new("Attachment")
+	front.Name = "IntroFill"
+	front.Position = Vector3.new(0, 2.5, 3) -- a little up and behind him, where the camera comes from
+	front.Parent = root
+	local fill = Instance.new("PointLight")
+	fill.Range = LIGHT.fillRange
+	fill.Brightness = LIGHT.fillBrightness
+	fill.Color = LIGHT.color
+	fill.Shadows = false
+	fill.Parent = front
+	local mine = { pool, fill }
+	lights = mine
 	local connection
 	connection = HussController.tapped:Connect(function()
 		connection:Disconnect()
-		if light.Parent then
-			Kit.tween(light, 0.5, { Brightness = 0 })
-			task.delay(0.55, function()
-				light:Destroy()
-			end)
+		local fade = Motion.reduced() and 0 or 0.6
+		for _, light in mine do
+			if fade > 0 then
+				Kit.tween(light, fade, { Brightness = 0 })
+			else
+				light.Brightness = 0
+			end
 		end
+		task.delay(fade + 0.05, function()
+			high:Destroy()
+			front:Destroy()
+		end)
 	end)
 end
 
@@ -85,13 +114,22 @@ local function play()
 
 	-- The lines, over the live game.
 	local root = Hud.elements().root
-	local holder = Kit.frame({ Name = "Intro", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 100, Parent = root })
+	local holder = Kit.frame({
+		Name = "Intro",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, BLOCK.top),
+		Size = UDim2.fromScale(BLOCK.width, BLOCK.height),
+		BackgroundTransparency = 1,
+		ZIndex = 100,
+		Parent = root,
+	})
 	local labels = {}
+	local y = 0
 	for _, line in LINES do
 		local label = Kit.text({
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, line.y),
-			Size = UDim2.new(0.94, 0, 0, line.size + 16),
+			Name = "Line",
+			Position = UDim2.fromScale(0, y),
+			Size = UDim2.fromScale(1, line.share),
 			Font = Theme.fontComic,
 			Text = line.text,
 			TextSize = line.size,
@@ -100,12 +138,13 @@ local function play()
 			ZIndex = 101,
 			Parent = holder,
 		})
+		y += line.share
 		local constraint = Instance.new("UITextSizeConstraint")
 		constraint.MaxTextSize = line.size
-		constraint.MinTextSize = 14
+		constraint.MinTextSize = 10
 		constraint.Parent = label
-		label.TextScaled = true -- a phone's narrow screen: the long line shrinks to fit rather than run off it
-		local stroke = Kit.textStroke(label, C.stroke, 4)
+		label.TextScaled = true -- the type fits the band on every screen
+		local stroke = Kit.textStroke(label, C.stroke, line.size >= 40 and 3.5 or 2.5)
 		stroke.Transparency = 1
 		table.insert(labels, { label = label, stroke = stroke, line = line })
 	end
@@ -288,9 +327,13 @@ function Intro.replay(): boolean
 	if camera.CameraType == Enum.CameraType.Scriptable and not Hud.cinematic then
 		camera.CameraType = Enum.CameraType.Custom
 	end
-	if softLight then
-		softLight:Destroy()
-		softLight = nil
+	if lights then
+		for _, light in lights do
+			if light.Parent then
+				light.Parent:Destroy() -- its attachment
+			end
+		end
+		lights = nil
 	end
 	task.defer(play)
 	return true
