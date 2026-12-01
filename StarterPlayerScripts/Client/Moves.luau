@@ -881,6 +881,10 @@ Moves.list = {
 	},
 	{
 		pose = ascension,
+		-- A pilot (below the list: pilot, clip, begin, events, wave). With the switch off, or no clip,
+		-- the move is exactly the procedural one here. The clip holds the stance on its last three
+		-- frames, so its end blend is two frames (CharacterFX: clipBlendOut).
+		clipBlendOut = 2 / 30,
 		-- The ascent: a drum roll all the way up, and the whole orchestra when he comes down.
 		trail = 0.6,
 		cues = {
