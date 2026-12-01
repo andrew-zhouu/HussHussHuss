@@ -735,6 +735,9 @@ def build(rebuild_rig=True):
             final += p * w
             wsum += w
         final = final / wsum if wsum > 0 else None
+        if final is not None and PRESS0 <= f <= LOCK:
+            # the press goes UP off the shoulder before it crosses over his head (not through it)
+            final = final + V(0, 1.1 * math.sin(math.pi * smooth(PRESS0 - 1, LOCK + 0.5, f)), 0)
         MEMO[f] = {"centre": final, "r": r}
 
     # The pop into the hand: from the floor behind him onto the upturned right palm.
