@@ -136,6 +136,9 @@ local FPS = 30
 local rad = math.rad
 
 local function smooth(a: number, b: number, x: number): number
+	if b <= a then
+		return x >= b and 1 or 0
+	end
 	local t = math.clamp((x - a) / (b - a), 0, 1)
 	return t * t * (3 - 2 * t)
 end
@@ -418,10 +421,29 @@ local function compute(self, t: number, base: CFrame, diameter: number, now, dt:
 		cframes[i + n] = base * mirror(cf)
 	end
 	-- the right wing's volume in the ball's frame, and the share of the full span it was drawn at
-	self.box = { xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax, zmin = zmin, zmax = zmax, root = root * D,
-		scale = G / (D * (0.05 + 0.95 * size)) }
+	local scale = G / (D * (0.05 + 0.95 * size))
+	self.box = { xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax, zmin = zmin, zmax = zmax, root = root * D, scale = scale }
+	-- the envelope: every pose the wing has taken this move, at full span (a stable volume for the room
+	-- check: it does not pump with the strokes)
+	if scale > 0.2 and size > 0.5 then
+		local r0 = root * D
+		local function full(v: number, r: number): number
+			return r + (v - r) / scale
+		end
+		local env = self.envelope
+		local b = { xmin = full(xmin, r0.X), xmax = full(xmax, r0.X), ymin = full(ymin, r0.Y), ymax = full(ymax, r0.Y),
+			zmin = full(zmin, r0.Z), zmax = full(zmax, r0.Z) }
+		if not env or math.abs(env.d - D) > 0.02 * D then
+			b.root, b.d = r0, D
+			self.envelope = b
+		else
+			env.xmin, env.xmax = math.min(env.xmin, b.xmin), math.max(env.xmax, b.xmax)
+			env.ymin, env.ymax = math.min(env.ymin, b.ymin), math.max(env.ymax, b.ymax)
+			env.zmin, env.zmax = math.min(env.zmin, b.zmin), math.max(env.zmax, b.zmax)
+		end
+	end
 	-- sizes only when the scale changes
-	local key = math.floor(G * 400 + 0.5)
+	local key = math.floor(math.log(math.max(G, 1e-3)) * 50 + 0.5) -- 2% steps
 	if key ~= self.sizeKey then
 		self.sizeKey = key
 		for i = 1, n do
@@ -484,27 +506,55 @@ function GloryWings:snap(pose, base: CFrame, diameter: number)
 	self.lastT = nil
 end
 
+-- The distance between the segments p0-p1 and q0-q1.
+local function segmentDistance(p0: Vector3, p1: Vector3, q0: Vector3, q1: Vector3): number
+	local d1, d2, r = p1 - p0, q1 - q0, p0 - q0
+	local a, e, f = d1:Dot(d1), d2:Dot(d2), d2:Dot(r)
+	if a < 1e-6 and e < 1e-6 then
+		return r.Magnitude
+	end
+	local sc, tc
+	if a < 1e-6 then
+		sc, tc = 0, math.clamp(f / e, 0, 1)
+	else
+		local c = d1:Dot(r)
+		if e < 1e-6 then
+			tc, sc = 0, math.clamp(-c / a, 0, 1)
+		else
+			local b = d1:Dot(d2)
+			local denom = a * e - b * b
+			sc = denom ~= 0 and math.clamp((b * f - c * e) / denom, 0, 1) or 0
+			tc = (b * sc + f) / e
+			if tc < 0 then
+				tc, sc = 0, math.clamp(-c / a, 0, 1)
+			elseif tc > 1 then
+				tc, sc = 1, math.clamp((b - c) / a, 0, 1)
+			end
+		end
+	end
+	return ((p0 + d1 * sc) - (q0 + d2 * tc)).Magnitude
+end
+
 -- Hide every part whose centre lies within `radius` of a line from the lens to one of `targets`, on
 -- the lens's side of the target, or within `near` of the lens (applied by the next step).
 function GloryWings:occlude(lens: Vector3, targets, radius: number, near: number?)
 	local hidden = {}
 	for i, cf in self.cframes do
-		local c = cf.Position
+		local part = self.parts[i]
+		local half = part.Size.X / 2
+		local p0, p1 = cf.Position - cf.XVector * half, cf.Position + cf.XVector * half
+		local reach = radius + part.Size.Y / 2
 		-- nothing right in front of the lens either (a wing sweeping across the picture)
-		if near and (c - lens).Magnitude < near + self.parts[i].Size.X * 0.3 then
+		if near and math.min((p0 - lens).Magnitude, (p1 - lens).Magnitude, (cf.Position - lens).Magnitude) < near then
 			hidden[i] = true
 		end
-		for _, target in targets do
-			local d = target - lens
-			local len2 = d:Dot(d)
-			if len2 > 1e-4 then
-				local k = (c - lens):Dot(d) / len2
-				if k > 0 and k < 0.98 then
-					local reach = radius + self.parts[i].Size.X * 0.35
-					if ((lens + d * k) - c).Magnitude < reach then
-						hidden[i] = true
-						break
-					end
+		if not hidden[i] then
+			for _, target in targets do
+				-- the blade's long axis against the line from the lens to just short of the target
+				local stop = lens + (target - lens) * 0.97
+				if segmentDistance(p0, p1, lens, stop) < reach then
+					hidden[i] = true
+					break
 				end
 			end
 		end
