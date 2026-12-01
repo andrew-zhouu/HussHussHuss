@@ -11,6 +11,18 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-12-01: `ui-polish-2` with GLORY merged in: it compiles, it starts, nothing overlaps
+
+**Build:** `ui-polish-2` at 8abb834 (the build of the entry below with `showoff-advanced` d420314 merged in: ASCENSION's GLORY), in its own Studio window. **Kind of evidence:** a compile check of every script and one short Studio playtest driven through the dev link; the UI lab's overlap check; the console read afterwards.
+
+- **It compiles:** 107 scripts, no errors (GLORY's three are in).
+- **It starts,** and the console holds no script error (the two asset warnings of the entries below).
+- **Nothing overlaps** on the nine device presets: Glaze early, Glaze late with four boosts, classic late with four boosts. The right edge keeps what the entries below record.
+
+**Not covered:** GLORY itself and SOLAR, which are not this branch's work and were not played here.
+
+---
+
 ## 2026-12-01: The UI polish list, the merged build: the last stills, the menu's sizes, the pad's faces
 
 **Build:** `ui-polish-2` at bf4cbc6 (316344b with `showoff-advanced` 8db1f58 merged in: SOLAR's review fixes), in its own Studio window. **Kind of evidence:** one Studio playtest of three minutes driven through the dev link, nobody at the controls; stills; sizes and positions read from the running client and server.
