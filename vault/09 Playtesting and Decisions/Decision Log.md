@@ -11,6 +11,16 @@ Decisions that shaped the game, newest first, with who made them and why. Entrie
 
 ---
 
+## 2026-12-01: The UI polish is approved, and reaches `main` with the advanced show-offs
+
+**By:** Andrew, on the compact review of `ui-polish-2` (the two desktop HUSS Power places, SHOP and REWARDS, the pad: [[Playtest Log]]). **Status:** in force.
+
+- **Approved for integration.** He answered the review with *"Approve integration"*.
+- **The route.** `ui-polish-2` was cut from `showoff-advanced`, so merging it into `main` would also have put that branch into `main`: the approved Meteor Dunk, the cinematic skip, and the three pilots, still off and Studio-only, GLORY still being fixed. His own rule for the show-offs is that they are not merged into `main` without his approval ([[Advanced Show-Offs]]). Asked which way, he chose *"With the show-offs"*: `main` stays as it is; the UI polish goes into `showoff-advanced`, where the other workstreams meet, and reaches `main` together with the show-offs when he approves them. Not chosen: `main` now with the show-offs, or the polish alone rebuilt on `main` (its settings row shares room with the show-off branch's cinematics switch).
+- **Who merges.** `showoff-advanced` is the lead's branch, checked out in the main folder, so the lead merges `ui-polish-2` into it. A trial merge with that branch as it stood (10ca9fc) had no conflicts.
+
+---
+
 ## 2026-12-01: The UI polish list: Andrew's answers; on a desktop HUSS Power goes above UPGRADES
 
 **By:** Andrew, on the report of the polish list (the entry of 2026-11-30 below); the comparison's outcome and the details are Claude's, his to change. **Status:** in force; built on `ui-polish-2`, pushed, not merged into `main`.
