@@ -49,8 +49,10 @@ local TUNE = {
 	goldMaterial = Enum.Material.SmoothPlastic, -- (Metal and Foil render as a flat disc under the venue's lights)
 	goldReflectance = 0,
 	glint = 0.25, -- the highlight on the disc (transparency), up and to the left for the lens
-	shade = Color3.fromRGB(120, 74, 18), -- the shadowed side: a dark gold sphere showing past the edge
-	seam = Color3.fromRGB(255, 232, 178), -- fine bright lines (Neon)
+	shade = Color3.fromRGB(96, 58, 12), -- the shadowed side of the disc (painted: a soft band inside it)
+	shadeLight = Color3.fromRGB(200, 146, 48),
+	shadeAlpha = 0.45, -- its transparency at the darkest
+	seam = Color3.fromRGB(240, 196, 110), -- fine bright lines (Neon; a pale one reads as a white band at low quality)
 	ballLight = 1.4, -- its own warm light (x ShowDim.boost()); kept low so the wings never blow out
 	ballLightRange = 4, -- x ball diameter
 	ballGlow = 0.82, -- the soft glow AROUND the disc, drawn behind it (transparency at its heart)
@@ -383,6 +385,21 @@ local function build(show)
 	end
 	show.glint = blob("GloryGlint", Color3.fromRGB(255, 240, 200), Enum.Material.Neon)
 	show.shade = blob("GloryShade", TUNE.shade, Enum.Material.SmoothPlastic) -- (off: two spheres cut a sawtooth edge)
+	-- the disc's painted turn from light to shadow: one soft camera-facing band inside the disc (a soft
+	-- round texture stretched over it), clear on the lit side, dark gold on the other. At the lowest
+	-- graphics quality the engine shades the ball not at all; at high quality it sits lightly on top.
+	do
+		local b, a0, a1 = beam(show, show.anchor, TUNE.shade)
+		b.Texture = VFX.TEXTURES.smoke
+		b.TextureMode = Enum.TextureMode.Stretch
+		b.TextureLength = 1
+		b.LightEmission = 0
+		b.LightInfluence = 0
+		b.Segments = 1
+		b.Color = ColorSequence.new(TUNE.shadeLight, TUNE.shade)
+		b.Transparency = NumberSequence.new({ kp(0, 1), kp(0.45, 1 - (1 - TUNE.shadeAlpha) * 0.35), kp(1, TUNE.shadeAlpha) })
+		show.shadeBeam, show.shadeA0, show.shadeA1 = b, a0, a1
+	end
 	show.goldSeams = {}
 	for i = 1, 2 do
 		show.goldSeams[i] = part(show, "GlorySeam", Enum.PartType.Cylinder, TUNE.seam)
@@ -735,6 +752,12 @@ local function step(show, dt: number)
 			show.shade.Size = Vector3.one * r * 2.02
 			show.shade.CFrame = CFrame.new(c + face:VectorToWorldSpace(Vector3.new(0.12, -0.16, 0.06)) * r)
 			show.shade.Transparency = 1
+			local front = c + (lens - c).Unit * (r * 1.02)
+			local across = face:VectorToWorldSpace(Vector3.new(0.55, -0.7, 0).Unit)
+			show.shadeA0.WorldPosition = front - across * r * 0.95
+			show.shadeA1.WorldPosition = front + across * r * 0.95
+			show.shadeBeam.Width0, show.shadeBeam.Width1 = r * 1.9, r * 1.9
+			show.shadeBeam.Enabled = on
 			local turn = ball.CFrame - ball.Position
 			for i, seam in show.goldSeams do
 				seam.Size = Vector3.new(0.03 * r + 0.02, r * 2.015, r * 2.015)
@@ -951,6 +974,7 @@ end
 
 -- A HUSS beat: the downstroke landed four frames ago; a gold pulse out through the crowd, a shed.
 local function hussBeat(ctx, reach: number)
+	cue(ctx, "whoosh", 0.35, 0.6) -- the downstroke's breath of air
 	local show = shown(ctx)
 	local ball = ctx.ball
 	if show and ball and ball.Parent then
