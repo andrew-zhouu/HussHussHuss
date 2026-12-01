@@ -240,6 +240,16 @@ local function build(show)
 	show.pinLight = light
 	show.shaft = part(show, "PinShaft", Enum.PartType.Cylinder, Color3.fromRGB(255, 244, 220))
 	show.shaft.Transparency = 1
+	-- His rim light (step places it, above and behind him from the lens).
+	show.rim = part(show, "RimLight", nil, Color3.new(), Enum.Material.SmoothPlastic)
+	show.rim.Transparency = 1
+	local rimLight = Instance.new("PointLight")
+	rimLight.Range = 9 * s
+	rimLight.Brightness = 0
+	rimLight.Color = Color3.fromRGB(255, 240, 220)
+	rimLight.Shadows = false
+	rimLight.Parent = show.rim
+	show.rimLight = rimLight
 	-- A light on the ball for the swells on the landings and the drop.
 	local glow = Instance.new("PointLight")
 	glow.Range = 26 * s
@@ -308,19 +318,34 @@ local function beamState(f: number)
 	return on, (f >= F.impact and f < F.impact + 6) and 2 or 1, lift -- twenty-four only for the drop itself
 end
 
-local function setFade(b, fade: number)
+-- How much the room is dimmed for this client (ShowDim: its exposure goes down by boost()): 0 with the
+-- lights up, 1 at full dark. While it is dark the beams, their spots and the glints are overbright, so
+-- they, not the venue, light the room; with the lights up they are as they were.
+local function dark(boost: number): number
+	return math.clamp((boost - 1) / 2, 0, 1)
+end
+
+local function setFade(b, fade: number, boost: number)
 	fade = math.floor(fade * 20 + 0.5) / 20
-	if b.fade == fade then
+	local d = math.floor(dark(boost) * 10 + 0.5) / 10
+	if b.fade == fade and b.dark == d then
 		return
 	end
-	b.fade = fade
+	b.fade, b.dark = fade, d
+	local clear = 0.2 * d -- less see-through in the dark
 	b.beam.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.62 + 0.38 * fade), NumberSequenceKeypoint.new(0.8, 0.8 + 0.2 * fade), NumberSequenceKeypoint.new(1, 0.92 + 0.08 * fade),
+		NumberSequenceKeypoint.new(0, 0.62 - clear + (0.38 + clear) * fade), NumberSequenceKeypoint.new(0.8, 0.8 - clear + (0.2 + clear) * fade),
+		NumberSequenceKeypoint.new(1, 0.92 - clear * 0.5 + (0.08 + clear * 0.5) * fade),
 	})
+	b.beam.Brightness = 1 + (boost - 1) * 0.9
+	local c = b.color
+	local k = 1 + (boost - 1) * 0.8
+	b.spot.Color = Color3.new(c.R * k, c.G * k, c.B * k)
 end
 
 local function stepBeams(show, f: number, centre: Vector3, radius: number, frame: CFrame)
 	local on, lattices, lift = beamState(f)
+	local boost = ShowDim.boost()
 	local camera = workspace.CurrentCamera
 	local lens = camera and camera.CFrame.Position or centre
 	local body = show.torso and show.torso.Parent and show.torso.Position or centre
@@ -365,10 +390,10 @@ local function stepBeams(show, f: number, centre: Vector3, radius: number, frame
 					shown = true
 					b.a0.WorldPosition, b.a1.WorldPosition = from, to
 					b.beam.Enabled = true
-					setFade(b, 1 - on)
+					setFade(b, 1 - on, boost)
 					if hit and out >= 1 then
 						b.spot.CFrame = CFrame.lookAt(hit.Position + hit.Normal * 0.06, hit.Position + hit.Normal * 2) * CFrame.Angles(0, math.rad(90), 0)
-						b.spot.Transparency = 0.5 + 0.5 * (1 - on)
+						b.spot.Transparency = 0.5 - 0.2 * dark(boost) + (0.5 + 0.2 * dark(boost)) * (1 - on)
 					else
 						b.spot.Transparency = 1
 					end
@@ -412,6 +437,7 @@ local function step(show)
 	local mirror = show.visual and f >= F.lockout - 1 and f < F.shrink + 2
 	mirrorLook(show, mirror)
 	if show.visual then
+		local boost = ShowDim.boost()
 		-- facets
 		local camera = workspace.CurrentCamera
 		local lens = camera and camera.CFrame.Position or centre
@@ -432,6 +458,8 @@ local function step(show)
 				local glint = math.max(math.clamp((r:Dot(l) - 0.80) / 0.12, 0, 1), math.clamp((r2:Dot(l) - 0.86) / 0.1, 0, 1) * 0.8)
 				glint *= 0.75 + 0.25 * math.sin(f * 1.3 + g.phase)
 				g.part.Transparency = 1 - glint
+				local gk = 1 + (boost - 1) * 0.8
+				g.part.Color = Color3.new(gk, gk, gk)
 			else
 				g.part.Transparency = 1
 			end
@@ -456,7 +484,7 @@ local function step(show)
 		-- the pin spot and its shaft: from the lockout until he climbs onto it
 		local pin = smooth(F.lockout - 1, F.lockout + 2, f) - smooth(78, 82, f)
 		show.pin.CFrame = CFrame.new(centre + Vector3.new(0, radius + 12 * s, 0))
-		show.pinLight.Brightness = 2.2 * pin
+		show.pinLight.Brightness = 2.2 * pin * boost
 		local shaftLength = 40 * s
 		show.shaft.Size = Vector3.new(shaftLength, radius * 1.5, radius * 1.5)
 		show.shaft.CFrame = CFrame.new(centre + Vector3.new(0, radius + shaftLength / 2, 0)) * CFrame.Angles(0, 0, math.rad(90))
@@ -477,7 +505,18 @@ local function step(show)
 				swell = math.max(swell, (k < 4 and k / 4 or math.exp(-(k - 4) / 4)) * (at == F.impact and 1.4 or 0.8))
 			end
 		end
-		show.glow.Brightness = 2.5 * swell
+		show.glow.Brightness = 2.5 * swell * boost
+		-- his own rim light from the lockout to the drop (the blackout included): above and behind him
+		-- from the lens, so he is never dark whatever the venue does
+		local rim = smooth(F.lockout, F.lockout + 4, f) * (1 - smooth(F.impact, F.impact + 3, f))
+		local torso = show.torso
+		if torso and torso.Parent then
+			local camera2 = workspace.CurrentCamera
+			local away = camera2 and (torso.Position - camera2.CFrame.Position) * Vector3.new(1, 0, 1) or Vector3.zero
+			away = away.Magnitude > 0.1 and away.Unit or Vector3.zero
+			show.rim.CFrame = CFrame.new(torso.Position + away * 2.5 * s + Vector3.new(0, 3 * s, 0))
+		end
+		show.rimLight.Brightness = 1.6 * rim * boost
 		stepBeams(show, f, centre, radius, frame)
 	end
 	-- the venue's own lights (the performer's client only)
