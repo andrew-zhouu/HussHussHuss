@@ -2151,7 +2151,8 @@ local function refreshShowButton()
 	if venue and not Venues.unlocked(venue, State.data) then
 		show.set("closed", 0, "GUEST LIST", "red")
 	elseif not venue then
-		show.set("away", level, enough and "GO TO A STAGE" or string.format("%d%%", math.floor(level * 100)), enough and "pink" or "navy")
+		-- (Hud.quietAwayTab: the tutorial's chip says where to go, so the tab says nothing then.)
+		show.set("away", level, not (enough and Hud.quietAwayTab) and (enough and "GO TO A STAGE" or string.format("%d%%", math.floor(level * 100))) or nil, enough and "pink" or "navy")
 	elseif enough then
 		local preview = Formulas.previewShow(derived, energy, venue)
 		local previous = show.state

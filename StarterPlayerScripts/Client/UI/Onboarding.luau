@@ -594,6 +594,8 @@ local function render()
 	arrivals()
 	local phase = computePhase()
 	setPhase(phase)
+	-- While the chip says GO SHOW OFF!, SHOW OFF's own "away" tab says nothing (Hud.refreshShowButton).
+	Hud.quietAwayTab = phase == "GO"
 	if phase == "none" or phase == "done" or phase == "skipped" then
 		clearPieces(true)
 		if phase == "done" or phase == "none" or phase == "skipped" then
@@ -879,6 +881,11 @@ function Onboarding.lab(action: string?, a, b)
 			replayed = pcall(Intro.replay)
 		end
 		return "a first session again (intro replay " .. tostring(replayed) .. ")"
+	elseif action == "rejoin" then
+		-- The join path as a later join takes it (begin, not forced first), for the later-join test.
+		begin(false)
+		TutorialSkip.reset()
+		return "joined again: " .. Reveal.describe(session.started) .. " | active " .. tostring(session.active) .. " first " .. tostring(session.first)
 	elseif action == "guide" then
 		-- The guide's arrow against the true direction (the guide test): angle difference in degrees.
 		local truth = Guide.trueDirection()
