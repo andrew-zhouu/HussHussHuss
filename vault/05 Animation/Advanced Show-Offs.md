@@ -270,6 +270,19 @@ The procedural moves (1, 2 and 3 after their front view, and 5, 7 and 8) share `
 > - **Two players in one server** were not tested; what others see is from the code.
 > - **Devices:** screen shapes by projection only; frame rate measured only in Studio.
 
+## The second round: SOLAR and GLORY
+
+> [!todo] Planned: approved by Andrew on 2026-11-30 ([[Decision Log]], "Galaxy Dribble becomes SOLAR; ASCENSION turns heavenly, winged and golden; the Tornado stays a pilot"); in production, nothing of it is built or verified yet
+> **Galaxy Dribble, *SOLAR*** replaces *First Light* as the direction. Three low dribbles each leave a small glowing orb; he does not catch the third bounce and rises weightless with the ball; between his hands it swells into a small sun; with two sweeps of an arm and a nod he sends the orbs into orbit, where each becomes its own planet (an ice world, a ringed giant, an ocean world with a moon); he presses the system outward until the outer orbits pass over the crowd; he draws the planets into one line, the nearest covers the sun (the eclipse, blue and violet, a pearly corona, everything still); he snaps his fingers (the impact): a diamond-ring glint, the light returns; gravity comes back gently and on three dribbles of the sun (the HUSS beats) the planets spiral back into it and it is his ball again. The sun hovers above him and the orbits pass over his head, so the planets do not cross his body. Time's suspension is local and made of the move's own things.
+>
+> **ASCENSION, *GLORY*** keeps the stone lift and replaces the rest. At the lockout the ball turns luminous gold and broad feathered wings unfurl from it; its wingbeats lift him hanging by one hand; he lets go and floats in a column of light; at the apex the winged ball stands exactly behind him for the lens, so its wings are his and its disc his halo, with thin gold rays behind it; he takes it overhead and comes down under its wings; the landing is the impact (a gold ring and feathers out through the crowd); three strongman poses on the HUSS beats, the last with the wings flexing as he flexes; the wings fold and the ball drops into his palm. The venue stays bright; nothing is blacked out.
+>
+> **The wing's references** (linked, not copied): the [winged sun disc](https://en.wikipedia.org/wiki/Winged_sun) for the silhouette at full spread; a [bird's wing](https://en.wikipedia.org/wiki/Bird_wing) and its [flight feathers](https://en.wikipedia.org/wiki/Flight_feather) for three joints and three feather groups that fold like a fan; a large bird's [take-off](https://en.wikipedia.org/wiki/Bird_flight) for the quick closed downstroke, the slower parted upstroke and the lag of the tips; the [Winged Victory of Samothrace](https://en.wikipedia.org/wiki/Winged_Victory_of_Samothrace) for wings swept up and back behind the body; the [seraphim](https://en.wikipedia.org/wiki/Seraph) of Byzantine mosaics for an optional second pair of light; Bernini's Gloria over the [Chair of Saint Peter](https://en.wikipedia.org/wiki/Chair_of_Saint_Peter) for a crown of thin uneven rays; [crepuscular rays](https://en.wikipedia.org/wiki/Crepuscular_rays) for a shaft of light that shows against darker air.
+>
+> **Rollback.** *First Light* and *The Mirror Ball* stay in the tree as built. The plan is that `galaxyPilot` and `ascensionPilot` play the new versions and two further switches bring the old pilots back; with a pilot switch off a move is still the old procedural one.
+>
+> **Tornado Handles** stays a pilot until Andrew has judged it at full speed with its sound.
+
 ## Agreed for the whole pass
 
 > [!todo] Planned (agreed by Andrew on 2026-11-29 and confirmed on 2026-11-30, [[Decision Log]])
