@@ -1002,7 +1002,7 @@ EVENTS = {"takeoff": 12, "stage1": SET_DOWN, "lap": LAP - 2, "shoulder": SHOULDE
           "shiver": SHIVER, "unfurl": UNFURL, "spread": SPREAD, "beat1": BEAT1, "toes": TOES_G, "beat2": BEAT2,
           "letgo": LETGO_G, "rise": RISE, "glory": GLORY, "take": TAKE, "dive": DIVE, "brake": BRAKE, "impact": LAND,
           "huss1": HUSS[0], "huss2": HUSS[1], "huss3": HUSS[2], "fold": FOLD, "catch": CATCH}
-HOVER = V(0.0, 8.95, 4.1)                                 # the base of his neck, on the line from the lens                                  # the ball behind his head at THE GLORY (the lens decides it)
+HOVER = V(0.0, 8.95, 3.95)                                 # the base of his neck, on the line from the lens                                  # the ball behind his head at THE GLORY (the lens decides it)
 HOLDS = [(0, 1, True), (LETGO_G - 1, 1, False), (LETGO_G + 1, 0, True), (TAKE + 4, 0, False), (TAKE + 7, 1, True),
          (155, 1, False), (157, 0, True), (CATCH, 1, True)]
 
@@ -1022,7 +1022,12 @@ def heading(f):
 
 
 def axis(f):
-    return Vector((0.0, 0.0, 0.0))
+    """His whole figure drifts toward the gate in the ascent and back onto the mark for the landing, so
+    that at the 1.6 cap the ball behind him at THE GLORY stays clear of the party's front string of bulbs."""
+    return Vector((0.0, 0.0, DRIFT * smooth(72, 92, f) * (1 - smooth(106, 122, f))))
+
+
+DRIFT = 1.8
 
 
 def size(f):
@@ -1048,8 +1053,8 @@ def path_his(f):
         y = track({48: 8.1, BEAT1: 8.25, 61: 9.25, 64: 9.15, 68: 9.05, BEAT2: 9.0, 77: 10.5}, f)
         return V(0.0, y, 0.0)
     if f <= TAKE + 6:                                      # it rises faster than he does and goes behind him; then over his head
-        y = track({LETGO_G + 1: 10.5, 78: 11.2, 80: 11.6, 82: 11.8, RISE: 11.2, 92: 9.6, GLORY: HOVER.y, TAKE: HOVER.y, 106: 10.4, 108: 12.5, 110: 12.4}, f)
-        z = track({LETGO_G + 1: 0.0, 78: 0.9, 80: 2.1, 84: 3.0, RISE: 3.9, 92: 4.2, GLORY: HOVER.z, TAKE: HOVER.z, 106: 3.7, 108: 1.6, 110: 0.2}, f)
+        y = track({LETGO_G + 1: 10.5, 78: 11.2, 80: 11.5, 82: 11.4, RISE: 10.4, 92: 9.3, GLORY: HOVER.y, TAKE: HOVER.y, 106: 10.4, 108: 12.5, 110: 12.4}, f)
+        z = track({LETGO_G + 1: 0.0, 78: 0.9, 80: 2.0, 84: 3.0, RISE: 3.7, 92: 4.0, GLORY: HOVER.z, TAKE: HOVER.z, 106: 3.7, 108: 1.6, 110: 0.2}, f)
         return V(0.0, y, z)
     if HUSS[2] - 6 <= f <= POP0:                           # the third pose: it hovers over his raised palm
         return V(0.0, track({HUSS[2] - 6: 6.8, HUSS[2]: 7.5, POP0: 7.45}, f), 0.1)
