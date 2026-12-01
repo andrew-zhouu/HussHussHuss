@@ -56,6 +56,7 @@ local MIN_SCREEN = 0.011 -- a point is never smaller than this share of the pict
 local STAGE_RADIUS = 12 -- WorldSpec: both venues' show-off stages -- a point is never smaller than this share of the picture's height
 
 local quieting, quietBefore = 0, false
+local SUN = 4.5 -- the still ball's light
 local DIM_BACK, DIM_FULL = 118, 150 -- frames: the venue's lights come back over these
 
 local function smooth(a: number, b: number, x: number): number
@@ -167,7 +168,7 @@ local function placeStar(show, star, camera: Camera?, twinkle: number)
 	star.bars[2].Size = star.bars[1].Size
 	star.bars[1].CFrame = look * CFrame.Angles(0, 0, math.rad(45))
 	star.bars[2].CFrame = look * CFrame.Angles(0, 0, math.rad(-45))
-	star.light.Brightness = 0.8 + 6 * star.flare
+	star.light.Brightness = (0.8 + 6 * star.flare) * ShowDim.boost()
 	-- Never between the lens and him: hidden while his body is right behind it for this camera.
 	local hidden = false
 	if camera and show.ctx.character then
@@ -314,7 +315,7 @@ local function stepPoints(show, now: number)
 		local a = now - show.coreBorn
 		show.core.Size = Vector3.one * (0.9 - 0.5 * smooth(0, 1.0, a)) * show.s
 		show.core.Color = WARM:Lerp(STAR, smooth(0.4, 1.4, a))
-		show.coreLight.Brightness = 3 - 1.8 * smooth(0, 1.2, a)
+		show.coreLight.Brightness = (3 - 1.8 * smooth(0, 1.2, a)) * ShowDim.boost()
 	end
 end
 
@@ -396,6 +397,10 @@ local function step(show)
 		end
 	end
 	stepPoints(show, now)
+	-- the ball's sun: its own light, raised with the exposure ShowDim takes down (ShowDim's header)
+	if show.sun and not show.sunOff then
+		show.sun.Brightness = SUN * math.min(1, (now - show.sunAt) / 0.25) * ShowDim.boost()
+	end
 	-- the dark holds through FIRST LIGHT; the venue comes back slowly from DIM_BACK, fully before the last pound
 	if f >= DIM_BACK and not show.released then
 		show.released = true
@@ -489,7 +494,7 @@ GalaxyFX.events = {
 				light.Brightness = 0
 				light.Shadows = false
 				light.Parent = holder
-				TweenService:Create(light, TweenInfo.new(0.25), { Brightness = 4.5 }):Play()
+				show.sunAt = os.clock() -- its Brightness is set every frame (step), times ShowDim.boost()
 				local glow = Instance.new("ParticleEmitter")
 				glow.Texture = VFX.TEXTURES.smoke
 				glow.LightEmission = 1
@@ -532,6 +537,7 @@ GalaxyFX.events = {
 		sound(ctx, "whoosh", 0.7, 0.9)
 		local show = showOf(ctx)
 		if show and show.sun then
+			show.sunOff = true
 			TweenService:Create(show.sun, TweenInfo.new(0.12), { Brightness = 0 }):Play()
 			show.sunGlow.Enabled = false
 		end
