@@ -88,7 +88,7 @@ local TUNE = {
 	columnHeight = 70, -- studs x scale above the stage
 	columnBack = 1.2, -- studs x scale behind the disc for the lens
 	columnColor = Color3.fromRGB(255, 226, 160),
-	columnAlpha = 0.6, -- the transparency of each of its three nested bands at full
+	columnAlpha = 0.3, -- (with its soft texture most of the band is clear: this is its heart) -- the transparency of each of its three nested bands at full
 	poolAlpha = 0.72,
 	poolLight = 2.2,
 	motes = 34, -- a second
@@ -96,9 +96,9 @@ local TUNE = {
 	-- the rays of the glory
 	rays = 30,
 	rayLength = { 2.0, 6.5 }, -- x ball radius, uneven
-	rayWidth = 0.13, -- studs x scale at the root
+	rayWidth = 0.32, -- studs x scale at the root
 	rayColor = Color3.fromRGB(255, 214, 120),
-	rayAlpha = 0.25,
+	rayAlpha = 0.08,
 	-- feathers
 	featherMax = 40,
 	featherSize = Vector3.new(0.5, 0.16, 0.03), -- studs x scale
@@ -712,7 +712,7 @@ local function stepLight(show, f: number, lens: Vector3)
 			ray.beam.Width1 = 0.02 * s
 			local a = 1 - (1 - TUNE.rayAlpha) * rays
 			ray.beam.Transparency = NumberSequence.new({ kp(0, a), kp(0.6, a + (1 - a) * 0.5), kp(1, 1) })
-			ray.beam.Brightness = (1.4 + 0.6 * shimmer) * (1 + (boost - 1) * 0.8)
+			ray.beam.Brightness = (2.2 + 0.8 * shimmer) * (1 + (boost - 1) * 0.8)
 			ray.beam.Enabled = true
 		end
 	end
