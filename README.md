@@ -48,7 +48,8 @@ on that venue's list for good (`profile.venues.unlocked`), through every LOCK IN
 2. Add its geometry to `WorldSpec.Venues` (stage, dance floor, music, arrival point) and its
    crowd slots to `WorldSpec` (`SLOT_BUILDERS`, optionally `AMBIENT_BUILDERS`).
 3. Write its map builder (see `Server/ClubBuilder.luau`) and tag the animated parts with
-   `BuildKit.tag(part, tagName, venueId)`.
+   `BuildKit.tag(part, tagName, venueId)`. Build its show-off stage with the kit's `showStage` (the same
+   pad at every venue: `BuildKit.SHOW_STAGE`).
 4. Give it a track in `Client/Audio.luau` (`VENUE_MUSIC`).
 
 Everything else (who may perform, payouts, the crowd, lights, HUD, the VENUES panel, the guide

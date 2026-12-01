@@ -242,7 +242,13 @@ local function buildStatusGlaze(status: Frame, form: string?, plateWidth: number
 	local plateOnly = arrangeAs == "plate"
 	-- Over a counter that tops the module: room for the bolt breaking out of it (mobile.topRoom).
 	local topRoom = (row or plateOnly) and 0 or mobile.topRoom(spec)
-	local plateTop = (row or plateOnly) and 0 or topRoom + spec.height + ts.gap
+	if mobile.statusForm == "plate" then
+		-- The title alone at the top centre (a desktop's counter above UPGRADES): its trophy breaks out of the plate's
+		-- top as the bolt does out of the counter's, and gets the same room. (A phone's title bar, in Roblox's own
+		-- band, stays where Andrew approved it.)
+		topRoom = mobile.topRoom({ icon = ts.trophy, iconCentre = ts.trophyCentre })
+	end
+	local plateTop = row and 0 or (plateOnly and topRoom or topRoom + spec.height + ts.gap)
 	local height = row and math.max(spec.height, ts.height) or plateTop + ts.height
 	-- Room for what breaks out of the left ends: the trophy (stack: the knob on the right, kept on both sides so the
 	-- module is centred where the group centres it; left and plate: the trophy; row: the bolt, then the plate after the
@@ -1237,6 +1243,29 @@ function Hud.pop(text: string, color: Color3, size: number, position: Vector2, o
 			label.Visible = false
 		end
 	end)
+	return pop
+end
+
+-- One of the player's own HUSS words or numbers (onTapped), under the cap: no more than VFX.HUSS_POP_LIMIT of them
+-- on screen at once. The new one always shows (it answers the HUSS just made); the oldest still up go at once
+-- instead (taken off in the same frame: at this pace a fade would only add to the pile). mobile.hussPops: the
+-- ones on screen, oldest first.
+mobile.hussPops = {}
+function mobile.hussPop(text: string, color: Color3, size: number, position: Vector2, options)
+	local list = mobile.hussPops
+	for index = #list, 1, -1 do
+		local entry = list[index]
+		if entry.pop.token ~= entry.token or not entry.pop.label.Visible then
+			table.remove(list, index) -- gone, or its label taken for something else
+		end
+	end
+	local pop = Hud.pop(text, color, size, position, options)
+	table.insert(list, { pop = pop, token = pop.token })
+	while #list > VFX.HUSS_POP_LIMIT do
+		local old = table.remove(list, 1).pop
+		old.token += 1 -- (its own loop ends on its next step)
+		old.label.Visible = false
+	end
 end
 
 local HUSS_COLORS = { Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 232, 140), Color3.fromRGB(255, 150, 50) }
@@ -1259,7 +1288,7 @@ local function onTapped(gain: number, triple: boolean, beat: number)
 	local size = math.floor(HUSS_SIZES[beat] * ((quick and not triple) and 0.82 or 1) + 0.5)
 	-- The floating word and number: not with HUSS POP-UPS off (SETTINGS; VFX.popup).
 	if VFX.popup("words") then
-		Hud.pop(triple and "HUSS!" or "HUSS", HUSS_COLORS[beat], size, point + Vector2.new(side * math.random(70, 150), math.random(-40, 20)), {
+		mobile.hussPop(triple and "HUSS!" or "HUSS", HUSS_COLORS[beat], size, point + Vector2.new(side * math.random(70, 150), math.random(-40, 20)), {
 			rotation = math.random(-16, 16),
 			rise = triple and 60 or 40,
 			life = (triple and 0.75 or 0.5) * (quick and 0.62 or 1),
@@ -1269,7 +1298,7 @@ local function onTapped(gain: number, triple: boolean, beat: number)
 		})
 	end
 	if gain > 0 and VFX.popup("numbers") then -- (the UI lab's rehearsed HUSSes earn nothing)
-		Hud.pop("+" .. Format.number(gain), triple and C.power or C.energy, triple and 32 or 26, point + Vector2.new(math.random(-36, 36), -66), {
+		mobile.hussPop("+" .. Format.number(gain), triple and C.power or C.energy, triple and 32 or 26, point + Vector2.new(math.random(-36, 36), -66), {
 			rise = 80,
 			life = 0.8,
 			font = Theme.fontUI,
@@ -2431,7 +2460,7 @@ local function refreshChips()
 	if Hud.phoneDesign and Hud.phoneDesign ~= Layout.PHONE_DEFAULT and Layout.phone then
 		lab = (lab and (lab .. " · ") or "") .. "LAB PHONE · " .. string.upper(Layout.PHONE_DESIGNS[Hud.phoneDesign].label)
 	end
-	if Hud.powerPlace and Hud.powerPlace ~= Layout.POWER_DEFAULT and Layout.power then
+	if Hud.powerPlace and Hud.powerPlace ~= Layout.POWER_DEFAULT and Hud.class ~= "phone" and Theme.look == "glaze" then
 		lab = (lab and (lab .. " · ") or "") .. "LAB POWER · " .. string.upper(Layout.POWER_PLACES[Hud.powerPlace].label)
 	end
 	if Layout.glazeMenu and Layout.glazeMenu ~= Layout.GLAZE_MENU_DEFAULT and Theme.look == "glaze" then

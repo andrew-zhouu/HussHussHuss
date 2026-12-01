@@ -1,7 +1,7 @@
 ---
 area: architecture
 status: implemented
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 # Source Map
 
@@ -48,7 +48,7 @@ Required by both the server and the client.
 | [WorldBuilder.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ServerScriptService/Server/WorldBuilder.luau) | Builds the court, Main Street and the party at server start, then calls the other builders. | [[World Building System]] |
 | [Downtown.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ServerScriptService/Server/Downtown.luau) | Builds the east end of town: shops, Buzzer Boulevard, roadworks, wayfinding. | [[Main Street and Buzzer Boulevard]] |
 | [ClubBuilder.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ServerScriptService/Server/ClubBuilder.luau) | Builds OVERTIME and its alley court. | [[OVERTIME]] |
-| [BuildKit.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ServerScriptService/Server/BuildKit.luau) | Part-building helpers shared by the map builders, including training-zone signs and corner marks. | [[World Building System]] |
+| [BuildKit.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ServerScriptService/Server/BuildKit.luau) | Part-building helpers shared by the map builders, including training-zone signs and corner marks, and the show-off stage every venue gets (`showStage`). | [[World Building System]] |
 | [DevService.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ServerScriptService/Server/DevService.luau) | Studio-only test commands, the UI lab's progression scenarios and sample announcements, titles and claims to test with, and the in-engine economy simulation. On `showoff-advanced`: `moveshows`, and `roundtrip` prints the move counts and the cinematics setting. | [[Build and Tooling]], [[UI Lab]] |
 
 ## Client (`StarterPlayerScripts/`)

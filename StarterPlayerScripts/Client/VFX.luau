@@ -33,6 +33,11 @@ VFX.REDUCED_DENSITY = 0.4
 VFX.hussPopups = true
 VFX.HUSS_POPUPS = { words = true, numbers = true, floor = true }
 
+-- However fast the HUSSes come, no more than this many of the player's own floating words and numbers are on
+-- screen at once (Andrew, 2026-12-01: "around three or four"): a new one sends the oldest off early (Hud). Nine
+-- quick HUSSes showed seven at once before it.
+VFX.HUSS_POP_LIMIT = 4
+
 -- Whether a HUSS's `kind` of decoration shows: always, unless HUSS POP-UPS is off and covers it.
 function VFX.popup(kind: string): boolean
 	return VFX.hussPopups or VFX.HUSS_POPUPS[kind] ~= true

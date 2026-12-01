@@ -1,7 +1,7 @@
 ---
 area: world
 status: implemented
-updated: 2026-11-30
+updated: 2026-12-01
 sources:
   - ServerScriptService/Server/ClubBuilder.luau
   - StarterPlayerScripts/Client/VenueScene.luau
@@ -29,7 +29,7 @@ Built by [ServerScriptService/Server/ClubBuilder.luau](https://github.com/andrew
 ![[10-overtime-inside.jpg]]
 
 - A lobby with a coat check, a photo wall, standing tables and a house rule in neon: "NO HUSSING INDOORS".
-- **The show-off stage** under an opening in the ceiling, ringed by CO2 jets. On `ui-polish-2` (2026-11-30) SHOW OFF on it reads left to right for whoever walks in from the entrance, as at the party.
+- **The show-off stage** under an opening in the ceiling, ringed by CO2 jets. On `ui-polish-2` (2026-11-30) SHOW OFF on it reads left to right for whoever walks in from the entrance, as at the party; since 2026-12-01 the pad is the kit's own ([[World Building System]]) and its orange ring a stud wide, as the party's.
 - An **LED dance floor**, a mirror ball, haze and confetti.
 - The **OXYGEN BAR** on the left, **VIP booths** on the right.
 - The **DJ booth** at the far end with equaliser bars, speakers and an **LED wall**.

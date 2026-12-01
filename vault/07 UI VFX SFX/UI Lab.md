@@ -1,7 +1,7 @@
 ---
 area: ui-vfx-sfx
 status: implemented
-updated: 2026-11-30
+updated: 2026-12-01
 sources:
   - StarterPlayerScripts/Client/DevTools.luau
   - StarterPlayerScripts/Client/UI/CinematicSkip.luau
@@ -31,7 +31,7 @@ The game itself, in a Studio playtest (`tools\dev.ps1 cycle`, then Play), with S
 | `client device <phone\|phoneSmall\|phoneLarge\|phoneAndroid\|tablet\|laptop\|desktop\|wide\|console\|off>` | Lays the UI out as that screen inside the viewport, at its own size in points, with its safe areas. `wide` is a wide, short window: Andrew's Studio play window, 1421 by 609. `phoneLarge` (932 by 430) and `phoneAndroid` (800 by 360, the shortest) since 2026-11-25 |
 | `client mobile [original\|crest\|rail\|rail2\|profile\|default] [clean]` | The phone design the Glaze HUD uses on a phone ([[UI Layout]], the mobile pass): `default` is what players get (B Rail V2 since 2026-11-29; it was Crest). It also prints where the HUSS Power counter is and whether it stands on its own. Any other puts LAB PHONE and its name over the test-session tag, unless `clean` (a capture that labels its own pictures). Alone, it prints the design, the module's form, place and size and the energy bar's. Since 2026-11-25 |
 | `client menu [shop\|rewards\|default]` | The Glaze menu the HUD shows (`Layout.GLAZE_MENUS`): `shop` is what players get (SHOP two cells wide, REWARDS one cell with its hanging tab), `rewards` the menu before 2026-11-30. Alone, it prints each button's size and note. The screen says LAB MENU off the default. On `ui-polish-2` |
-| `client power [top\|side\|default]` | Where the HUSS Power counter stands off a phone in the Glaze look (`Layout.POWER_PLACES`): `top` is what players get; `side` is the phone's arrangement on a desktop (the title alone at the top centre, the counter above UPGRADES with the boosts beside it). It prints where the module and the counter are and how far the bolt's top is from the screen's. The screen says LAB POWER off the default. On `ui-polish-2` |
+| `client power [top\|side\|default]` | Where the HUSS Power counter stands off a phone in the Glaze look (`Layout.POWER_PLACES`): `side` is what a desktop gets since 2026-12-01 (the phone's arrangement: the title alone at the top centre, the counter above UPGRADES with the boosts beside it); `top` is the counter over the title at the top centre, the desktop's fallback and what a tablet and a TV keep. It prints where the module and the counter are and how far the bolt's top is from the screen's. The screen says LAB POWER off the default. On `ui-polish-2` |
 | `client sale [test on\|off]` | The shop's sale with stand-in ids and prices, since nothing is for sale yet: every item gets a regular price (the one in `Config`), about two in three a lower price "from Roblox", in a sale ending in a little over two days. The sign, the flags, the struck prices and the SHOP button's note then show as a real sale's would; a press is logged, no prompt opens. The screen says LAB SALE. Alone, it prints what each item shows and why not. On `ui-polish-2` |
 | `client auto` | What the HUD says about Auto HUSS: the upgrade's rate, what it adds a second, the tab's words, how many automatic HUSSes it has shown (`server upgrade auto <level>` sets the upgrade; the `early` scenario has it). On `ui-polish-2` |
 | `client hpop [on\|off]` | HUSS POP-UPS as the player's saved setting. On `ui-polish-2` |

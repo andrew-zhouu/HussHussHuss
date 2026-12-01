@@ -1,7 +1,7 @@
 ---
 area: ui-vfx-sfx
 status: implemented
-updated: 2026-11-30
+updated: 2026-12-01
 sources:
   - StarterPlayerScripts/Client/UI/Layout.luau
   - StarterPlayerScripts/Client/UI/Actions.luau
@@ -166,7 +166,7 @@ Andrew's list of 2026-11-30 ([[Decision Log]]) changed three things in the layou
 
 - **The Glaze menu is a choice of data** (`Layout.GLAZE_MENUS`, `GLAZE_MENU_DEFAULT`): `shop`, what players get, has SHOP two cells wide and REWARDS one cell in the last row; `rewards` is the menu before it. The wide button lays itself out as the wide REWARDS did, and while it has no note its name is larger (`wideAlone`). A one-cell button with a note wears it on a tab hanging from its bottom edge (`Theme.glaze.hud.noteTab`), which is why it stands in the last row; the menu's grid always counts that tab's room, shown or not, so nothing under it moves when the tab appears, and the overlap check sees it.
 - **The power and title module keeps room over its counter** (`mobile.topRoom` in `Hud.luau`, `Theme.glaze.hud.boltClear`): the bolt breaks out of the counter's top by more than a desktop's or a tablet's margin, so the screen's edge cut it. The room is what keeps the bolt's box a few design pixels inside the screen; where the margin is already enough (a TV) it is none. The module is built again when the margin changes.
-- **The counter's place off a phone is a choice of data too** (`Layout.POWER_PLACES`, `POWER_DEFAULT`): `top`, what players get, is the module as it was; `side` is the phone's B Rail V2 on a desktop: the title plate alone at the top centre (status form `plate`), the counter on its own above UPGRADES at a desktop's size (`Theme.glaze.hud.counterWide`), the boosts in its row. `side` applies to the desktop class only: a TV's right edge has no room for it. It exists because Andrew named the item (*"Desktop HUSS Power placement"*) and not the place; which he meant is open.
+- **The counter's place off a phone is a choice of data too** (`Layout.POWER_PLACES`, `POWER_DEFAULT`). `side`, what a desktop gets since 2026-12-01, is the phone's B Rail V2: the title plate alone at the top centre (status form `plate`, with room over it for its trophy), the counter on its own above UPGRADES at a desktop's size (`Theme.glaze.hud.counterWide`), the boosts in its row. `top` is the module as it was, with the bolt's room: what a tablet and a TV keep (`side` applies to the desktop class only: a TV's right edge has no room for it), and the lab's `power top` on a desktop. Andrew asked for the two to be compared in Studio and the stronger chosen ([[Decision Log]], 2026-12-01): above UPGRADES the top centre is half as tall, a payout's flight crosses nothing and its receipt leaves the middle of the screen, and the right edge keeps 33 to 35 design pixels between its top and bottom with four boosts and the LOCK IN badge, where the other place kept 63 to 65 ([[Playtest Log]]).
 
 The energy bar's AUTO tab (Auto HUSS: [[HUD and Panels]]) stands on the bar's top edge at its right end, inside the bar's own width, and gives way on a short bar: the rate is dropped, then the tab, if HUSS ENERGY leaves it no room.
 

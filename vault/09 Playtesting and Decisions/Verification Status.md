@@ -93,6 +93,7 @@ The running answer to "do we actually know that works?". Update it whenever some
 | HUSS POP-UPS hides a HUSS's floating words and numbers and changes nothing that is earned; the switch saves both ways | Nine HUSSes with it off and on, counted on the running client; the energy compared | 2026-12-01 |
 | Auto HUSS is shown on the player's own client: the tab's rate matches the upgrade and the HUSS's worth, and each automatic HUSS is counted and floated once | The lab's `auto` and the floating numbers counted on the running client | 2026-12-01 |
 | The sale's rules ([[Decision Log]]): an item is on offer only at a reported price under its regular price inside the sale's window; the percentage is the rounded-down difference | The UI lab's stand-in ids and prices, in both looks; no real product | 2026-12-01 |
+| On a desktop the HUSS Power counter above UPGRADES lays out with no overlaps at desktop, laptop and the Studio viewport, early and late; a real show-off's payout flies into it and its receipt stands beside UPGRADES; no more than four of the player's own HUSS words and numbers are on screen at once; HUSS POP-UPS off survives a save and reload and leaves toasts and the payout alone; both venues' pads are built by one function | The UI lab's overlap check, recordings read frame by frame, counts and a save and reload read from the running game, stills, in Studio | 2026-12-01 |
 
 ## Not verified
 
@@ -125,7 +126,7 @@ The running answer to "do we actually know that works?". Update it whenever some
 - **The sale with a real product:** only the lab's stand-in ids and prices; Roblox has never been asked for a price, and no prompt was opened.
 - **Auto HUSS by ear and in motion:** the automatic HUSS plays the body's own HUSS and the ball's sound; neither was heard or watched at full speed. Another player's view of it is unchanged code and was not looked at.
 - **The Foil windows' close buttons** (BALLS, MOVES, LOCK IN, TITLES) are built by the same function as the Glaze windows' and were not looked at one by one.
-- **The counter above UPGRADES on a desktop** (`power side`): laid out without overlaps; a show-off's payout flying to it there was not run.
+- **A tablet with the counter above UPGRADES:** not built; a tablet keeps the counter at the top centre.
 
 **UI Overhaul 2.0** (approved 2026-11-25, on `ui-overhaul-2`; [[UI Overhaul 2]])
 

@@ -60,6 +60,31 @@ BuildKit.PARTY_PALETTE = {
 	BuildKit.COLORS.lime,
 }
 
+-- The show-off stage every venue has (kit.showStage): one build for all of them, so a new venue's pad cannot
+-- come out differently from the others (Andrew, 2026-12-01). Its numbers:
+--   glow        the orange ring round the stage's base (neon); ringWidth: how far it shows outside the stage
+--   under       the ring's top stays this far under the stage's own top: level with it, the two surfaces
+--               flickered into dark wedges (the party's stage until 2026-11-30); rise: and never higher than
+--               this above the floor, so a tall stage (OVERTIME's) has it as a skirt at its foot
+--   sink        how far the ring reaches into the floor (its bottom is never seen)
+--   ringInset, innerInset   the lit ring on the stage's top (WorldFX recolours it) and the dark disc inside it,
+--               as much smaller than the stage (diameters); lift: how far each stands over the stage's top,
+--               far enough apart that no two faces share a height
+--   label       SHOW OFF on the stage: the board's size (along the words, across them), and the pixels a stud
+--               gets. Scaled text stops at 100 pixels, so fewer pixels to the stud is larger words: at 15 the
+--               one line is about 16 studs wide.
+BuildKit.SHOW_STAGE = {
+	glow = Color3.fromRGB(200, 96, 24),
+	ringWidth = 1,
+	under = 0.08,
+	rise = 0.3,
+	sink = 0.2,
+	ringInset = 3,
+	innerInset = 4.2,
+	lift = { ring = 0.02, inner = 0.1, label = 0.2 },
+	label = { along = 17, across = 9, pps = 15, brightness = 1.6 },
+}
+
 -- Frame-independent helpers ---------------------------------------------------------------------
 -- Marks a part as pure decoration: no collisions, no queries, no shadow.
 function BuildKit.decor(p, keepShadow)
@@ -285,6 +310,41 @@ function BuildKit.framed(frame: CFrame)
 		b = Vector3.new(b.X, y, b.Z)
 		local p = newPart(parent, "Line", Vector3.new(width, 0.04, (b - a).Magnitude), CFrame.lookAt((a + b) / 2, b), color, M.SmoothPlastic)
 		return BuildKit.decor(p)
+	end
+
+	-- The show-off stage: the dark disc you stand on, an orange ring glowing round its base, the lit ring and the
+	-- dark disc on its top, and SHOW OFF written across it. The same for every venue (BuildKit.SHOW_STAGE).
+	-- spec: stage (the middle of the stage's top, in this frame), radius, floorY (the top of the floor it
+	--       stands on), toCrowd (a direction in this frame: where the venue's crowd is; whoever stands on the
+	--       stage facing them reads SHOW OFF left to right, its top towards them), color and innerColor (the
+	--       stage's and its inner disc's), reflectance, venue (the venue's id for the effects' tag; nil at
+	--       the party).
+	-- Returns the parts by name: { stage, glow, ring, inner, label }.
+	function kit.showStage(parent, spec)
+		local S = BuildKit.SHOW_STAGE
+		local stage, radius, floorY = spec.stage, spec.radius, spec.floorY
+		local at = function(y: number)
+			return Vector3.new(stage.X, y, stage.Z)
+		end
+		local parts = {}
+		local glowTop = math.min(stage.Y - S.under, floorY + S.rise)
+		local glowBottom = floorY - S.sink
+		parts.glow = BuildKit.decor(kit.disc(parent, "StageGlow", glowTop - glowBottom, radius * 2 + 2 * S.ringWidth, at((glowTop + glowBottom) / 2), S.glow, M.Neon))
+		parts.stage = kit.disc(parent, "Stage", stage.Y - floorY, radius * 2, at((stage.Y + floorY) / 2), spec.color, M.SmoothPlastic)
+		parts.stage.Reflectance = spec.reflectance or 0
+		parts.ring = BuildKit.decor(kit.disc(parent, "StageRing", 0.04, radius * 2 - S.ringInset, at(stage.Y + S.lift.ring), BuildKit.COLORS.orange, M.Neon))
+		BuildKit.tag(parts.ring, "StageRing", spec.venue)
+		parts.inner = BuildKit.decor(kit.disc(parent, "StageInner", 0.1, radius * 2 - S.innerInset, at(stage.Y + S.lift.inner), spec.innerColor, M.SmoothPlastic))
+		-- The words. A part's top face runs its text along the part's own -Z with the text's top towards its
+		-- -X, so the board looks at the crowd and is then turned a quarter: the words run to the right of
+		-- whoever faces the crowd, their top towards it. (Unturned they lay on their side in two lines.)
+		local flat = Vector3.new(spec.toCrowd.X, 0, spec.toCrowd.Z)
+		local middle = at(stage.Y + S.lift.label)
+		local facing = flat.Magnitude > 0.001 and CFrame.lookAt(middle, middle + flat.Unit) or CFrame.new(middle)
+		parts.label = BuildKit.decor(kit.newPart(parent, "StageLabel", Vector3.new(S.label.across, 0.02, S.label.along), facing * CFrame.Angles(0, rad(-90), 0), BuildKit.COLORS.black, M.SmoothPlastic))
+		parts.label.Transparency = 1
+		BuildKit.textSign(parts.label, Enum.NormalId.Top, "SHOW OFF", BuildKit.COLORS.orange, { font = Enum.Font.Bangers, brightness = S.label.brightness, pps = S.label.pps })
+		return parts
 	end
 
 	kit.decor = BuildKit.decor

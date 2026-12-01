@@ -1,7 +1,7 @@
 ---
 area: ui-vfx-sfx
 status: implemented
-updated: 2026-11-30
+updated: 2026-12-01
 sources:
   - StarterPlayerScripts/Client/UI/BallCollection.luau
   - StarterPlayerScripts/Client/UI/Hud.luau
@@ -57,10 +57,11 @@ An inventory of everything on screen. How it is built is in [[UI System]]; the l
 > [!success] Implemented on the `ui-polish-2` branch, 2026-11-30 (from `showoff-advanced`; not merged): the UI polish list
 > Andrew's eight items of 2026-11-30, and what each was taken to mean ([[Decision Log]]). In the Glaze look unless it says otherwise:
 > - **Other menus:** SHOP is the button two cells wide, its name large, with a gold note under it while a real sale is on; REWARDS is one cell, in the last row. Desktop: VENUES, LOCK IN; SHOP; SETTINGS, REWARDS. Touch: VENUES, LOCK IN, SETTINGS over SHOP and REWARDS. The menu before it stays in the [[UI Lab]] (`menu rewards`). The classic look's six equal buttons are unchanged.
-> - **REWARDS** wears what waits on a tab hanging from the middle of its bottom edge: CLAIM! in gold for anything that can be claimed (the count is on its bubble), else the time to the next playtime gift in navy; nothing during the tutorial.
-> - **HUSS Power** on a desktop and a tablet keeps room over the counter, so the bolt breaking out of its top is whole: it was cut by the top of the screen. A TV, whose margin was already enough, does not move.
+> - **REWARDS** wears what waits on a tab hanging from the middle of its bottom edge: CLAIM! in gold for anything that can be claimed (the count is on its bubble), else the time to the next playtime gift in navy; nothing during the tutorial. The tab's words were made a size larger on 2026-12-01 (Andrew: CLAIM! must stay large and readable).
+> - **HUSS Power on a desktop** stands on its own above UPGRADES, at the right edge, with the boosts beside it, and the title plate is alone at the top centre: the phone's arrangement, chosen on 2026-12-01 after the two places were compared in Studio ([[Decision Log]], [[UI Layout]]). A show-off's payout flies to it there and the receipt stands beside UPGRADES. A tablet and a TV keep the counter over the title at the top centre; there the module keeps room over the counter, so the bolt breaking out of its top is whole (on a desktop and a tablet the top of the screen cut it).
 > - **Auto HUSS:** while it is filling the tank, AUTO and what it adds a second stand on a purple tab on the energy bar's right end, opposite HUSS ENERGY, in both looks; each automatic HUSS plays on your own character (other players always saw it; you did not), swells the tab and floats a small number by the character. Not while you HUSS by hand, during a show-off, or with a full tank.
 > - **Windows:** the X on a Glaze or Foil window's red close button is drawn by the game (two crossed bars with one outline), no longer the icon atlas's sticker-edged `close` ([[UI Design System]]).
+> - **Floating HUSS words:** never more than four of the player's own words and numbers on screen at once, however fast the HUSSes come (2026-12-01): each HUSS still shows its own, and the oldest go as a fifth would arrive.
 > - **SETTINGS:** a sixth switch, HUSS POP-UPS; **SHOP:** a sale's presentation, off until one is configured (both under Panels, below).
 > - **In the world:** SHOW OFF on both stages reads left to right for whoever walks on, and the party stage's orange edge is a clean ring ([[The Party]], [[OVERTIME]]).
 

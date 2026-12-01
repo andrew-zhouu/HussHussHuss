@@ -1,13 +1,33 @@
 ---
 area: playtesting
 status: log
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 # Decision Log
 
 Decisions that shaped the game, newest first, with who made them and why. Entries are not rewritten; if a decision is reversed, add a new entry that links back. Use the [[Decision Entry]] template.
 
 "Andrew" means a direction he gave. "Claude" means a call made during development that he may want to change.
+
+---
+
+## 2026-12-01: The UI polish list: Andrew's answers; on a desktop HUSS Power goes above UPGRADES
+
+**By:** Andrew, on the report of the polish list (the entry of 2026-11-30 below); the comparison's outcome and the details are Claude's, his to change. **Status:** in force; built on `ui-polish-2`, pushed, not merged into `main`.
+
+- **The launch sale stays off.** *"Keep it disabled until we configure real Roblox products/passes and verified prices. Our goal is a genuine 50% launch promotion, but don't invent prices, create fake discounts, or enable promotional claims prematurely."* Nothing was changed for it: `Config.Sale` is off and empty. The percentage shown is worked out from the two real prices, so a 50% promotion is a regular price twice the sale price, never a number typed in.
+- **Desktop HUSS Power: compare the two places, then choose.** *"I'm leaning toward the right-side placement for consistency with mobile and a cleaner title progression area. Show actual side-by-side Studio screenshots and evaluate the reward fly-in, readability, and spacing. Choose the stronger layout based on the results."* **Claude chose above UPGRADES** for the desktop class (`Layout.POWER_DEFAULT`), on what the comparison showed ([[Playtest Log]], 2026-12-01):
+  - *The title's area:* with the counter gone the top centre is the title plate alone, 76 pixels tall in his Studio viewport where the module was 144.
+  - *The fly-in:* to the top centre the amount goes straight up from over the head, across the title plate, and its receipt stands under the plate as a third thing in the middle of the screen. To the counter above UPGRADES it travels right, under the boosts, and comes up into the counter from its open side, crossing nothing; the receipt stands beside UPGRADES. The longer way is the easier one to follow.
+  - *Readability:* the number is nearly the size it was (its sizes are in `Theme.glaze.hud`), and it stands over what it buys.
+  - *Spacing:* with four boosts and the LOCK IN badge the right edge keeps 33 to 35 design pixels between its top and its bottom, where it kept 63 to 65: tighter, and still twice the clearance. Nothing overlaps on any preset.
+  - *Consistency:* it is the phone's arrangement (B Rail V2).
+  The top-centre place, with its bolt no longer cut, stays as the lab's `power top` and is what a tablet and a TV keep: a TV's right edge has no room for the counter, and a tablet was not part of the question.
+- **HUSS POP-UPS: one switch, this scope.** *"One Settings toggle is correct. Keep its scope limited to nonessential HUSS-related floating text, numbers, floor rings, and sparks. Preserve essential UI feedback, crowd reactions, SHOW OFF effects, important milestone notifications, and gameplay functionality. Also consider capping simultaneous manual-HUSS floating indicators at around three or four to avoid excessive clutter."* The scope stays as built. **Claude:** the cap is four (`VFX.HUSS_POP_LIMIT`), whatever the switch says: every HUSS still shows its word and its number, and the oldest on screen go the moment a fifth would join them.
+- **The menu's order stays.** *"I care more about SHOP being visually prominent and accessible than its exact row."*
+- **The pad's rim is the clean ring.** *"Choose the clean orange ring around a dark stage, rather than a large solid-orange band. Make sure it's sufficiently visible and has no z-fighting or conflicting edges."* He also asked that the pad be *"generated consistently for future venues"*. **Claude:** one function builds every venue's pad (`kit.showStage`, its numbers in `BuildKit.SHOW_STAGE`): the ring is a stud wide at both venues (OVERTIME's was thinner), its top under the stage's own, no two faces at one height, and the words turn to whoever faces the venue's crowd, worked out from the venue's own stage and dance floor.
+- **CLAIM! stays large and readable** (his check): the tab's words are a size up, and never under a set least size on a small button (`Theme.glaze.hud.noteTab`).
+- **Integration.** *"Push `ui-polish-2` after completing the remaining checks, but do not merge into `main`. Coordinate integration with the ongoing Galaxy, ASCENSION, progression, and tutorial workstreams."* **Claude:** `showoff-advanced` (with SOLAR) was merged into `ui-polish-2` before the checks; trial merges with `showoff-ascension`, `progression-fixes` and `tutorial-overhaul` found every source file merging by itself and conflicts only where two branches add entries at the top of the same vault notes (both are kept).
 
 ---
 

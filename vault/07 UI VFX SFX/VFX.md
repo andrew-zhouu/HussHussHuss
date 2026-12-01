@@ -1,7 +1,7 @@
 ---
 area: ui-vfx-sfx
 status: mixed
-updated: 2026-11-30
+updated: 2026-12-01
 sources:
   - StarterPlayerScripts/Client/VFX.luau
   - StarterPlayerScripts/Client/HussFeel.luau
@@ -106,7 +106,7 @@ The party's confetti above the dance floor only drifts down slowly, so a show-of
 - **Puffs** at a guest: one for every seventh guest who turns, five at most.
 - **A fountain** at the player's feet when the tank fills, mostly gold, landing with the big HUSS. Seen at first barely clearing the player's head, so it was thrown higher: about the height of the stage's arch.
 
-Ordinary HUSSing throws none. **HUSS POP-UPS** (SETTINGS, on `ui-polish-2` since 2026-11-30): off, a HUSS's floating word and number are not shown and the rings and sparks where the ball meets the floor are not thrown; the dust and every sound stay. What the switch covers is one table, `VFX.HUSS_POPUPS`, read through `VFX.popup(kind)`; show-offs, the crowd and announcements do not ask it ([[HUD and Panels]], [[Decision Log]]). Reduce Effects thins every burst (`VFX.count`), and nothing is thrown while the lab has effects off.
+Ordinary HUSSing throws none. **HUSS POP-UPS** (SETTINGS, on `ui-polish-2` since 2026-11-30): off, a HUSS's floating word and number are not shown and the rings and sparks where the ball meets the floor are not thrown; the dust and every sound stay. What the switch covers is one table, `VFX.HUSS_POPUPS`, read through `VFX.popup(kind)`; show-offs, the crowd and announcements do not ask it ([[HUD and Panels]], [[Decision Log]]). Whatever the switch says, no more than `VFX.HUSS_POP_LIMIT` of the player's own floating words and numbers are on screen at once (since 2026-12-01). Reduce Effects thins every burst (`VFX.count`), and nothing is thrown while the lab has effects off.
 
 ## On characters
 

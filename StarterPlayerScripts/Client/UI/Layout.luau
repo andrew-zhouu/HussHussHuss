@@ -488,13 +488,16 @@ Layout.PHONE_DEFAULT = "rail2"
 Layout.phone = nil :: string?
 
 -- Where the HUSS Power counter stands on a screen that is not a phone, in the Glaze look (Andrew, 2026-11-30:
--- "Desktop HUSS Power placement"; he named the item, not the place: vault, Decision Log). Each is data over the
--- arrangement's placements, as a phone design is; the UI lab's `power <name>` switches.
---   top    what players get: over the title plate at the top centre, where it was, now with room over the counter so
---          the bolt breaking out of its top is never cut by the screen's edge (Hud: mobile.topRoom)
---   side   as on a phone since B Rail V2: the title plate alone at the top centre (status form "plate"), the counter
---          on its own above UPGRADES (Theme.glaze.hud.counterWide), the boosts in its row. Desktop only: a TV's right
---          edge has no room for it.
+-- "Desktop HUSS Power placement"). Each is data over the arrangement's placements, as a phone design is; the UI
+-- lab's `power <name>` switches.
+--   side   what a desktop gets (chosen 2026-12-01 after the two were compared in Studio, Andrew leaning to it: vault,
+--          Decision Log): as on a phone since B Rail V2, the title plate alone at the top centre (status form
+--          "plate"), the counter on its own above UPGRADES (Theme.glaze.hud.counterWide), the boosts in its row. A
+--          payout flies to it there and its receipt stands beside UPGRADES. Desktop only: a TV's right edge has no
+--          room for it, and a tablet was not part of the question.
+--   top    the counter over the title plate at the top centre, with room over it so the bolt breaking out of its top
+--          is never cut by the screen's edge (Hud: mobile.topRoom). What a tablet and a TV get, and the desktop's
+--          fallback (`power top`).
 --   classes  the device classes a place applies to (all when nil); elsewhere the counter stays at the top
 --   counter  the counter's geometry in Theme.glaze.hud (the phone's `counter` when nil)
 Layout.POWER_PLACES = {
@@ -511,7 +514,7 @@ Layout.POWER_PLACES = {
 		boostFit = { { badge = 1 } },
 	},
 }
-Layout.POWER_DEFAULT = "top"
+Layout.POWER_DEFAULT = "side"
 -- The place in use (a key of POWER_PLACES other than "top"): Hud sets it for the Glaze look off a phone, nil otherwise.
 Layout.power = nil :: string?
 

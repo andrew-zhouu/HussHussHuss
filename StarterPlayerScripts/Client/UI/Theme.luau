@@ -242,7 +242,8 @@ Theme.glaze.hud = {
 	auto = { height = 28, text = 17, padX = 12, inset = 18, pop = 0.16, every = 0.6 },
 	-- What waits on a one-cell menu button (REWARDS since 2026-11-30): a tab hanging from the middle of its bottom
 	-- edge, `hang` of it under the button, at a button `reference` tall; never smaller than textMin.
-	noteTab = { reference = 88, height = 24, text = 15, textMin = 13, padX = 9, hang = 11 },
+	-- (Andrew, 2026-12-01: CLAIM! stays large and readable: 18 on a desktop's button, never under 15.)
+	noteTab = { reference = 88, height = 28, text = 18, textMin = 15, padX = 9, hang = 13 },
 	rank = { height = 30, lip = Theme.glaze.lip.badge, icon = 40, iconCentre = Vector2.new(14, 8), padLeft = 38, padRight = 12, text = 15 },
 	-- Boost badges: the value and the timer tabs a size up (2026-11-25: 15 / 11 before).
 	badge = { radius = 14, icon = 38 / 44, gloss = 0.6, tab = 19, tabText = 14, hang = 19 / 2 + 6, timerDrop = 5, tipHeight = 26 },

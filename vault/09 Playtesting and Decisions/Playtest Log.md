@@ -11,6 +11,26 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-12-01: The UI polish list after Andrew's answers: the two places for a desktop's HUSS Power, the cap on HUSS words, one pad for every venue
+
+**Build:** `ui-polish-2`, the working tree on 6e33fc0 (`showoff-advanced` with SOLAR merged in; the commit this entry is in), in its own Studio window on its own dev link port. **Kind of evidence:** Studio playtests driven through the dev link and Studio's own tools, nobody at the controls; stills; recordings read frame by frame (Studio was not in front, so 15 pictures a second); the lab's overlap check; counts and values read from the running client and server. Pictures: `review/ui-polish-2/` (local).
+
+- **It compiles:** 104 scripts, no errors.
+- **The two places for HUSS Power on a desktop** ([[Decision Log]]), in the late profile with four boosts and the LOCK IN badge, in his Studio viewport (1421 by 574) and the 16:9 desktop preset: a still of each, and a recording of a payout flying to each (the lab's `reward play ordinary`).
+  - *Over the title at the top centre:* the amount goes straight up from over the head, across the title plate, into the counter; its receipt stands under the plate. Counter, plate and receipt together fill about a third of the screen's height in its middle. The module is 144 pixels tall in his viewport. The right edge keeps 63 to 65 design pixels between the goal card at its top and what stands at its bottom.
+  - *Above UPGRADES:* the title plate is alone at the top centre, 76 pixels tall in his viewport. The amount travels right, under the boosts' row, and comes up into the counter from its lower left, crossing no other piece of the HUD; the receipt stands beside UPGRADES. The right edge keeps 33 to 35. The counter's number is drawn at 42 where it was 46.
+  - Above UPGRADES was made the desktop's default on this evidence.
+- **The overlap check with that default,** Glaze, early and late with four boosts, on all nine device presets: clean. Design pixels kept on the right edge, early then late where they differ: desktop and laptop 35, wide 33, console 51 and 10, tablet 236 and 183, phone 14, small phone 45, large phone 17, Android phone 45. The console, the tablet and the phones are arranged as they were before this change.
+- **A real show-off with the default** (the party, through the server's own path, twice): the first paid a record and showed its card (+14M); the second was an ordinary payout (+18.8M), and its amount flew into the counter above UPGRADES with the receipt beside UPGRADES.
+- **The cap on the player's own HUSS words and numbers:** twelve HUSSes 0.15 seconds apart in a profile with no Auto HUSS, the labels on screen counted in every rendered frame of the running client: all 24 words and numbers appeared, the most on screen in any frame was 4, and none of the 254 frames held more. Two earlier attempts, which faded the oldest out over a moment, still showed 6 or 7 at once and were replaced by taking the oldest off in the same frame.
+- **HUSS POP-UPS off:** it survived a save and a reload (the server's `roundtrip`, the lab's in-memory store, printed `popups false`); with it off a toast still showed, and a show-off's payout kept its flying amount, its sparks and its receipt. In the code only four places ask the switch: the word and the number of a HUSS, Auto HUSS's number, and the floor's ring and sparks.
+- **The pad from the kit's one builder,** stills from above the approach at both venues: SHOW OFF upright on one line, read left to right from the crowd's side; a clean orange ring round a dark stage, a stud wide at both (OVERTIME's was thinner).
+- **CLAIM!:** the tab's words are visibly larger in his viewport (stills).
+
+**Not covered:** the classic look and the windows, which this round did not change (the entry of 2026-12-01 below covers them); a tablet or a TV with the counter above UPGRADES (not built); real touch, a gamepad, a real phone; a live sale (none is configured); the pad looked at from low on the floor for flicker (its faces' heights are in `BuildKit.SHOW_STAGE`; a check of the built parts is in the next entry if it was run).
+
+---
+
 ## 2026-12-01: The UI polish list, the last checks: a real show-off, the console, Auto HUSS at its fastest, the pad's words
 
 **Build:** `ui-polish-2` at 7829bef plus the pad label's size and a lab-only refresh (the commit after it), in its own Studio window. **Kind of evidence:** one more Studio playtest driven through the dev link; values read from the running client; two stills. It completes the entry below, which had left these out for want of a turn in Studio.

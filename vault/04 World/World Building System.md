@@ -1,7 +1,7 @@
 ---
 area: world
 status: mixed
-updated: 2026-11-23
+updated: 2026-12-01
 sources:
   - ServerScriptService/Server/WorldBuilder.luau
   - ServerScriptService/Server/Downtown.luau
@@ -42,6 +42,7 @@ If something moves, it moves in `WorldSpec`, and everything follows.
 - Lights, single-line and multi-line signs, light beams.
 - **Framed helpers:** `BuildKit.framed(cframe)` returns the same helpers bound to a coordinate frame, so a whole building can be written facing one way at the origin and then placed anywhere. The club is built this way.
 - Training-zone dressing: `zoneSign` and `zoneCorners`.
+- **The show-off stage:** `kit.showStage` builds every venue's pad (on `ui-polish-2` since 2026-12-01): the dark stage, the orange ring glowing round its base, the lit ring and the dark disc on its top, and SHOW OFF across it. Its numbers are `BuildKit.SHOW_STAGE`. A venue's builder gives it the stage's place, its radius, the floor it stands on and where the crowd is, and the words turn to whoever faces that crowd; nothing about the pad is written per venue, so a new venue's cannot come out differently. The ring's top stays under the stage's own top and no two of its faces share a height: level surfaces flickered into dark wedges on the party's stage until 2026-11-30.
 
 ## The tag convention
 

@@ -158,9 +158,9 @@ function commands.roundtrip(session)
 		return #list > 0 and table.concat(list, ",") or "-"
 	end
 	return string.format(
-		"venues unlocked [%s] | zones unlocked [%s] | zones trained [%s] | rebirths %d | run %s | total %s | move shows [%s] | cinematics %s | store %s",
+		"venues unlocked [%s] | zones unlocked [%s] | zones trained [%s] | rebirths %d | run %s | total %s | move shows [%s] | cinematics %s | popups %s | store %s",
 		keys(loaded.venues.unlocked), keys(loaded.zones.unlocked), keys(loaded.zones.seen), loaded.rebirths,
-		Format.number(loaded.runPower), Format.number(loaded.totalPower), commands.moveshows(nil, nil, nil, loaded), tostring(loaded.settings.cinematics),
+		Format.number(loaded.runPower), Format.number(loaded.totalPower), commands.moveshows(nil, nil, nil, loaded), tostring(loaded.settings.cinematics), tostring(loaded.settings.popups),
 		DataService.usingMock and "in-memory" or "DataStore"
 	)
 end
