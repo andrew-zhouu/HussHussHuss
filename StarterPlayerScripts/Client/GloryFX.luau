@@ -76,6 +76,7 @@ local TUNE = {
 	spanGrow = 8, -- frames to grow to a larger span
 	spanShrink = 2.5, -- frames to shrink to a smaller one
 	hideRadius = 0.55, -- studs x scale round the line from the lens to his head and chest
+	nearLens = 3.5, -- studs x scale: feathers this close to the lens are not drawn
 	-- the second pair, of light
 	lightPair = true,
 	lightBack = 0.35, -- x diameter behind the first
@@ -85,7 +86,7 @@ local TUNE = {
 	columnHeight = 70, -- studs x scale above the stage
 	columnBack = 2.2, -- studs x scale behind him for the lens
 	columnColor = Color3.fromRGB(255, 226, 160),
-	columnAlpha = 0.76, -- the transparency of each of its three nested bands at full
+	columnAlpha = 0.86, -- the transparency of each of its three nested bands at full
 	poolAlpha = 0.72,
 	poolLight = 2.2,
 	motes = 26, -- a second
@@ -113,7 +114,7 @@ local TUNE = {
 	heavenAngle = 62,
 	heavenRange = 70,
 	heavenColor = Color3.fromRGB(255, 206, 120),
-	pulse = 14, -- the landing's gold pulse over the whole party
+	pulse = 6, -- the landing's gold pulse over the whole party
 	pulseRange = 120,
 }
 GloryFX.TUNE = TUNE
@@ -388,10 +389,10 @@ local function build(show)
 	end
 	-- the column: three nested camera-facing bands behind him, the pool at its foot, the motes
 	show.column = {}
-	for i = 1, 3 do
+	for i = 1, 5 do
 		local b, a0, a1 = beam(show, show.anchor, TUNE.columnColor)
 		b.Segments = 2
-		table.insert(show.column, { beam = b, a0 = a0, a1 = a1, k = ({ 1, 0.62, 0.3 })[i] })
+		table.insert(show.column, { beam = b, a0 = a0, a1 = a1, k = ({ 1, 0.8, 0.6, 0.4, 0.22 })[i] })
 	end
 	show.pool = part(show, "GloryPool", Enum.PartType.Cylinder, TUNE.columnColor)
 	local poolLight = Instance.new("SpotLight")
@@ -472,7 +473,7 @@ local function wingPose(show, f: number)
 	local st = GloryWings.strokes(f, starts, T.wingRest)
 	local pose = { stroke = st.stroke, wrist = st.wrist, part = st.part, fan = 1 }
 	-- the folded wings come out of the ball's flanks on the shiver (a ruffle of coverts), then unfurl
-	pose.size = (0.55 + 0.45 * smooth(at.shiver, at.unfurl + 2, f)) * smooth(at.shiver - 1, at.shiver + 1, f) * (1 - smooth(at.fold + 5, at.fold + 9, f))
+	pose.size = (0.8 + 0.2 * smooth(at.shiver, at.unfurl + 2, f)) * smooth(at.shiver - 1, at.shiver + 1, f) * (1 - smooth(at.fold + 5, at.fold + 9, f))
 	pose.ruffle = smooth(at.shiver - 1, at.shiver + 1, f) * (1 - smooth(at.unfurl, at.unfurl + 4, f))
 	-- the slow swell of a held spread: the glory
 	pose.breathe = smooth(at.glory - 2, at.glory + 2, f) * (1 - smooth(at.take - 2, at.take, f))
@@ -772,12 +773,12 @@ local function step(show, dt: number)
 				show.spans[name] = math.floor(span * 100 + 0.5) / 100
 			end
 		end
-		show.wings:occlude(lens, points, TUNE.hideRadius * show.s)
+		show.wings:occlude(lens, points, TUNE.hideRadius * show.s, TUNE.nearLens * show.s)
 		show.wings:step(show.t, pose, base, D)
 		if show.lightWings then
 			local lp = smooth(at.rise, at.glory, f)
 			local fade = 1 - smooth(at.glory + 2, at.take + 2, f)
-			show.lightWings:occlude(lens, points, TUNE.hideRadius * show.s)
+			show.lightWings:occlude(lens, points, TUNE.hideRadius * show.s, TUNE.nearLens * show.s)
 			show.lightWings:step(show.t, { open = lp, size = lp > 0 and 1 or 0, alpha = smooth(at.rise, at.rise + 4, f) * fade, stroke = 0.18, fan = 1, span = span, breathe = 1 },
 				base * CFrame.new(0, 0, TUNE.lightBack * D), D)
 		end

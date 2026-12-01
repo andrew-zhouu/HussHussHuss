@@ -485,11 +485,15 @@ function GloryWings:snap(pose, base: CFrame, diameter: number)
 end
 
 -- Hide every part whose centre lies within `radius` of a line from the lens to one of `targets`, on
--- the lens's side of the target (applied by the next step).
-function GloryWings:occlude(lens: Vector3, targets, radius: number)
+-- the lens's side of the target, or within `near` of the lens (applied by the next step).
+function GloryWings:occlude(lens: Vector3, targets, radius: number, near: number?)
 	local hidden = {}
 	for i, cf in self.cframes do
 		local c = cf.Position
+		-- nothing right in front of the lens either (a wing sweeping across the picture)
+		if near and (c - lens).Magnitude < near + self.parts[i].Size.X * 0.3 then
+			hidden[i] = true
+		end
 		for _, target in targets do
 			local d = target - lens
 			local len2 = d:Dot(d)
