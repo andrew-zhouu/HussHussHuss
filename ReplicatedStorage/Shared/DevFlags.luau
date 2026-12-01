@@ -34,6 +34,8 @@ return {
 	-- Move 7, GALAXY DRIBBLE, rebuilt as a clip (Clips/GalaxyDribble, GalaxyFX.luau): a pilot like the
 	-- Tornado's, played only in Studio while this is true (`galaxy on|off`, F8 cycles the pilots).
 	galaxyPilot = false,
+	-- The Galaxy pilot plays SOLAR (Clips/GalaxySolar, SolarFX.luau); true plays FIRST LIGHT instead: `galaxy firstlight on|off`.
+	galaxyFirstLight = false,
 	-- The Galaxy pilot with none of its own effects and every shared effect off: `galaxy camera on|off`.
 	galaxyCameraOnly = false,
 
