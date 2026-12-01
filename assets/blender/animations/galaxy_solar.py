@@ -42,7 +42,7 @@ VENUES = ("party", "overtime")
 
 EVENTS = {"born1": 6, "born2": 13, "born3": 20, "takeoff": 22, "ignite": 36, "sun": 50, "launch1": 52, "launch2": 60,
           "launch3": 67, "lounge": 70, "grow": 76, "align": 96, "totality": 108, "cock": 114, "impact": 118,
-          "huss1": 124, "huss2": 136, "huss3": 148, "settle": 150}
+          "huss1": 128, "huss2": 139, "huss3": 150, "settle": 152}
 E = EVENTS
 
 BALL_R = huss_rig.BALL_RADIUS
@@ -65,8 +65,8 @@ def size_at(f):
 
 # ---- where he is: lift, yaw ----------------------------------------------------------------------------
 LIFT = {0: 0.0, 24: 0.0, 27: 0.25, 30: 1.0, 36: 2.8, 42: 3.15, 50: 3.0, 58: 3.2, 66: 3.05, 76: 3.1, 86: 4.2, 96: 5.0,
-        108: 5.05, 118: 5.0, 120: 3.9, 124: 1.4, 130: 0.85, 136: 0.5, 142: 0.18, 146: 0.03, 148: 0.0, LAST: 0.0}
-YAW_IGNITE = -90.0                        # side-on to the lens at the gate's side: it sees the ignition three-quarters
+        108: 5.05, 118: 5.0, 124: 4.9, 128: 1.6, 133: 1.0, 139: 0.5, 144: 0.25, 148: 0.03, 150: 0.0, LAST: 0.0}
+YAW_IGNITE = -75.0                        # side-on to the lens at the gate's side: it sees the ignition three-quarters
 YAW_F = -160.0                            # facing the lens three-quarters from the system's growth on
 YAW = {0: 0.0, 22: 0.0, 26: -8.0, 34: -70.0, 40: YAW_IGNITE, 50: YAW_IGNITE, 60: YAW_IGNITE - 10.0, 76: YAW_IGNITE - 25.0,
        96: YAW_F, 108: YAW_F, 118: YAW_F, 150: YAW_F, 153: YAW_F, 158.5: -360.0, LAST: -360.0}
@@ -83,18 +83,18 @@ def yaw(f):
 # ---- the body, his own space ----------------------------------------------------------------------------
 PELVIS = {0: V(0, -0.157, 0), 3: V(0, -0.4, 0.05), 6: V(0, -0.45, 0.05), 10: V(0, -0.32, 0.03), 13: V(0, -0.45, 0.05),
           17: V(0, -0.32, 0.03), 20: V(0, -0.45, 0.05), 24: V(0, -0.2, 0), 30: V(0, 0.0, 0), 50: V(0, 0.0, 0),
-          70: V(0, 0.0, 0.1), 74: V(0, -0.1, 0.2), 78: V(0, 0.0, 0), 118: V(0, 0.0, 0), 124: V(0, -0.15, 0),
-          136: V(0, -0.35, 0.05), 148: V(0, -0.6, 0.08), 152: V(0, -0.3, 0), 155: V(0, -0.25, 0), 159: V(0, -0.157, 0)}
+          70: V(0, 0.0, 0.1), 74: V(0, -0.1, 0.2), 78: V(0, 0.0, 0), 118: V(0, 0.0, 0), 124: V(0, 0.0, 0), 128: V(0, -0.15, 0),
+          139: V(0, -0.35, 0.05), 150: V(0, -0.6, 0.08), 152: V(0, -0.4, 0.04), 154: V(0, -0.3, 0), 159: V(0, -0.157, 0)}
 LEAN = {0: (0, 0, 0), 6: (-8, 0, 0), 20: (-8, 0, 0), 26: (0, 0, 0), 36: (6, 0, 0), 46: (6, 0, 0), 52: (8, 0, -6),
         60: (8, 0, 6), 66: (10, 0, 0), 70: (32, 0, -4), 75: (36, 0, -4), 80: (6, 0, 0), 96: (4, 0, 0), 108: (2, 0, 0),
-        118: (2, 0, 0), 124: (-4, 0, 0), 148: (-8, 0, 0), 152: (-2, 0, 0), 159: (0, 0, 0)}
+        118: (2, 0, 0), 124: (2, 0, 0), 128: (-4, 0, 0), 150: (-8, 0, 0), 153: (-6, 0, 0), 159: (0, 0, 0)}
 CHEST = {0: STANCE["chest"], 6: (-20, 0, 0), 20: (-20, 0, 0), 26: (-6, 0, 0), 36: (6, 0, 0), 46: (10, 0, 0),
          52: (4, -12, 0), 60: (4, 12, 0), 66: (6, 0, 0), 72: (12, 0, 0), 80: (0, 0, 0), 92: (6, 0, 0), 108: (2, 0, 0),
-         118: (0, 0, 0), 124: (-14, 0, 0), 148: (-22, 0, 0), 152: (-10, 0, 0), 155: (-22, 0, 0), 159: STANCE["chest"]}
+         118: (0, 0, 0), 124: (2, 0, 0), 128: (-14, 0, 0), 150: (-22, 0, 0), 152: (-12, 0, 0), 154: (-24, 0, 0), 159: STANCE["chest"]}
 HEAD = {0: STANCE["head"], 6: (-18, 0, 0), 20: (-18, 0, 0), 24: (10, 0, 0), 30: (30, 0, 0), 36: (28, 0, 0),
         44: (34, 0, 0), 50: (40, 0, 0), 54: (35, 15, 0), 62: (35, -15, 0), 65: (30, 0, 0), 67: (12, 0, 0), 69: (32, 0, 0),
         74: (40, -10, 0), 80: (30, 0, 0), 96: (34, 0, 0), 104: (25, 0, 0), 108: (30, 0, 0), 117: (30, 0, 0),
-        112: (28, -12, 0), 117: (28, -12, 0), 118: (14, -8, 0), 121: (26, 0, 0), 124: (-15, 0, 0), 148: (-18, 0, 0), 152: (-8, 0, 0), 155: (-28, 0, 0),
+        112: (28, -12, 0), 117: (28, -12, 0), 118: (14, -8, 0), 121: (24, 0, 0), 124: (20, 0, 0), 127: (-10, 0, 0), 128: (-15, 0, 0), 150: (-18, 0, 0), 152: (-10, 0, 0), 154: (-28, 0, 0),
         159: STANCE["head"]}
 WRIST_L = {3: V(-1.5, 2.9, -0.5), 20: V(-1.5, 2.9, -0.5), 26: V(-1.55, 3.3, -0.6), 34: V(-1.4, 3.8, -1.2),
            38: V(-1.05, 3.9, -1.15), 44: V(-1.3, 3.95, -1.15), 50: V(-1.9, 4.1, -1.0), 54: V(-1.8, 3.0, -0.6),
@@ -111,7 +111,7 @@ WRIST_R = {24: V(1.5, 3.4, -0.9), 30: V(1.5, 3.9, -1.0), 34: V(1.3, 4.0, -1.3), 
            75: V(2.2, 3.0, 1.4), 79: V(0.5, 3.9, -0.9), 82: V(0.55, 3.8, -0.95), 92: V(1.85, 3.5, -1.1),
            96: V(1.4, 4.8, -0.9), 99: V(0.75, 5.6, -0.45), 101: V(0.75, 5.6, -0.5), 106: V(0.6, 3.05, -1.05),
            110: V(1.85, 5.25, 0.0), 112: V(1.8, 5.35, 0.0), 117: V(1.8, 5.35, 0.0), 118: V(1.7, 4.55, -0.85),
-           120: V(1.6, 4.4, -0.85)}
+           120: V(1.6, 4.4, -0.85), 124: V(1.45, 3.9, -0.7)}
 HAND_R = {24: (0, 0, 20), 34: (0, 0, 20), 38: (0, 0, 80), 44: (0, 0, 80), 47: (0, 0, 40), 49: (-20, 0, 0),
           52: (70, 0, 0), 55: (150, 0, 0), 58: (0, 0, 0), 66: (0, 0, 0), 70: (0, 0, 40), 79: (90, 0, 0), 82: (90, 0, 0),
           92: (90, 0, 40), 96: (150, 0, 0), 101: (175, 0, 0), 106: (20, 0, 0), 110: (175, 0, -15), 117: (175, 0, -15), 118: (110, 0, 10), 120: (115, 0, 10)}
@@ -128,8 +128,8 @@ PITCH = {"R": {0: 0, 22: 0, 27: -25, 34: -45, 70: -20, 75: -20, 80: -45, 130: -4
 
 # ---- the ball, before it is the sun's free flight ------------------------------------------------------
 CONTACTS = {6: V(0.9, BALL_R, -1.2), 13: V(0.45, BALL_R, -1.4), 20: V(0.0, BALL_R, -1.55)}
-SUN_BODY = {36: V(0.0, 3.95, -1.2), 44: V(0.0, 4.0, -1.35), 50: V(0.0, 4.5, -2.0), 58: V(0.0, 8.4, -1.1), 76: V(0.0, 8.7, -0.6),
-            96: V(0.0, 8.9, -0.2), 118: V(0.0, 8.9, -0.2)}
+SUN_BODY = {36: V(0.0, 3.95, -1.6), 44: V(0.0, 4.0, -2.0), 50: V(0.0, 4.5, -2.4), 58: V(0.0, 8.4, -1.3), 76: V(0.0, 8.7, -0.6),
+            96: V(0.0, 8.4, -0.2), 108: V(0.0, 7.7, -0.2), 124: V(0.0, 7.7, -0.2)}
 
 
 def dribble_y(f):
@@ -190,19 +190,19 @@ def pose_at(f):
         b = dribble_xz(f)
         p.wrists["R"] = Vector((b.x + 0.05, 3.0 + keyed(PELVIS, f).y + 0.2, b.z - 0.05)).lerp(WRIST_R[24], u)
         p.hands["R"] = Quaternion().slerp(G.q_of(HAND_R[24]), u).to_matrix()
-    elif f <= 120:
+    elif f <= 124:
         p.wrists["R"] = keyed(WRIST_R, f)
         p.hands["R"] = huss_anim.angles(*keyed(HAND_R, f))
     else:
         p.wrists["R"] = belt_wrist(f)
         p.hands["R"] = huss_anim.angles(-10, 0, 0)
-    if f >= 150:
+    if f >= 151:
         # the ball on his upturned fingertips at chest height, the bow, then home to the stance
-        k = smooth(149, 152, f)
+        k = smooth(150, 152.5, f)
         show_w, show_h = V(1.45, 3.6, -0.75), G.q_of((-175, 0, 0))
         w = p.wrists["R"].lerp(show_w, k)
         h = G.q_of(p.hands["R"]).slerp(show_h, k)
-        home = smooth(155.5, 159, f)
+        home = smooth(155, 159, f)
         p.wrists["R"] = w.lerp(STANCE_WRIST["R"], home)
         p.hands["R"] = h.slerp(STANCE_HAND["R"], home).to_matrix()
         lw = keyed(WRIST_L, min(f, 154))
@@ -219,12 +219,14 @@ def pose_at(f):
 
 # ---- re-entry: the three dribbles of the sun (his space, from his own floor: he sinks as he dribbles) ----
 POUNDS = (E["huss1"], E["huss2"], E["huss3"])
+FALL = 124                                # the camera holds the diamond ring to here; then gravity comes back
+RISE = 5                                  # frames from a pound up into his hand
 HAND_TOP = 3.65                           # the wrist's height when the ball rides up into his hand (his space)
 
 
 def belt_wrist(f):
     """The right wrist on 120..152, his space: down with each push, up with each rebound."""
-    k = {121: 0.0, 124: 1.0, 128: 0.6, 131: 0.0, 136: 1.0, 140: 0.6, 143: 0.0, 148: 1.0, 151: 0.3}
+    k = {124: 0.0, 133: 0.0, 136: 0.6, 139: 1.0, 141: 0.6, 144: 0.0, 147: 0.6, 150: 1.0, 152: 0.3}
     d = keyed(k, f)
     return Vector((1.25, HAND_TOP - 1.2 * d, -0.75 + 0.15 * d))
 
@@ -285,7 +287,7 @@ def build(rebuild_rig=True, venue="party"):
     for f in range(0, LAST + 1):
         p = poses[f]
         flat = Vector((p.T.x, 0, p.T.z))
-        if f <= 2 or f >= 151:
+        if f <= 2 or f > E["settle"]:
             continue
         if f < 20:
             xz = dribble_xz(f)
@@ -297,52 +299,56 @@ def build(rebuild_rig=True, venue="party"):
             target = p.point(SUN_BODY[36])
             u = (f - 20) / (E["ignite"] - 20)
             ball_at[f] = start.lerp(target, 1 - (1 - u) ** 1.6)
-        elif f <= E["impact"]:
+        elif f <= FALL:
             ball_at[f] = p.point(keyed(SUN_BODY, f))
-        elif f <= 121:
-            take.set_frame(121)
-            hand = _under_hand(take, 121)
-            u = (f - E["impact"]) / (121 - E["impact"])
-            # down to his hand on his right side, not across his face
-            side = p.point(SUN_BODY[118] + Vector((2.2, -2.5, 0.3)))
-            ball_at[f] = (p.point(SUN_BODY[118]).lerp(side, smooth(0, 1, u)).lerp(hand, smooth(0.4, 1, u))) if f < 121 else hand
         else:
-            ball_at[f] = None                 # set below from the hand and the floor
-    for f in range(122, 151):
+            ball_at[f] = None                 # set below: the fall, the floor and his hand
+    # the fall: gravity comes back on FALL and the blazing sun drops past his right side to the stage on huss1
+    p0, p1 = poses[FALL], poses[E["huss1"]]
+    start = p0.point(SUN_BODY[FALL])
+    r1 = BALL_R * size_at(E["huss1"])
+    hit = Vector((p1.T.x, 0, p1.T.z)) + p1.R @ Vector((1.45, r1, -1.0))
+    for f in range(FALL + 1, E["huss1"] + 1):
+        u = (f - FALL) / (E["huss1"] - FALL)
+        sideways = 1 - (1 - u) ** 2                   # out to his side first,
+        down = u ** 2                                 # then the fall, faster and faster
+        ball_at[f] = Vector((start.x + (hit.x - start.x) * sideways, start.y + (hit.y - start.y) * down,
+                             start.z + (hit.z - start.z) * sideways))
+    for f in range(E["huss1"] + 1, E["settle"] + 1):
         take.set_frame(f)
         hand = _under_hand(take, f)
-        prev = max([c for c in POUNDS if c <= f] or [121])
-        nxt = min([c for c in POUNDS if c >= f] or [151])
+        prev = max(c for c in POUNDS if c <= f)
+        nxt = min([c for c in POUNDS if c >= f] or [999])
         r = BALL_R * size_at(f)
         floor = Vector((hand.x, r, hand.z))
-        if f == nxt or f == prev and prev in POUNDS:
+        if f == nxt:
             ball_at[f] = floor
-        elif f < nxt and (nxt - f) <= 3:
+        elif nxt - f <= 3:
             k = 1 - (nxt - f) / 3.0
             ball_at[f] = hand.lerp(floor, k ** 1.6)
-        elif prev in POUNDS and f - prev <= 4:
-            k = (f - prev) / 4.0
+        elif f - prev <= RISE:
+            k = (f - prev) / RISE
             ball_at[f] = floor.lerp(hand, 1 - (1 - k) ** 2)
         else:
             ball_at[f] = hand
     take.ball_hold(0, "R", 1)
     take.ball_hold(3, "R", 0)
-    take.ball_hold(151, "R", 1)
+    take.ball_hold(E["settle"] + 1, "R", 1)
     spin = 0.0
     for f in range(0, LAST + 1):
         take.ball_size(f, size_at(f))
         if f in ball_at and ball_at[f] is not None:
             take.ball_at(f, *ball_at[f])
-        if 3 <= f <= 22 or 121 <= f <= 150:
+        if 3 <= f <= 22 or FALL < f <= E["settle"]:
             spin += 13.0
         elif E["ignite"] <= f <= E["impact"]:
             spin += 3.0
-        take.ball_spin(f, spin if f <= 150 else spin, 0, 0)
-    for f in range(0, 151):
+        take.ball_spin(f, spin, 0, 0)
+    for f in range(0, E["settle"] + 1):
         take.grip(f, "R", 0, 0, 0)
-    for f in range(151, LAST + 1):
+    for f in range(E["settle"] + 1, LAST + 1):
         take.set_frame(f)
-        k = 1 - smooth(155.5, 159, f)
+        k = 1 - smooth(155, 159, f)
         if k <= 0:
             take.grip(f, "R", 0, 0, 0)
             continue
@@ -385,10 +391,10 @@ def cam_keys(venue):
         78: (V(-0.4, 2.6, EYE_Z), None, None),
         92: (V(1.2, 1.5, EYE_Z), None, None),
         100: (V(2.6, 4.0, 8.0), None, None),
-        117: (V(2.6, 4.0, 8.0), None, None),
-        122: (V(2.5, 4.4, 7.7), None, None),       # the small push in on the snap
-        136: (V(2.2, 4.4, EYE_Z), None, None),     # one smooth move down to his front
-        150: (V(1.8, 4.0, EYE_Z), None, None),
+        124: (V(2.6, 4.0, 8.0), None, None),
+        128: (V(1.6, 2.2, EYE_Z), None, None),       # down with the falling sun: his front, low, for the hit
+        139: (V(2.0, 3.0, EYE_Z), None, None),
+        152: (V(1.8, 4.0, EYE_Z), None, None),
         LAST: (V(1.6, 4.2, EYE_Z), None, None),
     }
 
@@ -400,7 +406,7 @@ def ORBIT_ROOM(f):
     return keyed({E["sun"]: 2.5, E["launch3"]: 3.5, E["impact"]: 3.5}, f) if f <= E["impact"] else 0.0
 
 
-CORONA = 1.8                              # the corona's reach above the sun's centre, in sun radii
+CORONA = 1.4                              # the corona's reach above the sun's centre, in sun radii
 def fit(eye, aim, pts, band):
     """The vertical lens that holds every point inside the band, at 4:3 as well (the narrowest picture)."""
     y0, y1, x0, x1 = G.extent(eye, aim, pts)
@@ -408,8 +414,10 @@ def fit(eye, aim, pts, band):
 
 
 MIN_SIZE = 0.44                           # his height in the picture, at least
+BAND_LOCK = 0.76                          # totality fills the picture to the bars
+CREEP = 0.06
 BAND = 0.74                               # him and the sun inside this share of the half-height
-LOCKED = (100, 117)                       # square on, still, through the alignment and totality
+LOCKED = (100, FALL)                       # square on, still, through the alignment and totality
 
 
 def camera_plan(take, venue="party"):
@@ -424,7 +432,7 @@ def camera_plan(take, venue="party"):
         pts, ball = G.body_points(take, f)
         r = BALL_R * size_at(f)
         union = list(pts) + [ball + Vector((0, r, 0)), ball - Vector((0, r, 0)), ball + Vector((r, 0, 0)), ball - Vector((r, 0, 0))]
-        if E["align"] + 4 <= f <= E["impact"] + 4:
+        if E["align"] + 4 <= f <= FALL:
             union.append(ball + Vector((0, CORONA * r, 0)))         # room for the corona above the sun
         if f > E["impact"]:
             for g in (f - 2, f - 1, f + 1, f + 2):                    # the dribbled sun's path round this frame
@@ -439,7 +447,7 @@ def camera_plan(take, venue="party"):
         aim[f] = (lo + hi) / 2
         want = fit(eye[f], aim[f], union, BAND)
         core = list(pts) + [ball + Vector((0, r, 0)), ball - Vector((0, r, 0))]
-        if E["align"] + 4 <= f <= E["impact"] + 4:
+        if E["align"] + 4 <= f <= FALL:
             core.append(ball + Vector((0, CORONA * r, 0)))
         need = fit(eye[f], aim[f], core, BAND)                 # him and the sun, always
         y0, y1, _x0, _x1 = G.extent(eye[f], aim[f], pts)
@@ -448,7 +456,7 @@ def camera_plan(take, venue="party"):
     plan = {}
     # after the snap the dribbled sun reaches the floor: each lens holds the next frames' too (a window's
     # largest), and that is then averaged like the rest, so the lens never jumps
-    peak = {f: (max(fov[g][0] for g in range(max(0, f - 3), min(LAST, f + 3) + 1)) if f > E["impact"] else fov[f][0])
+    peak = {f: (max(fov[g][0] for g in range(max(0, f - 3), min(LAST, f + 3) + 1)) if f > E["huss1"] else fov[f][0])
             for f in range(0, LAST + 1)}
     for f in range(0, LAST + 1):
         win = range(max(0, f - 4), min(LAST, f + 4) + 1)
@@ -457,9 +465,10 @@ def camera_plan(take, venue="party"):
         plan[f] = [eye[f], a, fv]
     lo, hi = LOCKED
     a = sum((plan[f][1] for f in range(lo, hi + 1)), Vector()) / (hi - lo + 1)
-    fv = max(fit(plan[lo][0], a, fov[f][1], BAND) for f in range(lo, hi + 1))
+    fv = max(fit(plan[lo][0], a, fov[f][1], BAND_LOCK) for f in range(lo, hi + 1))
     for f in range(lo, hi + 1):
-        plan[f] = [plan[lo][0], a, fv]
+        # a slow creep in through the stillness (about six per cent), held through the diamond ring
+        plan[f] = [plan[lo][0], a, fv * (1 - CREEP * smooth(E["totality"], E["impact"], f))]
     for f in list(range(lo - 4, lo)) + list(range(hi + 1, hi + 5)):    # into and out of the lock
         u = smooth(lo - 5, lo, f) if f < lo else 1 - smooth(hi, hi + 5, f)
         plan[f] = [plan[f][0], plan[f][1].lerp(a, u), plan[f][2] + (fv - plan[f][2]) * u]
