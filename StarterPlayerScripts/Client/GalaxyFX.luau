@@ -51,10 +51,12 @@ local EVENT_FRAMES = { takeoff = 10, star1 = 14, star2 = 25, star3 = 38, stop = 
 local SPIRAL_POINTS = 40 -- per arm
 local SPIRAL_REACH = 45 -- studs at scale 1 (x reach)
 local SPIRAL_PITCH = math.tan(math.rad(22.5))
+local OVERBRIGHT = 5 -- the stars' glow, times a normal light (LightInfluence 0)
 local MIN_SCREEN = 0.011 -- a point is never smaller than this share of the picture's height
 local STAGE_RADIUS = 12 -- WorldSpec: both venues' show-off stages -- a point is never smaller than this share of the picture's height
 
 local quieting, quietBefore = 0, false
+local DIM_BACK, DIM_FULL = 118, 150 -- frames: the venue's lights come back over these
 
 local function smooth(a: number, b: number, x: number): number
 	local t = math.clamp((x - a) / (b - a), 0, 1)
@@ -105,6 +107,31 @@ local function floorUnder(show, p: Vector3): number
 	return hit and math.max(hit.Position.Y, show.floorY - 3) or show.floorY
 end
 
+-- An overbright glow on a part: one particle that lives as long as the part, the four-pointed sparkle
+-- texture facing the lens at OVERBRIGHT x a normal light, so it survives the performer's darkened
+-- picture (ShowDim). Its Size can be changed while it lives.
+local function glowOn(part: BasePart, size: number, color: Color3): ParticleEmitter
+	local a = Instance.new("Attachment")
+	a.Parent = part
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = VFX.TEXTURES.spark
+	e.Enabled = false
+	e.LightEmission = 1
+	e.LightInfluence = 0
+	e.Brightness = OVERBRIGHT
+	e.LockedToPart = true
+	e.Speed = NumberRange.new(0)
+	e.Lifetime = NumberRange.new(30)
+	e.Rotation = NumberRange.new(0)
+	e.Size = NumberSequence.new(size)
+	e.Transparency = NumberSequence.new(0)
+	e.Color = ColorSequence.new(color)
+	e.ZOffset = 0.3
+	e.Parent = a
+	e:Emit(1)
+	return e
+end
+
 -- A star: a small round core and a four-pointed glint (two thin bars that face the lens).
 local function newStar(show, position: Vector3, size: number)
 	local s = show.s
@@ -122,7 +149,8 @@ local function newStar(show, position: Vector3, size: number)
 	light.Brightness = 0
 	light.Shadows = false
 	light.Parent = core
-	local star = { core = core, bars = bars, light = light, pos = position, home = position, size = size,
+	local glow = glowOn(core, size * 3.2 * s, STAR)
+	local star = { glow = glow, core = core, bars = bars, light = light, pos = position, home = position, size = size,
 		phase = math.random() * TAU, flare = 0 }
 	table.insert(show.stars, star)
 	return star
@@ -152,6 +180,8 @@ local function placeStar(show, star, camera: Camera?, twinkle: number)
 		end
 	end
 	star.core.Transparency = hidden and 1 or 0
+	star.glow.Size = NumberSequence.new(star.size * s * 3.2 * (1 + 1.5 * star.flare))
+	star.glow.Transparency = NumberSequence.new(hidden and 1 or 0)
 	star.bars[1].Transparency = hidden and 1 or 0.15
 	star.bars[2].Transparency = hidden and 1 or 0.15
 end
@@ -247,11 +277,8 @@ local function stepPoints(show, now: number)
 			part.Shape = Enum.PartType.Ball
 			part.Color = STAR:Lerp(BLUE, 0.35 + 0.3 * math.sin(point.phase))
 			point.part, point.t0 = part, now
-			-- a soft halo round each point so it reads as light against a bright venue
-			local halo = ghost(show, Vector3.one * point.size * 2.6, CFrame.new(point.pos), BLUE)
-			halo.Shape = Enum.PartType.Ball
-			halo.Transparency = 0.72
-			point.halo = halo
+			-- an overbright glow round each point, so it stays the brightest thing with the exposure down
+			point.glow = glowOn(part, point.size * 3, part.Color)
 			if point.glint then
 				point.bars = {}
 				for _ = 1, 2 do
@@ -271,7 +298,7 @@ local function stepPoints(show, now: number)
 				floor = d * 2 * math.tan(math.rad(camera.FieldOfView) / 2) * MIN_SCREEN
 			end
 			point.part.Size = Vector3.one * math.max(point.size, floor) * pop * tw
-			point.halo.Size = point.part.Size * 2.6
+			point.glow.Size = NumberSequence.new(point.part.Size.X * 3.2)
 			if point.bars then
 				local camera = workspace.CurrentCamera
 				local look = camera and CFrame.lookAt(point.pos, camera.CFrame.Position) or CFrame.new(point.pos)
@@ -361,6 +388,7 @@ local function step(show)
 				star.gone = true
 				star.core.Transparency, star.bars[1].Transparency, star.bars[2].Transparency = 1, 1, 1
 				star.light.Brightness = 0
+				star.glow:Clear()
 			end
 		end
 		if not star.gone then
@@ -368,6 +396,13 @@ local function step(show)
 		end
 	end
 	stepPoints(show, now)
+	-- the dark holds through FIRST LIGHT; the venue comes back slowly from DIM_BACK, fully before the last pound
+	if f >= DIM_BACK and not show.released then
+		show.released = true
+		if ctx.isLocal then
+			ShowDim.release((DIM_FULL - DIM_BACK) / show.fps)
+		end
+	end
 end
 
 -- Starts the move's effects as its clip starts (Moves: begin). ctx is CharacterFX's.
@@ -509,9 +544,6 @@ GalaxyFX.events = {
 		local ball = ctx.ball
 		if ball then
 			ctx.bounce(Vector3.new(ball.Position.X, ctx.ground.Y, ball.Position.Z))
-		end
-		if ctx.isLocal then
-			ShowDim.release(2.6)
 		end
 		local show = showOf(ctx)
 		if show and show.visual then
