@@ -42,4 +42,7 @@ return {
 	ascensionPilot = false,
 	-- The ASCENSION pilot with none of its own effects and every shared effect off: `ascension camera on|off`.
 	ascensionCameraOnly = false,
+	-- With the pilot on, move 8 is GLORY (Clips/AscensionGlory, GloryFX.luau); this plays the earlier pilot,
+	-- THE MIRROR BALL (Clips/Ascension, AscensionFX.luau), instead: `ascension mirrorball on|off`.
+	ascensionMirrorBall = false,
 }
