@@ -240,7 +240,7 @@ def pop_root(f, palm_at):
     a = Xf(POP0).point(V(0.0, R0, 0.0))
     u = smooth(POP0, CATCH, f) * 0.35 + 0.65 * (f - POP0) / (CATCH - POP0)
     p = a.lerp(palm_at, u)
-    return p + V(0.0, 3.2, 1.6) * math.sin(math.pi * min(1.0, u))      # up and round behind him
+    return p + V(0.0, 2.6, 2.4) * math.sin(math.pi * min(1.0, u))      # up and round behind him
 
 
 # ---- the body's specs ---------------------------------------------------------------------------
@@ -878,9 +878,9 @@ EYES = {
     },
 }
 EYES["overtime"] = dict(EYES["party"])
-SIZE = {0: 0.48, 12: 0.45, 33: 0.45, 41: 0.40, 44: 0.40, 45: 0.40, 70: 0.42, 84: 0.40, 104: 0.40, 108: 0.44,
-        129: 0.45, 170: 0.48, 185: 0.50}
-LENS = {0: (28, 68), 72: (28, 34), 83: (28, 80), 136: (28, 68)}
+SIZE = {0: 0.48, 12: 0.45, 33: 0.45, 41: 0.40, 44: 0.40, 45: 0.40, 70: 0.42, 84: 0.46, 104: 0.46, 108: 0.44,
+        129: 0.46, 170: 0.48, 185: 0.50}
+LENS = {0: (28, 68), 72: (28, 30), 83: (28, 80), 110: (28, 70)}
 CORE = ("Head", "UpperTorso", "LowerTorso", "RightUpperLeg", "RightLowerLeg", "RightFoot", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot")
 _PTS = {}
 

@@ -40,7 +40,9 @@ local VFX = require(script.Parent.VFX)
 local AscensionFX = {}
 
 local FPS = 30
-local MIRROR = { color = Color3.fromRGB(215, 220, 235), material = Enum.Material.Metal, reflectance = 0.55 } -- the party's DiscoBall
+-- The party's DiscoBall is Metal with a high reflectance; under the pin spot and the bloom that reads as a
+-- white disc, so the ball itself is dark and the light is in its glints, its beams and their spots.
+local MIRROR = { color = Color3.fromRGB(62, 66, 82), material = Enum.Material.Metal, reflectance = 0.6 }
 local GOLD = Color3.fromRGB(255, 236, 190)
 local HUES = { GOLD, Color3.fromRGB(255, 120, 220), Color3.fromRGB(110, 230, 255), GOLD, Color3.fromRGB(190, 140, 255), Color3.fromRGB(255, 255, 255) }
 
@@ -171,8 +173,8 @@ local function makeBeam(show, color: Color3)
 	beam.LightEmission = 1
 	beam.LightInfluence = 0
 	beam.Segments = 1
-	beam.Width0, beam.Width1 = 0.33 * show.s, 0.5 * show.s
-	beam.Color = ColorSequence.new(Color3.new(1, 1, 1):Lerp(color, 0.35), color)
+	beam.Width0, beam.Width1 = 0.33 * show.s, 0.33 * show.s
+	beam.Color = ColorSequence.new(GOLD:Lerp(color, 0.25), color)
 	beam.Enabled = false
 	beam.Parent = show.anchor
 	local spot = part(show, "MirrorSpot", Enum.PartType.Cylinder, color)
@@ -201,6 +203,18 @@ local function build(show)
 			tile.Transparency = 1
 			table.insert(show.glints, { part = tile, dir = dir, phase = row * 1.7 + i })
 		end
+	end
+	-- The tiles' grid: thin dark discs just larger than the ball (as the basketball's seams are made),
+	-- four through its poles and three across, turning with it.
+	show.grid = {}
+	for i = 0, 3 do
+		table.insert(show.grid, { part = part(show, "MirrorGrid", Enum.PartType.Cylinder, Color3.fromRGB(40, 42, 52), Enum.Material.SmoothPlastic), turn = CFrame.Angles(0, math.rad(i * 45), 0), lat = nil })
+	end
+	for _, lat in { -38, 0, 38 } do
+		table.insert(show.grid, { part = part(show, "MirrorGrid", Enum.PartType.Cylinder, Color3.fromRGB(40, 42, 52), Enum.Material.SmoothPlastic), turn = CFrame.Angles(0, 0, math.rad(90)), lat = math.rad(lat) })
+	end
+	for _, g in show.grid do
+		g.part.Transparency = 1
 	end
 	-- Beams: the lattice of twelve, and from the drop the second lattice that turns the other way.
 	show.lattices = {
@@ -291,7 +305,7 @@ local function beamState(f: number)
 		on = 0 -- the blackout
 	end
 	local lift = f < F.jump and smooth(F.call, F.call + 10, f) or 0
-	return on, f >= F.impact and 2 or 1, lift
+	return on, (f >= F.impact and f < F.impact + 6) and 2 or 1, lift -- twenty-four only for the drop itself
 end
 
 local function setFade(b, fade: number)
@@ -301,7 +315,7 @@ local function setFade(b, fade: number)
 	end
 	b.fade = fade
 	b.beam.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.45 + 0.55 * fade), NumberSequenceKeypoint.new(0.8, 0.72 + 0.28 * fade), NumberSequenceKeypoint.new(1, 0.86 + 0.14 * fade),
+		NumberSequenceKeypoint.new(0, 0.62 + 0.38 * fade), NumberSequenceKeypoint.new(0.8, 0.8 + 0.2 * fade), NumberSequenceKeypoint.new(1, 0.92 + 0.08 * fade),
 	})
 end
 
@@ -354,7 +368,7 @@ local function stepBeams(show, f: number, centre: Vector3, radius: number, frame
 					setFade(b, 1 - on)
 					if hit and out >= 1 then
 						b.spot.CFrame = CFrame.lookAt(hit.Position + hit.Normal * 0.06, hit.Position + hit.Normal * 2) * CFrame.Angles(0, math.rad(90), 0)
-						b.spot.Transparency = 0.55 + 0.45 * (1 - on)
+						b.spot.Transparency = 0.5 + 0.5 * (1 - on)
 					else
 						b.spot.Transparency = 1
 					end
@@ -405,13 +419,30 @@ local function step(show)
 			if mirror then
 				local n = frame:VectorToWorldSpace(g.dir)
 				local spot = centre + n * (radius * 1.002)
-				g.part.Size = Vector3.new(radius * 0.36, radius * 0.36, 0.04 * s)
+				g.part.Size = Vector3.new(radius * 0.22, radius * 0.22, 0.04 * s)
 				g.part.CFrame = CFrame.lookAt(spot, spot + n)
 				-- a facet glints when it faces the lens, as a mirror does
 				local toLens = lens - spot
 				local facing = toLens.Magnitude > 0 and n:Dot(toLens.Unit) or 0
-				local glint = math.clamp((facing - 0.5) / 0.45, 0, 1) * (0.6 + 0.4 * math.sin(f * 0.9 + g.phase))
-				g.part.Transparency = 1 - 0.85 * glint
+				local glint = math.clamp((facing - 0.82) / 0.14, 0, 1) * (0.7 + 0.3 * math.sin(f * 0.9 + g.phase))
+				g.part.Transparency = 1 - glint
+			else
+				g.part.Transparency = 1
+			end
+		end
+		-- the grid of tiles
+		for _, g in show.grid do
+			if mirror then
+				if g.lat then
+					local y = radius * math.sin(g.lat)
+					local d = 2 * radius * math.cos(g.lat) * 1.012
+					g.part.Size = Vector3.new(0.05 * s, d, d)
+					g.part.CFrame = frame * CFrame.new(0, y, 0) * g.turn
+				else
+					g.part.Size = Vector3.new(0.05 * s, radius * 2.024, radius * 2.024)
+					g.part.CFrame = frame * g.turn
+				end
+				g.part.Transparency = 0.15
 			else
 				g.part.Transparency = 1
 			end
@@ -419,7 +450,7 @@ local function step(show)
 		-- the pin spot and its shaft: from the lockout until he climbs onto it
 		local pin = smooth(F.lockout - 1, F.lockout + 2, f) - smooth(78, 82, f)
 		show.pin.CFrame = CFrame.new(centre + Vector3.new(0, radius + 12 * s, 0))
-		show.pinLight.Brightness = 9 * pin
+		show.pinLight.Brightness = 2.2 * pin
 		local shaftLength = 40 * s
 		show.shaft.Size = Vector3.new(shaftLength, radius * 1.5, radius * 1.5)
 		show.shaft.CFrame = CFrame.new(centre + Vector3.new(0, radius + shaftLength / 2, 0)) * CFrame.Angles(0, 0, math.rad(90))
@@ -440,7 +471,7 @@ local function step(show)
 				swell = math.max(swell, (k < 4 and k / 4 or math.exp(-(k - 4) / 4)) * (at == F.impact and 1.4 or 0.8))
 			end
 		end
-		show.glow.Brightness = 4 * swell
+		show.glow.Brightness = 2.5 * swell
 		stepBeams(show, f, centre, radius, frame)
 	end
 	-- the venue's own lights (the performer's client only)
@@ -629,8 +660,10 @@ AscensionFX.events = {
 	end,
 }
 
+-- The crowd's wave from where the ball hits the stage at THE DROP (under him, on the mark), in the
+-- move's own space, as Moves.crowdScript reads it.
 function AscensionFX.wave(_clip)
-	return nil
+	return { right = 0, back = 0, speed = 40 }
 end
 
 return AscensionFX
