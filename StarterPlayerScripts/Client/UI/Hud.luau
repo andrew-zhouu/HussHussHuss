@@ -1286,9 +1286,9 @@ local function updateTraining(derived)
 	local focus = State.get("focus") or 0
 	local zone = Hud.trainingZone
 	local showing = zone ~= nil or focus > 0.02 or os.clock() < trainShownUntil
-	if not showing or Hud.cinematic then
+	if not showing or Hud.cinematic or Hud.quietTraining then -- quietTraining: the tutorial's first fill and walk (Reveal)
 		trainStrip.Visible = false
-		return focus
+		return Hud.quietTraining and 0 or focus -- (0: no edge glow either)
 	end
 	trainStrip.Visible = true
 	if zone and not Hud.trainingUnlocked then

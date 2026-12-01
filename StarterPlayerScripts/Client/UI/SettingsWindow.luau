@@ -174,6 +174,7 @@ local function build(ctx)
 	-- The credit line.
 	Kit.label({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.new(1, 0, 0, size(L.credit) + 2), Font = Theme.fontBody, Text = Config.GAME_NAME .. "  ·  by " .. Config.STUDIO_NAME, TextSize = size(L.credit), TextColor3 = Color3.fromHex("#DCE8FF"), Stroke = 1.5, ZIndex = z + 2, Parent = face })
 
+	if SettingsWindow.addFooter then SettingsWindow.addFooter(face, z, L) end -- HOW TO PLAY (the tutorial's HowToPlay)
 	local content = { sliders = sliders }
 	function content.refresh()
 		for _, entry in sliders do

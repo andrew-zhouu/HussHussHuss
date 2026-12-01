@@ -607,7 +607,7 @@ function Rewards.init()
 	-- else the next playtime gift's countdown, else the streak, else nothing. Not during the tutorial
 	-- (the menu dot waits for it too).
 	local function note(): string?
-		if (State.get("tutorial") or 1) < Config.Tutorial.DONE then
+		if not require(script.Parent.Reveal).menuShown() then -- arrives with the menu (the tutorial's Reveal)
 			return nil
 		end
 		local now = claims()
@@ -638,7 +638,7 @@ function Rewards.init()
 	-- changes and once a second (a gift's time, a new day); the signal fires only when a count changes.
 	local shownClaims = ""
 	local function refreshDot()
-		local tutorialDone = (State.get("tutorial") or 1) >= Config.Tutorial.DONE
+		local tutorialDone = require(script.Parent.Reveal).menuShown() -- (the tutorial's Reveal)
 		local now = claims()
 		Hud.setMenuDot("more", tutorialDone and now.total > 0, tostring(now.total), "claim")
 		Hud.setMenuNote("more", note())

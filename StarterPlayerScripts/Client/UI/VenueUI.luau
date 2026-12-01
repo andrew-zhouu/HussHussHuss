@@ -161,7 +161,7 @@ local function refreshTracker()
 		return
 	end
 	local derived = State.derived()
-	local tutorialDone = (State.get("tutorial") or 1) >= Config.Tutorial.DONE
+	local tutorialDone = require(script.Parent.Reveal).menuShown() -- arrives with the menu (the tutorial's Reveal)
 	if not derived or not tutorialDone or Hud.cinematic then
 		tracker.Visible = false
 		return
