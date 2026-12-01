@@ -1577,6 +1577,8 @@ LOCK_LENS = 40.0
 def frame_y(f):
     """How far above the middle of the picture he rides (share of the half-height) where the gate's pillars
     would otherwise show at the edges at scale 1.48-1.6 (sight check, round 2)."""
+    if 28 <= f <= 34:                                   # v3: the opened knees lap widens the lens; pillar up and out
+        return track({28: 0.0, 30: 0.12, 32: 0.15, 34: 0.0}, f)
     if 56 <= f <= 62:
         return track({56: 0.0, 58: 0.28, 62: 0.28}, f)
     if 86 <= f <= 93:                                   # v3: the far gate pillar up out of the top left corner

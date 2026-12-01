@@ -391,7 +391,16 @@ local function runCinematic(info, origin: CFrame, result, focusLift: Vector3)
 				return
 			end
 			local eased = Moves.smooth(0, 1, k)
-			camera.CFrame = from:Lerp(CFrame.new(point + homeOffset) * home.Rotation, eased)
+			local glide = from:Lerp(CFrame.new(point + homeOffset) * home.Rotation, eased)
+			-- Never through him: where the straight glide comes within 3 studs (x his size) of the body
+			-- (the point it follows), the lens goes round him on that sphere instead.
+			local clearance = 3 * scale
+			local away = glide.Position - point
+			if away.Magnitude < clearance then
+				away = away.Magnitude > 0.05 and away.Unit or Vector3.yAxis
+				glide = glide.Rotation + point + away * clearance
+			end
+			camera.CFrame = glide
 			VFX.baseFov = fromFov + (homeFov - fromFov) * eased
 		end)
 	end

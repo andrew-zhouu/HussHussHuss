@@ -8,9 +8,17 @@
 --   ShowDim.release(seconds)               back to the venue as it is
 --
 -- What goes down: the venue's own show lights (WorldFX.showLights: the stage's light shaft, the
--- spots and their cones, lasers, searchlights) and the world's ambient light (Lighting's Ambient,
--- OutdoorAmbient and Brightness, on this client only). The performer's own key light (CharacterFX's
--- showLight) is not touched, so he is never dark. Reduce Effects halves the level.
+-- spots and their cones, lasers, searchlights), the world's ambient light (Lighting's Ambient,
+-- OutdoorAmbient and Brightness) and the camera's exposure (Lighting.ExposureCompensation, down to
+-- EXPOSURE_DOWN stops at level 1: this is what darkens neon, lit windows, signs and bloom too), all on
+-- this client only. The performer stays as bright as he was: his key light (CharacterFX's showLight)
+-- is raised by ShowDim.boost(), the factor that undoes the exposure. Reduce Effects halves the level.
+--
+-- A MOVE'S OWN LIGHTS (a light on the ball, a glow on him): multiply their Brightness by
+-- ShowDim.boost() wherever the move sets it (every frame, if it animates it); otherwise they are
+-- darkened with the venue. Parts and particles a move draws are darkened with the picture: that is
+-- usually what a dark passage wants; a move that needs something to stay bright gives it more
+-- LightEmission or Brightness while ShowDim.boost() > 1.
 --
 -- It acts only while the LOCAL player's own move is playing (a spectator's client calls it too, for
 -- someone else's move, and nothing happens), and it lets go by itself, whoever called it: when that
@@ -25,6 +33,7 @@ local VFX = require(script.Parent.VFX)
 local ShowDim = {}
 
 local AMBIENT_DOWN = 0.65 -- at level 1, the ambient light and Brightness lose this share
+local EXPOSURE_DOWN = 1.6 -- at level 1, the exposure goes down this many stops
 local RELEASE_SECONDS = 0.4 -- when it lets go by itself
 
 local state = nil -- { venue, level, from, to, t0, seconds, base, move, run, character, connection }
@@ -59,11 +68,20 @@ local function lights(venue: string, level: number)
 end
 
 local function apply(level: number)
+	-- (Lighting is costly to change: only when the level has moved, in steps of a hundredth.)
+	if state.applied and math.abs(state.applied - level) < 0.01 and level ~= state.to then
+		return
+	end
+	if state.applied == level then
+		return
+	end
+	state.applied = level
 	local base = state.base
 	local k = 1 - AMBIENT_DOWN * level
 	Lighting.Ambient = Color3.new(base.ambient.R * k, base.ambient.G * k, base.ambient.B * k)
 	Lighting.OutdoorAmbient = Color3.new(base.outdoor.R * k, base.outdoor.G * k, base.outdoor.B * k)
 	Lighting.Brightness = base.brightness * k
+	Lighting.ExposureCompensation = base.exposure - EXPOSURE_DOWN * level
 	lights(state.venue, level)
 end
 
@@ -73,6 +91,7 @@ local function stop()
 	end
 	local base = state.base
 	Lighting.Ambient, Lighting.OutdoorAmbient, Lighting.Brightness = base.ambient, base.outdoor, base.brightness
+	Lighting.ExposureCompensation = base.exposure
 	lights(state.venue, 0)
 	if state.connection then
 		state.connection:Disconnect()
@@ -133,7 +152,7 @@ function ShowDim.set(venueId: string, level: number, seconds: number?)
 		state = {
 			venue = venueId, level = 0, from = 0, to = 0, t0 = os.clock(), seconds = 0, move = move, run = currentRun(),
 			character = Players.LocalPlayer.Character,
-			base = { ambient = Lighting.Ambient, outdoor = Lighting.OutdoorAmbient, brightness = Lighting.Brightness },
+			base = { ambient = Lighting.Ambient, outdoor = Lighting.OutdoorAmbient, brightness = Lighting.Brightness, exposure = Lighting.ExposureCompensation },
 		}
 		state.connection = RunService.Heartbeat:Connect(step)
 	end
@@ -150,6 +169,12 @@ function ShowDim.release(seconds: number?)
 	state.releasing = true
 	aim(0, seconds)
 	step()
+end
+
+-- How much brighter the performer's own lights must be to look as they did: 2 ^ (the stops the
+-- exposure is down). 1 when it holds nothing.
+function ShowDim.boost(): number
+	return state and 2 ^ (EXPOSURE_DOWN * (state.applied or 0)) or 1
 end
 
 -- How dark it is now (0 when it holds nothing): for tests.
