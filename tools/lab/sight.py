@@ -5,7 +5,8 @@
 <frames> is one of
   * a clip: assets/exports/animations/<move>.json or StarterPlayerScripts/Client/Clips/<Move>.luau
     (replayed with tools/blender/huss_replay.py on --rig, the way the game plays it: body parts,
-    ball, and the clip's own camera, offsets x reach);
+    ball, and the clip's own camera, offsets x reach; the ball at its size on each frame also hides
+    the body points behind it, as "PerformerBall");
   * a camera-keys file (*.keys.json, see KEYS below): hand-written camera keys plus a flight path,
     for testing a camera idea before a clip exists;
   * a live recording from tools/studio/sight_probe.luau (JSON with "meta" and "frames"): the real
@@ -341,6 +342,12 @@ def analyse(frame, shapes, opts, gate_local):
             continue
         nx, ny, depth = ndc(cam, k, x)
         hits = blockers(shapes, cam.p, x)
+        ball = frame.get("ball_shape")
+        if ball is not None and name != "ball":
+            # The performer's own ball, at its size on this frame, can hide him (a clip's size track).
+            te = enter(ball, cam.p, x)
+            if te is not None and 0 <= te < 0.999:
+                hits = sorted(hits + [(te, ball)], key=lambda h: h[0])
         inside = {a: (nx is not None and abs(nx) <= ASPECTS[a] and abs(ny) <= 1) for a in opts["aspects"]}
         inband = {a: (nx is not None and abs(nx) <= ASPECTS[a] and abs(ny) <= band) for a in opts["aspects"]}
         row["pts"][name] = {"p": [round(v, 3) for v in x], "nx": None if nx is None else round(nx, 4),
@@ -423,9 +430,15 @@ def frames_from_clip(path, rig, opts):
         s = R.pose(clip, rig, t)
         cam, fov = s["camera"]
         pts = {name: s["parts"][part].p for name, part in PART_OF.items()}
+        ball = None
         if s["ball"]:
             pts["ball"] = s["ball"][0]
-        out.append({"f": f, "t": t, "cam": cam, "fov": fov, "pts": pts, "exact": s["exact"],
+            ball = Shape()
+            ball.name, ball.kind, ball.cat, ball.path, ball.approx = "PerformerBall", "ball", "performer", "", False
+            ball.R, ball.p = ((1, 0, 0), (0, 1, 0), (0, 0, 1)), tuple(s["ball"][0])
+            ball.h = (s["ball"][1],) * 3
+            ball.rad, ball.world = s["ball"][1], tuple(s["ball"][0])
+        out.append({"f": f, "t": t, "cam": cam, "fov": fov, "pts": pts, "exact": s["exact"], "ball_shape": ball,
                     "head_box": (s["parts"]["Head"], s["sizes"]["Head"]),
                     "feet": [(s["parts"][n], s["sizes"][n]) for n in ("RightFoot", "LeftFoot")]})
     return out, {"source": "clip", "clip": clip["source"], "reach": round(rig["hipHeight"] / clip["hipHeight"], 4)}
