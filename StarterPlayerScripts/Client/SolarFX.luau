@@ -82,7 +82,7 @@ local TUNE = {
 	sun = {
 		core = Color3.new(1, 0.86, 0.56), inner = rgb(255, 196, 110), outer = rgb(255, 236, 200),
 		innerSize = 1.06, outerSize = 1.14, corona = 3.2, coronaColor = rgb(255, 170, 70), coronaEdge = rgb(110, 160, 255),
-		glow = 6, glowAlpha = 0, haloAlpha = 0, light = 5, lightRange = 14, lightAfter = 0.45, -- (x after the snap: no wash over the floor)
+		glow = 6, glowAlpha = 0, haloAlpha = 0, light = 5, lightRange = 14, lightAfter = 0.08, -- (x after the snap: no wash over the floor)
 		-- the living corona: additive smoke particles locked to it (diameter x its radius, brightness, rate)
 		living = { size = 4.6, brightness = 2.4, rate = 12, lifetime = 1, from = rgb(255, 214, 110), to = rgb(255, 160, 40), alpha = 0.3 },
 		-- a bloom of our own for his picture while the sun exists, when Lighting has none
@@ -98,8 +98,8 @@ local TUNE = {
 	eclipse = {
 		minScreen = 1 / 11, cover = 1.05, ring = 1.045, ringColor = rgb(240, 247, 255),
 		streamers = 9, streamerLength = { 2.3, 3.2 }, streamerWidth = 0.95, streamerEnd = 0.4, corona = rgb(196, 218, 255),
-		coronaGlow = 3.4, coronaBrightness = 6, livingFrom = rgb(255, 255, 255), livingTo = rgb(176, 204, 255),
-		livingSize = 6, livingBrightness = 3, rim = rgb(190, 214, 255), rimLight = 5, rimRange = 30, shimmer = 0.07, slide = 1.25, slideFrames = 6,
+		coronaGlow = 2.3, coronaBrightness = 6, livingFrom = rgb(255, 255, 255), livingTo = rgb(176, 204, 255),
+		livingSize = 4.4, livingBrightness = 2.2, ringGlowSize = 1.3, ringGlowBrightness = 7, rim = rgb(190, 214, 255), rimLight = 5, rimRange = 30, shimmer = 0.07, slide = 1.25, slideFrames = 6,
 		near = 0.42, -- the covering planet sits at most this share of the way from the sun to the lens
 		skew = 0.3, rise = 0.22, -- the far planets' line, sideways and up in the picture (share of their distance)
 		farShare = { 0.75, 0.62 }, -- the far planets' distance behind the sun (share of their orbit)
@@ -687,10 +687,10 @@ local function buildEclipse(show)
 	local e = {}
 	e.ring = part(show, Enum.PartType.Cylinder, E.ringColor)
 	e.ring.Transparency = 1
-	e.ringGlow = glowOn(e.ring, E.ringColor, 4, VFX.TEXTURES.smoke)
-	e.coronaGlow = glowOn(e.ring, E.corona, E.coronaBrightness, TUNE.sun.glowTexture)
+	e.ringGlow = glowOn(e.ring, E.ringColor, E.ringGlowBrightness, VFX.TEXTURES.smoke)
+	e.coronaGlow = glowOn(e.ring, E.corona, E.coronaBrightness, VFX.TEXTURES.smoke)
 	e.coronaGlow.ZOffset = -2
-	e.living = livingGlow(e.ring, E.livingFrom, E.livingTo, 14 * VFX.density() + 4 * (1 - VFX.density()), 1.2, 0.3)
+	e.living = livingGlow(e.ring, E.livingFrom, E.livingTo, 9 * VFX.density() + 3 * (1 - VFX.density()), 1.2, 0.5)
 	-- a cool rim light on him from the corona's side
 	local rim = Instance.new("PointLight")
 	rim.Color = E.rim
@@ -745,10 +745,11 @@ local function placeEclipse(show, camera: Camera, sun: Vector3, discRadius: numb
 	e.ring.Size = Vector3.new(0.02, discRadius * 2 * E.ring, discRadius * 2 * E.ring)
 	e.ring.CFrame = CFrame.lookAt(behind, camPos) * CFrame.Angles(0, math.rad(90), 0)
 	e.ring.Transparency = 1 - k
-	setGlow(e.ringGlow, discRadius * 2 * 1.25, 1 - 0.6 * k)
+	-- brightest right at the limb: a tight bright glow, then a fainter crown, then the living smoke
+	setGlow(e.ringGlow, discRadius * 2 * E.ringGlowSize, 1 - 0.75 * k)
 	e.rim.Range = E.rimRange * show.s
 	e.rim.Brightness = E.rimLight * k * ShowDim.boost()
-	setGlow(e.coronaGlow, discRadius * 2 * E.coronaGlow, 1 - 0.55 * k)
+	setGlow(e.coronaGlow, discRadius * 2 * E.coronaGlow, 1 - 0.45 * k)
 	-- the living pearly corona: white at the limb going to pale blue outward, about three disc radii
 	e.living.Enabled = k > 0.05
 	e.living.Size = NumberSequence.new({ kp(0, discRadius * E.livingSize * 0.75), kp(1, discRadius * E.livingSize) })
@@ -1114,8 +1115,10 @@ local function step(show, dt: number): boolean
 			else
 				position = onOrbit
 			end
-			if align > 0 then
-				position = position:Lerp(alignedPosition(show, i, f, sunPos, camera), align)
+			-- (the covering planet holds its line until the disc has slid off, so it never drops over him)
+			local held = i == 1 and smooth(at.align, at.totality - 1, f) * (1 - smooth(slideEnd, slideEnd + 4, f)) or align
+			if held > 0 then
+				position = position:Lerp(alignedPosition(show, i, f, sunPos, camera), held)
 			end
 			if i == 1 and f >= at.totality - 5 then
 				-- the nearest planet turns its night side to the lens and covers the sun exactly
@@ -1140,7 +1143,8 @@ local function step(show, dt: number): boolean
 				local target = sunPos + (cf.RightVector * math.cos(phi) + cf.UpVector * math.sin(phi)) * r + cf.LookVector * R.behind * show.s * (1 - inK)
 				planet.chase = planet.chase or position
 				planet.chase = planet.chase:Lerp(target, 1 - (1 - R.follow) ^ math.max(df, 0.01))
-				position = position:Lerp(planet.chase, smooth(at.impact + 1, at.impact + R.catchFrames, f))
+				local from = i == 1 and slideEnd or at.impact + 1
+				position = position:Lerp(planet.chase, smooth(from, from + R.catchFrames, f))
 				planet.shrink = 1 - 0.6 * inK
 				if inK > 0 and not planet.diving then
 					planet.diving = true
