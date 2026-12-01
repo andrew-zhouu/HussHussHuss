@@ -65,7 +65,7 @@ def size_at(f):
 
 # ---- where he is: lift, yaw ----------------------------------------------------------------------------
 LIFT = {0: 0.0, 24: 0.0, 27: 0.25, 30: 1.0, 36: 2.8, 42: 3.15, 50: 3.0, 58: 3.2, 66: 3.05, 76: 3.1, 86: 4.2, 96: 5.0,
-        108: 5.05, 118: 5.0, 120: 4.4, 124: 2.1, 130: 1.4, 136: 1.0, 142: 0.4, 146: 0.08, 148: 0.0, LAST: 0.0}
+        108: 5.05, 118: 5.0, 120: 3.9, 124: 1.4, 130: 0.85, 136: 0.5, 142: 0.18, 146: 0.03, 148: 0.0, LAST: 0.0}
 YAW_IGNITE = -90.0                        # side-on to the lens at the gate's side: it sees the ignition three-quarters
 YAW_F = -160.0                            # facing the lens three-quarters from the system's growth on
 YAW = {0: 0.0, 22: 0.0, 26: -8.0, 34: -70.0, 40: YAW_IGNITE, 50: YAW_IGNITE, 60: YAW_IGNITE - 10.0, 76: YAW_IGNITE - 25.0,
@@ -384,9 +384,9 @@ def cam_keys(venue):
         70: (V(0.4, 3.2, EYE_Z), None, None),
         78: (V(-0.4, 2.6, EYE_Z), None, None),
         92: (V(1.2, 1.5, EYE_Z), None, None),
-        100: (V(2.6, 4.0, EYE_Z), None, None),
-        117: (V(2.6, 4.0, EYE_Z), None, None),
-        122: (V(2.5, 4.4, 7.6), None, None),       # the small push in on the snap
+        100: (V(2.6, 4.0, 8.0), None, None),
+        117: (V(2.6, 4.0, 8.0), None, None),
+        122: (V(2.5, 4.4, 7.7), None, None),       # the small push in on the snap
         136: (V(2.2, 4.4, EYE_Z), None, None),     # one smooth move down to his front
         150: (V(1.8, 4.0, EYE_Z), None, None),
         LAST: (V(1.6, 4.2, EYE_Z), None, None),
