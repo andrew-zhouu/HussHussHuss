@@ -80,8 +80,6 @@ local TUNE = {
 	turnWanted = 0.9, -- below this span the wings' axis turns instead (smallest of TUNE.turns that reaches it)
 	turns = { 10, -10, 20, -20, 30, -30, 45, -45 },
 	turnFrames = 8,
-	glideMost = -34, -- degrees: the steepest glide (tips down) the wings take to pass under something
-	edgeRise = 10, -- degrees the leading edge rises from the root to the wrist
 	spanGrow = 8, -- frames to grow to a larger span
 	spanShrink = 2.5, -- frames to shrink to a smaller one
 	hideRadius = 0.55, -- studs x scale round the line from the lens to his head and chest
@@ -661,36 +659,28 @@ local function roomFor(show, base: CFrame, D: number): (number, number, number)
 			table.insert(near, { q = base:PointToObjectSpace(o.p), m = margin + o.r, name = o.name })
 		end
 	end
-	-- a great bird in a low room beats shallower, and glides under what it cannot clear: for each thing
-	-- over the wings' footprint the steepest the leading edge may rise from the root and still pass
-	-- under it (degrees; negative: a glide with the tips down); the least over them caps the stroke.
-	-- The highest thing below caps the downstroke.
-	local edge = 0.14 * D -- the leading edge's thickness over its line
-	local theta = 90
-	local roomBottom = env.ymin
-	local passable = {}
-	for i, n in near do
+	-- a great bird in a low room beats shallower: the lowest thing above the wings' footprint caps how
+	-- high they may reach (the stroke's top comes down), the highest below caps the downstroke
+	local roomTop, roomBottom = env.ymax, env.ymin
+	for _, n in near do
 		local q, m = n.q, n.m
 		local qx = math.abs(q.X)
-		if qx > root.X + 0.2 * D and qx < env.xmax + m and q.Z > env.zmin - m and q.Z < env.zmax + m then
-			local need = math.deg(math.atan2(q.Y - m - edge - root.Y, qx - root.X))
-			if need >= T.glideMost then
-				theta = math.min(theta, need)
-				passable[i] = true
-			elseif q.Y < root.Y then
+		if qx > root.X - m and qx < env.xmax + m and q.Z > env.zmin - m and q.Z < env.zmax + m then
+			if q.Y > root.Y then
+				roomTop = math.min(roomTop, q.Y - m)
+			else
 				roomBottom = math.max(roomBottom, q.Y + m)
 			end
 		end
 	end
+	local floorTop = root.Y + 0.15 * D -- the flattest the wings can lie
+	roomTop = math.max(roomTop, floorTop)
 	roomBottom = math.min(roomBottom, root.Y - 1.1 * D)
-	-- then the span, with what the glide passes under left out and the bottom held to its cap
-	local ymin, ymax = math.max(env.ymin, roomBottom), env.ymax
+	-- then the span, with the wings' height held inside those caps
+	local ymin, ymax = math.max(env.ymin, roomBottom), math.min(env.ymax, roomTop)
 	local allowed = 1
 	show.limit = nil
-	for i, n in near do
-		if passable[i] then
-			continue
-		end
+	for _, n in near do
 		local q, m = n.q, n.m
 		local k = 0 -- the largest scale at which the point is outside
 		local function side(v: number, lo: number, hi: number, r0: number)
@@ -709,8 +699,8 @@ local function roomFor(show, base: CFrame, D: number): (number, number, number)
 			show.limit = n.name
 		end
 	end
-	-- the leading edge's steepest rise (degrees) and the room's floor as a height over the root
-	return math.clamp(allowed, 0, 1), theta, roomBottom - root.Y
+	-- the room's caps as heights over the root, at full span
+	return math.clamp(allowed, 0, 1), roomTop - root.Y, roomBottom - root.Y
 end
 
 -- Light, column, rays ---------------------------------------------------------------------------------
@@ -929,23 +919,18 @@ local function step(show, dt: number)
 			local sine = math.clamp(height / math.max(R, 0.1), -1, 1)
 			return (math.deg(math.asin(sine)) - W.shoulderSpread) / perStroke
 		end
-		-- the leading edge rises a little from the root to the wrist: allow for it
-		local rise = math.min(90, top) - W.shoulderSpread - TUNE.edgeRise
-		local capUp = top >= 90 and 1 or (rise >= 0 and rise / W.strokeUp or rise / W.strokeDown)
+		local capUp = top < math.huge and strokeFor(top - 0.12 * D, W.strokeUp) or 1
 		local capDown = bottom > -math.huge and strokeFor(bottom + 1.05 * D, W.strokeDown) or -1
 		local k = math.min(1, dt * show.fps / 4)
 		show.capUp = (show.capUp or capUp) + (capUp - (show.capUp or capUp)) * (capUp < (show.capUp or capUp) and 1 or k)
 		show.capDown = (show.capDown or capDown) + (capDown - (show.capDown or capDown)) * (capDown > (show.capDown or capDown) and 1 or k)
-		local up, down = math.clamp(show.capUp, -1, 1), math.clamp(show.capDown, -1, 0.6)
-		if up < 0.25 then
-			-- the glide: tips down below the cap, the stroke riding shallowly on top of it
-			pose.stroke = math.min(up, up - 0.25 + pose.stroke * 0.25)
-		elseif pose.stroke > 0 then
+		local up, down = math.clamp(show.capUp, -0.6, 1), math.clamp(show.capDown, -1, 0.6)
+		if pose.stroke > 0 then
 			pose.stroke = pose.stroke * math.clamp(up, 0, 1)
+		elseif pose.stroke < 0 then
+			pose.stroke = pose.stroke * math.clamp(-down, 0, 1)
 		end
-		if pose.stroke < 0 and down > -1 then
-			pose.stroke = math.max(pose.stroke, down)
-		end
+		pose.stroke = math.clamp(pose.stroke, math.min(down, up), math.max(up, down))
 		if want < 0.15 then
 			want = 0 -- no room even for a folded wing: they fade instead of passing through
 		end
