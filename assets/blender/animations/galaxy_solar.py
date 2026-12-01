@@ -434,6 +434,7 @@ def fit(eye, aim, pts, band):
 MIN_SIZE = 0.44                           # his height in the picture, at least
 BAND_LOCK = 0.76                          # totality fills the picture to the bars
 CREEP = 0.06
+BAND_EARLY = 0.62                         # the dribbles and the lift-off: room above his hair and hat
 BAND = 0.74                               # him and the sun inside this share of the half-height
 LOCKED = (100, FALL)                       # square on, still, through the alignment and totality
 
@@ -463,11 +464,11 @@ def camera_plan(take, venue="party"):
         lo = Vector((min(p.x for p in union), min(p.y for p in union), min(p.z for p in union)))
         hi = Vector((max(p.x for p in union), max(p.y for p in union), max(p.z for p in union)))
         aim[f] = (lo + hi) / 2
-        want = fit(eye[f], aim[f], union, BAND)
+        want = fit(eye[f], aim[f], union, BAND if f >= E["ignite"] else BAND_EARLY)
         core = list(pts) + [ball + Vector((0, r, 0)), ball - Vector((0, r, 0))]
         if E["align"] + 4 <= f <= FALL:
             core.append(ball + Vector((0, CORONA * r, 0)))
-        need = fit(eye[f], aim[f], core, BAND)                 # him and the sun, always
+        need = fit(eye[f], aim[f], core, BAND if f >= E["ignite"] else BAND_EARLY)                 # him and the sun, always
         y0, y1, _x0, _x1 = G.extent(eye[f], aim[f], pts)
         cap = math.degrees(2 * math.atan((y1 - y0) / (2 * MIN_SIZE)))  # him never under MIN_SIZE
         fov[f] = (max(need, min(want, cap) if f <= E["impact"] else want), core)
