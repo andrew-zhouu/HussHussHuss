@@ -770,6 +770,7 @@ LOCK_DIR = Vector((0.0, 0.06, 1.0)).normalized()   # from the ball toward the ga
 SWING_DIST = 9.9
 EYE_Z = 8.6                            # no lens past this (14 at scale 1.6: the party's gate)
 MISS_FOV, MISS_SIZE = 30.0, 0.48
+HIGH_FOV = 52.0
 PTS = {}
 
 
@@ -880,20 +881,29 @@ def camera_plan(take, venue):
     for f in range(HAND1 + 1, IMPACT + 1):
         u = smooth(HAND1, LAND + 3, f)
         plan[f] = [eye_s.copy(), C.lerp(land_aim, u), fov_s + (fov_l - fov_s) * u]
-    # after FIRST LIGHT: low across the floor (the arms run away from the lens), him sinking into the
-    # picture; then up to his front for the belt and the bow
+    # after FIRST LIGHT: the eye RISES on the gate's side, behind and above him, to look down about 37
+    # degrees across the stage and the crowd, so the two arms are seen unrolling as a spiral with him in
+    # the foreground coming down into it, feet first; then down to his front for the belt and the bow
     float_aim, _lo, _hi, pts_f = centre(range(IMPACT + 1, CATCH + 1), with_ball=False)
-    low_eye = Vector((float_aim.x + 1.0, 1.4, EYE_Z))
+    spot = MEMO["impact"]
+    high_eye = Vector((0.5 * (spot.x + float_aim.x) + 0.8, 12.5, EYE_Z))
+    reach = (high_eye.y - 1.0) / math.tan(math.radians(37.0))
+    aim_hi = Vector((spot.x, 1.0, EYE_Z - reach))
     belt_aim, _lo, _hi, pts_b = centre(range(CATCH, 151))
     belt_eye = eye_on(belt_aim, 1.2)
     bow_aim, _lo, _hi, pts_w = centre(range(151, LAST + 1))
     bow_eye = eye_on(bow_aim, 1.6)
-    keys_e = {IMPACT: eye_s, 110: low_eye, 116: low_eye, 123: belt_eye, 150: belt_eye, LAST: bow_eye}
-    keys_a = {IMPACT: land_aim, 110: float_aim, 116: float_aim, 123: belt_aim, 150: belt_aim, LAST: bow_aim}
+    keys_e = {IMPACT: eye_s, 113: high_eye, 119: high_eye + V(0, -0.6, 0), 126: belt_eye, 150: belt_eye, LAST: bow_eye}
+    keys_a = {IMPACT: land_aim, 113: aim_hi, 119: aim_hi + V(0, 0, 0.6), 126: belt_aim, 150: belt_aim, LAST: bow_aim}
     for f in range(IMPACT + 1, LAST + 1):
         plan[f] = [keyed(keys_e, f), keyed(keys_a, f), None]
-    # their lenses: fitted on every frame to him and the ball, then smoothed (no lens that breathes)
-    raw = {f: fit_fov(take, f, plan[f][0], plan[f][1]) for f in range(IMPACT + 1, LAST + 1)}
+    # their lenses: fitted on every frame to him and the ball, then smoothed (no lens that breathes); the
+    # high shot at least HIGH_FOV, for the arms
+    raw = {}
+    for f in range(IMPACT + 1, LAST + 1):
+        raw[f] = fit_fov(take, f, plan[f][0], plan[f][1], band=0.8 if f <= 122 else 0.62)
+        if f <= 122:
+            raw[f] = max(raw[f], HIGH_FOV * smooth(IMPACT, 112, f) + raw[f] * (1 - smooth(IMPACT, 112, f)) if f < 112 else HIGH_FOV)
     for f in range(IMPACT + 1, LAST + 1):
         near = [raw[g] for g in range(max(IMPACT + 1, f - 6), min(LAST, f + 6) + 1)]
         plan[f][2] = max(raw[f], sum(near) / len(near))
@@ -978,4 +988,5 @@ def check(take):
                            (HAND1 + 1, IMPACT, "landing/throw"), (IMPACT + 1, LAST, "after")):
             seg = [s for s in sizes if a <= s[1] <= b]
             out.append("%s body size %s %d-%d: %.2f (%d) to %.2f" % ("!" if min(seg)[0] < 0.30 else " ", name, a, b, min(seg)[0], min(seg)[1], max(seg)[0]))
+        out.append("  sizes 106-124: " + " ".join("%d:%.2f" % (f, s_) for s_, f in sizes if 106 <= f <= 124))
     return out

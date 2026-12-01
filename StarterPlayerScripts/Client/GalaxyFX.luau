@@ -51,6 +51,7 @@ local EVENT_FRAMES = { takeoff = 10, star1 = 14, star2 = 25, star3 = 38, stop = 
 local SPIRAL_POINTS = 40 -- per arm
 local SPIRAL_REACH = 45 -- studs at scale 1 (x reach)
 local SPIRAL_PITCH = math.tan(math.rad(22.5))
+local MIN_SCREEN = 0.007 -- a point is never smaller than this share of the picture's height
 
 local quieting, quietBefore = 0, false
 
@@ -223,7 +224,7 @@ local function firstLight(show, ctx)
 			local p = center + Vector3.new(math.cos(a) * r + jitter, 0, math.sin(a) * r - jitter)
 			p = Vector3.new(p.X, floorUnder(show, p) + 0.18 * s, p.Z)
 			local size = (0.32 - 0.1 * u + (math.random() - 0.5) * 0.06) * s
-			table.insert(show.points, { pos = p, size = size, at = 20 / 30 * u ^ 0.85, phase = math.random() * TAU, glint = i % 2 == 1 })
+			table.insert(show.points, { pos = p, size = size, at = 20 / 30 * u ^ 0.85, phase = math.random() * TAU, glint = i % 3 == 1 })
 		end
 	end
 	show.lightAt = os.clock()
@@ -251,13 +252,20 @@ local function stepPoints(show, now: number)
 			local a = now - point.t0
 			local pop = 1 + 0.8 * (1 - smooth(0, 0.1, a))
 			local tw = 0.8 + 0.25 * math.sin(point.phase + now * 4)
-			point.part.Size = Vector3.one * point.size * pop * tw
+			-- small, but never smaller on screen than MIN_SCREEN of the picture's height: readable at 40 studs
+			local camera = workspace.CurrentCamera
+			local floor = 0
+			if camera then
+				local d = (camera.CFrame.Position - point.pos).Magnitude
+				floor = d * 2 * math.tan(math.rad(camera.FieldOfView) / 2) * MIN_SCREEN
+			end
+			point.part.Size = Vector3.one * math.max(point.size, floor) * pop * tw
 			if point.bars then
 				local camera = workspace.CurrentCamera
 				local look = camera and CFrame.lookAt(point.pos, camera.CFrame.Position) or CFrame.new(point.pos)
-				local length = point.size * 4 * pop * tw
+				local length = math.max(point.size, floor) * 4 * pop * tw
 				for j, bar in point.bars do
-					bar.Size = Vector3.new(length, point.size * 0.14, point.size * 0.14)
+					bar.Size = Vector3.new(length, length * 0.035, length * 0.035)
 					bar.CFrame = look * CFrame.Angles(0, 0, math.rad(j == 1 and 45 or -45))
 				end
 			end
