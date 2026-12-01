@@ -375,8 +375,9 @@ end
 -- Colour grade for a dramatic beat: tweens the picture's contrast, saturation and brightness to
 -- these values over `seconds`. VFX.grade(0, 0, 0, 0.3) lets go of it.
 function VFX.grade(contrast: number, saturation: number, brightness: number, seconds: number, tint: Color3?)
-	if VFX.quiet then
-		return
+	local neutral = contrast == 0 and saturation == 0 and brightness == 0 and (tint == nil or tint == Color3.new(1, 1, 1))
+	if VFX.quiet and not neutral then
+		return -- (a grade back to neutral still applies, so nothing outlives a move)
 	end
 	if VFX.screenHeld and (contrast ~= 0 or saturation ~= 0 or brightness ~= 0 or (tint and tint ~= Color3.new(1, 1, 1))) then
 		return
