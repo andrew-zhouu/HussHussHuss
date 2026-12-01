@@ -1871,6 +1871,7 @@ function commands.popups(mode)
 		local how = milestone and ("CARD " .. milestone.kind) or (Results.mode == "card" and "CARD (card mode)" or ("light " .. Payout.style))
 		return string.format("payout +%s %s", Format.number(result.payout), how)
 	end)
+	wrap(Onboarding, "note", function(text) return "tutorial " .. text end) -- the tutorial's phases, words, arrivals
 	wrap(VenueUI, "celebrate", function(venue)
 		return "CARD venue unlock " .. venue.name
 	end)
@@ -1884,6 +1885,11 @@ function commands.popups(mode)
 		wasFull = full
 	end)
 	return "recording popups"
+end
+
+-- tutorial status|skip|howto|rects|again|guide|stall <s>: the first-time tutorial (UI/Onboarding.lab).
+function commands.tutorial(action, a, b)
+	return Onboarding.lab(action, a, b)
 end
 
 -- reward [fly|ticker|stamp|card]: how an ordinary show-off pays out (card: the payout card after

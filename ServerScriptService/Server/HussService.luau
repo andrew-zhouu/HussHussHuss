@@ -56,7 +56,8 @@ function HussService.apply(session, count: number, manual: boolean): number
 	session.countersDirty = true
 	Profiles.dirty(session, "energy", "focus")
 
-	if profile.tutorial == T.HUSS and newEnergy >= stats.capacity then
+	-- Tutorial: the HUSS step ends at the show-off minimum, not a full tank.
+	if profile.tutorial == T.HUSS and newEnergy >= (stats.showMin or stats.capacity * Config.SHOWOFF_MIN_FRACTION) then
 		profile.tutorial = T.WALK
 		Profiles.dirty(session, "tutorial")
 	end
