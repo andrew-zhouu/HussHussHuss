@@ -70,23 +70,23 @@ local TUNE = {
 	night = { size = 1.1, offset = 0.68, alpha = 0.3 }, -- a planet's dark side (x its radius), how see-through -- how see-through a planet's glow is once it is a planet (an orb's is 0.25)
 	ringRadius = 1.9, ringTilt = { 24, -18 }, ringAlpha = 0.15, -- the ringed giant's ring (x its radius) -- the soft glow round a planet (x a normal light: survives the lowered exposure)
 	nearLens = { 3, 7 }, -- a planet fades out between these distances from the lens (x reach)
-	minScreen = 1 / 17, -- a planet's diameter is never smaller than this share of the picture's height
-	maxScreen = 1 / 10, -- ... and never bigger
+	minScreen = 1 / 14, -- a planet's diameter is never smaller than this share of the picture's height
+	maxScreen = 1 / 9, -- ... and never bigger
 	specular = rgb(255, 255, 255), -- the ice world's hard highlight
 	orb = { radius = 0.26, color = rgb(255, 214, 160), seam = rgb(110, 60, 30), glow = 5, knee = 0.95 },
 	-- the sun (on the ball): core, two turning shells, a corona glow, a light
 	sun = {
-		core = Color3.new(1, 0.95, 0.82), inner = rgb(255, 196, 110), outer = rgb(255, 236, 200),
+		core = Color3.new(1, 0.86, 0.56), inner = rgb(255, 196, 110), outer = rgb(255, 236, 200),
 		innerSize = 1.06, outerSize = 1.14, corona = 3.2, coronaColor = rgb(255, 170, 70), coronaEdge = rgb(110, 160, 255),
 		glow = 6, glowAlpha = 0, haloAlpha = 0, light = 10, lightRange = 18,
 		-- the living corona: additive smoke particles locked to it (diameter x its radius, brightness, rate)
-		living = { size = 5, brightness = 2.2, rate = 12, lifetime = 1, from = rgb(255, 244, 214), to = rgb(255, 205, 130), alpha = 0.35 },
+		living = { size = 5.4, brightness = 4.2, rate = 12, lifetime = 1, from = rgb(255, 214, 110), to = rgb(255, 160, 40), alpha = 0.3 },
 		-- a bloom of our own for his picture while the sun exists, when Lighting has none
 		bloom = { Intensity = 1.1, Size = 30, Threshold = 0.92 },
 		discs = {},
 		-- the colour as it cools after the snap (heat 1 > 0): white-gold, gold, orange, his own ball
 		cooling = { rgb(255, 236, 180), rgb(255, 196, 90), rgb(255, 130, 40) },
-		rays = 7, rayLength = { 2.2, 3.4 }, rayWidth = 0.12, rayColor = rgb(255, 236, 196), rayBrightness = 1.6, rayTurn = 0.12,
+		rays = 7, rayLength = { 2.2, 3.4 }, rayWidth = 0.12, rayColor = rgb(255, 140, 30), rayBrightness = 2.4, rayTurn = 0.12,
 		range = 22, lightColor = rgb(255, 226, 180), spin = 0.7,
 		glowTexture = "rbxasset://textures/particles/explosion01_core_main.dds", -- a soft round bright core
 	},
@@ -102,7 +102,7 @@ local TUNE = {
 	},
 	diamond = { frames = 5, length = 4.2, glow = 10, color = rgb(255, 255, 255) },
 	wave = { frames = 8, range = 70, brightness = 4, color = rgb(255, 238, 210) }, -- the light flooding back from the sun
-	snapSpark = { frames = 4, length = 0.9, glow = 7 },
+	snapSpark = { frames = 4, length = 0.9, glow = 9, screen = 1 / 9 },
 	-- the space
 	starSize = 0.18, starGlow = 3, starMinScreen = 0.006, starPush = 0.35,
 	motes = 18, moteSize = 0.06, moteGlow = 1.1, moteSpeed = 0.7,
@@ -117,10 +117,10 @@ local TUNE = {
 	dark = 0.7,
 	-- a fill light of our own on the side of him this camera sees, through the dark (he is readable in
 	-- every frame): brightness (x ShowDim.boost()), range, distance toward the lens, colour
-	fill = { brightness = 2.2, range = 14, toward = 4, color = rgb(232, 236, 255) },
+	fill = { brightness = 1.2, range = 14, toward = 4, color = rgb(168, 186, 232) },
 	-- and a soft fill that does not depend on the engine's lights at all (a Highlight's fill over him,
 	-- his client only): how opaque at the full dark, its colour (the moon-white of the sky)
-	glowOnHim = { opacity = 0.32, color = rgb(214, 222, 255) },
+	glowOnHim = { opacity = 0.14, color = rgb(140, 160, 210) },
 	-- the venue's own coloured round things in the sky (the party's bulbs and balloons) fade for the
 	-- performer's picture as deep as ShowDim's dark (LocalTransparencyModifier: his client only)
 	mute = { Bulb = 0.9, Balloon = 0.85, BalloonString = 0.85 },
@@ -318,7 +318,7 @@ local function buildSun(show)
 		b.Segments = 4
 		b.Texture = VFX.TEXTURES.smoke
 		b.TextureMode = Enum.TextureMode.Stretch
-		b.Color = ColorSequence.new(rgb(255, 255, 240), S.rayColor)
+		b.Color = ColorSequence.new(rgb(255, 200, 90), S.rayColor)
 		b.Transparency = NumberSequence.new(1)
 		b.Parent = sun.rayHolder
 		table.insert(sun.rays, { beam = b, tip = tip, angle = (j - 1) / S.rays * TAU + (math.random() - 0.5) * 0.4,
@@ -1191,7 +1191,9 @@ local function step(show, dt: number): boolean
 	local sK = smooth(at.impact - 0.5, at.impact, f) * (1 - smooth(at.impact + TUNE.snapSpark.frames - 1, at.impact + TUNE.snapSpark.frames + 1, f))
 	if sK > 0.001 then
 		local hand = handOf(show, "RightHand") or sunPos
-		placeFlare(show.spark, hand + camera.CFrame.UpVector * 0.25 * show.s, camera, TUNE.snapSpark.length * show.s * (0.6 + 0.4 * sK), 1 - sK)
+		local at = hand + camera.CFrame.UpVector * 0.25 * show.s
+		local size = math.max(TUNE.snapSpark.length * show.s, viewHeight(camera, (at - camPos).Magnitude) * TUNE.snapSpark.screen)
+		placeFlare(show.spark, at, camera, size * (0.6 + 0.4 * sK), 1 - sK)
 		show.sparkShown = true
 	elseif show.sparkShown then
 		placeFlare(show.spark, sunPos, camera, 0.1, 1)
