@@ -378,7 +378,8 @@ function commands.preview(moveId, cinematic, slow)
 	return "previewing " .. move.name
 end
 
--- dim <level> [seconds] [move] | dim release [seconds] | dim status: ShowDim's test. With a level, a
+-- dim <level> [seconds] [move|now] | dim release [seconds] | dim status: ShowDim's test (`now`: on the move
+-- already playing). With a level, a
 -- cinematic preview of <move> (default 5) starts and the venue is dimmed to <level> over <seconds>
 -- 0.3 s into it; ShowDim lets go by itself when the move ends (or is skipped, or he resets).
 function commands.dim(a, b, c)
@@ -386,14 +387,16 @@ function commands.dim(a, b, c)
 	local Lighting = game:GetService("Lighting")
 	if a == "release" then
 		ShowDim.release(tonumber(b) or 0.4)
+	elseif tonumber(a) and c == "now" then
+		ShowDim.set(Hud.venue or "party", tonumber(a), tonumber(b) or 0.5) -- (on the move playing now)
 	elseif tonumber(a) then
 		commands.preview(tonumber(c) or 5, true)
 		task.delay(0.3, function()
 			ShowDim.set(Hud.venue or "party", tonumber(a), tonumber(b) or 0.5)
 		end)
 	end
-	return string.format("dim level %.2f | Ambient %s | OutdoorAmbient %s | Brightness %.3f", ShowDim.level(),
-		tostring(Lighting.Ambient), tostring(Lighting.OutdoorAmbient), Lighting.Brightness)
+	return string.format("dim level %.2f | Ambient %s | OutdoorAmbient %s | Brightness %.3f | Exposure %.3f | boost %.2f", ShowDim.level(),
+		tostring(Lighting.Ambient), tostring(Lighting.OutdoorAmbient), Lighting.Brightness, Lighting.ExposureCompensation, ShowDim.boost())
 end
 
 -- set <instance path> <property> <value...>  e.g. set Lighting.Atmosphere Density 0.4
