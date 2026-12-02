@@ -22,7 +22,7 @@ local function buyUpgrade(session, id, amount)
 	if not upgrade then
 		return false, "Unknown upgrade"
 	end
-	amount = type(amount) == "number" and math.clamp(math.floor(amount), 1, 200) or 1
+	amount = (type(amount) == "number" and amount == amount) and math.clamp(math.floor(amount), 1, 200) or 1
 	local profile = session.profile
 	local level = profile.upgrades[id]
 	local bought = 0
@@ -99,7 +99,7 @@ local function buyMove(session)
 end
 
 local function equipMove(session, id)
-	if type(id) ~= "number" then
+	if type(id) ~= "number" or id ~= id then -- (id ~= id: NaN, which would pass every comparison below)
 		return false, "Bad request"
 	end
 	id = math.floor(id)

@@ -395,6 +395,10 @@ local function onPlayerAdded(player: Player)
 	Profiles.flush(session)
 end
 
+-- Saves started when a player leaves and not finished yet. The server's close (BindToClose) waits for
+-- these too: when the last player leaves, the server shuts down while that player's save is in flight.
+local leavingSaves = 0
+
 local function onPlayerRemoving(player: Player)
 	local session = Profiles.sessions[player]
 	if not session then
@@ -404,7 +408,12 @@ local function onPlayerRemoving(player: Player)
 		pcall(callback, session)
 	end
 	Profiles.sessions[player] = nil
-	DataService.save(player.UserId, session.profile, true)
+	leavingSaves += 1
+	local ok, err = pcall(DataService.save, player.UserId, session.profile, true)
+	leavingSaves -= 1
+	if not ok then
+		warn("[Profiles] save on leave failed: " .. tostring(err))
+	end
 end
 
 function Profiles.init()
@@ -467,7 +476,7 @@ function Profiles.init()
 			end)
 		end
 		local deadline = os.clock() + 25
-		while pending > 0 and os.clock() < deadline do
+		while (pending > 0 or leavingSaves > 0) and os.clock() < deadline do
 			task.wait(0.1)
 		end
 	end)

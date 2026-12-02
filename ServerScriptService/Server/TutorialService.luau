@@ -46,7 +46,9 @@ local function skipTutorial(session, phase)
 		Profiles.dirty(session, "tutorial")
 	end
 	local player = session.player
-	table.insert(TutorialService.log, string.format("%s skip at step %d (%s)", player.Name, at, tostring(phase)))
+	if #TutorialService.log < 200 then -- (a test aid; capped so repeated requests cannot grow it)
+		table.insert(TutorialService.log, string.format("%s skip at step %d (%s)", player.Name, at, tostring(phase)))
+	end
 	pcall(function()
 		AnalyticsService:LogCustomEvent(player, "TutorialSkipped", at, {
 			[Enum.AnalyticsCustomFieldKeys.CustomField01.Name] = type(phase) == "string" and string.sub(phase, 1, 16) or "?",
