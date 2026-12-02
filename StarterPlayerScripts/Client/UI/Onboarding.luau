@@ -103,7 +103,7 @@ local function refresh()
 	-- The tutorial happens at the party; after it the marker points at the best stage you may use.
 	local stage = Venues.list[1].stage + Vector3.new(0, 11, 0)
 	local full = energy >= derived.capacity * 0.999
-	local enough = energy >= derived.capacity * Config.SHOWOFF_MIN_FRACTION
+	local enough = energy >= derived.showMin
 	local showing = Hud.cinematic
 
 	if showing then

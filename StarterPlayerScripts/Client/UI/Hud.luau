@@ -2360,7 +2360,7 @@ local function refreshRank()
 end
 
 -- SHOW OFF's state, from the game's own rules: where you stand (Venues.at), whether the stage is
--- yours (Venues.unlocked) and whether you have the energy (Config.SHOWOFF_MIN_FRACTION).
+-- yours (Venues.unlocked) and whether you have the energy (the server's derived.showMin).
 local function refreshShowButton()
 	local derived = State.derived()
 	if not derived or Hud.cinematic or Hud.suppressShowButton then
@@ -2369,7 +2369,7 @@ local function refreshShowButton()
 	end
 	local venue = Hud.venue
 	local energy = State.get("energy")
-	local need = derived.capacity * Config.SHOWOFF_MIN_FRACTION
+	local need = derived.showMin
 	local level = need > 0 and math.clamp(energy / need, 0, 1) or 1
 	local enough = energy >= need
 	if venue and not Venues.unlocked(venue, State.data) then

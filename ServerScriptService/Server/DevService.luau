@@ -465,7 +465,29 @@ function commands.dump(session)
 		Format.number(s.energyPerHuss), s.conversion, s.npcBonus * 100, s.wowMult, s.powerMult, session.focus, session.focusCap, p.ball, p.move, p.tutorial,
 		tostring(session.zoneAt) .. (session.trainingZone and "" or (session.zoneAt and " (locked)" or "")), tostring(session.inShowZone)
 	) .. string.format(" | stage %s | run %s", tostring(session.venueAt), Format.number(p.runPower))
+		.. string.format(" | show min %s (%d%% of the bar)", Format.number(s.showMin), Formulas.showMinPercent(s))
 	print("[DEV] " .. text)
+	return text
+end
+
+-- showmin [old|new]: SHOW OFF's minimum and a cheer's refill taken on the whole tank (old: the rule
+-- before 2026-11-30, DevFlags.showMinLegacy) or on the driven tank (new, the default), for this
+-- session; with no argument, only what they are now. Exact numbers, for checking the rule.
+function commands.showmin(session, which)
+	if which == "old" or which == "legacy" then
+		DevFlags.showMinLegacy = true
+	elseif which == "new" then
+		DevFlags.showMinLegacy = false
+	end
+	Profiles.recomputeAll()
+	local p, s = session.profile, session.stats
+	local text = string.format(
+		"%s | lungs %d capacity %d | energy %.6g | tank %.6g | driven tank %.6g | show-off needs %.6g (%d%% of the bar, %.6g plain HUSSes) | a cheer refills %.6g",
+		DevFlags.showMinLegacy and "OLD rule (whole tank)" or "new rule (driven tank)",
+		p.upgrades.lungs, p.upgrades.capacity, p.energy, s.capacity, s.drivenCapacity, s.showMin, Formulas.showMinPercent(s),
+		s.showMin / s.energyPerHuss, s.drivenCapacity * Config.CHEER_ENERGY_FRACTION
+	)
+	print("[DEV] showmin -> " .. text)
 	return text
 end
 

@@ -14,7 +14,7 @@ and gets you onto the guest list of the next, more prestigious venue down the ro
 | Step | What happens |
 | --- | --- |
 | **HUSS** | Tap / click / hold anywhere. Every third HUSS in a row is the big one (HUSS, HUSS, **HUSS!**). HUSSing in a training zone locks you in: more HUSS Energy per HUSS. |
-| **SHOW OFF** | Step onto a venue's stage with at least 20% energy. Your move plays, a shockwave rolls through the crowd, and inspired people add to the payout. A full tank is a FULL SEND (+25%). |
+| **SHOW OFF** | Step onto a venue's stage with at least 20% energy (less if Lung Capacity has outrun Lung Power: the minimum never grows with a tank your lungs cannot fill). Your move plays, a shockwave rolls through the crowd, and inspired people add to the payout. A full tank is a FULL SEND (+25%). |
 | **UPGRADE** | Lung Power, Lung Capacity, Auto-HUSS, Aura, Showmanship, Lock-In Focus, 12 basketballs, 8 moves. |
 | **NEXT VENUE** | Earning HUSS Power gets you on the list of the next venue, for good: more HUSS Power per show-off, a bigger and tougher crowd, and a better training zone next door. |
 | **LOCK IN** | Rebirth: restart the run with a permanent multiplier, a transformation and a bigger character. Venues and training zones you unlocked stay unlocked. |

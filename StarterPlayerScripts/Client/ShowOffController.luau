@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Signal = require(ReplicatedStorage.Shared.Signal)
 local Venues = require(ReplicatedStorage.Shared.Venues)
@@ -91,8 +92,8 @@ function ShowOffController.request()
 		Hud.lockedNudge(venue)
 		return
 	end
-	if State.get("energy") < derived.capacity * Config.SHOWOFF_MIN_FRACTION then
-		Hud.toast(string.format("You need at least %d%% HUSS Energy. Go HUSS on the court!", math.floor(Config.SHOWOFF_MIN_FRACTION * 100)), "warn")
+	if State.get("energy") < derived.showMin then
+		Hud.toast(string.format("You need at least %d%% HUSS Energy. Go HUSS on the court!", Formulas.showMinPercent(derived)), "warn")
 		return
 	end
 	local clock = os.clock()
@@ -755,7 +756,7 @@ function ShowOffController.init()
 		stageTimer = 0
 		local derived = State.derived()
 		if derived and not ShowOffController.busy then
-			local enough = State.get("energy") >= derived.capacity * Config.SHOWOFF_MIN_FRACTION
+			local enough = State.get("energy") >= derived.showMin
 			for _, venue in Venues.list do
 				local open = Venues.unlocked(venue, State.data)
 				WorldFX.setStage(venue.id, open and enough, not open)

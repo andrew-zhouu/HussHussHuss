@@ -1,9 +1,15 @@
--- Development switches. Everything here is ignored outside Roblox Studio, except the rollback
--- meteorDunkLegacy (below), which is honoured everywhere. A pilot switch (tornadoPilot) is
--- ignored outside Studio even when it is true.
+-- Development switches. Everything here is ignored outside Roblox Studio, except the rollbacks
+-- meteorDunkLegacy and showMinLegacy (below), which are honoured everywhere. A pilot switch
+-- (tornadoPilot) is ignored outside Studio even when it is true.
 -- (The scripted playtest lives outside the game: node tools/playtest.js)
 
 return {
+	-- SHOW OFF's minimum and a cheer's refill are shares of the driven tank (Formulas.derive) since
+	-- 2026-11-30. The rollback: true takes them on the whole tank again, as before, in every game
+	-- (set it here); in a Studio playtest it is also switched for the session with the dev link
+	-- (`server showmin old|new`). Read on the server.
+	showMinLegacy = false,
+
 	-- Print a simulated greedy-player economy timeline on server start.
 	economySim = false,
 

@@ -103,6 +103,69 @@ Decisions that shaped the game, newest first, with who made them and why. Entrie
 
 ---
 
+## 2026-12-01: The revised economy as proposed: what was chosen inside it, and why
+
+**By:** Claude, answering Andrew's direction of the same day (the entry below). **Status:** proposed. None of it is in force: the values are the simulator's `ECONOMY` table, `Config` is unchanged, and every point waits for Andrew. The projections are in [[Playtest Log]]; they come from three assumed players, and nobody has played this economy.
+
+- **The first run is fitted show-off by show-off, not minute by minute.** The ordinary player's first run is eighteen show-offs, so each early ball and move costs a little under what one show-off pays where it should arrive, and the first LOCK IN comes two show-offs after the fifth ball. *Why:* a run that short has no minutes to tune.
+- **Tiers: the later balls and moves each need a LOCK IN level.** *Why:* Andrew wants the Meteor Dunk behind the first LOCK IN and within reach after it. With prices alone, a player who does not press LOCK IN reaches it sooner than one who does (3:31 against 7:05 after LOCK IN becomes available, ordinary player), so only a rule or a price wall keeps it behind.
+- **Five balls owned at the first LOCK IN, the starter included.** *Why:* both of Andrew's readings were modelled; four puts the ordinary player at the lower edge of his window (8:14) and six past it (10:16).
+- **The Meteor Dunk about seven minutes after the first LOCK IN, with Tornado Handles as the first purchase after the rebuild.** *Why:* cheaper, the two moves arrive a minute apart and blur; dearer, four minutes pass with only upgrades to buy.
+- **LOCK IN requirements as a table for the first eight, then a small factor,** not a constant large one. *Why:* a LOCK IN adds one to the multiplier, a smaller relative gain each time, so a requirement that keeps multiplying makes every run longer than the last without limit.
+- **The party's whole crowd converts on about the fifth show-off, and the club's first night is a clear step up from it.** *Why:* the game's largest crowd moment is never reached at the party today.
+- **Rewards worth a multiple of the best show-off of the current run, not counted towards LOCK IN, with no flat amounts.** *Why:* sized by the best show-off ever, one night's reward replaces two thirds of a run after a LOCK IN. "Worth a multiple of what a full tank would pay right now" was tried and dropped: stacked claims compound, because each is spent before the next is valued.
+- **A cheer refills the cheerer at most once between two of their own show-offs.** *Why:* it closes the ring of cheering players for any group size and leaves the chain and the performer's bonus as they are, so playing together still pays.
+- **A HUSS outside a training zone worth a quarter** (a recommended option, not in the base projections). *Why:* the proposed first run ends before tanks have grown, so standing on the stage and never leaving it wins the whole first run ([[Known Issues]]).
+- **Lung Power growing a little faster per level** (a recommended option; it needs a re-fit of the later requirements). *Why:* a tank takes longer and longer to fill, and late runs become mostly HUSSing ([[Known Issues]]).
+- **Not now:** keeping learned moves through a LOCK IN (to be judged after the first LOCK IN has been played at the new pace), and a longer tail (to be decided with the third venue, which the projections place provisionally at the fifth LOCK IN).
+- **The target is met by the ordinary player and not by the other two,** and the assumptions were not bent to hide it: players who differ by a factor of two in speed cannot share a two-minute window.
+
+---
+
+## 2026-12-01: The first LOCK IN in eight to ten minutes; the fix of SHOW OFF's minimum approved
+
+**By:** Andrew, in reply to the pacing proposal of 2026-11-30 (the entry below). **Status:** the fix is approved and, after the checks he asked for, pushed on `progression-fixes` (not merged). The new pacing is his direction; the numbers that would carry it are a proposal waiting for his approval, and nothing in `Config` has changed.
+
+- **The target moves.** *"The first LOCK IN should happen within approximately 8–10 minutes of gameplay, not 46–48 minutes."* *"I do not want progression to be uniformly fast."* The shape he wants: *"Rapid early rewards → growing anticipation → earned first LOCK IN → exciting Meteor Dunk goal → steady long-term progression with spectacular milestones."* *"This is an important product decision that supersedes our previous timing assumptions."* It replaces the targets of [[Balancing]] (a first LOCK IN inside one long session) and the proposal of 2026-11-30.
+- **The first three minutes:** the player should feel *"Wait, I'm already unlocking all this?"*, through real gameplay rewards, *"not automatic handouts tied to elapsed time."*
+- **Minutes three to ten:** *"progression should gradually become more demanding"*; about four or five of the twelve balls by the first LOCK IN (both readings, with and without the starter ball, to be modelled); *"Avoid a sudden price wall"*; 8 to 10 minutes *"for an ordinary engaged first-time player, including reasonable exploration and imperfect decisions"*; *"The milestone should feel earned, not automatically awarded."*
+- **After it:** *"Meteor Dunk must remain after the first LOCK IN"*, a goal that takes some effort but no *"enormous grind"*; then a steadier cadence that neither unlocks *"everything in a couple of hours"* nor builds *"abrupt exponential price walls"*; the prestige of the Galaxy Dribble, ASCENSION and the top balls kept; room for the third venue, modelled with provisional assumptions only; about four LOCK INs before ASCENSION as a first target, *"but don't treat that number as more important than the actual player experience and elapsed time."*
+- **Spectacle:** the moves a player sees in the first 2, 5 and 10 minutes audited; if the first four are not different or exciting enough, *"identify the specific deficiency and coordinate with the animation workstream rather than silently redesigning them."*
+- **The first LOCK IN:** *"one of the most memorable moments of the opening session"*, saying that something significant was achieved, that progression improved for good and that a new tier is in reach; the disclosures and the two-step confirmation kept; not long or unskippable; *"Do not implement a major LOCK IN cinematic overhaul without design approval."*
+- **The fix:** *"I approve the targeted effective-capacity-based fix."* *"Purchasing Lung Capacity should never make it dramatically harder to perform the core SHOW OFF action."* Seven checks before it is final (all in [[Verification Status]]); it *"may be finalized and pushed after validation."*
+- **Rewards and cheering:** quantify both under the new economy and propose corrections, *"Provide before/after simulation results before changing these systems."* *"I want social play to be beneficial, but not an endlessly recyclable source of Power."*
+- **Boundaries:** *"Do not implement the broader pricing and progression changes yet. First show me the recommended values, simulation results, and tradeoffs so I can approve the overall economy."* `main` untouched until he approves integration. *"Don't optimize for uniform unlock intervals. Optimize for a compelling progression rhythm that hooks players early, makes major achievements feel earned, and sustains interest over multiple sessions."*
+
+---
+
+## 2026-11-30: SHOW OFF's minimum follows the driven tank; ball and move prices wait for Andrew
+
+**By:** Andrew (the two items, from his list of what comes after the animation pass, in the entry below); the rule, the simulator work and the proposal are Claude's, his to change. **Status:** the rule is built on `progression-fixes` (cut from `showoff-advanced`), not merged; the prices are a proposal and nothing about them is changed.
+
+His words: *"Fix the lung-capacity/20% SHOW OFF threshold trap."* *"Rebalance BALLS and MOVES unlock pacing based on actual projections."*
+
+**The trap, as worked out.** A show-off needed a share of the whole tank, and Lung Capacity grows the tank without making it fill any faster, so every level of it pushed the next show-off further away. Bought ahead of Lung Power (one press of MAX with a reward in hand, most of all right after a LOCK IN) it left SHOW OFF hours of HUSSing away with no HUSS Power to buy the way out, since HUSS Power only comes from show-offs ([[Playtest Log]], the simulator's `trap` mode).
+
+**The rule (Claude).** SHOW OFF's minimum is the same share of the driven tank: the tank, or the tank Lung Capacity would give at the player's Lung Power level if that is smaller, without the Giant Lungs pass. A cheer's refill is a share of the same tank. Everything else about a show-off is as it was: it spends all the energy, a full tank is a FULL SEND, the payout is the same formula. **Why this one:** it changes nothing for a player whose Lung Capacity is not ahead of their Lung Power (the reference timeline is the same to the second), it opens SHOW OFF at once for one who is in the trap already, and it takes nothing away from anyone.
+
+**Set aside:**
+
+- *Refusing Lung Capacity past the Lung Power level.* A player who leans towards Lung Capacity is the faster one, by about three minutes in a first run, because a loop is mostly walking: the refusal would slow sound play, put a new "not yet" on a card of the upgrades window, and do nothing for a profile already in the trap.
+- *A minimum counted in HUSSes, or a small fixed amount.* It would be the working rule for every player from about the end of a first run, not only for those in the trap, and it either shrinks a cheer for everyone late in the game or lets two players pass energy back and forth without HUSSing.
+- *A smaller share.* The wait still grows with every level of Lung Capacity; it only starts lower.
+
+**Why the cheer moved with it.** A cheer was worth less than the minimum, so one cheer never paid for a show-off. With the minimum lowered and the cheer left on the whole tank, it would for any tank two levels ahead of Lung Power, and two such players would need no HUSSing at all (the figure is in [[Playtest Log]]).
+
+**Cost.** A cheer refills less than it did for a tank bought ahead of Lung Power. The Giant Lungs pass, which is not on sale, no longer raises the minimum or the cheer. A player with a tank far ahead who shows off the moment SHOW OFF opens earns very little from that show, as a new player does: the button's own payout line says so before they press. One more number in the derived stats and one switch in `DevFlags`. **Rollback:** `DevFlags.showMinLegacy` ([[Balancing]]).
+
+**Not part of it, found on the way** ([[Known Issues]]): a ring of three players can cheer each other's energy round without HUSSing, before and after; the lab's `late` and `max` presets cannot refill their tank; the tutorial's first step waits for a full tank.
+
+**The prices of balls and moves.** Projected with the simulator's new `pacing` mode for the reference player and for an assumed casual one ([[Playtest Log]]). A set of new prices for moves 5 to 8 and balls 5 to 12, with their projections and the questions only Andrew can answer (whether the Meteor Dunk belongs in the first run, how many LOCK INs before ASCENSION, whether every ball should be reachable before a third venue exists, whether a first run of 46 and a half minutes is acceptable), was written to `review/progression/PACING.md` in the main checkout. **Why it stops there:** a rebalance of what players unlock and when is a consequential design decision.
+
+**Affects:** [[Balancing]], [[HUSS Energy]], [[HUSS Power and Upgrades]], [[Known Issues]], [[Verification Status]]; [ReplicatedStorage/Shared/Formulas.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ReplicatedStorage/Shared/Formulas.luau), [ServerScriptService/Server/PartyService.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/ServerScriptService/Server/PartyService.luau), [tools/balance_sim.py](https://github.com/andrew-zhouu/HussHussHuss/blob/main/tools/balance_sim.py).
+
+---
+
 ## 2026-11-30: Ship the animations: implementation first, three moves in parallel, less documentation
 
 **By:** Andrew, about three hours into the production phase; the lead's own choices are marked Claude below. **Status:** in force. It replaces "one move at a time" in the entry below; everything else there stands.

@@ -42,7 +42,12 @@ Every third HUSS in a row is the big one and counts extra. The streak resets if 
 
 ## Spending it
 
-A show-off needs at least `SHOWOFF_MIN_FRACTION` of capacity. Arriving with a full tank is a **FULL SEND**, which pays a bonus and reaches more of the crowd. See [[HUSS Power and Upgrades]].
+A show-off spends all the energy the player has, and needs a minimum. Arriving with a full tank is a **FULL SEND**, which pays a bonus and reaches more of the crowd. See [[HUSS Power and Upgrades]].
+
+**The minimum.** On `main` it is `SHOWOFF_MIN_FRACTION` of capacity.
+
+> [!warning] Built on `progression-fixes`, not merged (2026-11-30)
+> The minimum is `SHOWOFF_MIN_FRACTION` of the **driven tank** (`showMin` in `Formulas.derive`): the tank, or the tank Lung Capacity would give at the player's Lung Power level if that is smaller, without the Giant Lungs pass. With Lung Capacity no further on than Lung Power that is the same amount as before. With it further on, the tank holds more for a bigger show-off and SHOW OFF still opens where it would have without the extra levels. The server computes it and sends it with the other derived stats; the SHOW OFF button, the stage's glow, the tutorial and the server's check all read that one number. The reason, the trap it removes and its rollback are in [[Balancing]].
 
 ## Source
 

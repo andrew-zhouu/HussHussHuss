@@ -34,7 +34,10 @@ Config.FOCUS_BOOST_PER_LEVEL = 0.2 -- each Lock-In Focus level adds this much of
 Config.AUTO_TICK = 0.5 -- seconds between auto-HUSS ticks
 
 -- SHOW OFF --------------------------------------------------------------------------------------
-Config.SHOWOFF_MIN_FRACTION = 0.2 -- need at least this much of your capacity to show off
+-- A show-off needs at least this share of your driven tank: your tank, or the tank Lung Capacity
+-- would give at your Lung Power level if that is smaller (Formulas.derive: showMin). Keep it above
+-- CHEER_ENERGY_FRACTION, so that one cheer alone never pays for a show-off.
+Config.SHOWOFF_MIN_FRACTION = 0.2
 Config.SHOWOFF_COOLDOWN = 2.5 -- seconds after a show-off ends
 Config.FULL_SEND_FRACTION = 0.995
 Config.FULL_SEND_BONUS = 1.25 -- payout and wow bonus for arriving with a full tank
@@ -143,7 +146,7 @@ Config.CHAIN_MIN_RELATIVE = 0.05 -- previous performer must be at least 5% as st
 Config.CHEER_BONUS = 0.04 -- performer payout bonus per unique cheering player
 Config.CHEER_MAX = 5
 Config.CHEER_RANGE = 110
-Config.CHEER_ENERGY_FRACTION = 0.15 -- cheering refills this much of the cheerer's capacity
+Config.CHEER_ENERGY_FRACTION = 0.15 -- cheering refills this much of the cheerer's driven tank (as SHOWOFF_MIN_FRACTION)
 Config.CHEER_COOLDOWN = 6
 
 -- Upgrades --------------------------------------------------------------------------------------
