@@ -11,6 +11,16 @@ Decisions that shaped the game, newest first, with who made them and why. Entrie
 
 ---
 
+## 2026-12-01: The first SHOW OFF waits for a full bar; SHOW OFF works earlier
+
+**By:** Andrew (the direction, relayed by the integration lead for the release on 2026-12-02); Claude (how it is built). **Status:** built on `rc-firstshow`, not merged.
+
+- **Andrew:** *"Prioritize a spectacular first payout. Encourage a full Energy bar during onboarding, but allow an earlier SHOW OFF when eligible."* The pad must be easy to find and the next step clear; the 8 to 10 minute first LOCK IN target stays. This answers the open question of the tutorial prototype, which prompted the first show-off at SHOW OFF's minimum ([[First-Time Tutorial]]).
+- **Claude:** between the minimum and a full tank the words say FILL THE BAR! by HUSS and SHOW OFF's away tab is silent; GO SHOW OFF! and the pad's pulse come at a full tank. A player who presses SHOW OFF away from a stage while eligible is guided there at once, and one who walks onto the pad early can press SHOW OFF there. **Why:** one instruction at a time, and an early show-off is never blocked or left without a way to the pad.
+- **Claude:** the first payout's accent was strengthened with what it already had: a larger amount, FULL SEND as a part, a longer count-up. **Why:** the brief's "strengthen what already exists"; no new system or asset.
+
+---
+
 ## 2026-12-01: How SOLAR and GLORY were built; the graphics quality the recordings were made at
 
 **By:** Claude (the lead), while carrying out Andrew's approval of 2026-11-30 (the entry below); every item is his to change. **Status:** in force for the two pilots on `showoff-advanced`; neither is the production move, and both wait for him to play them ([[Advanced Show-Offs]]).

@@ -2,14 +2,17 @@
 -- the five saved steps (profile.tutorial: HUSS, WALK, SHOW, UPGRADE, DONE). The client works out a PHASE from the
 -- game's state, and each phase has exactly one emphasised action:
 --   HUSS    not eligible, no show-off yet       the HUSS button: a hand and a soft ring (gamepad: the button pulses)
---   GO      eligible, not on a stage            the guide's chip (Guide) and the pad's pulse
---   SHOW    eligible, on a stage                the chip docks beside SHOW OFF
+--   FILL    eligible, not full, no show-off yet the HUSS button, FILL THE BAR! (SHOW OFF already works: never blocked)
+--   GO      full, not on a stage                the guide's chip (Guide) and the pad's pulse
+--   SHOW    full, on a stage                    the chip docks beside SHOW OFF
 --   (show)  the cinematic is on                 nothing
 --   (reward) the payout is landing              nothing
 --   SPEND   first show-off done, can buy        UPGRADES (just arrived); START HERE on one card in its window
---   REFILL  first show-off done, cannot buy, not eligible: the HUSS button
+--   REFILL  first show-off done, cannot buy, not full: the HUSS button
 --   END     the first upgrade is bought         NEXT GOAL beside the title plate, about five seconds, once
 -- eligible = energy >= the show-off minimum (derived.showMin, else the capacity times SHOWOFF_MIN_FRACTION).
+-- full = the bar's own FULL! (Onboarding.FULL of the capacity). The guidance asks for a full bar (Andrew, 2026-12-01: a
+-- spectacular first payout); a player who presses SHOW OFF away from a stage while eligible is guided there at once.
 -- The player has control from the first frame; nothing is blocked; nothing is granted.
 -- What of the HUD is on screen when is Reveal's; the rules for each arrival are here (arrivals()).
 -- After the tutorial the quiet reminders stay as they were (a marker to the best stage with a full tank, TRAIN when
@@ -74,6 +77,7 @@ local function newSession()
 		wasCinematic = false,
 		showsEnded = 0, -- show-offs whose cinematic ended this session
 		showDone = false, -- the first show-off is over
+		goEarly = false, -- the player asked for a stage before a full tank (computePhase)
 		stalled = {}, -- [phase] = true once its hint has been given
 		stallNow = nil, -- the phase whose stall hint is showing
 		endShown = false,
@@ -114,6 +118,12 @@ Onboarding.glyph = glyph
 -- Game state --------------------------------------------------------------------------------------------------
 local function need(derived): number
 	return derived.showMin or derived.capacity * Config.SHOWOFF_MIN_FRACTION
+end
+
+-- A full tank, as the energy bar says FULL! (Hud.refreshEnergy).
+Onboarding.FULL = 0.999
+local function isFull(derived): boolean
+	return (State.get("energy") or 0) >= derived.capacity * Onboarding.FULL
 end
 
 local function cheapestUpgrade(): (number?, string?)
@@ -367,16 +377,19 @@ local function computePhase(): string
 	if enough and not eligible then
 		return "cooldown" -- past the minimum, but the server would still refuse: nothing until it would not
 	end
+	-- GO waits for a full tank; a player who asks for a stage sooner is guided there from the minimum, until that
+	-- show-off (session.goEarly, set in Onboarding.init).
+	local go = eligible and (isFull(derived) or session.goEarly == true)
 	if not session.showDone then
-		if eligible then
+		if go then
 			return Hud.inShowZone and "SHOW" or "GO"
 		end
-		return "HUSS"
+		return eligible and "FILL" or "HUSS"
 	end
 	if canBuy() and Reveal.isShown("upgrades") then
 		return "SPEND"
 	end
-	if eligible then
+	if go then
 		return Hud.inShowZone and "SHOW" or "GO"
 	end
 	return "REFILL"
@@ -428,6 +441,7 @@ local function arrivals()
 		session.showsEnded += 1
 		session.showDone = true
 		session.lastShowEnd = os.clock()
+		session.goEarly = false -- the next one is asked for at a full tank again
 	end
 	if step >= T.DONE and session.showsAtDone == nil then
 		session.showsAtDone = session.showsEnded
@@ -602,8 +616,9 @@ local function render()
 	arrivals()
 	local phase = computePhase()
 	setPhase(phase)
-	-- While the chip says GO SHOW OFF!, SHOW OFF's own "away" tab says nothing (Hud.refreshShowButton).
-	Hud.quietAwayTab = phase == "GO"
+	-- While the chip says GO SHOW OFF!, SHOW OFF's own "away" tab says nothing (Hud.refreshShowButton); nor while the
+	-- words say FILL THE BAR! (one instruction at a time: its GO TO A STAGE would contradict them).
+	Hud.quietAwayTab = phase == "GO" or phase == "FILL"
 	if phase == "none" or phase == "done" or phase == "skipped" then
 		clearPieces(true)
 		if phase == "done" or phase == "none" or phase == "skipped" then
@@ -630,9 +645,10 @@ local function render()
 		-- and the last movement.
 		elapsed = os.clock() - math.max(session.phaseSince, session.lastTap or 0, session.lastMove or 0)
 	end
-	local stallAfter = Onboarding.STALL[phase == "REFILL" and "HUSS" or phase]
-	if stallAfter and elapsed > stallAfter and not session.stalled[phase == "REFILL" and "HUSS" or phase] and not session.stallNow then
-		local key = phase == "REFILL" and "HUSS" or phase
+	local stallKey = (phase == "REFILL" or phase == "FILL") and "HUSS" or phase
+	local stallAfter = Onboarding.STALL[stallKey]
+	if stallAfter and elapsed > stallAfter and not session.stalled[stallKey] and not session.stallNow then
+		local key = stallKey
 		local progress = false
 		if key == "HUSS" then
 			progress = session.lastTap > session.phaseSince
@@ -651,14 +667,14 @@ local function render()
 		return
 	end
 
-	if phase == "HUSS" or phase == "REFILL" then
+	if phase == "HUSS" or phase == "FILL" or phase == "REFILL" then
 		Guide.set(nil)
 		Guide.pulsePad(false)
 		ui.move.hide()
 		ui.thumb.Visible = false
 		ui.next.hide()
 		local button = elements.hussButton
-		local text = phase == "REFILL" and "FILL YOUR ENERGY!" or (mode == "touch" and "TAP HUSS!" or (mode == "gamepad" and "HUSS!" or "CLICK HUSS!"))
+		local text = phase ~= "HUSS" and "FILL THE BAR!" or (mode == "touch" and "TAP HUSS!" or (mode == "gamepad" and "HUSS!" or "CLICK HUSS!"))
 		local handRect = nil
 		if mode == "gamepad" then
 			ui.hand.Visible = false
@@ -1043,6 +1059,28 @@ function Onboarding.init()
 	Guide.extraObstacles = TutorialSkip.rects
 	HussController.tapped:Connect(function()
 		session.lastTap = os.clock()
+	end)
+	-- A stage asked for before a full tank (SHOW OFF pressed away from one tracks the best stage: Hud.onGuideToStage).
+	-- While eligible, GO comes at once. Below the minimum it is a stray press (SHOW OFF stands beside HUSS): the track
+	-- is let go, so it neither brings GO early later nor swallows a later, deliberate press. The tutorial draws no
+	-- tracked marker of its own before DONE, so nothing on screen changes.
+	VenueUI.trackChanged:Connect(function(target)
+		if not session.active or session.skipped or target == nil or target.energyMult ~= nil then
+			return
+		end
+		local derived = State.derived()
+		if not derived or (State.get("tutorial") or T.DONE) >= T.DONE then
+			return
+		end
+		if (State.get("energy") or 0) >= need(derived) and cooledDown() then
+			session.goEarly = true
+		else
+			task.defer(function()
+				if VenueUI.tracked == target then
+					VenueUI.track(nil)
+				end
+			end)
+		end
 	end)
 	State.onReady(function()
 		begin(false)
