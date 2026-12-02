@@ -1,8 +1,25 @@
 {
   "name": "HussHussHuss",
-  "globIgnorePaths": ["**/.gitkeep"],
+  "globIgnorePaths": [
+    "**/.gitkeep",
+    "StarterPlayerScripts/Client/AscensionFX.luau",
+    "StarterPlayerScripts/Client/Clips/Ascension.luau",
+    "StarterPlayerScripts/Client/Clips/AscensionGlory.luau",
+    "StarterPlayerScripts/Client/Clips/GalaxyDribble.luau",
+    "StarterPlayerScripts/Client/Clips/GalaxySolar.luau",
+    "StarterPlayerScripts/Client/Clips/TornadoHandles.luau",
+    "StarterPlayerScripts/Client/GalaxyFX.luau",
+    "StarterPlayerScripts/Client/GloryFX.luau",
+    "StarterPlayerScripts/Client/GloryWings.luau",
+    "StarterPlayerScripts/Client/SolarFX.luau",
+    "StarterPlayerScripts/Client/TornadoFX.luau"
+  ],
   "syncRules": [
-    { "pattern": "*.local.luau", "use": "clientScript", "suffix": ".local.luau" }
+    {
+      "pattern": "*.local.luau",
+      "use": "clientScript",
+      "suffix": ".local.luau"
+    }
   ],
   "tree": {
     "$className": "DataModel",
