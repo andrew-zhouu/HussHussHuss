@@ -940,6 +940,118 @@ function commands.mobile(name, option)
 		energy and "bar" or "-", energy and f(energy.Size.X.Offset) or 0, energy and f(energy.Size.Y.Offset) or 0, tostring(info.readout), tostring(info.railWidth))
 end
 
+-- menu [shop|rewards|default]: which Glaze menu the HUD shows (Layout.GLAZE_MENUS): `shop` is what players get
+-- (SHOP two cells wide, REWARDS one cell with its hanging tab), `rewards` the menu before 2026-11-30. Alone, it
+-- says which is on and what each button's note reads. The HUD says LAB MENU while it is not the default.
+function commands.menu(name)
+	if name ~= nil then
+		if not Hud.setGlazeMenu(name ~= "default" and name or nil) then
+			return "unknown menu " .. tostring(name) .. " (shop, rewards, default)"
+		end
+		task.wait(0.1)
+	end
+	local info = Hud.layoutInfo()
+	local parts = { string.format("glaze menu %s (default %s) | look %s | class %s", tostring(info.menu), Layout.GLAZE_MENU_DEFAULT, LabTheme.look, info.class) }
+	for _, key in { "venues", "lockin", "shop", "settings", "rewards" } do
+		local button = Hud.menuButton(key)
+		if button then
+			local note = button:FindFirstChild("Note")
+			table.insert(parts, string.format("%s %dx%d%s", key, button.Size.X.Offset, button.Size.Y.Offset, (note and note.Visible) and (" note " .. string.format("%q", note.Label.Text)) or ""))
+		end
+	end
+	return table.concat(parts, " | ")
+end
+
+-- power [top|side|default]: where the HUSS Power counter stands off a phone in the Glaze look
+-- (Layout.POWER_PLACES): `top` is what players get, `side` the phone's arrangement on a desktop (the title alone
+-- at the top centre, the counter above UPGRADES). Alone, it says where the counter and the module are and how
+-- far the module's top is from the screen's (the bolt was cut there). The HUD says LAB POWER off the default.
+function commands.power(name)
+	if name ~= nil then
+		if not Hud.setPowerPlace(name ~= "default" and name or nil) then
+			return "unknown place " .. tostring(name) .. " (top, side, default)"
+		end
+		task.wait(0.15)
+	end
+	local info = Hud.layoutInfo()
+	local status = info.groups.status
+	local counter = Hud.elements().power
+	local bolt = counter and counter:FindFirstChild("Glyph")
+	local inset = game:GetService("GuiService"):GetGuiInset()
+	local f = math.floor
+	return string.format("power place %s (lab %s, default %s) | class %s | module %s at y %d, %dx%d px | counter %s at %d,%d %dx%d px | bolt top %s px from the screen's top",
+		tostring(info.power or "top"), tostring(Hud.powerPlace), Layout.POWER_DEFAULT, info.class, tostring(info.statusForm),
+		f(status.AbsolutePosition.Y + inset.Y), f(status.AbsoluteSize.X), f(status.AbsoluteSize.Y),
+		(counter and counter:IsDescendantOf(info.groups.power)) and "alone" or "in the module",
+		counter and f(counter.AbsolutePosition.X) or 0, counter and f(counter.AbsolutePosition.Y + inset.Y) or 0, counter and f(counter.AbsoluteSize.X) or 0, counter and f(counter.AbsoluteSize.Y) or 0,
+		bolt and tostring(f(bolt.AbsolutePosition.Y + inset.Y)) or "-")
+end
+
+-- sale [test on|off|status]: the shop's sale presentation with stand-in prices, since nothing is for sale yet
+-- (Store.luau; Config.Sale is off and empty until Andrew fills it in). `test on` gives every product a stand-in
+-- id (as `glaze shop test on` does), a regular price (the price in Config) and, for about two in three of them,
+-- a lower price "from Roblox", in a sale that ends in a little over two days: the sign, the flags, the struck
+-- prices and the SHOP button's note then show as they would in a real one. The HUD says LAB SALE meanwhile.
+-- Nothing is bought and no prompt opens. `off` puts everything back. Alone or `status`: what each item shows.
+function commands.sale(action, value)
+	local Store = require(script.Parent.UI.Store)
+	local ShopWindow = require(script.Parent.UI.ShopWindow)
+	if action == "test" then
+		table.clear(Store.testIds)
+		Store.testPrices = nil
+		Store.testSale = nil
+		ShopWindow.testPrompt = nil
+		Hud.labNote = nil
+		if value == "on" then
+			local regular, prices = {}, {}
+			local index = 0
+			for g, list in { Config.Passes, Config.Products } do
+				for i, entry in list do
+					index += 1
+					Store.testIds[entry.key] = g * 1000 + i
+					regular[entry.key] = entry.price
+					-- Two in three a quarter off (rounded to a 9); the third at its regular price: not on sale.
+					prices[entry.key] = index % 3 == 0 and entry.price or math.max(1, math.floor(entry.price * 0.75 / 10) * 10 + 9)
+				end
+			end
+			local clock = workspace:GetServerTimeNow()
+			Store.testPrices = prices
+			Store.testSale = { enabled = true, name = "LAUNCH SALE", note = "SALE!", starts = clock - 3600, ends = clock + 2 * 86400 + 4 * 3600, maxDays = 30, regular = regular }
+			ShopWindow.testPrompt = function(key, id, isPass)
+				print(string.format("[Lab] shop: %s %s (stand-in id %d) pressed: the Robux prompt would open here", isPass and "pass" or "product", key, id))
+			end
+			Hud.labNote = "LAB SALE · STAND-IN PRICES"
+		end
+		Store.changed:Fire()
+		Store.refresh()
+		Hud.refreshTags()
+		task.wait(0.2)
+	end
+	return Store.info()
+end
+
+-- auto: what the HUD says about Auto HUSS (the tab on the energy bar, what it adds a second) and how many
+-- automatic HUSSes it has shown since the client started (`server upgrade auto <level>` sets the upgrade).
+local autoShown = 0
+HussController.auto:Connect(function(_, count)
+	autoShown += count
+end)
+function commands.auto()
+	local text, rate = Hud.autoInfo()
+	local derived = State.derived()
+	return string.format("auto rate %s HUSS/s | adds %s energy/s | tab %s | shown %d automatic HUSSes | HUSS POP-UPS %s",
+		derived and tostring(derived.autoRate) or "?", Format.number(rate), text and string.format("%q", text) or "hidden", autoShown, tostring(VFX.hussPopups))
+end
+
+-- hpop on|off: HUSS POP-UPS as the player's saved setting (SETTINGS; VFX.hussPopups).
+function commands.hpop(mode)
+	if mode == "on" or mode == "off" then
+		Panels.action("setSetting", "popups", mode == "on")
+		task.wait(0.4)
+	end
+	return "HUSS POP-UPS " .. (VFX.hussPopups and "on" or "off")
+end
+
 function commands.uisync()
 	ensureLab()
 	labSync.Visible = true

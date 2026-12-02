@@ -354,17 +354,14 @@ function Foil.window(props)
 	-- The close button: the red candy button, round.
 	local c = layout.close
 	local closeSize = props.CloseSize or c.size
-	local close = Kit.chunky({
+	local close = Kit.closeButton({
 		Name = props.CloseName or "PanelClose",
 		AnchorPoint = Vector2.new(0.5, 0),
 		-- Its centre stays where the board's is when a touch screen makes it bigger.
 		Position = UDim2.new(1, -b - c.right - c.size / 2, 0, b + c.top + G.outline - (closeSize - c.size) / 2),
 		Size = UDim2.fromOffset(closeSize - 2 * G.outline, closeSize - 2 * G.outline + c.lip),
-		Color = "red",
-		Icon = "close",
-		IconLayout = "only",
-		IconSize = math.floor(c.icon * closeSize / c.size + 0.5),
-		Radius = "full",
+		-- The X is drawn on it (Kit.cross), a little smaller than the icon it replaces: its outline is its own.
+		Cross = math.floor(c.icon * closeSize / c.size * 0.9 + 0.5),
 		Lip = c.lip,
 		ZIndex = z + 10,
 		Parent = holder,

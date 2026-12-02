@@ -17,7 +17,14 @@ local HussController = {}
 
 HussController.tapped = Signal.new() -- (gain, triple, beatInTriple 1..3)
 HussController.blocked = Signal.new() -- ("full" | "busy")
+HussController.auto = Signal.new() -- (gain, count): Auto HUSS landed (the server's own; this client only shows it)
 HussController.enabled = true -- false during show-offs
+
+-- Auto HUSS is the server's (HussService): what reaches this client is its energy, in the state's patches. A
+-- rise in one, while you are not HUSSing yourself and of no more than Auto HUSS makes in AUTO_WINDOW seconds, is
+-- Auto HUSS landing; anything larger is something else (a refill, a cheer). Nothing here changes what is earned.
+local AUTO_QUIET = 0.6 -- seconds after a HUSS of your own in which a rise is taken to be yours
+local AUTO_WINDOW = 1 -- the most Auto HUSS can have made since the last patch (the server steps five times a second)
 
 local localPlayer = Players.LocalPlayer
 local hussEvent = Net.event("Huss")
@@ -100,7 +107,36 @@ function HussController.holdEnd()
 	holds = math.max(0, holds - 1)
 end
 
+-- The energy just changed. An Auto HUSS (see AUTO_QUIET) is shown as one: the body HUSSes, as other players
+-- already see it do (the server's HussBeat), and whoever listens to HussController.auto answers (the HUD).
+-- Before this the local player's own Auto HUSS had no picture or sound at all (Andrew, 2026-11-30).
+local function onEnergy(new: number, old: number?, predicted: boolean?)
+	if predicted or type(old) ~= "number" or new <= old or not HussController.enabled then
+		return
+	end
+	local derived = State.derived()
+	if not derived or derived.autoRate <= 0 then
+		return
+	end
+	if os.clock() - lastTap < AUTO_QUIET or pending > 0 or holds > 0 then
+		return
+	end
+	local focusMult = 1 + (State.get("focus") or 0) * ((State.get("focusCap") or 1) - 1)
+	local each = derived.energyPerHuss * focusMult
+	local gain = new - old
+	local count = math.floor(gain / each + 0.5)
+	if count < 1 and new >= derived.capacity then
+		count = 1 -- the last one, cut short by a full tank
+	end
+	if count < 1 or count > math.ceil(derived.autoRate * AUTO_WINDOW) + 1 then
+		return
+	end
+	CharacterFX.huss(localPlayer, false)
+	HussController.auto:Fire(gain, count)
+end
+
 function HussController.init()
+	State.changed("energy"):Connect(onEnergy)
 	local held = {}
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then

@@ -3,15 +3,20 @@
 -- passes (five tall cards) and the boosts (six wide ones). A product whose id is 0 has no price and no
 -- button: a COMING SOON ribbon. A product with a real id shows its price on a green button that calls
 -- the existing purchase path (the Robux prompt, as the classic store does); an owned pass says OWNED.
+-- While a real sale is on (Store.luau, Config.Sale: off until Andrew fills it in) the sign under the awning
+-- names it with the time left, and each item truly on offer wears its percentage off and its regular price
+-- struck through beside the price on its button. Nothing is shown as on sale that is not.
 
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Sale = require(ReplicatedStorage.Shared.Sale)
 local State = require(script.Parent.Parent.State)
 local Glaze = require(script.Parent.Glaze)
 local Kit = require(script.Parent.Kit)
+local Store = require(script.Parent.Store)
 local Theme = require(script.Parent.Theme)
 
 local ShopWindow = {}
@@ -25,9 +30,9 @@ local TILE = {
 	refill = "cyan", boostPower = "gold", boostEnergy = "cyan", powerSmall = "gold", powerBig = "gold", serverHype = "pink",
 }
 
--- The lab's stand-ins (DevTools `shop test`): ids to show a product as on sale with, and a function
--- that receives a purchase instead of the Robux prompt. Empty outside the lab.
-ShopWindow.testIds = {}
+-- The lab's stand-ins (DevTools `shop test`): ids to show a product as for sale with (Store's table), and a
+-- function that receives a purchase instead of the Robux prompt. Empty outside the lab.
+ShopWindow.testIds = Store.testIds
 ShopWindow.testPrompt = nil
 
 -- The board's geometry (menus.css `.awn`, `.scl`, `.soon`, `.pg`, `.it`), design pixels inside the window.
@@ -54,7 +59,17 @@ end
 local LAYOUTS = { wide = layout(false), compact = layout(true) }
 
 local function idOf(entry): number
-	return ShopWindow.testIds[entry.key] or entry.id or 0
+	return Store.idOf(entry)
+end
+
+-- What a buy button says: the price, and before it, while the item is truly on offer, its regular price
+-- struck through and smaller.
+local SALE = { flagText = 15, flagHeight = 26, flagTilt = 7, wasSize = 15, wasColour = "#DFF7C8" }
+local function priceText(entry, isPass: boolean, offer): string
+	if offer then
+		return string.format('<font size="%d" color="%s"><s>R$ %d</s></font>  R$ %d', SALE.wasSize, SALE.wasColour, offer.regular, offer.price)
+	end
+	return "R$ " .. tostring(Store.price(entry, isPass))
 end
 
 -- The existing purchase path (Rewards.luau's store): a pass's or a product's Robux prompt.
@@ -135,14 +150,19 @@ local function card(ctx, entry, isPass: boolean, position: UDim2, size: Vector2,
 		Glaze.ribbon({ AnchorPoint = anchor, Position = at, TextSize = ctx.size(13), ZIndex = z + 8, Parent = face })
 		return item
 	end
-	-- On sale: the price on a green button (no lip-less look-alike: it is pressable), OWNED once owned.
+	-- For sale: the price on a green button (no lip-less look-alike: it is pressable), OWNED once owned. On offer
+	-- in a real sale (Store.offer): the regular price struck through before the price, on a wider button, and
+	-- the percentage off on a red flag on the card's corner.
+	local offer = Store.offer(entry, isPass)
+	item.offer = offer
 	item.button = Kit.chunky({
 		Name = "Buy_" .. entry.key,
 		AnchorPoint = anchor,
 		Position = at + UDim2.fromOffset(0, 2),
-		Size = UDim2.fromOffset(isPass and 150 or 132, 40),
+		Size = UDim2.fromOffset((isPass and 150 or 132) + (offer and 30 or 0), 40),
 		Color = "green",
-		Text = "R$ " .. tostring(entry.price),
+		Text = priceText(entry, isPass, offer),
+		RichText = true,
 		TextSize = 21,
 		Radius = 13,
 		Lip = 6,
@@ -151,6 +171,12 @@ local function card(ctx, entry, isPass: boolean, position: UDim2, size: Vector2,
 	}, function()
 		purchase(entry, isPass)
 	end)
+	if offer then
+		item.flag = Kit.tag({ Name = "Off", Text = string.format("-%d%%", offer.percent), Color = "red", Font = Theme.fontDisplay, TextSize = SALE.flagText, Height = SALE.flagHeight, PadX = 9, StrokeThickness = 3, ZIndex = z + 9, Parent = face })
+		item.flag.AnchorPoint = Vector2.new(1, 0)
+		item.flag.Position = UDim2.new(1, 8, 0, -9)
+		item.flag.Rotation = SALE.flagTilt
+	end
 	if isPass then
 		item.owned = Glaze.statePlate({ Name = "Owned", AnchorPoint = anchor, Position = at, Size = UDim2.fromOffset(150, 34), Kind = "list", Icon = "check", IconSize = 24, Text = "OWNED", TextSize = 16, ZIndex = z + 8, Parent = face })
 	end
@@ -171,8 +197,36 @@ local function build(ctx)
 			end
 		end
 	end
-	-- NOT OPEN YET: while anything here is still coming.
-	if anySoon then
+	-- The sign under the awning: a sale that is truly on (its name, the most it takes off, the time left, by the
+	-- second), else NOT OPEN YET while anything here is still coming.
+	local sale = Store.sale()
+	if sale then
+		local s = L.sign
+		local width = ctx.compact and 760 or s.width
+		local sign = Glaze.plate({ Name = "SaleSign", Position = UDim2.new(0.5, -width / 2, 0, s.y), Size = Vector2.new(width, s.height), Radius = 14, ZIndex = z + 4, Parent = ctx.face })
+		local row = Kit.frame({ Name = "Row", Size = UDim2.fromScale(1, 1), ZIndex = z + 6, Parent = sign })
+		Kit.list(row, Enum.FillDirection.Horizontal, 10, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
+		Kit.icon("timer", { Size = 30, LayoutOrder = 1, ZIndex = z + 6, Parent = row })
+		Kit.text({ Name = "Name", Size = UDim2.new(0, 0, 1, 0), Position = UDim2.fromOffset(0, 2), AutomaticSize = Enum.AutomaticSize.X, Font = Theme.fontDisplay, Text = sale.name, TextSize = 20, TextColor3 = GW.soonPink, LayoutOrder = 2, ZIndex = z + 6, Parent = row })
+		local line = Kit.text({ Name = "Line", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Font = Theme.fontBody, Text = "", TextSize = ctx.size(14), TextColor3 = INK, LayoutOrder = 3, ZIndex = z + 6, Parent = row })
+		local over = false
+		local function tick()
+			if over or not line.Parent then
+				return
+			end
+			local left = sale.ends - workspace:GetServerTimeNow()
+			if left <= 0 then
+				-- Over: the shop as it is without it (built again from another thread: this one is the countdown's,
+				-- which the rebuild stops).
+				over = true
+				task.defer(ctx.rebuild)
+				return
+			end
+			line.Text = string.format("Up to %d%% off  ·  ends in %s", sale.best, Sale.leftText(left))
+		end
+		tick()
+		ctx.every(1, tick)
+	elseif anySoon then
 		local s = L.sign
 		local width = ctx.compact and 760 or s.width
 		local sign = Glaze.plate({ Name = "Sign", Position = UDim2.new(0.5, -width / 2, 0, s.y), Size = Vector2.new(width, s.height), Radius = 14, ZIndex = z + 4, Parent = ctx.face })
@@ -201,6 +255,11 @@ local function build(ctx)
 		table.insert(items, card(ctx, product, false, UDim2.fromOffset(24 + column * (productWidth + q.gapX), q.top + row * (q.height + q.gapY)), Vector2.new(productWidth, q.height), L))
 	end
 
+	-- A price arriving from Roblox, a sale beginning or ending: the shop is built again with what is now true.
+	ctx.connect(Store.changed, function()
+		task.defer(ctx.rebuild)
+	end)
+
 	local content = {}
 	function content.refresh()
 		local passes = State.get("passes") or {}
@@ -213,13 +272,16 @@ local function build(ctx)
 		end
 	end
 	function content.info(): string
-		local onSale = 0
+		local forSale, offers = 0, 0
 		for _, item in items do
 			if item.button then
-				onSale += 1
+				forSale += 1
+			end
+			if item.offer then
+				offers += 1
 			end
 		end
-		return string.format("%d items, %d on sale", #items, onSale)
+		return string.format("%d items, %d on sale", #items, forSale) .. (offers > 0 and string.format(", %d in the sale (%s)", offers, sale and sale.name or "?") or "")
 	end
 	return content
 end

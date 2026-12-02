@@ -158,9 +158,9 @@ function commands.roundtrip(session)
 		return #list > 0 and table.concat(list, ",") or "-"
 	end
 	return string.format(
-		"venues unlocked [%s] | zones unlocked [%s] | zones trained [%s] | rebirths %d | run %s | total %s | move shows [%s] | cinematics %s | store %s",
+		"venues unlocked [%s] | zones unlocked [%s] | zones trained [%s] | rebirths %d | run %s | total %s | move shows [%s] | cinematics %s | popups %s | store %s",
 		keys(loaded.venues.unlocked), keys(loaded.zones.unlocked), keys(loaded.zones.seen), loaded.rebirths,
-		Format.number(loaded.runPower), Format.number(loaded.totalPower), commands.moveshows(nil, nil, nil, loaded), tostring(loaded.settings.cinematics),
+		Format.number(loaded.runPower), Format.number(loaded.totalPower), commands.moveshows(nil, nil, nil, loaded), tostring(loaded.settings.cinematics), tostring(loaded.settings.popups),
 		DataService.usingMock and "in-memory" or "DataStore"
 	)
 end
@@ -748,7 +748,10 @@ end
 
 -- Dev link (tools/devlink.js): long-polls a localhost daemon for test commands. Requires
 -- HttpService.HttpEnabled, which only the dev project file turns on.
-local LINK = "http://127.0.0.1:38917"
+-- The daemon's port is 38917, or the Workspace attribute DevLinkPort when a build sets one: a second build
+-- open in its own Studio window beside the main one then talks to a daemon of its own (DEVLINK_PORT), and
+-- two playtests never take each other's commands.
+local LINK = "http://127.0.0.1:" .. tostring(workspace:GetAttribute("DevLinkPort") or 38917)
 
 local function postResult(id, ok, value)
 	pcall(function()

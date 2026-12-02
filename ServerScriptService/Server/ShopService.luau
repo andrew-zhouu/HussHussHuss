@@ -145,7 +145,8 @@ local function rebirth(session)
 	return true, nil
 end
 
-local SWITCH_SETTINGS = { music = true, sfx = true, reduceEffects = true, cinematics = true }
+-- (popups: HUSS POP-UPS, the floating words, numbers and sparks of a HUSS; client only, like the others.)
+local SWITCH_SETTINGS = { music = true, sfx = true, reduceEffects = true, cinematics = true, popups = true }
 local VOLUME_SETTINGS = { musicVolume = true, effectsVolume = true, crowdVolume = true }
 
 local function setSetting(session, key, value)

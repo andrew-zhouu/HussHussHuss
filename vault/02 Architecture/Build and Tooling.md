@@ -1,7 +1,7 @@
 ---
 area: architecture
 status: implemented
-updated: 2026-11-24
+updated: 2026-11-30
 sources:
   - default.project.json
   - dev.project.json
@@ -65,6 +65,8 @@ The dev link has two halves. Both exist only in Studio.
 - **Client commands** live in `DevTools`: place and reset the camera, tap, walk, press buttons by name, open and scroll panels, read HUD state, preview a move (with or without its cinematic, at any speed), freeze a move on a frame, switch clips and reduced motion on and off, measure script cost, pretend another player is performing, switch to the touch layout.
 
 Use these, not the code, to learn the exact command names: the lists change as tests are added.
+
+**The port.** The daemon listens on 38917 and the playtest polls it there. Since 2026-11-30 (`ui-polish-2`) a build can ask for another: `DevService` reads the Workspace attribute `DevLinkPort`, and `tools/devlink.js` uses the environment variable `DEVLINK_PORT` for `serve` and `send`. A second build opened in its own Studio window beside the main one (its own place file name, a project file that sets the attribute) then has a channel of its own, and neither playtest takes the other's commands ([[UI Lab]]). The tracked project files set no port.
 
 For UI work the same two halves are the [[UI Lab]]: progression scenarios and sample announcements on the server, emulated devices, an overlay of Roblox's controls and a component gallery on the client.
 

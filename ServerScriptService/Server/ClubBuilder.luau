@@ -362,17 +362,8 @@ local function buildStage(f)
 	local r = club.stageRadius
 	local y = club.floorY
 
-	decor(k.disc(st, "StageGlow", 0.3, r * 2 + 1.4, V(stage.X, y + 0.15, stage.Z), Color3.fromRGB(200, 96, 24), M.Neon))
-	local body = k.disc(st, "Stage", stage.Y - y, r * 2, V(stage.X, y + (stage.Y - y) / 2, stage.Z), Color3.fromRGB(20, 20, 30), M.SmoothPlastic)
-	body.Reflectance = 0.2
-	local ring = k.disc(st, "StageRing", 0.04, r * 2 - 3, V(stage.X, stage.Y + 0.02, stage.Z), C.orange, M.Neon)
-	decor(ring)
-	tag(ring, "StageRing")
-	decor(k.disc(st, "StageInner", 0.1, r * 2 - 4.2, V(stage.X, stage.Y + 0.1, stage.Z), Color3.fromRGB(24, 24, 36), M.SmoothPlastic))
-	local label = k.block(st, "StageLabel", V(17, 0.02, 9), V(stage.X, stage.Y + 0.2, stage.Z), C.black, M.SmoothPlastic)
-	decor(label)
-	label.Transparency = 1
-	textSign(label, Enum.NormalId.Top, "SHOW OFF", C.orange, { font = Enum.Font.Bangers, brightness = 1.6, pps = 22 })
+	-- The pad itself is the kit's, the same at every venue (BuildKit.SHOW_STAGE); the crowd is on the dance floor.
+	k.showStage(st, { stage = stage, radius = r, floorY = y, toCrowd = V(0, 0, club.floorLocalZ) - stage, color = Color3.fromRGB(20, 20, 30), innerColor = Color3.fromRGB(24, 24, 36), reflectance = 0.2, venue = VENUE })
 
 	-- Light shaft up through the oculus (starts above head height).
 	local beamPart = hidden(st, "StageBeam", V(stage.X, stage.Y + 16, stage.Z))

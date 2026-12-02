@@ -41,6 +41,86 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-12-01: `ui-polish-2` with GLORY merged in: it compiles, it starts, nothing overlaps
+
+**Build:** `ui-polish-2` at 8abb834 (the build of the entry below with `showoff-advanced` d420314 merged in: ASCENSION's GLORY), in its own Studio window. **Kind of evidence:** a compile check of every script and one short Studio playtest driven through the dev link; the UI lab's overlap check; the console read afterwards.
+
+- **It compiles:** 107 scripts, no errors (GLORY's three are in).
+- **It starts,** and the console holds no script error (the two asset warnings of the entries below).
+- **Nothing overlaps** on the nine device presets: Glaze early, Glaze late with four boosts, classic late with four boosts. The right edge keeps what the entries below record.
+
+**Not covered:** GLORY itself and SOLAR, which are not this branch's work and were not played here.
+
+---
+
+## 2026-12-01: The UI polish list, the merged build: the last stills, the menu's sizes, the pad's faces
+
+**Build:** `ui-polish-2` at bf4cbc6 (316344b with `showoff-advanced` 8db1f58 merged in: SOLAR's review fixes), in its own Studio window. **Kind of evidence:** one Studio playtest of three minutes driven through the dev link, nobody at the controls; stills; sizes and positions read from the running client and server.
+
+- **It compiles:** 104 scripts, no errors. The console after the session: no script error, and the two asset warnings of the entries below.
+- **The default on a desktop** (late profile, four boosts and the LOCK IN badge): the counter above UPGRADES and no lab tag on the HUD, in his viewport and at the 16:9 preset; no overlaps, 35 design pixels kept on the right edge at both. The lab's `power top` beside it: no overlaps, 65.
+- **The menu, in design pixels:** on a desktop SHOP is 208 by 88 and each of the other four 96 by 88; on the phone preset SHOP is 142 by 66 and each of the others 66 by 66. REWARDS' tab read CLAIM! at text size 18 on a desktop (the tab 73 by 28) and 15 on the phone (63 by 25).
+- **The pad's faces, read from the built parts at both venues:** the same five parts from the kit's builder at each, the ring round the base 26 studs across under a stage of 24. Their top faces stand at five different heights, the nearest two 0.04 studs apart (the stage's own top and the lit ring on it). The orange ring's top is 0.08 studs under the stage's top at the party and half a stud under it at OVERTIME. No other visible part inside the pad's footprint has its top level with any of the five.
+- **Stills from low on the approach at both venues:** a clean orange ring round a dark stage, SHOW OFF read left to right by whoever faces the crowd.
+
+**Not covered:** as the entry below. A still cannot show a flicker that comes and goes as the camera moves; the heights say nothing is there to cause one.
+
+---
+
+## 2026-12-01: The UI polish list after Andrew's answers: the two places for a desktop's HUSS Power, the cap on HUSS words, one pad for every venue
+
+**Build:** `ui-polish-2`, the working tree on 6e33fc0 (`showoff-advanced` with SOLAR merged in; the commit this entry is in), in its own Studio window on its own dev link port. **Kind of evidence:** Studio playtests driven through the dev link and Studio's own tools, nobody at the controls; stills; recordings read frame by frame (Studio was not in front, so 15 pictures a second); the lab's overlap check; counts and values read from the running client and server. Pictures: `review/ui-polish-2/` (local).
+
+- **It compiles:** 104 scripts, no errors.
+- **The two places for HUSS Power on a desktop** ([[Decision Log]]), in the late profile with four boosts and the LOCK IN badge, in his Studio viewport (1421 by 574) and the 16:9 desktop preset: a still of each, and a recording of a payout flying to each (the lab's `reward play ordinary`).
+  - *Over the title at the top centre:* the amount goes straight up from over the head, across the title plate, into the counter; its receipt stands under the plate. Counter, plate and receipt together fill about a third of the screen's height in its middle. The module is 144 pixels tall in his viewport. The right edge keeps 63 to 65 design pixels between the goal card at its top and what stands at its bottom.
+  - *Above UPGRADES:* the title plate is alone at the top centre, 76 pixels tall in his viewport. The amount travels right, under the boosts' row, and comes up into the counter from its lower left, crossing no other piece of the HUD; the receipt stands beside UPGRADES. The right edge keeps 33 to 35. The counter's number is drawn at 42 where it was 46.
+  - Above UPGRADES was made the desktop's default on this evidence.
+- **The overlap check with that default,** Glaze, early and late with four boosts, on all nine device presets: clean. Design pixels kept on the right edge, early then late where they differ: desktop and laptop 35, wide 33, console 51 and 10, tablet 236 and 183, phone 14, small phone 45, large phone 17, Android phone 45. The console, the tablet and the phones are arranged as they were before this change.
+- **A real show-off with the default** (the party, through the server's own path, twice): the first paid a record and showed its card (+14M); the second was an ordinary payout (+18.8M), and its amount flew into the counter above UPGRADES with the receipt beside UPGRADES.
+- **The cap on the player's own HUSS words and numbers:** twelve HUSSes 0.15 seconds apart in a profile with no Auto HUSS, the labels on screen counted in every rendered frame of the running client: all 24 words and numbers appeared, the most on screen in any frame was 4, and none of the 254 frames held more. Two earlier attempts, which faded the oldest out over a moment, still showed 6 or 7 at once and were replaced by taking the oldest off in the same frame.
+- **HUSS POP-UPS off:** it survived a save and a reload (the server's `roundtrip`, the lab's in-memory store, printed `popups false`); with it off a toast still showed, and a show-off's payout kept its flying amount, its sparks and its receipt. In the code only four places ask the switch: the word and the number of a HUSS, Auto HUSS's number, and the floor's ring and sparks.
+- **The pad from the kit's one builder,** stills from above the approach at both venues: SHOW OFF upright on one line, read left to right from the crowd's side; a clean orange ring round a dark stage, a stud wide at both (OVERTIME's was thinner).
+- **CLAIM!:** the tab's words are visibly larger in his viewport (stills).
+
+**Not covered:** the classic look and the windows, which this round did not change (the entry of 2026-12-01 below covers them); a tablet or a TV with the counter above UPGRADES (not built); real touch, a gamepad, a real phone; a live sale (none is configured); the pad looked at from low on the floor for flicker (its faces' heights are in `BuildKit.SHOW_STAGE`; a check of the built parts is in the next entry if it was run).
+
+---
+
+## 2026-12-01: The UI polish list, the last checks: a real show-off, the console, Auto HUSS at its fastest, the pad's words
+
+**Build:** `ui-polish-2` at 7829bef plus the pad label's size and a lab-only refresh (the commit after it), in its own Studio window. **Kind of evidence:** one more Studio playtest driven through the dev link; values read from the running client; two stills. It completes the entry below, which had left these out for want of a turn in Studio.
+
+- **It compiles:** 102 scripts, no errors, on this final build.
+- **A real show-off** (early profile, the party, move 2, through the server's own path): the cinematic played and ended, the payout arrived 3.816 seconds after the start of a 3.8 second move, HUSS Power went from 6.4K to 7.63K, the AUTO tab was hidden for the move and Auto HUSS filled the tank again afterwards.
+- **The console** after that session: no script error. Two asset warnings: `rbxassetid://203785492` as always ([[Known Issues]]), and `rbxassetid://114213622974713` (a sound) "not approved for the requester", seen in this branch's own place file; whether the main place shows it too was not checked, and its cause is not traced.
+- **Auto HUSS at its fastest in the lab's scenarios** (the late profile, 4.75 a second): at most two of its numbers on screen at once and about eight shown in four seconds, where they had piled up before the pacing rule; the tab read AUTO +182B/s.
+- **The pad's words:** scaled text stops at 100 pixels, so their size on the stage is set by how many pixels a stud gets. At 15 (it was 22) SHOW OFF on one line is about 16 studs wide in a stage 24 across, at both venues (stills from above the approach side). A first attempt, a scale on the label, changed nothing and was taken out.
+
+**Not covered:** as in the entry below, except the show-off and the console.
+
+---
+
+## 2026-12-01: The UI polish list on `ui-polish-2`: every device preset in both looks, the windows, Auto HUSS, the pad
+
+**Build:** `ui-polish-2`, working tree (from `showoff-advanced` bb6a879), built to its own place file and played in its own Studio window on its own dev link port ([[UI Lab]]). The "before" pictures are of the running `showoff-advanced` build, late on 2026-11-30. **Kind of evidence:** Studio playtests driven through the dev link and Studio's own tools, nobody at the controls; the UI lab's device presets drawn inside a 1421 by 574 viewport; stills; the lab's overlap check; values read from the running client. One before and one after picture per item: `review/ui-polish-2/` (local).
+
+- **It compiles:** 102 scripts, no errors, on the branch's first build. The five scripts changed after it (`DevService`, `Hud`, `Theme`, `Rewards`, `SettingsWindow`) each loaded and ran in the later playtests: the dev link answered on its own port, the HUD drew, the classic store and the SETTINGS window opened.
+- **Nothing overlaps** (`overlaps`) on nine presets (desktop, laptop, wide, console, tablet, phone, small phone, large phone, Android phone): in the Glaze look in an early profile with REWARDS' tab showing and in a late one with four boosts and the LOCK IN badge; in the classic look in the late one; and with the counter above UPGRADES (`power side`) at desktop, laptop and wide. Room left on the right edge in the Glaze look, late profile, design pixels: 65 at desktop and laptop, 63 wide, 10 on a TV, 182 on a tablet, 14 on a phone, 17 on a large one, 45 on the small and the Android one.
+- **The menu:** at the desktop preset SHOP is 208 by 88 and the other four 96 by 88. With gifts, drills and the daily reward to claim, REWARDS' tab read CLAIM! and its bubble the count. SHOP had no note, and LAUNCH SALE only while the lab's stand-in sale was on.
+- **HUSS Power:** before, the bolt's top was cut by the screen's edge in the Studio viewport and at the 16:9 desktop preset. After, its top is 4 pixels inside the screen at the viewport's size (`power`) and whole in the stills at desktop; the TV's module did not move.
+- **Auto HUSS** (early profile, the upgrade at level 2, standing on the court): before, the energy rose 114 to 137 in three seconds with nothing on screen saying why. After, the lab counted 3 automatic HUSSes shown in about 4 seconds at 0.75 a second; the tab read AUTO +8.3/s (0.75 times the 11.1 a HUSS is worth there); one number (+11.1) on screen at a time; the tab also showed in the classic look. In the late profile (4.75 a second) the numbers piled up over the character in a still; they are now paced to one every 0.6 seconds, each carrying what arrived meanwhile. That pacing ran, but was not counted again at that rate.
+- **HUSS POP-UPS:** the switch, pressed both ways, changed the saved setting. Off, nine HUSSes showed no floating word or number in 4.5 seconds, and Auto HUSS none; on, the same nine showed up to seven at once (HUSS, HUSS!, the numbers). The energy earned was the same both times (226 of 346): the switch changes nothing but the picture.
+- **The sale, with the lab's stand-ins only** (`sale test on`: every item a stand-in id and its `Config` price as the regular price; two in three a lower price as if Roblox had reported it; a sale ending in two days): 8 of 11 items were on offer at 20 to 25% off, each percentage the rounded-down difference of its two prices; the three at their regular price showed no sale (*"not cheaper than its regular price"*). The sign read LAUNCH SALE, up to 25% off, ends in 2d 3h; SHOP on the HUD said LAUNCH SALE; the classic store showed the same line, struck prices and flags. `sale test off` put the shop back to NOT OPEN YET.
+- **SETTINGS:** six rows with nothing scrolling at desktop, laptop, the Studio viewport and tablet (the window 624 tall, fit 1.000); on phones and a TV it scrolls as before, a row longer. In the classic look SHOW-OFF CINEMATICS and HUSS POP-UPS share the third row.
+- **The close button:** a white X with one outline on the Glaze SHOP and SETTINGS windows (stills); before, the X stood inside a pale ring.
+- **The pad:** from above the approach side at both venues, SHOW OFF reads left to right on one line; the party stage's rim is one orange ring with no dark wedges. The line is smaller than the two lines were: Roblox stops scaled text at 100 pixels.
+- **A real show-off was not run on this branch.** The only change to the HUD's show-off code is that the AUTO tab hides during a cinematic; the console was not read for errors after the last build.
+
+**Not covered:** a person at the controls; a real phone, tablet, console, touch or gamepad; a real product, a real price from Roblox or a real sale; a second player's view; the sound of an automatic HUSS by ear; frame rate; the Foil windows' close buttons by eye (they are built by the same function); the classic look beyond its HUD overlap check, its settings and its store.
+
+---
+
 ## 2026-11-30: The Tornado's camera at the party at the size cap, frame 56
 
 **Build:** `showoff-advanced` with the Tornado's fourth export (8408399). **Kind of evidence:** the offline sight check on the exported clip (both venues, character scale 1.0, 1.48 and 1.6, whole frames and half frames 48 to 66) and one live sight probe on a real show-off at the party at 1.6.

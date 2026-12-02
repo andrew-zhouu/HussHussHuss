@@ -28,7 +28,7 @@ State.data = {
 	quests = {},
 	gifts = {},
 	boosts = {},
-	settings = { music = true, sfx = true, musicVolume = 1, effectsVolume = 1, crowdVolume = 1, reduceEffects = false, cinematics = true },
+	settings = { music = true, sfx = true, musicVolume = 1, effectsVolume = 1, crowdVolume = 1, reduceEffects = false, cinematics = true, popups = true },
 	venues = { seen = {}, shows = {}, unlocked = {} },
 	zones = { unlocked = {}, seen = {} },
 	passes = {},

@@ -1,7 +1,7 @@
 ---
 area: ui-vfx-sfx
 status: implemented
-updated: 2026-11-30
+updated: 2026-12-01
 sources:
   - StarterPlayerScripts/Client/UI/Layout.luau
   - StarterPlayerScripts/Client/UI/Actions.luau
@@ -160,6 +160,16 @@ Measured 2026-11-25 in the UI lab (module as a share of the screen; bar length i
 - **The right edge, tighter** (`gaps`, `bandTop`): the band's pieces start 8 design pixels from the top (level with Roblox's own buttons), and the gaps between the counter, the progression column and the actions are 12. On the 844 by 390 phone, with its home bar, the counter stands about 15 pixels under the goal card and its tab 8 above UPGRADES' bubble (measured 2026-11-29).
 - **The payout** ([[Reward Feedback]]): it flies to wherever the counter is drawn (`Hud.elements().power`). To a counter off to the side it shows the amount clear of it (left of it and lower, whatever angle the show-off's camera left the player at), goes out and a little down, then up into the counter from under its open side, so it passes under the goal card and the boosts and stays clear of UPGRADES; the sparks pop out to full size first. The receipt shows under the counter's row, against UPGRADES' left side, over the HUD (`Hud.receiptPlace`), so nothing moves to make room. The desktop's flight to the top centre is unchanged.
 
+### Polish list (2026-11-30, on `ui-polish-2`)
+
+Andrew's list of 2026-11-30 ([[Decision Log]]) changed three things in the layout; none moved a region or a size he had settled.
+
+- **The Glaze menu is a choice of data** (`Layout.GLAZE_MENUS`, `GLAZE_MENU_DEFAULT`): `shop`, what players get, has SHOP two cells wide and REWARDS one cell in the last row; `rewards` is the menu before it. The wide button lays itself out as the wide REWARDS did, and while it has no note its name is larger (`wideAlone`). A one-cell button with a note wears it on a tab hanging from its bottom edge (`Theme.glaze.hud.noteTab`), which is why it stands in the last row; the menu's grid always counts that tab's room, shown or not, so nothing under it moves when the tab appears, and the overlap check sees it.
+- **The power and title module keeps room over its counter** (`mobile.topRoom` in `Hud.luau`, `Theme.glaze.hud.boltClear`): the bolt breaks out of the counter's top by more than a desktop's or a tablet's margin, so the screen's edge cut it. The room is what keeps the bolt's box a few design pixels inside the screen; where the margin is already enough (a TV) it is none. The module is built again when the margin changes.
+- **The counter's place off a phone is a choice of data too** (`Layout.POWER_PLACES`, `POWER_DEFAULT`). `side`, what a desktop gets since 2026-12-01, is the phone's B Rail V2: the title plate alone at the top centre (status form `plate`, with room over it for its trophy), the counter on its own above UPGRADES at a desktop's size (`Theme.glaze.hud.counterWide`), the boosts in its row. `top` is the module as it was, with the bolt's room: what a tablet and a TV keep (`side` applies to the desktop class only: a TV's right edge has no room for it), and the lab's `power top` on a desktop. Andrew asked for the two to be compared in Studio and the stronger chosen ([[Decision Log]], 2026-12-01): above UPGRADES the top centre is half as tall, a payout's flight crosses nothing and its receipt leaves the middle of the screen, and the right edge keeps 33 to 35 design pixels between its top and bottom with four boosts and the LOCK IN badge, where the other place kept 63 to 65 ([[Playtest Log]]).
+
+The energy bar's AUTO tab (Auto HUSS: [[HUD and Panels]]) stands on the bar's top edge at its right end, inside the bar's own width, and gives way on a short bar: the rate is dropped, then the tab, if HUSS ENERGY leaves it no room.
+
 ## States
 
 ![[35-ui-layout-states.jpg]]
@@ -181,6 +191,7 @@ Measured 2026-11-25 in the UI lab (module as a share of the screen; bar length i
 - **Sizes and text** come from the tokens. If text does not fit, shorten the copy or move detail elsewhere; do not shrink it below the type scale. A new kind of button lays its insides out from its size, as the menu and progression buttons do.
 - **Keep the obstacles clear:** the top bar, bottom left on touch, the jump button's corner. On a phone no button goes in the thumbstick's area (the left 40% under the first third below the top bar: a touch there must start moving), and a long piece stops at the thumb's reach (`Layout.ROBLOX.thumb`).
 - **On a phone in the Glaze look** a phone design may place a group elsewhere (`Layout.PHONE_DESIGNS`): a new group needs an entry there only where it should differ.
+- **A note on a menu button:** give its `MENU` entry a `note` key and call `Hud.setMenuNote(key, text, short, tone)`: a wide button shows `text` under its name, a one-cell button `short` on its hanging tab in the colour `tone`.
 - **Check it** with `bash tools/uilab/matrix.sh` (the overlap check for every layout on seven emulated screens: the small 16:9 phone, and a wide, short one like Andrew's Studio window) in a fresh profile and in a late one with `client boosts on`, and look at it with `guides on` in the [[UI Lab]]. The check also prints the room left between the top and the bottom of the right edge.
 
 ![[36-ui-layout-guides.jpg]]

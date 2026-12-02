@@ -523,14 +523,28 @@ local function buildStore(parent, refreshers)
 		Kit.tile({ Size = 74, Position = UDim2.fromOffset(12, 10), Color = isPass and "gold" or "cyan", Icon = entry.icon, ZIndex = 3, Parent = face })
 		Kit.text({ Position = UDim2.fromOffset(100, 12), Size = UDim2.new(1, -290, 0, 26), Font = Theme.fontDisplay, Text = string.upper(entry.name), TextSize = 21, TextColor3 = INK, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3, Parent = face })
 		Kit.text({ Position = UDim2.fromOffset(100, 40), Size = UDim2.new(1, -290, 0, 34), Font = Theme.fontBody, Text = entry.desc, TextSize = 13, TextColor3 = Theme.textSoft, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 3, Parent = face })
-		local available = entry.id ~= nil and entry.id > 0
+		-- (Store: the price Roblox reports when it is known, and a real sale's offer: Config.Sale.)
+		local Store = require(script.Parent.Store)
+		-- (Store.idOf: the item's id, or the UI lab's stand-in for it, so the lab's sale shows here as well.)
+		local id = Store.idOf(entry)
+		local available = id > 0
+		local offer = available and Store.offer(entry, isPass) or nil
+		local priceLine = available and ("R$ " .. tostring(Store.price(entry, isPass))) or "SOON"
+		if offer then
+			priceLine = string.format('<font size="15" color="#DFF7C8"><s>R$ %d</s></font>  R$ %d', offer.regular, offer.price)
+			-- The percentage off, on a red pill on the card's corner.
+			local flag = Kit.pill({ Name = "Off", Text = string.format("-%d%%", offer.percent), Color = "red", TextSize = 14, Height = 22, ZIndex = 6, Parent = face })
+			flag.AnchorPoint = Vector2.new(1, 0)
+			flag.Position = UDim2.new(1, 4, 0, -6)
+		end
 		local button = Kit.chunky({
 			Name = "Store_" .. entry.key,
 			AnchorPoint = Vector2.new(1, 0.5),
 			Position = UDim2.new(1, -12, 0.5, -2),
-			Size = UDim2.fromOffset(170, 58),
+			Size = UDim2.fromOffset(offer and 200 or 170, 58),
 			Color = "green",
-			Text = available and ("R$ " .. entry.price) or "SOON",
+			Text = priceLine,
+			RichText = true,
 			TextSize = available and 22 or 18,
 			ZIndex = 4,
 			Parent = face,
@@ -539,13 +553,18 @@ local function buildStore(parent, refreshers)
 				Hud.toast("This will be available when the game launches.", "info")
 				return
 			end
+			if Store.testIds[entry.key] then
+				-- The UI lab's stand-in id: nothing to buy, and no prompt.
+				print(string.format("[Lab] store: %s (stand-in id %d) pressed: the Robux prompt would open here", entry.key, id))
+				return
+			end
 			if isPass then
 				if (State.get("passes") or {})[entry.key] then
 					return
 				end
-				MarketplaceService:PromptGamePassPurchase(localPlayer, entry.id)
+				MarketplaceService:PromptGamePassPurchase(localPlayer, id)
 			else
-				MarketplaceService:PromptProductPurchase(localPlayer, entry.id)
+				MarketplaceService:PromptProductPurchase(localPlayer, id)
 			end
 		end)
 		if not available then
@@ -553,6 +572,23 @@ local function buildStore(parent, refreshers)
 		end
 		if isPass then
 			table.insert(passRows, { entry = entry, button = button, available = available })
+		end
+	end
+	-- A sale that is truly on (Store.sale): its name and the time left, over everything.
+	do
+		local Store = require(script.Parent.Store)
+		local Sale = require(ReplicatedStorage.Shared.Sale)
+		local sale = Store.sale()
+		if sale then
+			order += 1
+			local line = Kit.label({ Name = "Sale", Size = UDim2.new(1, 0, 0, 32), LayoutOrder = order, Font = Theme.fontDisplay, TextSize = 26, TextColor3 = Color3.fromRGB(255, 120, 190), TextXAlignment = Enum.TextXAlignment.Left, Text = "", Parent = list })
+			local function say()
+				if line.Parent then
+					line.Text = string.format("%s  ·  UP TO %d%% OFF  ·  ENDS IN %s", sale.name, sale.best, string.upper(Sale.leftText(math.max(0, sale.ends - workspace:GetServerTimeNow()))))
+				end
+			end
+			table.insert(refreshers, say)
+			say()
 		end
 	end
 	section("GAME PASSES  ·  FOREVER")
@@ -606,31 +642,36 @@ function Rewards.init()
 	-- The note on the Glaze REWARDS button, from what the client already knows: something to claim,
 	-- else the next playtime gift's countdown, else the streak, else nothing. Not during the tutorial
 	-- (the menu dot waits for it too).
-	local function note(): string?
+	-- Returns the note for a wide REWARDS button, the same in a word or a time for a one-cell button's hanging
+	-- tab (what players get since 2026-11-30), and that tab's colour. Something to claim is CLAIM! whatever and
+	-- however much it is (Andrew, 2026-11-30: "CLAIM! instead of 7 TO CLAIM!"): the count is on the bubble. The
+	-- wide note still names a single kind (GIFT READY!); the streak has no short form.
+	local function note(): (string?, string?, string?)
 		if (State.get("tutorial") or 1) < Config.Tutorial.DONE then
-			return nil
+			return nil, nil, nil
 		end
 		local now = claims()
 		local kinds = (now.gifts > 0 and 1 or 0) + (now.drills > 0 and 1 or 0) + now.daily
 		if kinds > 1 then
-			return string.format("%d TO CLAIM!", now.total)
+			return "CLAIM!", "CLAIM!", "gold"
 		elseif now.gifts > 0 then
-			return now.gifts > 1 and string.format("%d GIFTS READY!", now.gifts) or "GIFT READY!"
+			return now.gifts > 1 and string.format("%d GIFTS READY!", now.gifts) or "GIFT READY!", "CLAIM!", "gold"
 		elseif now.daily > 0 then
-			return "DAILY READY!"
+			return "DAILY READY!", "CLAIM!", "gold"
 		elseif now.drills > 0 then
-			return now.drills > 1 and string.format("%d DRILLS DONE!", now.drills) or "DRILL DONE!"
+			return now.drills > 1 and string.format("%d DRILLS DONE!", now.drills) or "DRILL DONE!", "CLAIM!", "gold"
 		end
 		local gifts = State.get("gifts") or {}
 		local gift = Config.PlaytimeGifts[(gifts.claimed or 0) + 1]
 		if gift then
-			return "GIFT IN " .. Format.duration(math.max(0, math.ceil(gift.minutes * 60 - giftSeconds())))
+			local left = Format.duration(math.max(0, math.ceil(gift.minutes * 60 - giftSeconds())))
+			return "GIFT IN " .. left, left, "navy"
 		end
 		local streak = (State.get("daily") or {}).streak or 0
 		if streak > 0 then
-			return string.format("DAY %d STREAK", streak)
+			return string.format("DAY %d STREAK", streak), nil, nil
 		end
-		return nil
+		return nil, nil, nil
 	end
 
 	-- The claims (Rewards.claims): the REWARDS button's bubble counts them all (a claim's bubble, which

@@ -101,6 +101,7 @@ local mobile = {}
 Hud.energyReadout = "inside" -- where the energy numbers are (Layout.PHONE_DESIGNS readout; "inside" elsewhere)
 Hud.phoneDesign = nil -- the UI lab's choice of phone design (Layout.PHONE_DESIGNS), nil for the default
 Hud.labTagHidden = false -- the UI lab's captures: no LAB tag on the screen
+Hud.labNote = nil -- something else the UI lab has switched on that players do not get, said on the LAB tag
 local energyGlass = nil -- "glass" while charging, "solid" when full (Glaze)
 local energyFullSweep = 0
 local huss, show
@@ -194,6 +195,26 @@ function mobile.geometry(form: string?, width: number?)
 	return spec, ts, caption, f and f.arrange or "stack", f and f.gap or 0
 end
 
+-- The room the module keeps over a counter that tops it: the bolt breaks out of the counter's top by more than a
+-- desktop's margin, so its tip was cut by the screen's edge (Andrew, 2026-11-30: "Desktop HUSS Power placement").
+-- As much as keeps the bolt GLAZE.boltClear from the edge; none where the margin is already enough (a TV).
+function mobile.topRoom(spec): number
+	local out = math.ceil(Kit.iconSize(spec.icon, "glaze") / 2 - spec.iconCentre.Y)
+	return math.max(0, out + GLAZE.boltClear - tokens.margin)
+end
+
+-- What the module was built for: its form, its plate's width and the margin its top room answers.
+function mobile.statusKeyFor(form: string?, width: number?): string
+	return tostring(form) .. ":" .. tostring(width) .. ":" .. tostring(tokens.margin)
+end
+
+-- The geometry of a counter standing on its own: the phone's (B Rail V2), or the one a design names (the lab's
+-- desktop `power side`: Layout.POWER_PLACES).
+function mobile.counterSpec()
+	local design = Layout.phoneDesign(Hud.class)
+	return (design and design.counter and GLAZE[design.counter]) or GLAZE.counter
+end
+
 -- The HUSS Power counter: a navy capsule with a thin gold ring inside its face, the bolt breaking out of its left end,
 -- the number in it, HUSS POWER on a gold tab across its bottom edge. In the power and title module (buildStatusGlaze)
 -- or on its own (mobile.buildCounter, B Rail V2). There is one counter at a time: it is powerHolder and powerLabel.
@@ -219,7 +240,15 @@ local function buildStatusGlaze(status: Frame, form: string?, plateWidth: number
 	local row = arrangeAs == "row"
 	-- plate: the title alone (the counter has a place of its own: mobile.buildCounter).
 	local plateOnly = arrangeAs == "plate"
-	local plateTop = (row or plateOnly) and 0 or spec.height + ts.gap
+	-- Over a counter that tops the module: room for the bolt breaking out of it (mobile.topRoom).
+	local topRoom = (row or plateOnly) and 0 or mobile.topRoom(spec)
+	if mobile.statusForm == "plate" then
+		-- The title alone at the top centre (a desktop's counter above UPGRADES): its trophy breaks out of the plate's
+		-- top as the bolt does out of the counter's, and gets the same room. (A phone's title bar, in Roblox's own
+		-- band, stays where Andrew approved it.)
+		topRoom = mobile.topRoom({ icon = ts.trophy, iconCentre = ts.trophyCentre })
+	end
+	local plateTop = row and 0 or (plateOnly and topRoom or topRoom + spec.height + ts.gap)
 	local height = row and math.max(spec.height, ts.height) or plateTop + ts.height
 	-- Room for what breaks out of the left ends: the trophy (stack: the knob on the right, kept on both sides so the
 	-- module is centred where the group centres it; left and plate: the trophy; row: the bolt, then the plate after the
@@ -248,9 +277,9 @@ local function buildStatusGlaze(status: Frame, form: string?, plateWidth: number
 	-- The counter: centred over the plate (stack), over its left end (left), or first in the row (row); none in a
 	-- plate (it stands on its own).
 	if not plateOnly then
-		local powerAnchor, powerPosition = Vector2.new(0.5, 0), UDim2.fromScale(0.5, 0)
+		local powerAnchor, powerPosition = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, topRoom)
 		if arrangeAs == "left" then
-			powerAnchor, powerPosition = Vector2.new(0, 0), UDim2.fromOffset(plateX, 0)
+			powerAnchor, powerPosition = Vector2.new(0, 0), UDim2.fromOffset(plateX, topRoom)
 		elseif row then
 			powerAnchor, powerPosition = Vector2.new(0, 0.5), UDim2.fromOffset(boltOut, height / 2)
 		end
@@ -414,7 +443,7 @@ local function buildStatusContents(form: string?, plateWidth: number?)
 	Kit.registry.StatusButton = nil
 	if Theme.look == "glaze" then
 		buildStatusGlaze(status, form or mobile.statusForm, plateWidth)
-		mobile.statusKey = tostring(mobile.statusForm) .. ":" .. tostring(plateWidth)
+		mobile.statusKey = mobile.statusKeyFor(mobile.statusForm, plateWidth)
 		return
 	end
 	mobile.statusForm, mobile.statusKey = nil, nil
@@ -450,10 +479,13 @@ end
 -- otherwise; the module's own counter is powerHolder then.
 -- mobile.counter, mobile.receiptSlot: the counter on its own and the receipt's place beside it
 function mobile.buildCounter()
-	if mobile.counter and mobile.counter.Parent then
+	local spec = mobile.counterSpec()
+	if mobile.counter and mobile.counter.Parent and mobile.counterBuilt == spec then
 		return
 	end
-	local spec = GLAZE.counter
+	-- (Another geometry: a phone's counter and a desktop's are not the same size.)
+	mobile.dropCounter()
+	mobile.counterBuilt = spec
 	-- The room the bolt takes, breaking out of the counter's left end: the boosts beside it stay clear of it.
 	local boltOut = math.max(0, math.ceil(Kit.iconSize(spec.icon, "glaze") / 2 - spec.iconCentre.X))
 	mobile.receiptSlot = Kit.frame({ Name = "BoltRoom", Size = UDim2.fromOffset(boltOut, 1), LayoutOrder = 1, Parent = groups.power })
@@ -575,6 +607,7 @@ local function buildEnergyBar()
 		mobile.readoutTab.Visible = false
 		mobile.dashName = Kit.label({ Name = "DashName", Text = "HUSS ENERGY", Font = Theme.fontDisplay, TextSize = 20, TextXAlignment = Enum.TextXAlignment.Left, Stroke = 2.5, ZIndex = 8, Parent = energyBar })
 		mobile.dashName.Visible = false
+		mobile.buildAuto()
 		return
 	end
 	energyTab, mobile.readoutTab, mobile.dashName = nil, nil, nil
@@ -587,6 +620,7 @@ local function buildEnergyBar()
 	energyCaption = Kit.pill({ Name = "Caption", Text = "HUSS ENERGY", Color = "cyan", TextSize = T.tag, Height = 18, ZIndex = 6, Parent = energyBar })
 	energyCaption.AnchorPoint = Vector2.new(0, 0.5)
 	energyCaption.Position = UDim2.new(0, 44, 0, -1)
+	mobile.buildAuto()
 end
 
 -- Every menu button the HUD can show: what it opens (a panel, and a tab of it), its icon and its
@@ -604,14 +638,17 @@ local MENU = {
 	-- The hybrid layouts give the REWARDS panel's store, settings and codes tabs their own buttons.
 	-- REWARDS opens on what can be claimed first (RewardsWindow: "auto"), else GIFTS.
 	rewards = { icon = "rewards", label = "REWARDS", panel = "more", tab = "auto", dot = "more", note = "more" },
-	-- The Glaze look's SHOP wears a shopping bag (the classic atlas stands in with the money bag).
-	shop = { icon = "gem", glazeIcon = "shopbag", label = "SHOP", panel = "more", tab = "store" },
+	-- The Glaze look's SHOP wears a shopping bag (the classic atlas stands in with the money bag). Its note is a
+	-- sale's, while a real one is on (Store.luau).
+	shop = { icon = "gem", glazeIcon = "shopbag", label = "SHOP", panel = "more", tab = "store", note = "shop" },
 	settings = { icon = "gear", label = "SETTINGS", panel = "more", tab = "settings" },
 	codes = { icon = "key", label = "CODES", panel = "more", tab = "codes" },
 }
 
-local menuNotes = {} -- [name] = the gold note under a wide button's label (Glaze REWARDS)
+local menuNotes = {} -- [name] = the note on a Glaze menu button: under a wide button's label, or on a tab hanging from a one-cell button
 local noteState = {} -- [note key] = text, kept when the menu is rebuilt
+mobile.noteShort = {} -- [note key] = the same in a word or a time, for a one-cell button's tab
+mobile.noteTone = {} -- [note key] = that tab's colour (a palette name)
 
 local function openMenu(name: string)
 	local entry = MENU[name]
@@ -735,9 +772,10 @@ local function glazeWideInsides(size: Vector2, iconSize: number, textSize: numbe
 	}
 end
 
--- Glaze REWARDS, two cells wide: the icon on the left breaking out of the top, the label beside it
--- and under the label a gold note saying what is waiting (Hud.setMenuNote). Without a note the
--- label takes the middle of the face.
+-- A Glaze menu button two cells wide (SHOP since 2026-11-30; REWARDS before, and in the lab's `menu rewards`):
+-- the icon on the left breaking out of the top, the label beside it and under the label a gold note
+-- (Hud.setMenuNote: a sale, or what is waiting). Without a note the label takes the middle of the face,
+-- at a larger size (tokens.wideAlone): the button's name is then all it says.
 local REWARDS_NOTE = INSIDES.rewards
 local function rewardsInsides(size: Vector2, cell: Vector2, note: boolean)
 	local k = size.Y / REWARDS_NOTE.reference
@@ -748,7 +786,11 @@ local function rewardsInsides(size: Vector2, cell: Vector2, note: boolean)
 	local iconX = math.floor(REWARDS_NOTE.left * k + icon / 2 + 0.5)
 	local left = iconX + icon / 2 + math.floor(REWARDS_NOTE.gap * k)
 	local width = size.X - left - math.floor(REWARDS_NOTE.right * k)
-	local labelHeight = math.floor((tokens.rewardsText or REWARDS_NOTE.label) * k + REWARDS_NOTE.labelPad + 0.5)
+	local labelText = (tokens.rewardsText or REWARDS_NOTE.label) * k
+	if not note then
+		labelText = (tokens.wideAlone or REWARDS_NOTE.alone) * k
+	end
+	local labelHeight = math.floor(labelText + REWARDS_NOTE.labelPad + 0.5)
 	local noteText = math.max(REWARDS_NOTE.noteText, math.floor(REWARDS_NOTE.noteText * k + 0.5))
 	local noteHeight = noteText + REWARDS_NOTE.notePad
 	local block = labelHeight + REWARDS_NOTE.noteGap + noteHeight
@@ -762,6 +804,7 @@ local function rewardsInsides(size: Vector2, cell: Vector2, note: boolean)
 		IconPosition = UDim2.new(0, iconX, 0, top + icon / 2),
 		LabelPosition = UDim2.new(0, left + width / 2, 0, labelY),
 		LabelSize = UDim2.new(0, width, 0, labelHeight),
+		labelText = math.floor(labelText + 0.5),
 		-- Where the note sits (its left end, its middle) and how big.
 		notePosition = UDim2.new(0, left, 0, labelY + labelHeight / 2 + REWARDS_NOTE.noteGap + noteHeight / 2),
 		noteText = noteText,
@@ -797,7 +840,7 @@ local function rewardsButton(name: string, order: number, cell: Vector2)
 		Icon = iconOf(entry),
 		IconLayout = "left",
 		Text = entry.label,
-		TextSize = math.floor((tokens.rewardsText or 21) * size.Y / 88 + 0.5),
+		TextSize = insides.labelText,
 		TextScaled = true,
 		LayoutOrder = order,
 	}, insides), function()
@@ -815,6 +858,28 @@ local function rewardsButton(name: string, order: number, cell: Vector2)
 	attachDot(name, button, dotSize, 4, dotPosition)
 	menuButtons[name] = button
 	return button
+end
+
+-- What waits on a one-cell Glaze menu button (REWARDS: CLAIM!, or the time to the next gift): a tab hanging from the
+-- middle of its bottom edge, over its lip, as a boost's timer hangs under its badge (GLAZE.noteTab). The count is on
+-- the button's bubble; the tab only says there is something to take (Andrew, 2026-11-30: "CLAIM! instead of 7 TO
+-- CLAIM!"). It rides the face when the button is pressed.
+function mobile.noteHang(cell: Vector2): number
+	return math.floor(GLAZE.noteTab.hang * cell.Y / GLAZE.noteTab.reference + 0.5)
+end
+
+function mobile.attachNote(name: string, button: GuiObject, cell: Vector2)
+	local spec = GLAZE.noteTab
+	local k = cell.Y / spec.reference
+	local textSize = math.max(spec.textMin, math.floor(spec.text * k + 0.5))
+	local height = textSize + (spec.height - spec.text)
+	local key = MENU[name].note or name
+	local text = mobile.noteShort[key]
+	local tag = Kit.tag({ Name = "Note", Text = text or "", Color = mobile.noteTone[key] or "gold", Font = Theme.fontDisplay, TextSize = textSize, Height = height, PadX = spec.padX, ZIndex = button.ZIndex + 6, Parent = button })
+	tag.AnchorPoint = Vector2.new(0.5, 0.5)
+	tag.Visible = text ~= nil
+	Kit.setRest(button, tag, UDim2.new(0.5, 0, 1, mobile.noteHang(cell) - height / 2))
+	menuNotes[name] = { tag = tag, compact = true }
 end
 
 -- A secondary button: blue, its icon over a one-line label, one size for all of them (navCell).
@@ -841,6 +906,9 @@ local function navButton(name: string, order: number)
 		button.SelectionImageObject = selectionRect
 		local dotSize, dotPosition = glazeDotSpec(cell)
 		attachDot(name, button, dotSize, 4, dotPosition)
+		if entry.note then
+			mobile.attachNote(name, button, cell)
+		end
 		menuButtons[name] = button
 		return button
 	end
@@ -1175,6 +1243,29 @@ function Hud.pop(text: string, color: Color3, size: number, position: Vector2, o
 			label.Visible = false
 		end
 	end)
+	return pop
+end
+
+-- One of the player's own HUSS words or numbers (onTapped), under the cap: no more than VFX.HUSS_POP_LIMIT of them
+-- on screen at once. The new one always shows (it answers the HUSS just made); the oldest still up go at once
+-- instead (taken off in the same frame: at this pace a fade would only add to the pile). mobile.hussPops: the
+-- ones on screen, oldest first.
+mobile.hussPops = {}
+function mobile.hussPop(text: string, color: Color3, size: number, position: Vector2, options)
+	local list = mobile.hussPops
+	for index = #list, 1, -1 do
+		local entry = list[index]
+		if entry.pop.token ~= entry.token or not entry.pop.label.Visible then
+			table.remove(list, index) -- gone, or its label taken for something else
+		end
+	end
+	local pop = Hud.pop(text, color, size, position, options)
+	table.insert(list, { pop = pop, token = pop.token })
+	while #list > VFX.HUSS_POP_LIMIT do
+		local old = table.remove(list, 1).pop
+		old.token += 1 -- (its own loop ends on its next step)
+		old.label.Visible = false
+	end
 end
 
 local HUSS_COLORS = { Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 232, 140), Color3.fromRGB(255, 150, 50) }
@@ -1195,16 +1286,19 @@ local function onTapped(gain: number, triple: boolean, beat: number)
 	local quick = clock - lastWordClock < QUICK_TAP
 	lastWordClock = clock
 	local size = math.floor(HUSS_SIZES[beat] * ((quick and not triple) and 0.82 or 1) + 0.5)
-	Hud.pop(triple and "HUSS!" or "HUSS", HUSS_COLORS[beat], size, point + Vector2.new(side * math.random(70, 150), math.random(-40, 20)), {
-		rotation = math.random(-16, 16),
-		rise = triple and 60 or 40,
-		life = (triple and 0.75 or 0.5) * (quick and 0.62 or 1),
-		drift = side * 24,
-		punch = true,
-		strokeColor = triple and Color3.fromRGB(120, 30, 0) or INK,
-	})
-	if gain > 0 then -- (the UI lab's rehearsed HUSSes earn nothing)
-		Hud.pop("+" .. Format.number(gain), triple and C.power or C.energy, triple and 32 or 26, point + Vector2.new(math.random(-36, 36), -66), {
+	-- The floating word and number: not with HUSS POP-UPS off (SETTINGS; VFX.popup).
+	if VFX.popup("words") then
+		mobile.hussPop(triple and "HUSS!" or "HUSS", HUSS_COLORS[beat], size, point + Vector2.new(side * math.random(70, 150), math.random(-40, 20)), {
+			rotation = math.random(-16, 16),
+			rise = triple and 60 or 40,
+			life = (triple and 0.75 or 0.5) * (quick and 0.62 or 1),
+			drift = side * 24,
+			punch = true,
+			strokeColor = triple and Color3.fromRGB(120, 30, 0) or INK,
+		})
+	end
+	if gain > 0 and VFX.popup("numbers") then -- (the UI lab's rehearsed HUSSes earn nothing)
+		mobile.hussPop("+" .. Format.number(gain), triple and C.power or C.energy, triple and 32 or 26, point + Vector2.new(math.random(-36, 36), -66), {
 			rise = 80,
 			life = 0.8,
 			font = Theme.fontUI,
@@ -1215,6 +1309,119 @@ local function onTapped(gain: number, triple: boolean, beat: number)
 	end
 	huss.tapped(beat)
 	Kit.pop(energyBar, triple and 0.04 or 0.015, 0.15)
+end
+
+-- Auto HUSS (Andrew, 2026-11-30: "Auto HUSS feedback"; it used to fill the bar with nothing on screen saying so).
+-- While it is filling the tank, AUTO and what it adds a second stand on a tab on the bar's right end, opposite HUSS
+-- ENERGY (GLAZE.auto); each automatic HUSS (HussController.auto: the body HUSSes there) swells the tab, nudges the
+-- bar and floats its number by the character, smaller and quieter than a HUSS of your own.
+-- mobile.autoTab: the tab; mobile.autoText: what it last said.
+function mobile.buildAuto()
+	if energyBar:GetAttribute("Look") == "glaze" then
+		local spec = GLAZE.auto
+		local tab = Kit.tag({ Name = "Auto", Text = "AUTO", Color = "purple", Font = Theme.fontDisplay, TextSize = spec.text, Height = spec.height, PadX = spec.padX, StrokeThickness = 3, ZIndex = 4, Parent = energyBar })
+		tab.AnchorPoint = Vector2.new(1, 1)
+		tab.Position = UDim2.new(1, -spec.inset, 0, GLAZE.energy.label.overlap)
+		mobile.autoTab = tab
+	else
+		local tab = Kit.pill({ Name = "Auto", Text = "AUTO", Color = "purple", TextSize = T.tag, Height = 18, ZIndex = 6, Parent = energyBar })
+		tab.AnchorPoint = Vector2.new(1, 0.5)
+		tab.Position = UDim2.new(1, -14, 0, -1)
+		mobile.autoTab = tab
+	end
+	mobile.autoTab.Visible = false
+	mobile.autoText = nil
+end
+
+-- What Auto HUSS adds a second, as the HUD words it (also for the UI lab).
+function mobile.autoRate(): number
+	local derived = State.derived()
+	if not derived or derived.autoRate <= 0 then
+		return 0
+	end
+	local focus = 1 + (State.get("focus") or 0) * ((State.get("focusCap") or 1) - 1)
+	return derived.autoRate * derived.energyPerHuss * focus
+end
+
+function mobile.refreshAuto(full: boolean)
+	local tab = mobile.autoTab
+	if not tab or not tab.Parent then
+		return
+	end
+	local rate = mobile.autoRate()
+	-- Not while the tank is full (nothing is being added), in a show-off, or where a phone design's numbers stand there.
+	local showing = rate > 0 and not full and not Hud.cinematic and Hud.energyReadout ~= "float"
+	if showing then
+		-- The room the bar's top edge leaves after HUSS ENERGY: on a short bar (a small phone) AUTO alone, or nothing.
+		local label = tab.Label
+		local left = 0
+		if energyCaption and energyCaption.Visible then
+			left = energyCaption.Position.X.Offset + energyCaption.AbsoluteSize.X / math.max(0.01, uiScale.Scale)
+		end
+		local room = energyBar.Size.X.Offset - GLAZE.auto.inset - left - S.m
+		local text = "AUTO +" .. Format.number(rate) .. "/s"
+		if textWidth(text, label.TextSize, label.Font) + 2 * GLAZE.auto.padX > room then
+			text = "AUTO"
+		end
+		showing = textWidth(text, label.TextSize, label.Font) + 2 * GLAZE.auto.padX <= room
+		if showing and text ~= mobile.autoText then
+			mobile.autoText = text
+			label.Text = text
+		end
+	end
+	tab.Visible = showing
+end
+
+-- One number and one swell of the tab every GLAZE.auto.every seconds at most, carrying whatever arrived meanwhile: a
+-- fast Auto HUSS (five a second late in the game) would otherwise pile its numbers over the character.
+-- mobile.autoPending: energy not yet floated; mobile.autoShownAt: when the last number went; mobile.autoQueued: one waits.
+function mobile.onAuto(gain: number)
+	if Hud.cinematic or not energyBar then
+		return
+	end
+	mobile.autoPending = (mobile.autoPending or 0) + gain
+	local wait = GLAZE.auto.every - (os.clock() - (mobile.autoShownAt or 0))
+	if wait <= 0 then
+		mobile.showAuto()
+	elseif not mobile.autoQueued then
+		mobile.autoQueued = true
+		task.delay(wait, function()
+			mobile.autoQueued = false
+			mobile.showAuto()
+		end)
+	end
+end
+
+function mobile.showAuto()
+	local gain = mobile.autoPending or 0
+	mobile.autoPending = 0
+	if gain <= 0 or Hud.cinematic or not energyBar then
+		return
+	end
+	mobile.autoShownAt = os.clock()
+	local tab = mobile.autoTab
+	if tab and tab.Visible then
+		Kit.pop(tab, GLAZE.auto.pop, 0.24)
+	end
+	Kit.pop(energyBar, 0.01, 0.15)
+	if not VFX.popup("numbers") then
+		return
+	end
+	local point = characterScreenPoint(1.2)
+	if not point then
+		return -- off screen: the tab says it
+	end
+	Hud.pop("+" .. Format.number(gain), C.energy, 22, point + Vector2.new(math.random(-34, 34), -58), {
+		rise = 56,
+		life = 0.7,
+		font = Theme.fontUI,
+	})
+end
+
+-- For the UI lab: the tab's words, or nil while it is hidden.
+function Hud.autoInfo(): (string?, number)
+	local tab = mobile.autoTab
+	return (tab and tab.Parent and tab.Visible) and tab.Label.Text or nil, mobile.autoRate()
 end
 
 -- Training strip ------------------------------------------------------------------------------------
@@ -1636,20 +1843,36 @@ end
 -- The gold note under a wide menu button's label (Glaze REWARDS: a gift ready, the next gift's
 -- countdown, the streak day), or nil for none. key: the note's key (a button shows the one named by
 -- its `note`). What it says comes from what the client already knows (Rewards.luau).
-function Hud.setMenuNote(key: string, text: string?)
-	if noteState[key] == text then
+-- short: the same in a word or a time, for a one-cell button's hanging tab (nil: that button shows no note).
+-- tone: that tab's colour (a palette name; gold when nil).
+function Hud.setMenuNote(key: string, text: string?, short: string?, tone: string?)
+	if noteState[key] == text and mobile.noteShort[key] == short and mobile.noteTone[key] == tone then
 		return
 	end
 	noteState[key] = text
+	mobile.noteShort[key] = short
+	mobile.noteTone[key] = tone
 	for buttonName, entry in menuNotes do
 		local menu = MENU[buttonName]
 		if menu and (menu.note or buttonName) == key and entry.tag.Parent then
 			local button = menuButtons[buttonName]
-			local insides = rewardsInsides(entry.size, entry.cell, text ~= nil)
-			entry.tag.Label.Text = text or ""
-			entry.tag.Visible = text ~= nil
-			Kit.setRest(button, button.Label, insides.LabelPosition)
-			Kit.setRest(button, entry.tag, insides.notePosition)
+			if entry.compact then
+				entry.tag.Label.Text = short or ""
+				entry.tag.Visible = short ~= nil
+				Kit.setTag(entry.tag, tone or "gold")
+			else
+				-- The label is larger while it stands alone: its box and its size follow the note.
+				local insides = rewardsInsides(entry.size, entry.cell, text ~= nil)
+				entry.tag.Label.Text = text or ""
+				entry.tag.Visible = text ~= nil
+				button.Label.Size = insides.LabelSize
+				local limit = button.Label:FindFirstChildOfClass("UITextSizeConstraint")
+				if limit then
+					limit.MaxTextSize = insides.labelText
+				end
+				Kit.setRest(button, button.Label, insides.LabelPosition)
+				Kit.setRest(button, entry.tag, insides.notePosition)
+			end
 		end
 	end
 end
@@ -2089,6 +2312,7 @@ local function refreshEnergy()
 	end
 	-- HUSS changes with the tank: its ready state while full, the celebration the moment it fills.
 	huss.full(full, becameFull and not Hud.cinematic)
+	mobile.refreshAuto(full)
 end
 
 local function refreshRank()
@@ -2236,6 +2460,15 @@ local function refreshChips()
 	if Hud.phoneDesign and Hud.phoneDesign ~= Layout.PHONE_DEFAULT and Layout.phone then
 		lab = (lab and (lab .. " · ") or "") .. "LAB PHONE · " .. string.upper(Layout.PHONE_DESIGNS[Hud.phoneDesign].label)
 	end
+	if Hud.powerPlace and Hud.powerPlace ~= Layout.POWER_DEFAULT and Hud.class ~= "phone" and Theme.look == "glaze" then
+		lab = (lab and (lab .. " · ") or "") .. "LAB POWER · " .. string.upper(Layout.POWER_PLACES[Hud.powerPlace].label)
+	end
+	if Layout.glazeMenu and Layout.glazeMenu ~= Layout.GLAZE_MENU_DEFAULT and Theme.look == "glaze" then
+		lab = (lab and (lab .. " · ") or "") .. "LAB MENU · " .. string.upper(Layout.GLAZE_MENUS[Layout.glazeMenu].label)
+	end
+	if Hud.labNote then
+		lab = (lab and (lab .. " · ") or "") .. Hud.labNote -- (the UI lab's stand-in sale: `sale test on`)
+	end
 	if Hud.labTagHidden then
 		lab = nil -- a UI lab capture that labels its pictures itself
 	end
@@ -2280,6 +2513,8 @@ local function buildMenu(navForm: string?, progForm: string?)
 	local key = table.concat({
 		Theme.look,
 		tostring(Icons.hasGlaze()), -- the Glaze icons arriving (the Studio preview) build it again
+		tostring(Layout.glazeMenu), -- the UI lab's choice of Glaze menu
+		tostring(tokens.wideAlone),
 		Hud.arrangement,
 		Hud.class,
 		tostring(navForm),
@@ -2338,6 +2573,15 @@ local function buildMenu(navForm: string?, progForm: string?)
 			end
 		end
 		navGrid = Layout.cellGrid("NavGrid", tokens.navCell, columns, tokens.navGap, rows)
+		-- A one-cell button in the last row may wear a tab hanging under it (mobile.attachNote): the grid always
+		-- counts that room, shown or not, so nothing under it moves when the tab appears.
+		local lastRow = spec.rows[navForm][#spec.rows[navForm]]
+		for _, name in lastRow do
+			if (spec.wide[name] or 1) == 1 and MENU[name].note then
+				navGrid.Size += UDim2.fromOffset(0, mobile.noteHang(tokens.navCell) + G.outlineSmall)
+				break
+			end
+		end
 		navGrid.Parent = groups.nav
 	elseif navForm == "grid2" or navForm == "grid3" then
 		navGrid = Layout.grid("NavGrid", tokens.navCell, navForm == "grid2" and 2 or 3, tokens.navGap)
@@ -2626,7 +2870,7 @@ local function fitBoosts()
 			floor -= dotOverhang()
 		elseif counterOnTop then
 			-- The counter on its own tops the bottom right: its bolt stands out of its top.
-			local spec = GLAZE.counter
+			local spec = mobile.counterSpec()
 			floor -= math.max(0, Kit.iconSize(spec.icon, "glaze") / 2 - spec.iconCentre.Y)
 		end
 		local room = floor - goalBottom - Layout.CLEARANCE
@@ -2735,7 +2979,7 @@ local function arrange(screenSize: Vector2, insets)
 			if Theme.look == "glaze" then
 				local want = (form and GLAZE.forms[form]) and form or "stack"
 				local width = (want == "rail" or want == "titlebar") and Hud.railWidth or nil
-				if tostring(want) .. ":" .. tostring(width) ~= mobile.statusKey then
+				if mobile.statusKeyFor(want, width) ~= mobile.statusKey then
 					buildStatusContents(want, width)
 					powerLabel.Text = Format.number(math.floor(displayedPower))
 					refreshRank()
@@ -2750,7 +2994,7 @@ local function arrange(screenSize: Vector2, insets)
 				-- less 4), the HUSS POWER tab hanging a little under the counter, and a clear gap; the region's gap
 				-- is part of it.
 				local under = (dotOverhang() - 4) + 10 - Layout.gap(name, region, class)
-				frame.Size = UDim2.fromOffset(0, GLAZE.counter.height + math.max(0, under))
+				frame.Size = UDim2.fromOffset(0, mobile.counterSpec().height + math.max(0, under))
 			else
 				mobile.dropCounter()
 			end
@@ -2815,9 +3059,41 @@ function Hud.setPhoneDesign(name: string?): boolean
 	return true
 end
 
+-- For the UI lab: the LAB tag written again (after Hud.labNote changes).
+function Hud.refreshTags()
+	refreshChips()
+end
+
+-- For the UI lab: where the HUSS Power counter stands off a phone (Layout.POWER_PLACES), or nil for the default.
+Hud.powerPlace = nil
+function Hud.setPowerPlace(name: string?): boolean
+	if name ~= nil and not Layout.POWER_PLACES[name] then
+		return false
+	end
+	Hud.powerPlace = name
+	if Hud.refreshInputHints then
+		Hud.refreshInputHints()
+	end
+	refreshChips()
+	return true
+end
+
+-- For the UI lab: which Glaze menu the HUD shows (Layout.GLAZE_MENUS), or nil for the default.
+function Hud.setGlazeMenu(name: string?): boolean
+	if name ~= nil and not Layout.GLAZE_MENUS[name] then
+		return false
+	end
+	Layout.glazeMenu = name
+	if Hud.refreshInputHints then
+		Hud.refreshInputHints()
+	end
+	refreshChips()
+	return true
+end
+
 -- For the UI lab: the regions, the groups, the device class and the sizes in use.
 function Hud.layoutInfo()
-	return { regions = regions, groups = groups, class = Hud.class, arrangement = Hud.arrangement, scale = scale, tokens = tokens, phone = Layout.phone, readout = Hud.energyReadout, railWidth = Hud.railWidth, statusForm = mobile.statusForm }
+	return { regions = regions, groups = groups, class = Hud.class, arrangement = Hud.arrangement, scale = scale, tokens = tokens, phone = Layout.phone, power = Layout.power, menu = Layout.glazeMenu or Layout.GLAZE_MENU_DEFAULT, readout = Hud.energyReadout, railWidth = Hud.railWidth, statusForm = mobile.statusForm }
 end
 
 -- A new menu button (a new panel): it joins the end of the secondary menu, which makes room.
@@ -2949,6 +3225,11 @@ function Hud.init()
 		Hud.phoneLayout = class == "phone"
 		-- A phone in the Glaze look uses a phone design (Layout.PHONE_DESIGNS: the UI lab's choice, else the default).
 		Layout.phone = (class == "phone" and Theme.look == "glaze") and (Hud.phoneDesign or Layout.PHONE_DEFAULT) or nil
+		-- Elsewhere in the Glaze look, the HUSS Power counter's place (Layout.POWER_PLACES: the lab's choice, else the
+		-- default), on the device classes that place applies to.
+		local placeName = Hud.powerPlace or Layout.POWER_DEFAULT
+		local place = Layout.POWER_PLACES[placeName]
+		Layout.power = (class ~= "phone" and Theme.look == "glaze" and place ~= nil and place.place ~= nil and (place.classes == nil or place.classes[class] == true)) and placeName or nil
 		local design = Layout.phone and Layout.PHONE_DESIGNS[Layout.phone]
 		Hud.energyReadout = design and design.readout or "inside"
 		-- The sizes this arrangement uses on this class (and any the UI lab is trying).
@@ -3162,6 +3443,7 @@ function Hud.init()
 	end)
 
 	HussController.tapped:Connect(onTapped)
+	HussController.auto:Connect(mobile.onAuto)
 	HussController.blocked:Connect(function(reason)
 		if reason == "full" then
 			huss.blocked()

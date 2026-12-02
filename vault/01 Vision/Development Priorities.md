@@ -1,7 +1,7 @@
 ---
 area: vision
 status: planned
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 # Development Priorities
 
@@ -41,6 +41,8 @@ After seeing it he asked for one more targeted correction, not a redesign, on `u
 He then settled the proportions (set B, the progression stack a little higher) and closed the UI work: next is the VFX, SFX and cinematic camera overhaul. The UI branches waited for his approval to merge; he gave it on 2026-11-29, for `ui-overhaul-2` and everything built under it ([[Decision Log]]).
 
 **Since 2026-11-29 the current pass is the advanced show-offs:** moves 5 to 8 redone from concrete references, a pilot move first, on the `showoff-advanced` branch. On 2026-11-30 Andrew played the pilot, the Meteor Dunk, and approved it as the production move; it is now move 6 on the branch, with the old move as a rollback. A temporary stopgap keeps the shared camera of the remaining moves out of the party's gate. Next are Tornado Handles, Galaxy Dribble and ASCENSION, each with its own choreography and camera: directions for them are proposed and wait for his choice. `main` is untouched until he approves the next merge. Its rules and where it stands: [[Advanced Show-Offs]].
+
+**The UI polish list** (Andrew, 2026-11-30, to follow the advanced show-off pass: the SHOP and REWARDS buttons, CLAIM!, a launch sale, the desktop HUSS Power's place, the close button's X, Auto HUSS feedback, an effects and pop-ups switch, the SHOW OFF pad) is built on `ui-polish-2`, from `showoff-advanced`. He answered its five questions on 2026-12-01 (the sale stays off until real products exist; on a desktop HUSS Power goes above UPGRADES; one pop-ups switch with a cap on the floating words; the menu's order and the pad's clean ring as built) and approved it the same day. It goes into `showoff-advanced`, where the other workstreams meet, and reaches `main` with the advanced show-offs when he approves those ([[Decision Log]], [[HUD and Panels]]).
 
 The VFX and SFX overhaul is worked on `vfx-sfx` (from `ui-proportions`). His order: the core HUSS first (the ball, the breath, a stronger third beat, sustained HUSSing as rhythm, an original vocal HUSS to try), then energy feedback without intrusive messages, SHOW OFF effects with each move's own personality, a crowd that chants together, music that steps back and builds, payout and milestone sound, and settings for volume and Reduce Effects; a lab to audition it all live, since sound cannot be recorded here ([[Sound System]]). Reactive music comes later.
 

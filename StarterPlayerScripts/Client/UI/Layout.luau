@@ -160,14 +160,15 @@ local HYBRID_SIZES = {
 -- design's token file (assets/ui/reference/ui2/tokens.json, `hud`), which stays as the record. Smaller,
 -- better-spaced secondary buttons and progression tiles on a desktop; wider gaps on the other classes,
 -- whose button sizes stay (on touch they are at the 44 point minimum). HUSS and SHOW OFF do not change
--- anywhere. rewardsIcon and rewardsText are the wide REWARDS button's (two cells: icon, label, a note).
+-- anywhere. rewardsIcon and rewardsText are the wide button's (two cells: icon, label, a note under it;
+-- SHOP since 2026-11-30, REWARDS before); wideAlone is its label's size while it has no note.
 -- The energy bar is thicker in Glaze on every class, its numbers larger (Andrew, 2026-11-25: one of the game's
 -- main resources must read at a glance; before: 44 / 24 on a desktop, 36 / 20 on touch, 38 / 21 on a TV).
 Layout.GLAZE_SIZES = {
 	desktop = {
 		navCell = Vector2.new(96, 88), navIcon = 58, navText = 15, navGap = 16,
 		tile = Vector2.new(220, 78), tileIcon = 72, tileText = 24, progGap = 14,
-		rewardsIcon = 70, rewardsText = 21,
+		rewardsIcon = 70, rewardsText = 21, wideAlone = 34,
 		energy = Vector2.new(580, 58), energyText = 30,
 	},
 	-- A TV has the least height to spare in the right-hand column: shorter progression tiles let four
@@ -178,20 +179,45 @@ Layout.GLAZE_SIZES = {
 	tablet = { navGap = 10, progGap = 10, energy = Vector2.new(380, 50), energyText = 26 },
 }
 
--- The Glaze menu: five secondary buttons, REWARDS two cells wide, no CODES (codes are a section of
--- SETTINGS), SHOP where CODES was. The rows each grid form shows, in order (tokens.json `hud.menu`);
--- `wide` says how many cells a button spans. Buttons added at run time join the last row.
-Layout.GLAZE_MENU = {
-	prog = { { "upgrades", "balls", "moves" } },
-	nav = { { "venues", "lockin", "rewards", "settings", "shop" } },
-	rows = {
-		grid2 = { { "venues", "lockin" }, { "rewards" }, { "settings", "shop" } },
-		grid3 = { { "venues", "lockin", "settings" }, { "rewards", "shop" } },
-		-- One row (a phone's top bar band: Layout.PHONE_DESIGNS profile).
-		row = { { "venues", "lockin", "rewards", "settings", "shop" } },
+-- The Glaze menu: five secondary buttons, one of them two cells wide, no CODES (codes are a section of
+-- SETTINGS). The rows each grid form shows, in order (tokens.json `hud.menu`); `wide` says how many cells
+-- a button spans. Buttons added at run time join the last row.
+--   shop     what players get (Andrew, 2026-11-30: "Large SHOP button and compact REWARDS button"): the
+--            two trade places. SHOP wide, with a note under its name while a sale is on (Store.luau);
+--            REWARDS one cell in the last row, what waits on a tab hanging from its bottom edge (which
+--            is why it is in the last row: nothing stands under it).
+--   rewards  as it was before that: REWARDS wide with its note, SHOP one cell. Kept to compare (the UI
+--            lab's `menu rewards`).
+Layout.GLAZE_MENUS = {
+	shop = {
+		label = "SHOP wide",
+		prog = { { "upgrades", "balls", "moves" } },
+		nav = { { "venues", "lockin", "shop", "settings", "rewards" } },
+		rows = {
+			grid2 = { { "venues", "lockin" }, { "shop" }, { "settings", "rewards" } },
+			grid3 = { { "venues", "lockin", "settings" }, { "shop", "rewards" } },
+			-- One row (a phone's top bar band: Layout.PHONE_DESIGNS profile).
+			row = { { "venues", "lockin", "shop", "settings", "rewards" } },
+		},
+		wide = { shop = 2 },
 	},
-	wide = { rewards = 2 },
+	rewards = {
+		label = "REWARDS wide",
+		prog = { { "upgrades", "balls", "moves" } },
+		nav = { { "venues", "lockin", "rewards", "settings", "shop" } },
+		rows = {
+			grid2 = { { "venues", "lockin" }, { "rewards" }, { "settings", "shop" } },
+			grid3 = { { "venues", "lockin", "settings" }, { "rewards", "shop" } },
+			row = { { "venues", "lockin", "rewards", "settings", "shop" } },
+		},
+		wide = { rewards = 2 },
+	},
 }
+Layout.GLAZE_MENU_DEFAULT = "shop"
+-- The Glaze menu in use (a key of GLAZE_MENUS): the UI lab's choice, nil for the default.
+Layout.glazeMenu = nil :: string?
+-- (The default's table, for code that reads the Glaze menu without a HUD.)
+Layout.GLAZE_MENU = Layout.GLAZE_MENUS[Layout.GLAZE_MENU_DEFAULT]
 
 -- On a touch screen every hybrid candidate is the same: the occasional menus in a grid top left
 -- (the thumbstick owns the bottom left), the goal and boosts top right, UPGRADES, BALLS and MOVES
@@ -461,14 +487,49 @@ Layout.PHONE_DEFAULT = "rail2"
 -- The phone design in use (a key of PHONE_DESIGNS): Hud sets it for a phone in the Glaze look, nil otherwise.
 Layout.phone = nil :: string?
 
+-- Where the HUSS Power counter stands on a screen that is not a phone, in the Glaze look (Andrew, 2026-11-30:
+-- "Desktop HUSS Power placement"). Each is data over the arrangement's placements, as a phone design is; the UI
+-- lab's `power <name>` switches.
+--   side   what a desktop gets (chosen 2026-12-01 after the two were compared in Studio, Andrew leaning to it: vault,
+--          Decision Log): as on a phone since B Rail V2, the title plate alone at the top centre (status form
+--          "plate"), the counter on its own above UPGRADES (Theme.glaze.hud.counterWide), the boosts in its row. A
+--          payout flies to it there and its receipt stands beside UPGRADES. Desktop only: a TV's right edge has no
+--          room for it, and a tablet was not part of the question.
+--   top    the counter over the title plate at the top centre, with room over it so the bolt breaking out of its top
+--          is never cut by the screen's edge (Hud: mobile.topRoom). What a tablet and a TV get, and the desktop's
+--          fallback (`power top`).
+--   classes  the device classes a place applies to (all when nil); elsewhere the counter stays at the top
+--   counter  the counter's geometry in Theme.glaze.hud (the phone's `counter` when nil)
+Layout.POWER_PLACES = {
+	top = { label = "Top centre" },
+	side = {
+		label = "Above UPGRADES",
+		classes = { desktop = true },
+		place = {
+			status = { "TopCenter", 1, "plate" },
+			power = { "BottomRight", 0, "counter" },
+			boosts = { "@power", 0, "badges" },
+		},
+		counter = "counterWide",
+		boostFit = { { badge = 1 } },
+	},
+}
+Layout.POWER_DEFAULT = "side"
+-- The place in use (a key of POWER_PLACES other than "top"): Hud sets it for the Glaze look off a phone, nil otherwise.
+Layout.power = nil :: string?
+
+-- The design over the arrangement on a device class: a phone's design, or the counter's place elsewhere.
 local function phoneDesign(class: string)
-	return class == "phone" and Layout.phone ~= nil and Layout.PHONE_DESIGNS[Layout.phone] or nil
+	if class == "phone" then
+		return Layout.phone ~= nil and Layout.PHONE_DESIGNS[Layout.phone] or nil
+	end
+	return Layout.power ~= nil and Layout.POWER_PLACES[Layout.power] or nil
 end
 Layout.phoneDesign = phoneDesign
 
 -- The groups, in the order they are arranged (a group placed inside another comes first). `power` is the HUSS Power
--- counter on its own, for a phone design that takes it out of the power and title module (B Rail V2); no arrangement
--- places it, so elsewhere it waits unseen and the module keeps its counter.
+-- counter on its own, for a design that takes it out of the power and title module (a phone's B Rail V2, the lab's
+-- `power side`); no arrangement places it, so elsewhere it waits unseen and the module keeps its counter.
 Layout.GROUPS = { "status", "power", "toasts", "goal", "boosts", "nav", "prog", "hint", "energy", "actions", "tag" }
 
 -- Which region, order and form a group has in an arrangement on a device class. A region that
@@ -519,7 +580,7 @@ end
 function Layout.menu(arrangement: string, look: string?)
 	local a = Layout.ARRANGEMENTS[arrangement] or Layout.ARRANGEMENTS[Layout.DEFAULT]
 	if look == "glaze" and a.menu == "hybrid" then
-		return Layout.GLAZE_MENU
+		return Layout.GLAZE_MENUS[Layout.glazeMenu or Layout.GLAZE_MENU_DEFAULT] or Layout.GLAZE_MENU
 	end
 	return Layout.MENUS[a.menu or "classic"]
 end

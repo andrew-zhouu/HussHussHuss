@@ -65,6 +65,10 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 
 **Rewards scale with the best show-off ever, including after a LOCK IN.** A daily reward or playtime gift claimed early in a new run is worth many of that run's early show-offs. It may be fine, but it has not been evaluated. *From the code.*
 
+**A sale has never been shown with a real product** (on `ui-polish-2`). The shop's sale presentation was seen only with the UI lab's stand-in ids and prices; Roblox has never been asked for a real price, because every pass and product still has id `0`. The classic STORE tab, open while a sale starts or ends or a price arrives, keeps what it showed until it is opened again (the Glaze SHOP rebuilds itself). *2026-11-30.* See [[HUD and Panels]].
+
+**Auto HUSS is shown from the energy that arrives, not from a message of its own** (on `ui-polish-2`). The client takes a rise in energy, while the player is not HUSSing by hand and of no more than a second of Auto HUSS, to be Auto HUSS; a larger batch after a network stall is not shown, and while the player HUSSes by hand the automatic ones are not shown apart from theirs. *From the code, 2026-11-30.*
+
 **The store sells nothing.** Game passes and developer products have id `0`, so they show as coming soon. Creating them is Andrew's call. *By design.*
 
 **Parts of the UI were not redesigned in the overhaul:** the onboarding arrow and the intro card (new fonts and colours only), and the VENUES panel's cards, which keep their earlier layout drawn by the new kit. *2026-11-24.* See [[HUD and Panels]].
@@ -151,6 +155,8 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 **Every recording so far shows the lowest graphics quality.** Studio's play quality on the development PC is Level01 (the Studio setting, found on 2026-12-01; it was already so), so every recording made so far, of every move, has no bloom and few lights. One take each of SOLAR and GLORY was recorded at Level21 and the setting put back. Anything that glows has to be checked at both ends. See [[Animation Lab]].
 
 **An asset fails to load at start:** `rbxassetid://203785492`, "Asset type does not match requested type", three times a session in the game and in the lab (*Studio output, 2026-11-24*), and still in the regression check of 2026-11-30. Two observations disagree on its cause: one entry recorded it as not traced; another, undated, attributed the same warning to the test account's avatar, not the game, and called it safe to ignore. Neither was confirmed: the cause is not settled.
+
+**The lonely court loop does not load in a second build's place file.** `rbxassetid://114213622974713` (`MUSIC.court` in [Audio.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/Audio.luau)): "Asset is not approved for the requester", in every session of a place file built from `ui-polish-2` and opened in its own Studio window beside the main one. The loop is silent unless the previous soundscape or the sound lab's court music is switched on ([[Venue Audio]]), so nothing is missing from what players hear by default. Not checked: whether the main place file logs it too, and why Roblox refuses it. *Studio output, 2026-12-01, [[Playtest Log]].*
 
 **The game's defining sound is a stock effect.** See [[SFX and Music]].
 

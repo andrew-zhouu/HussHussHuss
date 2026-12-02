@@ -719,38 +719,56 @@ local function buildSettings(parent)
 		table.insert(refreshers, refresh)
 		refresh()
 	end
-	-- SHOW-OFF CINEMATICS: the camera presentation of your own show-off (CinematicSkip, ShowOffController).
+	-- SHOW-OFF CINEMATICS: the camera presentation of your own show-off (CinematicSkip, ShowOffController), and
+	-- HUSS POP-UPS: the floating words, numbers and sparks of a HUSS (VFX.hussPopups; Andrew, 2026-11-30).
 	do
-		-- Classic: the whole width of the third row (its line is too long for half of it), with the credit
-		-- line under it; Glaze (this body's old Glaze form): a cell of the grid.
-		local holder = list
+		-- Classic: the two share the third row, the wider card for the longer line, each line over its switch,
+		-- with the credit line under them; Glaze (this body's old Glaze form): a cell of the grid each.
+		local SettingsWindow = require(script.Parent.SettingsWindow)
+		local row = nil
 		if not glaze then
-			holder = Kit.frame({ Name = "CinematicsRow", Position = UDim2.fromOffset(6, 6 + 2 * (110 + 14)), Size = UDim2.new(1, -12, 0, 110), Parent = parent })
+			row = Kit.frame({ Name = "SwitchRow", Position = UDim2.fromOffset(6, 6 + 2 * (110 + 14)), Size = UDim2.new(1, -12, 0, 110), Parent = parent })
 		end
-		local face, _, _, title, subtitle = itemCard(holder, 5, "wide", "purple", "moves")
-		title.Text = "SHOW-OFF CINEMATICS"
-		subtitle.Text = require(script.Parent.SettingsWindow).CINEMATICS_LINE
-		-- Beside the switch at the cards' own size (13), as REDUCE EFFECTS' line is.
-		subtitle.Size = UDim2.new(1, -250, 0, 30)
-		local button
-		local function refresh()
-			local on = (State.get("settings") or {}).cinematics ~= false
-			Kit.setChunky(button, { Text = on and "ON" or "OFF", Icon = on and "check" or "close", Color = on and "green" or "grey", Enabled = true })
+		local function switchCard(order: number, key: string, name: string, line: string, color: string, icon: string, position: UDim2?, size: UDim2?)
+			local holder = list
+			if row then
+				holder = Kit.frame({ Name = name, Position = position, Size = size, Parent = row })
+			end
+			local face, _, _, title, subtitle = itemCard(holder, order, "wide", color, icon)
+			title.Text = name
+			subtitle.Text = line
+			if row then
+				-- The line over the switch, on two lines if it must (the switch stands under its end).
+				title.TextSize = 21
+				subtitle.Position = UDim2.fromOffset(110, 36)
+				subtitle.Size = UDim2.new(1, -122, 0, 28)
+			else
+				subtitle.Size = UDim2.new(1, -250, 0, 30)
+			end
+			local button
+			local function isOn(): boolean
+				return (State.get("settings") or {})[key] ~= false
+			end
+			local function refresh()
+				local on = isOn()
+				Kit.setChunky(button, { Text = on and "ON" or "OFF", Icon = on and "check" or "close", Color = on and "green" or "grey", Enabled = true })
+			end
+			button = Kit.chunky({ Name = "Setting_" .. key, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -12, 1, -6), Size = UDim2.fromOffset(120, 40), Color = "green", Icon = "check", IconSize = 28, Text = "ON", TextSize = 20, Radius = 14, ZIndex = 4, Parent = face }, function()
+				Panels.action("setSetting", key, not isOn())
+			end)
+			table.insert(refreshers, refresh)
+			refresh()
 		end
-		button = Kit.chunky({ Name = "Setting_cinematics", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -12, 1, -6), Size = UDim2.fromOffset(120, 40), Color = "green", Icon = "check", IconSize = 28, Text = "ON", TextSize = 20, Radius = 14, ZIndex = 4, Parent = face }, function()
-			local on = (State.get("settings") or {}).cinematics ~= false
-			Panels.action("setSetting", "cinematics", not on)
-		end)
-		table.insert(refreshers, refresh)
-		refresh()
+		switchCard(5, "cinematics", "SHOW-OFF CINEMATICS", SettingsWindow.CINEMATICS_LINE, "purple", "moves", UDim2.new(), UDim2.new(0.6, -7, 1, 0))
+		switchCard(6, "popups", "HUSS POP-UPS", row and "Floating words, numbers, sparks." or SettingsWindow.POPUPS_LINE, "orange", "plus", UDim2.new(0.6, 7, 0, 0), UDim2.new(0.4, -7, 1, 0))
 	end
 	if glaze then
-		-- Five cards: three rows.
+		-- Six cards: three rows.
 		list.Size = UDim2.new(1, 0, 0, 3 * GLAZE_SETTINGS.cell + 2 * GLAZE_SETTINGS.gap)
 	end
 	-- Cards other modules add (the Glaze look's code field): full width under the grid in the Glaze
 	-- look, as tall as the section asks; in the grid otherwise.
-	local order = 5
+	local order = 6
 	for _, spec in settingsSections do
 		if inLook(spec.looks) then
 			order += 1

@@ -217,6 +217,8 @@ Theme.glaze.hud = {
 			arrange = "plate",
 			title = { width = 400, height = 74, lip = 8, radius = 22, trophy = 62, trophyCentre = Vector2.new(15, 21), padLeft = 58, padRight = 34, padTop = 5, name = 28, nameMin = 19, percent = 23, bar = 26, barText = 18, nextMin = 13, knob = 40, knobIcon = 26 },
 		},
+		-- The title plate alone at its desktop size (the lab's `power side`: the counter stands above UPGRADES).
+		plate = { arrange = "plate" },
 		profile = {
 			arrange = "left",
 			power = { height = 56, radius = 24, icon = 78, iconCentre = Vector2.new(19, 26), text = 40, padLeft = 68, padRight = 26, minWidth = 180 },
@@ -228,6 +230,20 @@ Theme.glaze.hud = {
 	-- edge, its bolt breaking out of the left end, HUSS POWER on a gold tab across its bottom edge. 46 tall, its number a
 	-- 32 (about 21 points on a phone): what the right edge has room for under the goal card on a phone with a home bar.
 	counter = { height = 46, radius = 20, icon = 60, iconCentre = Vector2.new(12, 22), iconTilt = -8, text = 32, ring = rgb(255, 211, 77), ringInset = 3, padLeft = 52, padRight = 18, minWidth = 140, caption = { height = 19, text = 12 } },
+	-- The same on a desktop (Layout.POWER_PLACES side: the UI lab's `power side`), nearly the module's own counter.
+	counterWide = { height = 58, radius = 24, icon = 82, iconCentre = Vector2.new(20, 27), iconTilt = -8, text = 42, ring = rgb(255, 211, 77), ringInset = 3, padLeft = 72, padRight = 26, minWidth = 196, caption = { height = 23, text = 15 } },
+	-- The power and title module keeps the bolt that breaks out of the counter's top at least this far from the
+	-- screen's top edge (design pixels): on a desktop its 16 margin is less than the bolt stands out, and the bolt was
+	-- cut (Andrew, 2026-11-30). Hud: mobile.topRoom.
+	boltClear = 6,
+	-- AUTO on the energy bar's right end while Auto HUSS is filling it (Hud: mobile.auto): the tab's own sizes are the
+	-- HUSS ENERGY tab's a little smaller; pop: how far it swells on each automatic HUSS.
+	-- every: the least time between two of its numbers (and swells), which carry what arrived in between.
+	auto = { height = 28, text = 17, padX = 12, inset = 18, pop = 0.16, every = 0.6 },
+	-- What waits on a one-cell menu button (REWARDS since 2026-11-30): a tab hanging from the middle of its bottom
+	-- edge, `hang` of it under the button, at a button `reference` tall; never smaller than textMin.
+	-- (Andrew, 2026-12-01: CLAIM! stays large and readable: 18 on a desktop's button, never under 15.)
+	noteTab = { reference = 88, height = 28, text = 18, textMin = 15, padX = 9, hang = 13 },
 	rank = { height = 30, lip = Theme.glaze.lip.badge, icon = 40, iconCentre = Vector2.new(14, 8), padLeft = 38, padRight = 12, text = 15 },
 	-- Boost badges: the value and the timer tabs a size up (2026-11-25: 15 / 11 before).
 	badge = { radius = 14, icon = 38 / 44, gloss = 0.6, tab = 19, tabText = 14, hang = 19 / 2 + 6, timerDrop = 5, tipHeight = 26 },
@@ -240,7 +256,8 @@ Theme.glaze.hud = {
 		minLip = 6,
 		stacked = { reference = 88, pad = 6, label = 17, minPad = 4 },
 		wide = { reference = 78, left = 4, gap = 6, right = 18, tiltExtra = -1, labelPad = 8 },
-		rewards = { reference = 88, left = 4, gap = 8, right = 10, labelPad = 4, noteText = 14, noteGap = 2, notePad = 6, label = 21, iconShare = 0.73 },
+		-- (alone: the label's size while the button has no note, where the device class sets none: Layout wideAlone.)
+		rewards = { reference = 88, left = 4, gap = 8, right = 10, labelPad = 4, noteText = 14, noteGap = 2, notePad = 6, label = 21, alone = 30, iconShare = 0.73 },
 	},
 }
 

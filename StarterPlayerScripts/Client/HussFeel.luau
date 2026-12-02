@@ -336,6 +336,9 @@ local function onBounced(player: Player, position: Vector3, big: boolean?)
 	if Hud.cinematic then
 		return
 	end
+	if not VFX.popup("floor") then
+		return -- HUSS POP-UPS off (SETTINGS): the ball's sound and its dust, no rings or sparks
+	end
 	local hot = drive >= LOCKED
 	local ringColor = big and (hot and ORANGE or GOLD) or WHITE:Lerp(CYAN, math.clamp(drive * 1.5, 0, 1))
 	fx.ring.Color = ColorSequence.new(WHITE:Lerp(ringColor, 0.5), ringColor)
