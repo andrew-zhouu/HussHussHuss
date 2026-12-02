@@ -114,13 +114,18 @@ local function parts(result)
 	return list
 end
 
--- The first show-off's one part: how many people it turned (the result's own count; none at 0).
+-- The first show-off's parts: how many people it turned (the result's own count; none at 0), and FULL SEND when
+-- the tank was full, the reward for the tutorial's FILL THE BAR! (release, 2026-12-01).
 local function firstParts(result)
+	local list = {}
 	local new = math.max(0, (result.inspired or 0) - (result.rehyped or 0))
-	if new <= 0 then
-		return {}
+	if new > 0 then
+		table.insert(list, { icon = "party", text = new == 1 and "1 NEW HUSSER!" or string.format("%d NEW HUSSERS!", new), color = "pink" })
 	end
-	return { { icon = "party", text = new == 1 and "1 NEW HUSSER!" or string.format("%d NEW HUSSERS!", new), color = "pink" } }
+	if (result.fullMult or 1) > 1 then
+		table.insert(list, { icon = "fire", text = "FULL SEND", value = Format.mult(result.fullMult), color = "orange" })
+	end
+	return list
 end
 
 local function partChip(part, height: number, order: number, parent: Instance)
@@ -281,13 +286,15 @@ end
 -- is (the parts' line under the amount ends a little above the head), and below the counter.
 local AMOUNT_HALF = 37 -- half the amount's height
 local PARTS_ROOM = 44 -- from the amount's centre to the top of the parts' line under it
-local function startPoint(hasParts: boolean): Vector2
+-- The first show-off's amount is drawn larger (release, 2026-12-01), so its parts stand lower under it.
+local FIRST_SIZE, FIRST_PARTS_ROOM = 78, 54
+local function startPoint(hasParts: boolean, partsRoom: number?): Vector2
 	local screen = Hud.designSize()
 	local head = Hud.characterPoint(1.1)
 	if not head then
 		return Vector2.new(screen.X * 0.5, screen.Y * 0.34)
 	end
-	local lowest = hasParts and (PARTS_ROOM + 30) or AMOUNT_HALF
+	local lowest = hasParts and ((partsRoom or PARTS_ROOM) + 30) or (partsRoom and math.ceil(FIRST_SIZE * 0.6) or AMOUNT_HALF)
 	return Vector2.new(head.X, math.clamp(head.Y - 26 - lowest, 150, screen.Y * 0.6))
 end
 
@@ -298,8 +305,9 @@ local function fly(result, myToken: number, landed)
 	local layer = Hud.elements().pops
 	local accent = result.firstShow == true
 	local list = accent and firstParts(result) or parts(result)
+	local partsRoom = accent and FIRST_PARTS_ROOM or PARTS_ROOM
 	local function place(): Vector2
-		local start = startPoint(#list > 0)
+		local start = startPoint(#list > 0, accent and partsRoom or nil)
 		if Hud.counterOnTheSide() then
 			-- The counter on the side (a phone's, above UPGRADES): the amount shows well clear of it, left of it and lower,
 			-- whatever angle the show-off's camera left the player at, so its way in can be seen and it covers nothing
@@ -308,13 +316,13 @@ local function fly(result, myToken: number, landed)
 			start = Vector2.new(math.min(start.X, counter.X - 340), math.max(start.Y, counter.Y + 80))
 			if accent then
 				-- The first one never comes down onto him: no lower than over his head.
-				start = Vector2.new(start.X, math.min(start.Y, startPoint(#list > 0).Y))
+				start = Vector2.new(start.X, math.min(start.Y, startPoint(#list > 0, partsRoom).Y))
 			end
 		end
 		return start
 	end
 	local start = place()
-	local group, glow, rays = amountBurst(result, start, 62, layer)
+	local group, glow, rays = amountBurst(result, start, accent and FIRST_SIZE or 62, layer)
 	grow(group, 0.35, 0.3)
 	Audio.play("ding", { pitch = 1.15, volume = 0.55 })
 	local tag = nil
@@ -329,7 +337,7 @@ local function fly(result, myToken: number, landed)
 			Audio.cue("erupt", { volume = 0.6 }) -- the crowd goes up with it, as it did with the card
 		end
 	end
-	local row, chips = partsRow(list, start + Vector2.new(0, PARTS_ROOM), layer)
+	local row, chips = partsRow(list, start + Vector2.new(0, partsRoom), layer)
 	revealParts(chips, 0.18, myToken)
 	if accent then
 		-- It holds longer, and keeps over his head while the camera eases home (the show-off's camera glides back
@@ -340,7 +348,7 @@ local function fly(result, myToken: number, landed)
 			start = start:Lerp(place(), math.min(1, dt * 12))
 			group.Position = UDim2.fromOffset(start.X, start.Y)
 			if row then
-				row.Position = UDim2.fromOffset(start.X, start.Y + PARTS_ROOM)
+				row.Position = UDim2.fromOffset(start.X, start.Y + partsRoom)
 			end
 		end
 	else
@@ -499,7 +507,8 @@ function Payout.play(result, _info, onDetails)
 			bigBurst()
 		end
 		Hud.powerBurst()
-		Hud.releasePower(0.8)
+		-- The first one counts up for longer, so the number is seen climbing (release, 2026-12-01).
+		Hud.releasePower(accent and 1.6 or 0.8)
 		Audio.play("chime", { pitch = 1.05 })
 		if not Audio.classic then
 			Audio.cue("kick", { volume = 0.55 }) -- the amount lands with some weight

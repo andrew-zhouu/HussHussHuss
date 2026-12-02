@@ -11,6 +11,22 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-12-01: The first SHOW OFF at a full bar, release build (`rc-firstshow`)
+
+**Build:** `rc-firstshow` (from `release-candidate` at b88cba5, before the new economy) with the change ([[First-Time Tutorial]]), three `dev.ps1 cycle` runs; the recordings are from the second, before the stray-press rule (the last build), which the full-bar path does not touch. **Kind of evidence:** Studio playtests on a new profile (`scenario fresh`, `tutorial again`), a scripted player through the dev link (taps 0.15 s apart, nobody at the controls); the popup recorder and the lab's `tutorial status`; two recordings at about 30 frames a second with Studio in front, read as contact sheets and stills; the console. No sound, no person, no real phone.
+
+- **Full bar, desktop (the Studio window) and the `phone` preset:** CLICK HUSS! (TAP HUSS!) to 1.3 s, FILL THE BAR! to the full tank at 5.0 s (18 HUSSes on the court), GO at 5.0, SHOW on the pad at 10.8, the first show-off at 12.2, SPEND at 17.5, START HERE on Lung Power, END (NEXT GOAL: ROOKIE) at 20.4. The first payout paid 43 on desktop and 45 on the phone run (power 43; inspired 5 of the party's 42); the minimum's first payout in the same build paid 6.
+- **Finding the pad:** at GO the chip reads GO SHOW OFF! over the party's gate, straight ahead from the court, on both layouts; the bar and HUSS read FULL!; SHOW OFF is pink with its tab silent. The chip stays over the gate on the walk; the pad's pulse shows once the gate is in view; on the pad the chip docks beside SHOW OFF.
+- **Going early, desktop:** pressing SHOW OFF away from a stage at the minimum gave GO at once (and the toast to follow the marker), the pad, SHOW, a show-off paying 6, REFILL to a full tank, a second show-off paying 43, SPEND, END. Walking onto the pad at the minimum without pressing: FILL THE BAR! stayed (the stall hint came, as he was not HUSSing), SHOW OFF pressed there paid 6, and the tutorial went on the same way. The press case also ran on the phone preset, and the walk-early case on the last build. The server's tutorial step stayed at HUSS until that show-off and then moved to UPGRADE.
+- **A stray press below the minimum** (the last build, desktop): SHOW OFF pressed after the first HUSS left nothing tracked; at the minimum the words said FILL THE BAR!, not GO; a deliberate press there then gave GO, and the run reached END. The full-bar run was repeated on the last build: GO at a full tank, the first payout 43, END.
+- **The first payout at full speed:** the larger amount with FIRST SHOW OFF! over it and two parts under it (5 NEW HUSSERS!, FULL SEND x1.25), nothing over the character; the counter counting up for about a second and a half. On the phone run the crowd was still hyped from the run before, so only FULL SEND showed.
+- **Console:** no script errors; asset warnings for two sounds (not approved for the requester, wrong asset type) that are not from this change.
+- **Files** (local, outside Git): `review/release/firstshow/` in the main working copy.
+
+**Not covered:** a new person; the sound; a real phone or gamepad; the new economy (the other release change, made at the same time).
+
+---
+
 ## 2026-12-01: The merged build with SOLAR and GLORY: integration check and crowd-side takes
 
 **Build:** `showoff-advanced`, the main pass on 10ca9fc and the final re-run on eab4d44, which carries both moves' review fixes and the two fixes this check led to. **Kind of evidence:** Studio playtests of the game place built from the main checkout, driven through the dev link by a test agent, nobody at the controls; a compile check of every script; camera, HUD, `ClientFX` and Lighting compared before and after each move; takes and stills with the camera held in the crowd (the performer's own client, cinematics off); frame times sampled over each move; everything at Level01. Not a second client, not a person, no sound.
