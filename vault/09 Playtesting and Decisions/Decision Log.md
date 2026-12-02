@@ -11,6 +11,25 @@ Decisions that shaped the game, newest first, with who made them and why. Entrie
 
 ---
 
+## 2026-12-01: Ship on 2 December: a release candidate, the economy and the tutorial in, the new show-offs out
+
+**By:** Andrew ("FINAL DIRECTIVE: SHIP HUSS HUSS HUSS TOMORROW"); the lead's own choices are marked Claude below. **Status:** in force; the release candidate is the branch `release-candidate`, nothing is merged into `main` or published without his approval.
+
+- **The release.** *"We are releasing December 2."* *"I don't want to continue debating minor design decisions. We need a stable release candidate."* A dedicated release-candidate branch; `main` untouched; *"Do not merge into `main` or publish without my approval."*
+- **What goes in.** The approved UI polish (`ui-polish-2`), the tutorial overhaul, the approved Lung Capacity fix and *"validated early-game economy changes"*, with *"Preserve the 8–10-minute first LOCK IN target."*
+- **The first show-off.** *"Prioritize a spectacular first payout. Encourage a full Energy bar during onboarding, but allow an earlier SHOW OFF when eligible. Use the proposed easier-crowd tuning only if it passes a quick in-game sanity check. Ensure the player can clearly find the SHOW OFF pad and understand what to do next."* This settles the open question of the small first show-off: the guidance asks for a full tank; SHOW OFF still opens at its minimum.
+- **Animations.** *"Use approved animations and reliable fallbacks. Keep unfinished Tornado, SOLAR, and GLORY implementations out of the production build until approved. Do not block the launch on their completion."* *"Do not build the third venue."*
+- **Testing and release.** One continuous fresh-player test and focused regression checks, real gameplay where available, simulated tests kept apart from real-device tests. The publishing requirements checked; icon, thumbnails and description prepared. *"Do not enable fake launch discounts or unconfigured purchases."*
+- **Fable is not used from here;** the work runs on Opus.
+
+**Claude's calls in carrying it out** (his to change):
+- **The economy is applied as the progression proposal recommended for decisions 1 to 8, 10 and 14** ([[Balancing]]): it is the package the simulator validated, and without it the first LOCK IN takes about 1h21m, not 8 to 10 minutes. Decisions 9 and 11 to 13 wait. The easier crowd (14) goes in only if the in-game check passes.
+- **The unapproved pilots are left out of the release build** (`default.project.json` ignores their clips and effects modules), not only switched off; the development build keeps them for review. With nothing of them loaded, the moves 5, 7 and 8 are the original ones.
+- **Integration happened on `showoff-advanced`,** then `release-candidate` was cut from it. Conflicts in the vault's logs were resolved by keeping both sides' entries; in the Source Map by keeping both sides' text. In code: `UI/Onboarding.luau` is the tutorial's version (it reads the Lung Capacity fix's minimum); `UI/Rewards.luau` keeps the UI polish's CLAIM! note behind the tutorial's reveal.
+- **The other sessions were not messaged or resumed**, so that no further Fable time was used; their branches were fully committed and are merged.
+
+---
+
 ## 2026-12-01: How SOLAR and GLORY were built; the graphics quality the recordings were made at
 
 **By:** Claude (the lead), while carrying out Andrew's approval of 2026-11-30 (the entry below); every item is his to change. **Status:** in force for the two pilots on `showoff-advanced`; neither is the production move, and both wait for him to play them ([[Advanced Show-Offs]]).
