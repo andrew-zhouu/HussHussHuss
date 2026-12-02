@@ -9,7 +9,7 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 
 ## In the game
 
-**Release blocker: the HUSS's voice is a temporary reference of unknown licence.** The take (and the crowd voices made from it) came from the vocals-only track of a video Andrew chose on 2026-11-24; its source and licence are not established. It is uploaded privately for testing in Studio only. Before the game is published it must be replaced by a recording we have the rights to: a data change ([[Sound System]], "Replacing the voice"). *Decided 2026-11-24, [[Decision Log]].*
+**Release blocker: the HUSS's voice is a temporary reference of unknown licence.** The take (and the crowd voices made from it) came from the vocals-only track of a video Andrew chose on 2026-11-24; its source and licence are not established. It is uploaded privately for testing in Studio only. Before the game is published it must be replaced by a recording we have the rights to: a data change ([[Sound System]], "Replacing the voice"). *Decided 2026-11-24, [[Decision Log]].* **Since 2026-12-01 the game plays it in Studio only** (`Audio.luau`, `Config.RECORDED_VOICE_CLEARED = false`): a published build has an unvoiced HUSS (the breath) and an instrumental chant until a cleared take is in and that switch is set. Checked by playing a build with the gate forced on: the voice does not load, HUSSing works, no error.
 
 **Lock-in spark streaks never appear.** `CharacterFX` builds an emitter meant to follow the lock-in meter, but nothing calls `CharacterFX.setLocalFocus`, so its rate stays at zero. *Found by reading the code while writing this vault, 2026-11-23.*
 

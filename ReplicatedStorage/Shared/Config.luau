@@ -43,6 +43,9 @@ Config.AUTO_TICK = 0.5 -- seconds between auto-HUSS ticks
 -- A show-off needs at least this share of your driven tank: your tank, or the tank Lung Capacity
 -- would give at your Lung Power level if that is smaller (Formulas.derive: showMin). Keep it above
 -- CHEER_ENERGY_FRACTION, so that one cheer alone never pays for a show-off.
+-- The recorded HUSS voice (Client/VoiceTakes.luau) plays outside Studio only when this is true. Set it only
+-- once the take and the crowd files are recordings we have the rights to (Known Issues: release blocker).
+Config.RECORDED_VOICE_CLEARED = false
 Config.SHOWOFF_MIN_FRACTION = 0.2
 Config.SHOWOFF_COOLDOWN = 2.5 -- seconds after a show-off ends
 Config.FULL_SEND_FRACTION = 0.995

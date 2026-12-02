@@ -28,6 +28,24 @@ local WorldSpec = require(ReplicatedStorage.Shared.WorldSpec)
 local SoundBank = require(script.Parent.SoundBank)
 local State = require(script.Parent.State)
 local VoiceTakes = require(script.Parent.VoiceTakes)
+local Config = require(ReplicatedStorage.Shared.Config)
+
+-- The recorded voice (VoiceTakes) is a development reference whose licence is not established (Known Issues:
+-- release blocker; Andrew, 2026-11-24: not to be distributed beyond development and testing). It plays in
+-- Studio only. Anywhere else its files' ids are taken away, so the HUSS is unvoiced (the breath) and the chant
+-- instrumental, the designed fallback, until a take we have the rights to replaces it and
+-- Config.RECORDED_VOICE_CLEARED is set to true.
+if not (RunService:IsStudio() or Config.RECORDED_VOICE_CLEARED == true) then
+	local function withoutFile(take)
+		if type(take) ~= "table" then
+			return nil
+		end
+		local copy = table.clone(take)
+		copy.asset = nil
+		return copy
+	end
+	VoiceTakes = { player = withoutFile(VoiceTakes.player) or {}, crowd = withoutFile(VoiceTakes.crowd) or { voices = {} }, crowd2 = nil }
+end
 
 local Audio = {}
 
