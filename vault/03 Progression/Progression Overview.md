@@ -1,7 +1,7 @@
 ---
 area: progression
 status: implemented
-updated: 2026-11-25
+updated: 2026-12-01
 sources:
   - ReplicatedStorage/Shared/Config.luau
   - ReplicatedStorage/Shared/Formulas.luau
@@ -43,6 +43,9 @@ Training zones and venues are complementary on purpose: zones raise the energy y
 
 > [!success] Implemented
 > Daily login streak, daily drills, playtime gifts, promo codes and a welcome-back bonus, all in `RetentionService`. Rewards scale with the player's best show-off so they stay worth claiming at any stage.
+
+> [!warning] Built on `rc-economy` (2026-12-01), not on `main`
+> A reward is sized by the best show-off of the current run (before its first, what a full tank would pay), not the best ever, and does not count towards LOCK IN; codes pay no flat amount. The later balls and moves each need a LOCK IN level before they can be bought. See [[Balancing]].
 
 ## Paid items
 

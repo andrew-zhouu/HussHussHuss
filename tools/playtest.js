@@ -25,8 +25,9 @@ const TAP_INTERVAL = Number(process.argv[3] || 0.2);
 const UPGRADES = {
   lungs: [12, 1.5], capacity: [16, 1.5], auto: [300, 2], presence: [150, 1.8], showmanship: [200, 1.8], focus: [600, 2.2],
 };
-const BALL_COST = [0, 1200, 1.8e6, 2.6e8, 5.7e9];
-const MOVE_COST = [0, 420, 230000, 4e7, 1.7e9];
+// The first run's balls and moves (the economy of 2026-12-01). The next ones need a LOCK IN first (their tier).
+const BALL_COST = [0, 86, 440, 1.8e5, 5.5e6];
+const MOVE_COST = [0, 170, 6.8e4, 1.3e6];
 
 function push(target, cmd, args = [], timeout = 30000) {
   return new Promise((resolve, reject) => {
@@ -111,8 +112,8 @@ async function sample(taps = 20) {
 }
 
 async function spend(profile, lastPayout) {
-  // Same policy as the balance sim: next ball/move when affordable, save when one is within six
-  // shows, otherwise the cheapest upgrade.
+  // Same policy as the balance sim's ordinary player: next ball/move when affordable, save when one is
+  // within one show (six stalls under the prices of 2026-12-01), otherwise the cheapest upgrade.
   let bought = [];
   for (let guard = 0; guard < 200; guard++) {
     const big = [];
@@ -129,7 +130,7 @@ async function spend(profile, lastPayout) {
         done = true;
         break;
       }
-      if (cost <= profile.power + 6 * lastPayout) saving = true;
+      if (cost <= profile.power + lastPayout) saving = true;
     }
     if (!done) {
       if (saving) break;

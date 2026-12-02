@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local DevFlags = require(ReplicatedStorage.Shared.DevFlags)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Actions = require(script.Parent.Actions)
 local HussService = require(script.Parent.HussService)
@@ -24,15 +25,17 @@ local function today(): number
 	return math.floor(os.time() / SECONDS_PER_DAY)
 end
 
--- "N times your best show-off", with a floor so brand-new players still get something.
-local function scaled(profile, mult: number): number
-	return math.floor(mult * math.max(Config.DAILY_MIN_REWARD, profile.stats.bestShow))
+-- "N times your best show-off" (since 2026-12-01 the best of this run: Profiles.rewardBasis), with a floor
+-- so brand-new players still get something.
+local function scaled(session, mult: number): number
+	return math.floor(mult * Profiles.rewardBasis(session))
 end
 RetentionService.scaled = scaled
 
 local function grant(session, mult: number, boost, flat: number?)
-	local amount = scaled(session.profile, mult) + (flat or 0)
-	Profiles.addPower(session, amount)
+	-- A code's flat amount only under the rule before 2026-12-01 (DevFlags.rewardsLegacy).
+	local amount = scaled(session, mult) + (DevFlags.rewardsLegacy and flat or 0)
+	Profiles.addReward(session, amount)
 	if boost then
 		Profiles.addBoost(session, boost.kind, boost.minutes)
 	end
@@ -192,11 +195,11 @@ local function welcomeBack(session)
 		return
 	end
 	local minutes = math.min(away / 60, WELCOME_BACK_MAX_MINUTES)
-	local amount = scaled(profile, minutes * WELCOME_BACK_PER_MINUTE)
+	local amount = scaled(session, minutes * WELCOME_BACK_PER_MINUTE)
 	if amount <= 0 then
 		return
 	end
-	Profiles.addPower(session, amount)
+	Profiles.addReward(session, amount)
 	task.delay(4, function()
 		if Profiles.sessions[session.player] == session then
 			Profiles.notify(session.player, "reward", {

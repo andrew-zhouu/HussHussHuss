@@ -7,8 +7,10 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
+local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Signal = require(ReplicatedStorage.Shared.Signal)
+local Venues = require(ReplicatedStorage.Shared.Venues)
 local Audio = require(script.Parent.Parent.Audio)
 local State = require(script.Parent.Parent.State)
 local Hud = require(script.Parent.Hud)
@@ -28,9 +30,16 @@ local function today(): number
 	return math.floor(os.time() / 86400)
 end
 
+-- What a reward pays: the server's rule (Formulas.rewardBasis: this run's best show-off since 2026-12-01, or
+-- before its first what a full tank would pay at the best venue you may perform at).
 local function scaled(mult: number): number
-	local best = (State.get("counters") or {}).bestShow or 0
-	return math.floor(mult * math.max(Config.DAILY_MIN_REWARD, best))
+	local open = {}
+	for _, venue in Venues.list do
+		if Venues.unlocked(venue, State.data) then
+			table.insert(open, venue)
+		end
+	end
+	return math.floor(mult * Formulas.rewardBasis(State.get("counters"), State.derived(), open))
 end
 
 local function boostText(boost): string

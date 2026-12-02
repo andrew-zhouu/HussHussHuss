@@ -15,6 +15,7 @@ local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
+local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local Audio = require(script.Parent.Parent.Audio)
 local Moves = require(script.Parent.Parent.Moves)
 local State = require(script.Parent.Parent.State)
@@ -121,12 +122,22 @@ local function power(): number
 	return State.get("power") or 0
 end
 
+-- The LOCK IN level a move needs before it can be bought, when this player has not reached it (its tier,
+-- Config.tierOf; ShopService refuses it below), or nil.
+local function tierNeeded(index: number): number?
+	local move = Config.Moves[index]
+	if move and Formulas.tierLocked(move, State.get("rebirths") or 0) then
+		return Config.tierOf(move)
+	end
+	return nil
+end
+
 local function stateOf(index: number): string
 	if index == equipped() then
 		return "equipped"
 	elseif index <= learned() then
 		return "owned"
-	elseif index == learned() + 1 then
+	elseif index == learned() + 1 and not tierNeeded(index) then
 		return "next"
 	end
 	return "locked"
@@ -278,7 +289,7 @@ function render()
 	end
 	local wallet = power()
 	local move = Config.Moves[selected]
-	local signature = table.concat({ tostring(ui), selected, learned(), equipped(), focus, tostring(Windows.gamepad()), tostring(Motion.reduced()), tostring(canBuy(learned() + 1)), tostring(refusal and os.clock() < refusal.untilClock), Format.number(math.max(0, move.cost - wallet)) }, "|")
+	local signature = table.concat({ tostring(ui), selected, learned(), equipped(), State.get("rebirths") or 0, focus, tostring(Windows.gamepad()), tostring(Motion.reduced()), tostring(canBuy(learned() + 1)), tostring(refusal and os.clock() < refusal.untilClock), Format.number(math.max(0, move.cost - wallet)) }, "|")
 	ui.walletValue.Text = Format.number(wallet)
 	if signature == lastRender then
 		return
@@ -299,7 +310,8 @@ function render()
 	ui.line.RichText = true
 	for index, card in ui.cards do
 		local cardState = stateOf(index)
-		card.setState(cardState, { can = canBuy(index), price = Format.number(Config.Moves[index].cost) })
+		local tier = cardState == "locked" and tierNeeded(index)
+		card.setState(cardState, { can = canBuy(index), price = tier and ("LOCK IN " .. tier) or Format.number(Config.Moves[index].cost) })
 		card.setPicked(index == selected)
 		card.setFocus(Windows.gamepad() and index == focus)
 	end
@@ -311,6 +323,8 @@ function render()
 		ui.action.set("button", { color = "purple", icon = "moves", text = "EQUIP" })
 	elseif state == "equipped" then
 		ui.action.set("plate", { tint = "blue", icon = "check", text = "EQUIPPED" })
+	elseif tierNeeded(selected) then
+		ui.action.set("plate", { tint = "dark", icon = "locked", font = "ui", text = "LOCK IN " .. tierNeeded(selected) })
 	else
 		ui.action.set("plate", { tint = "dark", icon = "locked", font = "ui", text = "BUY " .. string.upper(Config.Moves[selected - 1].name) .. " FIRST" })
 	end

@@ -1,5 +1,5 @@
 -- Development switches. Everything here is ignored outside Roblox Studio, except the rollbacks
--- meteorDunkLegacy and showMinLegacy (below), which are honoured everywhere. A pilot switch
+-- meteorDunkLegacy, showMinLegacy and rewardsLegacy (below), which are honoured everywhere. A pilot switch
 -- (tornadoPilot) is ignored outside Studio even when it is true.
 -- (The scripted playtest lives outside the game: node tools/playtest.js)
 
@@ -9,6 +9,12 @@ return {
 	-- (set it here); in a Studio playtest it is also switched for the session with the dev link
 	-- (`server showmin old|new`). Read on the server.
 	showMinLegacy = false,
+
+	-- Since 2026-12-01 a reward is N times the best show-off of THIS run, does not count towards LOCK IN, and a
+	-- code pays no flat amount (Formulas.rewardBasis, RetentionService). The rollback: true restores the rule
+	-- before (the best show-off ever, counted, flat amounts, a floor of Config.DAILY_MIN_REWARD_LEGACY), in every
+	-- game (set it here). Read on the server and the client (the REWARDS window's amounts).
+	rewardsLegacy = false,
 
 	-- Print a simulated greedy-player economy timeline on server start.
 	economySim = false,

@@ -12,7 +12,7 @@ end
 
 -- Individual upgrade tracks -----------------------------------------------------------------------
 function Formulas.lungs(level: number): number
-	return (1 + 0.25 * level) * 1.08 ^ level
+	return (1 + 0.25 * level) * Config.LUNG_POWER_GROWTH ^ level
 end
 
 function Formulas.capacity(level: number): number
@@ -73,8 +73,20 @@ function Formulas.rebirthMult(rebirths: number): number
 	return 1 + rebirths * Config.REBIRTH_MULT_PER_LEVEL
 end
 
+-- HUSS Power to earn in the run after `rebirths` LOCK INs: Config.REBIRTH_REQUIREMENTS, then its last one x
+-- REBIRTH_REQUIREMENT_GROWTH a level.
 function Formulas.rebirthRequirement(rebirths: number): number
-	return Config.REBIRTH_BASE_REQUIREMENT * Config.REBIRTH_REQUIREMENT_GROWTH ^ rebirths
+	local list = Config.REBIRTH_REQUIREMENTS
+	if rebirths < #list then
+		return list[math.max(0, rebirths) + 1]
+	end
+	return list[#list] * Config.REBIRTH_REQUIREMENT_GROWTH ^ (rebirths - #list + 1)
+end
+
+-- Whether a ball or move (a Config.Balls / Config.Moves record) is behind a LOCK IN level this player has not
+-- reached (its tier, Config.tierOf).
+function Formulas.tierLocked(item, rebirths: number): boolean
+	return Config.tierOf(item) > (rebirths or 0)
 end
 
 function Formulas.rankIndex(totalPower: number): number
@@ -199,6 +211,25 @@ function Formulas.previewShow(stats, spent: number, venue)
 		venueMult = venueMult,
 		payout = math.floor(payout),
 	}
+end
+
+-- What a reward is a multiple of (RetentionService, Monetization; the REWARDS window shows the same): the best
+-- show-off of this run (counters.runBest, the profile's stats), or before the run's first one what a full tank
+-- would pay at the best of `venues` (the venues this player may perform at), never less than
+-- Config.DAILY_MIN_REWARD. Since 2026-12-01: a reward sized by the best show-off ever replaced most of a run
+-- after a LOCK IN. DevFlags.rewardsLegacy: that rule (the best show-off ever, at least DAILY_MIN_REWARD_LEGACY).
+function Formulas.rewardBasis(counters, stats, venues): number
+	counters = counters or {}
+	if DevFlags.rewardsLegacy then
+		return math.max(Config.DAILY_MIN_REWARD_LEGACY, counters.bestShow or 0)
+	end
+	local basis = counters.runBest or 0
+	if basis <= 0 and stats then
+		for _, venue in venues or {} do
+			basis = math.max(basis, Formulas.previewShow(stats, stats.capacity, venue).payout)
+		end
+	end
+	return math.max(Config.DAILY_MIN_REWARD, basis)
 end
 
 return Formulas

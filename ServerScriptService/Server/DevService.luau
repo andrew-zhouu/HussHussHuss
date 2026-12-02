@@ -466,6 +466,8 @@ function commands.dump(session)
 		tostring(session.zoneAt) .. (session.trainingZone and "" or (session.zoneAt and " (locked)" or "")), tostring(session.inShowZone)
 	) .. string.format(" | stage %s | run %s", tostring(session.venueAt), Format.number(p.runPower))
 		.. string.format(" | show min %s (%d%% of the bar)", Format.number(s.showMin), Formulas.showMinPercent(s))
+		.. string.format(" | lock-in level %d | run best %s | reward basis %s | cheer refills %d", p.rebirths, Format.number(p.stats.runBest or 0),
+			Format.number(Formulas.rewardBasis(p.stats, s, { Venues.best(p) })), session.cheerRefills or 0)
 	print("[DEV] " .. text)
 	return text
 end
@@ -493,6 +495,23 @@ end
 
 function commands.profile(session)
 	return session.profile
+end
+
+-- crowdbase <venue id> [value]: the venue's thresholdBase (the wow its easiest guest needs) for this server
+-- session only, to compare crowds (decision 14 of 2026-12-01); with no value, only what it is now. The
+-- clients keep Config's value for their own previews.
+function commands.crowdbase(session, venueId, value)
+	local venue = Venues.get(venueId or "party")
+	if not venue then
+		return "no such venue"
+	end
+	if tonumber(value) then
+		venue.thresholdBase = tonumber(value)
+	end
+	local s = session.stats
+	local preview = Formulas.previewShow(s, s.capacity, venue)
+	return string.format("%s thresholdBase %s growth %s | a full tank now (%s) turns %d of %d and pays %s", venue.id, tostring(venue.thresholdBase),
+		tostring(venue.thresholdGrowth), Format.number(s.capacity), preview.inspired, venue.npcCount, Format.number(preview.payout))
 end
 
 function commands.town(session, venueId)
@@ -656,6 +675,12 @@ local function economySim(rebirths: number?)
 			local bought, saving = false, false
 			local nextBall = Config.Balls[profile.ball + 1]
 			local nextMove = Config.Moves[profile.moveMax + 1]
+			if nextBall and Formulas.tierLocked(nextBall, profile.rebirths) then
+				nextBall = nil -- behind a LOCK IN level (ShopService's rule)
+			end
+			if nextMove and Formulas.tierLocked(nextMove, profile.rebirths) then
+				nextMove = nil
+			end
 			local big = {}
 			if nextBall then
 				table.insert(big, { cost = nextBall.cost, apply = function()

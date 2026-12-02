@@ -42,6 +42,7 @@ local function newProfile()
 			fullSends = 0,
 			inspired = 0,
 			bestShow = 0,
+			runBest = 0, -- the best show-off since the last LOCK IN: what rewards are sized by (Formulas.rewardBasis)
 			townLockIns = 0,
 			upgradesBought = 0,
 			cheers = 0,

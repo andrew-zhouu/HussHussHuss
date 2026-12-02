@@ -37,6 +37,13 @@ import copy
 import math
 import sys
 
+# The party's thresholdBase (decision 14: 3 if the in-game check of 2026-12-01 passed, else 6) and the LOCK IN
+# requirements of runs 1 to 8 (re-fitted on 2026-12-01 for Lung Power x1.10 from the second on; decision 8).
+PARTY_BASE = 3
+# (fit_time on the ordinary player to the run lengths of ECONOMY.md section 5: 20:36, 25:31, 29:47, 39:05,
+# 43:38, 48:54, 56:03; rounded to two digits. The proposal as written had 3.5T, 110T, 980T, 5.3Qa, 28Qa, 140Qa, 840Qa.)
+LOCKINS = [6e7, 8.3e12, 3.1e14, 3.9e15, 2.4e16, 1.5e17, 1e18, 8.4e18]
+
 P = dict(
     base_capacity=30,
     upgrades=dict(  # cost(level) = base * growth ** level
@@ -47,33 +54,39 @@ P = dict(
         showmanship=dict(base=200, growth=1.8, max=100),
         focus=dict(base=600, growth=2.2, max=25),
     ),
+    # The economy applied on 2026-12-01 (ECONOMY below, decisions 1 to 8, 10 and 14 of
+    # review/progression/ECONOMY.md); the game before it is BEFORE, further down.
     # (multiplier, cost)
-    balls=[(1, 0), (2, 1200), (4, 1.8e6), (8, 2.6e8), (16, 5.7e9), (35, 1.4e11), (80, 6e12), (180, 2.4e14),
-           (420, 9.6e15), (1000, 4.2e17), (2500, 1.8e19), (7000, 8.4e20)],
+    balls=[(1, 0), (2, 86), (4, 440), (8, 1.8e5), (16, 5.5e6), (35, 3.9e9), (80, 1e11), (180, 4e12),
+           (420, 2.9e13), (1000, 8.1e14), (2500, 5.3e15), (7000, 2.4e16)],
     # (power, wow, cost)
-    moves=[(1, 1, 0), (1.5, 2.5, 420), (2.1, 6, 2.3e5), (3, 15, 4e7), (4.2, 40, 1.7e9), (6, 110, 4.8e10),
-           (8.5, 300, 1.9e12), (12, 900, 8.4e13)],
+    moves=[(1, 1, 0), (1.5, 2.5, 170), (2.1, 6, 6.8e4), (3, 15, 1.3e6), (4.2, 40, 1.4e7), (6, 110, 6.8e8),
+           (8.5, 300, 9.6e11), (12, 900, 1.6e14)],
     move_seconds=[3.4, 3.8, 4.0, 4.4, 4.8, 5.2, 5.4, 6.2],
-    ranks=[0, 150, 3e3, 6e4, 3e6, 1e8, 3e9, 1e11, 4e12, 1.5e14, 6e15],
+    ranks=[0, 150, 3e3, 6e4, 3e6, 9.3e9, 2.2e12, 9.7e13, 8.5e14, 2.2e15, 4.2e17],
     rank_bonus=0.1,
     # Venues, in order. req = all-time HUSS Power to get on the list (kept for good).
     # zone = the training zone you use while playing that venue.
     venues=[
         # walk = seconds from the training zone to the stage and back
         # event = eventMult: the server-wide boost while its whole crowd is locked in (play(events=True))
-        dict(name="party", req=0, mult=1, base=6, growth=1.52, count=42, zone="court", walk=14, event=1.5),
-        dict(name="overtime", req=15000, mult=3, base=860, growth=1.3, count=54, zone="alley", walk=10, event=2),
+        dict(name="party", req=0, mult=1, base=PARTY_BASE, growth=1.118, count=42, zone="court", walk=14, event=1.5),
+        dict(name="overtime", req=11000, mult=3, base=2.4, growth=1.528, count=54, zone="alley", walk=10, event=2),
     ],
     # A venue's whole crowd converted (PartyService.startVenueEvent): TOWN_EVENT_SECONDS of boost, at most
     # once per TOWN_EVENT_COOLDOWN per venue, WHOLE_TOWN_MULT while every venue is locked in at once.
     event_seconds=60, event_cooldown=240, whole_town_mult=3,
     # Training zones: HUSS Energy multiplier at a full lock-in meter, before the Lock-In Focus
-    # upgrade stretches the bonus part. "town" is anywhere that is not a zone.
-    zones=dict(town=1.0, court=1.5, alley=2.0),
+    # upgrade stretches the bonus part. "town" is anywhere that is not a zone (Config.TOWN_HUSS_MULT:
+    # a quarter since 2026-12-01, x1 before).
+    zones=dict(town=0.25, court=1.5, alley=2.0),
     focus_per_level=0.2,  # each Lock-In Focus level adds this much of the zone's bonus again
     focus_gain=1 / 15,  # lock-in meter gained per manual HUSS (five HUSS-HUSS-HUSSes fill it)
     full_bonus=1.25, town_bonus=2,
-    rebirth_base=7.5e10, rebirth_growth=10,
+    lung_growth=1.10,  # Config.LUNG_POWER_GROWTH: Lung Power multiplies a HUSS by this a level (1.08 before 2026-12-01)
+    # HUSS Power to earn in run 1, 2, ... before its LOCK IN (Config.REBIRTH_REQUIREMENTS), then the last one
+    # x rebirth_growth a run. rebirth_base is the first one (kept for the older modes).
+    rebirth_table=list(LOCKINS), rebirth_base=LOCKINS[0], rebirth_growth=3.0,
     triple_every=3, triple_mult=2,
     # SHOW OFF's minimum and a cheer's refill, as shares of the driven tank (Formulas.derive: the
     # tank, or the tank Lung Capacity would give at the Lung Power level if that is smaller).
@@ -82,11 +95,14 @@ P = dict(
     showoff_cooldown=2.5, cheer_cooldown=6, chain_step=0.15, chain_links=5, cheer_bonus=0.04, cheer_max=5, chain_window=25,
     full_fraction=0.995,
     # Rewards (RetentionService): each is a multiple of a best show-off, never less than daily_min.
-    # reward_rule "best_ever" is the game's (the best show-off of any run); "run_best" this run's best;
-    # "now" what a full tank would pay right now. reward_flat: the codes' flat amounts are paid.
-    reward_rule="best_ever", daily_min=60,
-    reward_counts=True, reward_flat=True,  # a reward counts towards the LOCK IN requirement (Profiles.addPower): the game's rule
-    gates={},  # LOCK INs a ball or move asks for before it can be bought: {("move", 6): 1}. None in the game.
+    # reward_rule "this_run" is the game's since 2026-12-01 (this run's best show-off; before its first, what a
+    # full tank would pay); "best_ever" the game's before (the best show-off of any run); "run_best" this run's
+    # best; "now" what a full tank would pay right now. reward_flat: the codes' flat amounts are paid.
+    reward_rule="this_run", daily_min=20,
+    reward_counts=False, reward_flat=False,  # reward_counts: a reward counts towards the LOCK IN requirement (the rule before 2026-12-01)
+    # LOCK INs a ball or move asks for before it can be bought (Config: `lockIn` on the ball or move; ShopService)
+    gates={("move", 5): 1, ("move", 6): 1, ("ball", 6): 1, ("ball", 7): 1, ("move", 7): 2, ("ball", 8): 2,
+           ("ball", 9): 3, ("move", 8): 4, ("ball", 10): 5, ("ball", 11): 6, ("ball", 12): 7},
     passes=set(),  # game passes held: "bigLungs" (Giant Lungs, a tank twice the size) is the one modelled
     daily=[1.5, 2, 3, 4, 6, 8, 15], gifts=[(3, 1), (8, 2), (15, 3), (30, 6), (60, 12)],
     codes=dict(RELEASE=(5, 500), LOCKEDIN=(3, 250), GENKO=(3, 250)),
@@ -104,14 +120,17 @@ CLUB_FIRST_NIGHT = 8
 CLUB_FULL_HOUSE = 45.5
 
 
-def lungs(l): return (1 + 0.25 * l) * 1.08 ** l
+def lungs(l): return (1 + 0.25 * l) * P["lung_growth"] ** l
 def capacity(l): return P["base_capacity"] * (1 + 0.25 * l) * 1.15 ** l
 def auto_rate(l): return 0 if l <= 0 else 0.5 + 0.25 * (l - 1)
 def npc_bonus(l): return 0.03 + 0.003 * l
 def wow_presence(l): return 1 + 0.12 * l
 def conversion(l): return 1 + 0.08 * l
 def focus_boost(l): return 1 + P["focus_per_level"] * l
-def training_mult(zone, l): return 1 + (P["zones"][zone] - 1) * focus_boost(l)
+def training_mult(zone, l):
+    if zone == "town":
+        return P["zones"]["town"]  # flat outside a zone: no meter, no Lock-In Focus stretch (HussService)
+    return 1 + (P["zones"][zone] - 1) * focus_boost(l)
 def cost(u, l): return math.floor(P["upgrades"][u]["base"] * P["upgrades"][u]["growth"] ** l + 0.5)
 
 
@@ -174,8 +193,10 @@ def clock(t):
 
 def refill_seconds(need, mult, taps):
     """Seconds to bank `need` seconds' worth of x1 energy while the lock-in meter climbs from empty
-    to full (multiplier 1 -> mult) and then stays there."""
-    if mult <= 1 or taps <= 0:
+    to full (multiplier 1 -> mult) and then stays there. Below x1 (outside a zone) it is flat."""
+    if mult < 1:
+        return need / mult
+    if mult == 1 or taps <= 0:
         return need
     ramp = 1 / (P["focus_gain"] * taps)  # seconds of tapping to fill the meter
     banked = ramp * (1 + (mult - 1) / 2)  # what the ramp itself is worth
@@ -200,11 +221,11 @@ def simulate(taps=4.5, hours=3.0, rebirths=0, stop_at_lockin=True, permanent=Tru
     lazy           stops tapping once Auto-HUSS exists: no manual HUSSes, so no zone bonus
     """
     if rebirths > 0 and total <= 0:
-        total = P["rebirth_base"] * P["rebirth_growth"] ** (rebirths - 1)  # at least what the last run needed
+        total = requirement(rebirths - 1)  # at least what the last run needed
     st = dict(up={u: 0 for u in P["upgrades"]}, ball=1, move=1, power=0.0, total=total, run=0.0, rebirths=rebirths)
     t, shows, next_report = 0.0, 0, 60
     lines, events, trace = [], {}, []
-    requirement = P["rebirth_base"] * P["rebirth_growth"] ** rebirths
+    need = requirement(rebirths)
     triple = 1 + (P["triple_mult"] - 1) / P["triple_every"]
     current = None
 
@@ -267,9 +288,9 @@ def simulate(taps=4.5, hours=3.0, rebirths=0, stop_at_lockin=True, permanent=Tru
                     log("UNLOCKED %s for good" % other["name"].upper())
         while True:
             big = []
-            if st["ball"] < len(P["balls"]):
+            if st["ball"] < len(P["balls"]) and rebirths >= P["gates"].get(("ball", st["ball"] + 1), 0):
                 big.append((P["balls"][st["ball"]][1], "ball"))
-            if st["move"] < len(P["moves"]):
+            if st["move"] < len(P["moves"]) and rebirths >= P["gates"].get(("move", st["move"] + 1), 0):
                 big.append((P["moves"][st["move"]][2], "move"))
             big.sort()
             bought, saving = False, False
@@ -302,7 +323,7 @@ def simulate(taps=4.5, hours=3.0, rebirths=0, stop_at_lockin=True, permanent=Tru
                 training_mult(zone_override or venue["zone"], s["focus_level"]), fmt(st["run"]),
                 rank_index(st["total"]), "/".join(str(v) for v in st["up"].values())))
             next_report = t + (60 if t < 600 else (300 if t < 3600 else 900))
-        if st["run"] >= requirement and "lockin" not in events:
+        if st["run"] >= need and "lockin" not in events:
             events["lockin"] = t
             events["shows"] = shows
             events["total"] = st["total"]
@@ -806,8 +827,8 @@ def exploits():
     # the end of a run against the average of the next one.
     for r in (0, 1, 2, 3):
         minutes, events = run_minutes(r)
-        requirement = P["rebirth_base"] * P["rebirth_growth"] ** r
-        print("  run %d: %.0f min for %s -> %s/min on average" % (r + 1, minutes, fmt(requirement), fmt(requirement / minutes)))
+        need = requirement(r)
+        print("  run %d: %.0f min for %s -> %s/min on average" % (r + 1, minutes, fmt(need), fmt(need / minutes)))
 
 
 # ---- SHOW OFF's minimum and Lung Capacity ------------------------------------------------------------
@@ -1158,11 +1179,14 @@ def pacing():
         print("   %-9s %s" % ("LOCK IN", " ".join("%7s" % (clock(run["events"]["lockin"]) if "lockin" in run["events"] else ">12h") for run in runs)))
 
 
-# ---- The proposed economy of 2026-12-01 (`economy`) ---------------------------------------------------
-# PROPOSED ON 2026-12-01, NOT IN THE GAME. ReplicatedStorage/Shared/Config.luau is unchanged and so is P
-# above: these values are an overlay that only apply_economy() puts on P, for this process, and only the
-# `economy` mode calls it. Waiting for Andrew's approval. Aim: a first LOCK IN in eight to ten minutes for
-# the ordinary player below, with the moves and balls spread over the runs after it.
+# ---- The economy of 2026-12-01 (`economy`) -------------------------------------------------------------
+# Proposed on 2026-12-01 (review/progression/ECONOMY.md) and APPLIED the same day: P above is the game as
+# applied (the proposal's values, its tiers and rules, Lung Power x1.10 with the requirements from the second
+# LOCK IN re-fitted, the party's easier crowd if decision 14 passed). ECONOMY is the proposal AS WRITTEN (its
+# base numbers: Lung Power x1.08, a HUSS outside a zone x1, the reward rule of before, the party's
+# thresholdBase 6), and BEFORE the game before it; both are overlays that use_economy() puts on P for this
+# process only. Aim: a first LOCK IN in eight to ten minutes for the ordinary player below, with the moves
+# and balls spread over the runs after it.
 ECONOMY = dict(
     balls={2: 86, 3: 440, 4: 1.8e5, 5: 5.5e6, 6: 3.9e9, 7: 1e11, 8: 4e12, 9: 2.9e13, 10: 8.1e14, 11: 5.3e15,
            12: 2.4e16},
@@ -1177,15 +1201,29 @@ ECONOMY = dict(
     gates={("move", 5): 1, ("move", 6): 1, ("ball", 6): 1, ("ball", 7): 1, ("move", 7): 2, ("ball", 8): 2,
            ("ball", 9): 3, ("move", 8): 4, ("ball", 10): 5, ("ball", 11): 6, ("ball", 12): 7},
     ranks=[0, 150, 3e3, 6e4, 3e6, 9.3e9, 2.2e12, 9.7e13, 8.5e14, 2.2e15, 4.2e17],  # title thresholds
+    # what the proposal's base numbers assumed of everything else
+    lung_growth=1.08, town=1.0, party_base=6,
+    rules=dict(reward_rule="best_ever", reward_counts=True, reward_flat=True, daily_min=60),
 )
-# The proposal's rule options, also NOT applied by default (apply_economy(rewards=True, camp=True)).
+# The game before 2026-12-01 (Config as it was), on the same players.
+BEFORE = dict(
+    balls={2: 1200, 3: 1.8e6, 4: 2.6e8, 5: 5.7e9, 6: 1.4e11, 7: 6e12, 8: 2.4e14, 9: 9.6e15, 10: 4.2e17, 11: 1.8e19,
+           12: 8.4e20},
+    moves={2: 420, 3: 2.3e5, 4: 4e7, 5: 1.7e9, 6: 4.8e10, 7: 1.9e12, 8: 8.4e13},
+    ranks=[0, 150, 3e3, 6e4, 3e6, 1e8, 3e9, 1e11, 4e12, 1.5e14, 6e15],
+    party=dict(base=6, growth=1.52), overtime=dict(req=15000, base=860, growth=1.3),
+    rebirth_base=7.5e10, rebirth_growth=10, lung_growth=1.08, town=1.0,
+    rules=dict(reward_rule="best_ever", reward_counts=True, reward_flat=True, daily_min=60),
+)
+# The proposal's rule options (decisions 5 to 7), all applied in P since 2026-12-01; apply_economy(rewards=True,
+# camp=True) puts them on the proposal as written.
 ECONOMY_RULES = dict(
     # A reward is worth N of this run's best show-off (before the run's first: of what a full tank would pay;
     # claim_due), does not count towards LOCK IN, pays no flat code amounts, and is at least 20.
     rewards=dict(reward_rule="this_run", reward_counts=False, reward_flat=False, daily_min=20),
     # A cheer refills the cheerer at most once between two of their own show-offs: cheer_ring(per_show=1).
     cheers=dict(per_show=1),
-    # Stage camping: a HUSS outside a training zone worth a quarter. An option only, not part of the proposal.
+    # Stage camping: a HUSS outside a training zone worth a quarter.
     camp=dict(town=0.25),
 )
 # Three assumed players (assumptions, not measurements):
@@ -1207,7 +1245,8 @@ ECONOMY_FIT = dict(ORDINARY, save=0)  # the player prices are fitted on: ordinar
 FAR = 1e40
 GAME = copy.deepcopy(P)  # the game's tables, to come back to (taken before any command-line override)
 ECONOMY_OVERRIDES = []  # name=value from the command line: applied on top of the proposal
-ECONOMY_NAMES = dict(now="the game today (Config, unchanged)", proposal="the proposal (ECONOMY, not in the game)")
+ECONOMY_NAMES = dict(now="the game as applied on 2026-12-01 (Config)", proposal="the proposal as written (ECONOMY)",
+                     before="the game before 2026-12-01 (BEFORE)")
 
 MOVE_NAMES = ["Basic Crossover", "Spin Cycle", "Ankle Breaker", "Windmill Dunk", "Tornado Handles", "Meteor Dunk",
               "Galaxy Dribble", "ASCENSION"]
@@ -1228,7 +1267,7 @@ def venue_named(name):
 
 
 def apply_economy(rewards=False, camp=False):
-    """The game's tables with the proposal on top (ECONOMY). rewards / camp also apply those rule options."""
+    """The game's tables with the proposal as written on top (ECONOMY). rewards / camp also apply those rule options."""
     restore_game()
     for n, price in ECONOMY["balls"].items():
         P["balls"][n - 1] = P["balls"][n - 1][:-1] + (price,)
@@ -1238,23 +1277,49 @@ def apply_economy(rewards=False, camp=False):
     P["rebirth_growth"] = ECONOMY["lockin_growth"]
     venue_named("overtime")["req"] = ECONOMY["overtime_req"]
     venue_named("party")["growth"] = ECONOMY["party_growth"]
+    venue_named("party")["base"] = ECONOMY["party_base"]
     venue_named("overtime")["base"] = ECONOMY["overtime_base"]
     venue_named("overtime")["growth"] = ECONOMY["overtime_growth"]
     P["gates"] = dict(ECONOMY["gates"])
     P["ranks"] = list(ECONOMY["ranks"])
+    P["lung_growth"] = ECONOMY["lung_growth"]
+    P["zones"]["town"] = ECONOMY["town"]
+    P.update(ECONOMY["rules"])
     if rewards:
         P.update(ECONOMY_RULES["rewards"])
     if camp:
         P["zones"]["town"] = ECONOMY_RULES["camp"]["town"]
 
 
+def apply_before():
+    """The game before 2026-12-01 (BEFORE) on P."""
+    restore_game()
+    for n, price in BEFORE["balls"].items():
+        P["balls"][n - 1] = P["balls"][n - 1][:-1] + (price,)
+    for n, price in BEFORE["moves"].items():
+        P["moves"][n - 1] = P["moves"][n - 1][:-1] + (price,)
+    P["ranks"] = list(BEFORE["ranks"])
+    venue_named("party").update(BEFORE["party"])
+    venue_named("overtime").update(BEFORE["overtime"])
+    P["rebirth_table"] = None
+    P["rebirth_base"], P["rebirth_growth"] = BEFORE["rebirth_base"], BEFORE["rebirth_growth"]
+    P["gates"] = {}
+    P["lung_growth"] = BEFORE["lung_growth"]
+    P["zones"]["town"] = BEFORE["town"]
+    P.update(BEFORE["rules"])
+
+
 def use_economy(name):
-    """"now" = the game's tables; "proposal" = the overlay, with the command line's name=value on top."""
+    """"now" = the game's tables (as applied), with the command line's name=value on top; "proposal" = the
+    proposal as written, the same on top; "before" = the game before 2026-12-01."""
+    if name == "before":
+        apply_before()
+        return
     if name == "now":
         restore_game()
     else:
         apply_economy()
-        set_prices(ECONOMY_OVERRIDES)
+    set_prices(ECONOMY_OVERRIDES)
 
 
 def set_knob(key, value):
@@ -1510,8 +1575,8 @@ def run_lengths(runs, limit, sep=" "):
 
 
 def economy_compare():
-    print("=== A. THE GAME TODAY AND THE PROPOSAL x THREE PLAYERS (nine runs, 14 h at most each) ===")
-    for name in ("now", "proposal"):
+    print("=== A. THE GAME AS APPLIED, THE PROPOSAL AS WRITTEN AND THE GAME BEFORE x THREE PLAYERS (nine runs, 14 h at most each) ===")
+    for name in ("now", "proposal", "before"):
         use_economy(name)
         print("--- %s" % ECONOMY_NAMES[name])
         for who, habits in ECONOMY_PLAYERS:
@@ -1527,7 +1592,7 @@ def economy_compare():
             print("  %-10s runs: %s" % ("", run_lengths(runs, 14)))
             top = max(k[1] for run in runs for k in run["events"] if isinstance(k, tuple) and k[0] == "ball")
             print("  %-10s last ball reached: ball %d at %s" % ("", top, at_text(since_join(runs, ("ball", top)))))
-            if name == "proposal":
+            if name != "before":
                 new, seen = [], set()
                 for run in runs:
                     marks = [(t, k) for k, t in run["events"].items() if isinstance(k, tuple) and k[0] in ("ball", "move") and k not in seen]
@@ -1853,20 +1918,16 @@ def economy_keep():
 
 
 def economy_lungs():
-    global lungs
-    print("=== M. LUNG POWER GROWING x1.10 / x1.12 A LEVEL INSTEAD OF x1.08 (proposal, ordinary, 9 runs, nothing re-fitted) ===")
-    print("    (and the game today at x1.08, for comparison)")
-    original_lungs = lungs
-    try:
-        for name, f in (("proposal", 1.08), ("proposal", 1.10), ("proposal", 1.12), ("now", 1.08)):
-            use_economy(name)
-            lungs = original_lungs if f == 1.08 else (lambda g: (lambda l: (1 + 0.25 * l) * g ** l))(f)
-            runs = economy_chain(ORDINARY, 9, hours=14)
-            print("x%.2f a level%s:" % (f, "" if name == "proposal" else ", the game today"))
-            print("   runs: %s" % run_lengths(runs, 14))
-            print("   tank fill at the end of each run: %s" % " ".join("%.0fs" % r["rows"][-1]["fill"] for r in runs))
-    finally:
-        lungs = original_lungs
+    print("=== M. LUNG POWER GROWING x1.10 / x1.12 A LEVEL INSTEAD OF x1.08 (proposal as written, ordinary, 9 runs, nothing re-fitted) ===")
+    print("    (and the game as applied, x1.10 with its requirements re-fitted, and the game before at x1.08, for comparison)")
+    for name, f in (("proposal", 1.08), ("proposal", 1.10), ("proposal", 1.12), ("now", None), ("before", None)):
+        use_economy(name)
+        if f is not None:
+            P["lung_growth"] = f
+        runs = economy_chain(ORDINARY, 9, hours=14)
+        print("x%.2f a level%s:" % (P["lung_growth"], {"proposal": "", "now": ", the game as applied", "before": ", the game before"}[name]))
+        print("   runs: %s" % run_lengths(runs, 14))
+        print("   tank fill at the end of each run: %s" % " ".join("%.0fs" % r["rows"][-1]["fill"] for r in runs))
 
 
 def economy_camp():
@@ -1949,11 +2010,11 @@ ECONOMY_SECTIONS = dict(compare=economy_compare, first=economy_first, meteor=eco
 
 
 def economy(section=""):
-    """The proposed economy (ECONOMY) against the game today, for the three assumed players. P is the game's
-    again afterwards."""
-    print("ECONOMY: proposed on 2026-12-01, NOT in the game (Config is unchanged); waiting for Andrew's approval.")
+    """The economy of 2026-12-01 as applied (P), against the proposal as written (ECONOMY) and the game before it,
+    for the three assumed players. P is the game's again afterwards."""
+    print("ECONOMY: proposed and applied on 2026-12-01; 'now' is the game as applied (Config), 'proposal' the proposal as written.")
     if ECONOMY_OVERRIDES:
-        print("on top of the proposal: " + " ".join(ECONOMY_OVERRIDES))
+        print("on top of the game and the proposal: " + " ".join(ECONOMY_OVERRIDES))
     names = list(ECONOMY_SECTIONS) if section == "all" else [section or "compare"]
     try:
         for i, name in enumerate(names):

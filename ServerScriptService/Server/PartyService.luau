@@ -261,6 +261,8 @@ function PartyService.tryShowOff(player: Player, options)
 	end
 	local bestBefore = profile.stats.bestShow
 	profile.stats.bestShow = math.max(profile.stats.bestShow, payout)
+	profile.stats.runBest = math.max(profile.stats.runBest or 0, payout) -- rewards are sized by it (Formulas.rewardBasis)
+	session.cheerRefills = 0 -- their own show-off: the next cheer refills them again (onCheer)
 	session.countersDirty = true
 	Profiles.addPower(session, payout)
 	session.busyUntil = endsAt
@@ -393,12 +395,18 @@ local function onCheer(player: Player)
 	session.cheerCooldownUntil = t + Config.CHEER_COOLDOWN
 
 	-- The cheerer catches some of the energy: a share of the driven tank, like SHOW OFF's minimum
-	-- and smaller than it, so that one cheer alone never pays for a show-off.
+	-- and smaller than it, so that one cheer alone never pays for a show-off. Since 2026-12-01 only
+	-- CHEER_REFILLS_PER_SHOW cheers between two of their own show-offs do, so no group of players can
+	-- keep showing off without HUSSing; every cheer still pays the performer's bonus below.
 	local profile, stats = session.profile, session.stats
-	profile.energy = math.min(stats.capacity, profile.energy + stats.drivenCapacity * Config.CHEER_ENERGY_FRACTION)
+	local limit = Config.CHEER_REFILLS_PER_SHOW
+	if limit <= 0 or (session.cheerRefills or 0) < limit then
+		session.cheerRefills = (session.cheerRefills or 0) + 1
+		profile.energy = math.min(stats.capacity, profile.energy + stats.drivenCapacity * Config.CHEER_ENERGY_FRACTION)
+		Profiles.dirty(session, "energy")
+	end
 	profile.stats.cheers += 1
 	session.countersDirty = true
-	Profiles.dirty(session, "energy")
 
 	-- The performer earns a little extra for every player hyping them up.
 	local bonus = math.floor(best.payout * Config.CHEER_BONUS)

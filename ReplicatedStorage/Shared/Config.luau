@@ -31,6 +31,10 @@ Config.FOCUS_DECAY_DELAY = 1.75 -- seconds without a manual HUSS before it start
 Config.FOCUS_DECAY_PER_SECOND = 0.22
 Config.FOCUS_LEAVE_DECAY_PER_SECOND = 0.9 -- outside a zone it is gone in about a second
 Config.FOCUS_BOOST_PER_LEVEL = 0.2 -- each Lock-In Focus level adds this much of a zone's bonus again
+-- A HUSS outside every training zone (on a stage, in the street) is worth this much, Auto-HUSS's too
+-- (HussService.apply). Since 2026-12-01, so that standing on the stage and never leaving it is not the
+-- fastest way to play; 1 is the rule before.
+Config.TOWN_HUSS_MULT = 0.25
 Config.AUTO_TICK = 0.5 -- seconds between auto-HUSS ticks
 
 -- SHOW OFF --------------------------------------------------------------------------------------
@@ -76,8 +80,8 @@ Config.Venues = {
 		color = Color3.fromRGB(255, 70, 170),
 		requirement = nil,
 		powerMult = 1,
-		thresholdBase = 6,
-		thresholdGrowth = 1.52,
+		thresholdBase = 3,
+		thresholdGrowth = 1.118,
 		eventMult = 1.5,
 		bpm = 140,
 	},
@@ -89,10 +93,10 @@ Config.Venues = {
 		crowdNoun = "clubbers",
 		blurb = "The club at the end of Main Street. Performers are by guest list only.",
 		color = Color3.fromRGB(255, 196, 70),
-		requirement = { totalPower = 15000 },
+		requirement = { totalPower = 11000 },
 		powerMult = 3,
-		thresholdBase = 860,
-		thresholdGrowth = 1.3,
+		thresholdBase = 2.4,
+		thresholdGrowth = 1.528,
 		eventMult = 2,
 		bpm = 128,
 	},
@@ -147,10 +151,17 @@ Config.CHEER_BONUS = 0.04 -- performer payout bonus per unique cheering player
 Config.CHEER_MAX = 5
 Config.CHEER_RANGE = 110
 Config.CHEER_ENERGY_FRACTION = 0.15 -- cheering refills this much of the cheerer's driven tank (as SHOWOFF_MIN_FRACTION)
+-- Cheers that refill the cheerer between two of their own show-offs (PartyService.onCheer); later cheers still
+-- pay the performer's bonus. Since 2026-12-01, so that no group can keep showing off without HUSSing; 0 = no
+-- limit, the rule before.
+Config.CHEER_REFILLS_PER_SHOW = 1
 Config.CHEER_COOLDOWN = 6
 
 -- Upgrades --------------------------------------------------------------------------------------
 -- cost(level) = baseCost * growth ^ level
+-- Lung Power's HUSS Energy a level grows by this factor (Formulas.lungs). 1.10 since 2026-12-01 (1.08 before),
+-- so that a full tank does not take minutes to fill late in the game; REBIRTH_REQUIREMENTS are fitted to it.
+Config.LUNG_POWER_GROWTH = 1.1
 Config.Upgrades = {
 	{
 		id = "lungs",
@@ -209,34 +220,42 @@ Config.Upgrades = {
 }
 
 -- Basketballs: a global HUSS multiplier (energy per HUSS and capacity) plus a new look.
--- Prices (here and for the moves) are fitted with tools/balance_sim.py: everything from the third
--- ball on assumes you are performing at OVERTIME (x3) and training in its alley court (x2).
+-- Prices (here and for the moves) and the LOCK IN requirements are the economy of 2026-12-01, fitted with
+-- tools/balance_sim.py (`economy`): the first LOCK IN in eight to ten minutes for an ordinary player.
+-- `lockIn` is the item's tier: the LOCK IN level it needs before it can be bought (none = from the start).
+-- The server refuses the purchase below it (ShopService); BALLS and MOVES show it locked ("LOCK IN 1").
 Config.Balls = {
 	{ id = 1, name = "Worn Rubber", mult = 1, cost = 0, desc = "Found in a bush. It's flat on one side." },
-	{ id = 2, name = "Street Ball", mult = 2, cost = 1200, desc = "Still has grip. Mostly." },
-	{ id = 3, name = "Indoor Leather", mult = 4, cost = 1.8e6, desc = "Never touched asphalt." },
-	{ id = 4, name = "Chrome", mult = 8, cost = 2.6e8, desc = "You can see the party in it." },
-	{ id = 5, name = "Solid Gold", mult = 16, cost = 5.7e9, desc = "Weighs 400 pounds. Great for the lungs." },
-	{ id = 6, name = "Inferno", mult = 35, cost = 1.4e11, desc = "Do not dribble indoors." },
-	{ id = 7, name = "Frostbite", mult = 80, cost = 6e12, desc = "Ice in the veins. And the hands." },
-	{ id = 8, name = "Plasma", mult = 180, cost = 2.4e14, desc = "Technically not a solid." },
-	{ id = 9, name = "Galaxy", mult = 420, cost = 9.6e15, desc = "Contains several small leagues." },
-	{ id = 10, name = "Black Hole", mult = 1000, cost = 4.2e17, desc = "The rim fears it." },
-	{ id = 11, name = "The Sun", mult = 2500, cost = 1.8e19, desc = "Outshines every party in town." },
-	{ id = 12, name = "Pure HUSS", mult = 7000, cost = 8.4e20, desc = "The ball is breathing." },
+	{ id = 2, name = "Street Ball", mult = 2, cost = 86, desc = "Still has grip. Mostly." },
+	{ id = 3, name = "Indoor Leather", mult = 4, cost = 440, desc = "Never touched asphalt." },
+	{ id = 4, name = "Chrome", mult = 8, cost = 1.8e5, desc = "You can see the party in it." },
+	{ id = 5, name = "Solid Gold", mult = 16, cost = 5.5e6, desc = "Weighs 400 pounds. Great for the lungs." },
+	{ id = 6, name = "Inferno", mult = 35, cost = 3.9e9, lockIn = 1, desc = "Do not dribble indoors." },
+	{ id = 7, name = "Frostbite", mult = 80, cost = 1e11, lockIn = 1, desc = "Ice in the veins. And the hands." },
+	{ id = 8, name = "Plasma", mult = 180, cost = 4e12, lockIn = 2, desc = "Technically not a solid." },
+	{ id = 9, name = "Galaxy", mult = 420, cost = 2.9e13, lockIn = 3, desc = "Contains several small leagues." },
+	{ id = 10, name = "Black Hole", mult = 1000, cost = 8.1e14, lockIn = 5, desc = "The rim fears it." },
+	{ id = 11, name = "The Sun", mult = 2500, cost = 5.3e15, lockIn = 6, desc = "Outshines every party in town." },
+	{ id = 12, name = "Pure HUSS", mult = 7000, cost = 2.4e16, lockIn = 7, desc = "The ball is breathing." },
 }
 
 -- Show-off moves: `power` multiplies the payout, `wow` multiplies how many partygoers you reach.
+-- `lockIn` as for the balls.
 Config.Moves = {
 	{ id = 1, name = "Basic Crossover", power = 1, wow = 1, cost = 0, duration = 3.4, desc = "Left. Right. That's it." },
-	{ id = 2, name = "Spin Cycle", power = 1.5, wow = 2.5, cost = 420, duration = 3.8, desc = "Spin until someone notices." },
-	{ id = 3, name = "Ankle Breaker", power = 2.1, wow = 6, cost = 230000, duration = 4.0, desc = "The floor moves. Not you." },
-	{ id = 4, name = "Windmill Dunk", power = 3, wow = 15, cost = 4e7, duration = 4.4, desc = "There is no hoop here. Doesn't matter." },
-	{ id = 5, name = "Tornado Handles", power = 4.2, wow = 40, cost = 1.7e9, duration = 4.8, desc = "Weather warning issued." },
-	{ id = 6, name = "Meteor Dunk", power = 6, wow = 110, cost = 4.8e10, duration = 5.2, desc = "Re-entry from low orbit." },
-	{ id = 7, name = "Galaxy Dribble", power = 8.5, wow = 300, cost = 1.9e12, duration = 5.4, desc = "Each bounce is a star being born." },
-	{ id = 8, name = "ASCENSION", power = 12, wow = 900, cost = 8.4e13, duration = 6.2, desc = "You are no longer at the party. You ARE the party." },
+	{ id = 2, name = "Spin Cycle", power = 1.5, wow = 2.5, cost = 170, duration = 3.8, desc = "Spin until someone notices." },
+	{ id = 3, name = "Ankle Breaker", power = 2.1, wow = 6, cost = 6.8e4, duration = 4.0, desc = "The floor moves. Not you." },
+	{ id = 4, name = "Windmill Dunk", power = 3, wow = 15, cost = 1.3e6, duration = 4.4, desc = "There is no hoop here. Doesn't matter." },
+	{ id = 5, name = "Tornado Handles", power = 4.2, wow = 40, cost = 1.4e7, lockIn = 1, duration = 4.8, desc = "Weather warning issued." },
+	{ id = 6, name = "Meteor Dunk", power = 6, wow = 110, cost = 6.8e8, lockIn = 1, duration = 5.2, desc = "Re-entry from low orbit." },
+	{ id = 7, name = "Galaxy Dribble", power = 8.5, wow = 300, cost = 9.6e11, lockIn = 2, duration = 5.4, desc = "Each bounce is a star being born." },
+	{ id = 8, name = "ASCENSION", power = 12, wow = 900, cost = 1.6e14, lockIn = 4, duration = 6.2, desc = "You are no longer at the party. You ARE the party." },
 }
+
+-- The LOCK IN level a ball or a move needs before it can be bought (its `lockIn`; 0 = none).
+function Config.tierOf(item): number
+	return item and item.lockIn or 0
+end
 
 -- Ranks: earned from all-time HUSS Power. Each rank adds a permanent power bonus and a bigger aura.
 Config.RANK_POWER_BONUS = 0.1
@@ -246,17 +265,19 @@ Config.Ranks = {
 	{ name = "Hooper", need = 3000, color = Color3.fromRGB(90, 200, 255) },
 	{ name = "Locked In", need = 60000, color = Color3.fromRGB(255, 150, 50) },
 	{ name = "Dialed", need = 3e6, color = Color3.fromRGB(255, 90, 90) },
-	{ name = "Certified Bucket", need = 1e8, color = Color3.fromRGB(255, 70, 190) },
-	{ name = "HIM", need = 3e9, color = Color3.fromRGB(190, 110, 255) },
-	{ name = "Unguardable", need = 1e11, color = Color3.fromRGB(110, 255, 230) },
-	{ name = "Mythic Husser", need = 4e12, color = Color3.fromRGB(255, 225, 90) },
-	{ name = "Ascended", need = 1.5e14, color = Color3.fromRGB(255, 255, 255) },
-	{ name = "HUSS GOD", need = 6e15, color = Color3.fromRGB(255, 60, 60) },
+	{ name = "Certified Bucket", need = 9.3e9, color = Color3.fromRGB(255, 70, 190) },
+	{ name = "HIM", need = 2.2e12, color = Color3.fromRGB(190, 110, 255) },
+	{ name = "Unguardable", need = 9.7e13, color = Color3.fromRGB(110, 255, 230) },
+	{ name = "Mythic Husser", need = 8.5e14, color = Color3.fromRGB(255, 225, 90) },
+	{ name = "Ascended", need = 2.2e15, color = Color3.fromRGB(255, 255, 255) },
+	{ name = "HUSS GOD", need = 4.2e17, color = Color3.fromRGB(255, 60, 60) },
 }
 
 -- LOCK IN (rebirth): reset the run for a permanent multiplier and a transformation.
-Config.REBIRTH_BASE_REQUIREMENT = 7.5e10 -- HUSS Power earned in the current run
-Config.REBIRTH_REQUIREMENT_GROWTH = 10
+-- HUSS Power to earn in the run after 0, 1, 2 ... LOCK INs before the next one (Formulas.rebirthRequirement);
+-- after the table, the last one x REBIRTH_REQUIREMENT_GROWTH a level.
+Config.REBIRTH_REQUIREMENTS = { 6e7, 8.3e12, 3.1e14, 3.9e15, 2.4e16, 1.5e17, 1e18, 8.4e18 }
+Config.REBIRTH_REQUIREMENT_GROWTH = 3
 Config.REBIRTH_MULT_PER_LEVEL = 1 -- multiplier = 1 + level * this
 Config.REBIRTH_SCALE_PER_LEVEL = 0.04 -- you get physically bigger
 Config.REBIRTH_SCALE_MAX = 0.6
@@ -270,6 +291,10 @@ Config.Transformations = {
 	{ level = 12, name = "Final Form" },
 }
 
+-- Rewards (daily, drills, gifts, codes, welcome back, Power packs) are N times a best show-off: since
+-- 2026-12-01 the best of THIS run (before its first show-off: what a full tank would pay; Formulas.rewardBasis),
+-- never less than DAILY_MIN_REWARD, and they do not count towards LOCK IN (DevFlags.rewardsLegacy: the rule before,
+-- the best show-off ever, counted, the codes' flat amounts paid and a floor of DAILY_MIN_REWARD_LEGACY).
 -- Daily login streak (7 day cycle). Rewards scale with your best show-off so they always matter.
 Config.DailyRewards = {
 	{ mult = 1.5 },
@@ -280,7 +305,8 @@ Config.DailyRewards = {
 	{ mult = 8 },
 	{ mult = 15, boost = { kind = "power", minutes = 20 } },
 }
-Config.DAILY_MIN_REWARD = 60
+Config.DAILY_MIN_REWARD = 20
+Config.DAILY_MIN_REWARD_LEGACY = 60
 
 -- Daily drills (quests). `goal` scales a little with rebirth level on the server.
 Config.QUESTS_PER_DAY = 3
@@ -304,7 +330,8 @@ Config.PlaytimeGifts = {
 	{ minutes = 60, mult = 12, boost = { kind = "power", minutes = 10 } },
 }
 
--- Promo codes (case-insensitive). mult is "times your best show-off".
+-- Promo codes (case-insensitive). mult is "times your best show-off"; `flat` is paid only under
+-- DevFlags.rewardsLegacy (since 2026-12-01 a code is worth its multiple alone).
 Config.Codes = {
 	RELEASE = { mult = 5, flat = 500 },
 	LOCKEDIN = { mult = 3, flat = 250, boost = { kind = "power", minutes = 10 } },

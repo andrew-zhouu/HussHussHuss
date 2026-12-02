@@ -11,6 +11,22 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-12-01: The economy of 2026-12-01 applied for the release: simulator, and one Studio check of the crowd, tiers and rules
+
+**Build:** `rc-economy` (from `release-candidate` b88cba5) with the economy applied, before its commit. **Kind of evidence:** the offline simulator (`economy`, three assumed players, no rewards, codes or other players), then one Studio playtest of the game place (21:37 to 21:40), driven through the dev link on a fresh profile, nobody at the controls; a compile check of every script; captures of the windows. Not a person, not a phone, not a second player. Console and captures: `review/release/economy/` in the main checkout (not in Git).
+
+- **Simulator, the game as applied** (all three players fill the first tank before the first show-off, as the tutorial now asks): first LOCK IN 5:03 (optimized), 8:32 (ordinary), 12:50 (casual). Meteor Dunk first performed 8:52, 15:49, 23:25. ASCENSION 55:56, 1h38m, 2h30m; the last ball 2h20m, 3h59m, 5h59m. The ordinary player's runs: 8:32, 20:21, 25:46, 29:26, 39:42, 44:17, 48:39, 56:30, 1h23m. With the party's `thresholdBase` at 6 instead of 3 his first LOCK IN is 8:57; the proposal as written gives 9:15, and `economy` reproduces the proposal's and the old game's tables to the second.
+- **Lung Power x1.10 re-fit:** nothing re-fitted, the ordinary player's runs 2 to 9 were 17:47 to 34:43; the LOCK IN requirements from the second on were fitted (`fit_time`) to the proposal's run lengths and rounded to two digits, which gives the runs above. No other value was re-fitted: the first LOCK IN stayed inside eight to ten minutes.
+- **Stage camping** (never leaving the stage) with a HUSS outside a zone at a quarter: first LOCK IN 12:57 for the ordinary player and 6:44 for the optimized one, against 8:32 and 5:03 walking.
+- **Studio, the easier crowd (decision 14):** on a fresh profile, a full first tank at the party with the session's `thresholdBase` at 6 paid 56 and turned 17 of the 42 guests; at 3, 23 of 42 (paying 72, re-hyped by the guests the first test had left HUSSing; 63 alone). The next three, after the ordinary player's purchases (two Lung Power, two Lung Capacity, Street Ball, Spin Cycle): 26, 35 and 42 of 42. The simulator predicted each count. The lead's measure of the game before 2026-12-01 was 5 guests. **Passed:** the base stays at 3.
+- **Studio, prices and tiers:** Street Ball (86) was bought after the second show-off and Spin Cycle (170) after the third. With ball 5, move 4 and 10B HUSS Power at LOCK IN level 0, the server refused both purchases through the real action ("Inferno opens at LOCK IN 1.", "Tornado Handles opens at LOCK IN 1."). BALLS and MOVES showed them locked with "LOCK IN 1" (Plasma and Galaxy Dribble "LOCK IN 2", and so on) on the cards and the big button in the Glaze look and on the buttons in the classic look, read back and captured. After a real LOCK IN both purchases went through and Frostbite showed as the next ball to save for.
+- **Studio, rules:** right after the LOCK IN the reward basis was 642 (a full tank at OVERTIME); the day-one reward paid 963 and the run's HUSS Power stayed at 0, and the basis stayed at 642. Nine HUSSes on the party's stage gained 210, on the court 1,090 (the meter at 0.60): a quarter outside a zone. Every script compiled; no script errors in the console (two asset lines that are not from this change).
+- **Not checked:** the cheer's one refill (needs two players), the Power packs (not on sale), a person's play-through, a phone.
+
+**Result:** passed. The easier crowd stays. What is left is in [[Known Issues]]; [[Verification Status]].
+
+---
+
 ## 2026-12-01: The merged build with SOLAR and GLORY: integration check and crowd-side takes
 
 **Build:** `showoff-advanced`, the main pass on 10ca9fc and the final re-run on eab4d44, which carries both moves' review fixes and the two fixes this check led to. **Kind of evidence:** Studio playtests of the game place built from the main checkout, driven through the dev link by a test agent, nobody at the controls; a compile check of every script; camera, HUD, `ClientFX` and Lighting compared before and after each move; takes and stills with the camera held in the crowd (the performer's own client, cinematics off); frame times sampled over each move; everything at Level01. Not a second client, not a person, no sound.

@@ -1,7 +1,7 @@
 ---
 area: progression
 status: implemented
-updated: 2026-11-25
+updated: 2026-12-01
 sources:
   - ServerScriptService/Server/ShopService.luau
   - ServerScriptService/Server/Cosmetics.luau
@@ -19,7 +19,10 @@ LOCK IN is the game's rebirth: start the training arc over and come back permane
 
 ## What it asks
 
-An amount of HUSS Power **earned in the current run**. The amount grows with every LOCK IN level (`REBIRTH_BASE_REQUIREMENT`, `REBIRTH_REQUIREMENT_GROWTH`).
+An amount of HUSS Power **earned in the current run**. The amount grows with every LOCK IN level. Before 2026-12-01 it was `REBIRTH_BASE_REQUIREMENT` times `REBIRTH_REQUIREMENT_GROWTH` a level.
+
+> [!warning] Built on `rc-economy` (2026-12-01), not on `main`
+> A table for the first eight levels (`REBIRTH_REQUIREMENTS`), then the last one times `REBIRTH_REQUIREMENT_GROWTH` a level (`Formulas.rebirthRequirement`). Rewards no longer count towards it, only show-offs and cheers' bonuses do. **What a LOCK IN opens:** the later balls and moves each need a LOCK IN level before they can be bought (their tier, `lockIn` in `Config`); the first LOCK IN opens Tornado Handles, the Meteor Dunk, Inferno and Frostbite. The windows do not yet name what the next LOCK IN opens (decision 11 of the proposal, later). See [[Balancing]].
 
 ## What it gives
 

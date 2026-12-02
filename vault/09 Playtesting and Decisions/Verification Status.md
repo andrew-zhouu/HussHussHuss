@@ -22,6 +22,7 @@ The running answer to "do we actually know that works?". Update it whenever some
 | The revised economy proposed on 2026-12-01 (the simulator's `ECONOMY` table, not in the game), projected against the game today for three assumed players: first LOCK IN, Meteor Dunk, ASCENSION, the last ball, the first ten minutes, rewards, cheers, stage camping and a converted venue's boost | Simulator only, `economy` mode; a projection, never played ([[Playtest Log]]) | 2026-12-01 |
 | Andrew's seven checks on SHOW OFF's minimum (on `progression-fixes`): the server and the HUD agree to the point (refused and charging at 11, accepted and ready at 12 of a 639K tank); SHOW OFF ready with its payout on a nearly empty bar, seen in captures; FULL SEND still pays; cheering gains nothing from the lower minimum; Giant Lungs sets no trap; ordinary profiles as before; the rollback in place | Simulator (`trap`, `exploits`), two Studio playtests of 2026-12-01, `git grep` of the other branches ([[Playtest Log]]) | 2026-12-01 |
 | On `progression-fixes`, in the game: every script compiles; the trap is there with the rollback on (a show-off refused at 1,200 of a 639K tank) and gone with it off (accepted; SHOW OFF reads ready); a profile whose Lung Capacity is not ahead is refused at 19% and accepted at 20% as before; the in-engine economy simulation gives the reference timeline to the second | A Studio playtest in its own window, driven through the Dev remote; console and interface read back ([[Playtest Log]]) | 2026-12-01 |
+| On `rc-economy`, the economy of 2026-12-01 as applied: every script compiles; a fresh player's full first show-off turns 23 of the party's 42 with the easier crowd (17 without), then 26, 35 and 42; Street Ball and Spin Cycle bought after the second and third show-offs; the server refuses Inferno and Tornado Handles below LOCK IN 1 and sells them after a real LOCK IN; BALLS and MOVES show "LOCK IN n" in both looks; a reward after the LOCK IN does not move the LOCK IN bar; a HUSS on the stage is a quarter of one on the court. The simulator's times are projections | One Studio playtest through the dev link, captures, console; simulator `economy` ([[Playtest Log]]) | 2026-12-01 |
 | Whole-venue lock-in at the club: lights, crowd, extras, signs | Studio capture and dev-link | 2026-11-23 |
 | Players cannot leave the playable area at the roadworks and fences | Walked into them in a playtest | 2026-11-23 |
 | Touch layout: menu and HUSS button do not overlap each other | Forced touch layout in Studio | 2026-11-23 |
@@ -104,6 +105,11 @@ The running answer to "do we actually know that works?". Update it whenever some
 | On a desktop the HUSS Power counter above UPGRADES lays out with no overlaps at desktop, laptop and the Studio viewport, early and late; a real show-off's payout flies into it and its receipt stands beside UPGRADES; no more than four of the player's own HUSS words and numbers are on screen at once; HUSS POP-UPS off survives a save and reload and leaves toasts and the payout alone; both venues' pads are built by one function, their top faces at five different heights with no other part's top level with any of them; SHOP is more than twice as wide as each other menu button on a desktop and on the phone preset | The UI lab's overlap check, recordings read frame by frame, counts and a save and reload read from the running game, stills, in Studio | 2026-12-01 |
 
 ## Not verified
+
+**The economy of 2026-12-01** (on `rc-economy`; [[Balancing]])
+
+- The first LOCK IN in eight to ten minutes: simulated only. Nobody has played the new economy from a fresh profile to its first LOCK IN, in Studio or as a person.
+- The cheer's one refill between show-offs (two players), the Power packs (not on sale), a phone.
 
 **SHOW OFF's minimum on the driven tank** (2026-11-30, on `progression-fixes`; [[Balancing]])
 
