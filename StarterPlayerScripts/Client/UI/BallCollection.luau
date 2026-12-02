@@ -24,6 +24,7 @@ local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
+local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local Audio = require(script.Parent.Parent.Audio)
 local State = require(script.Parent.Parent.State)
 local Art = require(script.Parent.Art)
@@ -116,16 +117,32 @@ local function power(): number
 	return State.get("power") or 0
 end
 
+-- The LOCK IN level a ball needs before it can be bought, when this player has not reached it (its tier,
+-- Config.tierOf; ShopService refuses it below), or nil.
+local function tierNeeded(index: number): number?
+	local ball = Config.Balls[index]
+	if ball and Formulas.tierLocked(ball, State.get("rebirths") or 0) then
+		return Config.tierOf(ball)
+	end
+	return nil
+end
+
 local function stateOf(index: number): string
 	local best = owned()
 	if index < best then
 		return "owned"
 	elseif index == best then
 		return "inHand"
-	elseif index == best + 1 then
+	elseif index == best + 1 and not tierNeeded(index) then
 		return "next"
 	end
 	return "locked"
+end
+
+-- What a locked card's strip says: its tier ("LOCK IN 1") while that is what holds it back, else its price.
+local function lockedPrice(index: number): string
+	local tier = tierNeeded(index)
+	return tier and ("LOCK IN " .. tier) or Format.number(Config.Balls[index].cost)
 end
 
 local function canBuy(index: number): boolean
@@ -649,7 +666,7 @@ function render()
 	local best = owned()
 	local wallet = power()
 	-- Nothing visible changed (a power tick that crosses no price): only the wallet.
-	local signature = table.concat({ tostring(ui), best, selected, view, gridFocus, tostring(Windows.gamepad()), tostring(Motion.reduced()), tostring(canBuy(best + 1)), tostring(refusal and os.clock() < refusal.untilClock), next(ui.cards) and "c" or "-", next(ui.grid) and "g" or "-", Format.number(math.max(0, (Config.Balls[selected] and Config.Balls[selected].cost or 0) - wallet)) }, "|")
+	local signature = table.concat({ tostring(ui), best, State.get("rebirths") or 0, selected, view, gridFocus, tostring(Windows.gamepad()), tostring(Motion.reduced()), tostring(canBuy(best + 1)), tostring(refusal and os.clock() < refusal.untilClock), next(ui.cards) and "c" or "-", next(ui.grid) and "g" or "-", Format.number(math.max(0, (Config.Balls[selected] and Config.Balls[selected].cost or 0) - wallet)) }, "|")
 	if signature == lastRender then
 		ui.walletValue.Text = Format.number(wallet)
 		return
@@ -661,13 +678,13 @@ function render()
 	ui.meter.frame.Position = UDim2.fromOffset(m.x - (best >= COUNT and m.completeShift or 0), m.y)
 	for index, card in ui.cards do
 		local state = stateOf(index)
-		card.setState(state, { can = canBuy(index), price = Format.number(Config.Balls[index].cost), featured = index == selected })
+		card.setState(state, { can = canBuy(index), price = state == "locked" and lockedPrice(index) or Format.number(Config.Balls[index].cost), featured = index == selected })
 		card.setPicked(index == selected)
 		card.setFocus(index == selected and view == "show" and Windows.gamepad())
 	end
 	for index, card in ui.grid do
 		local state = stateOf(index)
-		card.setState(state, { can = canBuy(index), price = Format.number(Config.Balls[index].cost) })
+		card.setState(state, { can = canBuy(index), price = state == "locked" and lockedPrice(index) or Format.number(Config.Balls[index].cost) })
 		card.setPicked(index == selected)
 		card.setFocus(index == gridFocus and view == "grid" and Windows.gamepad())
 	end
@@ -685,6 +702,8 @@ function render()
 		ui.action.set("plate", { tint = "white", icon = "check", text = "OWNED" })
 	elseif state == "inHand" then
 		ui.action.set("plate", { tint = "blue", text = "IN YOUR HANDS" })
+	elseif tierNeeded(selected) then
+		ui.action.set("plate", { tint = "dark", icon = "locked", font = "ui", text = "LOCK IN " .. tierNeeded(selected) })
 	else
 		ui.action.set("plate", { tint = "dark", icon = "locked", font = "ui", text = "BUY " .. string.upper(Config.Balls[selected - 1].name) .. " FIRST" })
 	end

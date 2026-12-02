@@ -47,7 +47,10 @@ function HussService.apply(session, count: number, manual: boolean): number
 	session.lastHussClock = now
 
 	local focusMult = 1 + session.focus * (session.focusCap - 1)
-	local gain = units * stats.energyPerHuss * focusMult
+	-- Outside every training zone a HUSS (Auto-HUSS's too) is worth Config.TOWN_HUSS_MULT, since 2026-12-01;
+	-- the client predicts the same (HussController.placeMult).
+	local placeMult = session.zoneAt and 1 or Config.TOWN_HUSS_MULT
+	local gain = units * stats.energyPerHuss * focusMult * placeMult
 	local newEnergy = math.min(stats.capacity, profile.energy + gain)
 	local gained = newEnergy - profile.energy
 	profile.energy = newEnergy

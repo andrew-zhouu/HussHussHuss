@@ -200,6 +200,16 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 
 **The Glaze VENUES window's rows scroll sideways when they hold more than fit**, but nothing yet says there is more past the edge besides the scroll bar. *Studio, stand-in venues, 2026-11-25.*
 
+**Standing on the stage still wins the first run** (`rc-economy`, 2026-12-01): the quarter outside a zone (`TOWN_HUSS_MULT`) is off for the launch because nothing on screen explains it, so the ordinary player who never leaves the stage reaches the first LOCK IN at 5:42 against 8:32 walking (simulator). To switch it on, first make it visible (the proposal's "x4 here" on the zones, the tutorial) and apply it in the HUD's Auto HUSS tab (`Hud`, `mobile.autoRate`), which ignores it. *Simulator and code, 2026-12-01.* See [[Balancing]].
+
+**The cheer's one refill between show-offs was not checked with two real players** (`rc-economy`, 2026-12-01): the rule is read from the code and was simulated, never played. *2026-12-01.*
+
+**Two titles now come a run before the item they were placed with** (`rc-economy`, 2026-12-01). The title thresholds were fitted to the proposal's runs; with Lung Power at 1.10 and the requirements re-fitted, the ordinary player reaches Ascended at 1h19m (run 4), before ASCENSION (1h38m, run 5), and HUSS GOD at 3h20m (run 7), before Pure HUSS (3h59m, run 8). The other four stay where the proposal put them. *Simulator, 2026-12-01.*
+
+**Nothing names what the next LOCK IN opens** besides the locked items' "LOCK IN n" in BALLS and MOVES: the LOCK IN window and the goal card say nothing of the new tier (decision 11 of the economy proposal, left for later). *2026-12-01.*
+
+**A profile that already owns a ball or move above its tier keeps it.** The tier is checked only when buying the next one. No saved profiles outside Studio are known. *From the code, 2026-12-01.*
+
 ## In the tooling
 
 **`tools/lab/sight.py` can pick the previous frame's camera from a keys file.** A key time rounded to five decimals can fall just after its frame, so that frame is checked with the camera before it. Found by two agents in the concept round of 2026-11-30, who wrote exact frame times in their own keys files; the tool itself is unchanged. *2026-11-30.*

@@ -395,18 +395,21 @@ builders.balls = function()
 	local function refresh()
 		local owned = State.get("ball")
 		local power = State.get("power")
+		local rebirths = State.get("rebirths") or 0
 		for _, entry in rows do
 			local id = entry.ball.id
+			-- Behind a LOCK IN level not reached yet (its tier; ShopService refuses it): locked, saying which.
+			local tier = Formulas.tierLocked(entry.ball, rebirths) and Config.tierOf(entry.ball) or nil
 			if id <= owned then
 				Kit.setItemTone(entry.frame, id == owned and "equipped" or "owned")
 				Kit.setChunky(entry.button, { Text = id == owned and "IN HAND" or "OWNED", Icon = "check", Color = id == owned and "blue" or "grey", Enabled = true })
 				entry.button.Active = false
-			elseif id == owned + 1 then
+			elseif id == owned + 1 and not tier then
 				Kit.setItemTone(entry.frame, "cream")
 				Kit.setChunky(entry.button, { Text = Format.number(entry.ball.cost), Icon = "power", Color = "green", Enabled = power >= entry.ball.cost })
 			else
 				Kit.setItemTone(entry.frame, "locked")
-				Kit.setChunky(entry.button, { Text = Format.number(entry.ball.cost), Icon = "locked", Enabled = false })
+				Kit.setChunky(entry.button, { Text = tier and ("LOCK IN " .. tier) or Format.number(entry.ball.cost), Icon = "locked", Enabled = false })
 			end
 		end
 	end
@@ -446,8 +449,10 @@ builders.moves = function()
 		local max = State.get("moveMax")
 		local equipped = State.get("move")
 		local power = State.get("power")
+		local rebirths = State.get("rebirths") or 0
 		for _, entry in rows do
 			local id = entry.move.id
+			local tier = Formulas.tierLocked(entry.move, rebirths) and Config.tierOf(entry.move) or nil
 			if id == equipped then
 				Kit.setItemTone(entry.frame, "equipped")
 				Kit.setChunky(entry.button, { Text = "EQUIPPED", Icon = "check", Color = "blue", Enabled = true })
@@ -455,12 +460,12 @@ builders.moves = function()
 			elseif id <= max then
 				Kit.setItemTone(entry.frame, "owned")
 				Kit.setChunky(entry.button, { Text = "EQUIP", Icon = "moves", Color = "purple", Enabled = true })
-			elseif id == max + 1 then
+			elseif id == max + 1 and not tier then
 				Kit.setItemTone(entry.frame, "cream")
 				Kit.setChunky(entry.button, { Text = Format.number(entry.move.cost), Icon = "power", Color = "green", Enabled = power >= entry.move.cost })
 			else
 				Kit.setItemTone(entry.frame, "locked")
-				Kit.setChunky(entry.button, { Text = Format.number(entry.move.cost), Icon = "locked", Enabled = false })
+				Kit.setChunky(entry.button, { Text = tier and ("LOCK IN " .. tier) or Format.number(entry.move.cost), Icon = "locked", Enabled = false })
 			end
 		end
 	end
@@ -1185,10 +1190,11 @@ function Panels.init()
 		end
 		-- What HUSS Power could buy keeps still ("buy"); LOCK IN ready is a moment to take, its bubble pings.
 		Hud.setMenuDot("upgrades", affordable > 0, tostring(affordable), "buy")
+		local rebirths = State.get("rebirths") or 0
 		local nextBall = Config.Balls[State.get("ball") + 1]
-		Hud.setMenuDot("balls", nextBall ~= nil and power >= nextBall.cost, nil, "buy")
+		Hud.setMenuDot("balls", nextBall ~= nil and not Formulas.tierLocked(nextBall, rebirths) and power >= nextBall.cost, nil, "buy")
 		local nextMove = Config.Moves[State.get("moveMax") + 1]
-		Hud.setMenuDot("moves", nextMove ~= nil and power >= nextMove.cost, nil, "buy")
+		Hud.setMenuDot("moves", nextMove ~= nil and not Formulas.tierLocked(nextMove, rebirths) and power >= nextMove.cost, nil, "buy")
 		Hud.setMenuDot("lockin", (State.get("runPower") or 0) >= Formulas.rebirthRequirement(State.get("rebirths") or 0), nil, "claim")
 	end
 	for _, key in { "power", "upgrades", "ball", "moveMax", "rebirths", "runPower" } do

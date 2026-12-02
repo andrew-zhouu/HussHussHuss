@@ -1,7 +1,7 @@
 ---
 area: progression
 status: implemented
-updated: 2026-11-23
+updated: 2026-12-01
 sources:
   - ReplicatedStorage/Shared/TrainingZones.luau
   - ServerScriptService/Server/HussService.luau
@@ -16,6 +16,9 @@ sources:
 ## The rule
 
 **Venues multiply the HUSS Power a show-off pays. Training zones multiply the HUSS Energy you bring to it.** Anywhere that is not a zone, a HUSS is worth its plain value.
+
+> [!warning] Built on `rc-economy` (2026-12-01), not on `main`
+> Anywhere that is not a zone a HUSS is worth `TOWN_HUSS_MULT` of its plain value, Auto-HUSS's too. The economy of 2026-12-01 proposed a quarter, so that standing on the stage is not the fastest way to play; it is off (1) for the launch because nothing on screen explains it ([[Known Issues]]); [[HUSS Energy]], [[Balancing]].
 
 | Zone | Where | To earn it |
 | --- | --- | --- |

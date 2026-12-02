@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local DevFlags = require(ReplicatedStorage.Shared.DevFlags)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -187,7 +188,9 @@ function Profiles.refreshUnlocks(session, announce: boolean?)
 	end
 end
 
-function Profiles.addPower(session, amount: number)
+-- `toRun` false: the HUSS Power does not count towards the LOCK IN requirement (rewards since 2026-12-01,
+-- Profiles.addReward). It still counts towards titles and venues (all-time).
+function Profiles.addPower(session, amount: number, toRun: boolean?)
 	if amount <= 0 or amount ~= amount then
 		return
 	end
@@ -195,7 +198,9 @@ function Profiles.addPower(session, amount: number)
 	local rankBefore = session.stats.rankIndex
 	profile.power += amount
 	profile.totalPower += amount
-	profile.runPower += amount
+	if toRun ~= false then
+		profile.runPower += amount
+	end
 	Profiles.dirty(session, "power", "totalPower", "runPower")
 	if Formulas.rankIndex(profile.totalPower) ~= rankBefore then
 		Profiles.recompute(session)
@@ -203,6 +208,30 @@ function Profiles.addPower(session, amount: number)
 		session.publicDirty = true
 	end
 	Profiles.refreshUnlocks(session, true)
+end
+
+-- What this player's rewards are multiples of right now (Formulas.rewardBasis). Before the run's first
+-- show-off it is what a full tank would pay, and the first reward claimed fixes it there (as this run's best),
+-- so that spending one reward does not raise the next.
+function Profiles.rewardBasis(session): number
+	local profile = session.profile
+	local open = {}
+	for _, venue in Venues.list do
+		if Venues.unlocked(venue, profile) then
+			table.insert(open, venue)
+		end
+	end
+	local basis = Formulas.rewardBasis(profile.stats, session.stats, open)
+	if not DevFlags.rewardsLegacy and (profile.stats.runBest or 0) <= 0 then
+		profile.stats.runBest = basis
+		session.countersDirty = true
+	end
+	return basis
+end
+
+-- A reward's HUSS Power: since 2026-12-01 it does not count towards LOCK IN (DevFlags.rewardsLegacy: it does).
+function Profiles.addReward(session, amount: number)
+	Profiles.addPower(session, amount, DevFlags.rewardsLegacy == true)
 end
 
 function Profiles.addBoost(session, kind: string, minutes: number)
@@ -331,6 +360,7 @@ local function onPlayerAdded(player: Player)
 		busyUntil = 0,
 		showCooldownUntil = 0,
 		cheerCooldownUntil = 0,
+		cheerRefills = 0, -- cheers that refilled this player since their own last show-off (Config.CHEER_REFILLS_PER_SHOW)
 		beat = 0,
 		lastBeatClock = 0,
 		lastSave = os.clock(),

@@ -1,7 +1,7 @@
 ---
 area: progression
 status: implemented
-updated: 2026-11-30
+updated: 2026-12-01
 sources:
   - ServerScriptService/Server/HussService.luau
   - StarterPlayerScripts/Client/HussController.luau
@@ -21,6 +21,9 @@ Each HUSS is worth a base amount multiplied by:
 - the **ball** and the **LOCK IN level** (one combined multiplier that also scales capacity)
 - any **energy pass or timed boost**
 - the **lock-in meter**, if the player is training in a zone. See [[Training Zones]]
+
+> [!warning] Built on `rc-economy` (2026-12-01), not on `main`
+> Outside every training zone (on a stage, in the street) a HUSS is worth `TOWN_HUSS_MULT`, Auto-HUSS's too: 1 for the launch, the proposal's quarter left off until something on screen explains it; in a zone, earned or not, it is as above (`HussService.apply`). The client predicts the bar with the same test of where the player stands (`HussController.placeMult`). Lung Power grows by `LUNG_POWER_GROWTH` a level (1.10; 1.08 before). Why, and the rest of that economy: [[Balancing]].
 
 Energy stops at **capacity**, which grows with the Lung Capacity upgrade, the ball and the LOCK IN level. The combined result is computed in `Formulas.derive`.
 

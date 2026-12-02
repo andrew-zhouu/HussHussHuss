@@ -62,6 +62,10 @@ local function buyBall(session)
 	if not nextBall then
 		return false, "You already have the best ball in existence."
 	end
+	-- Its tier: a LOCK IN level to reach first (Config.tierOf). Decided here, never only in the windows.
+	if Formulas.tierLocked(nextBall, profile.rebirths) then
+		return false, string.format("%s opens at LOCK IN %d.", nextBall.name, Config.tierOf(nextBall))
+	end
 	if profile.power < nextBall.cost then
 		return false, "Not enough HUSS Power - go show off!"
 	end
@@ -78,6 +82,9 @@ local function buyMove(session)
 	local nextMove = Config.Moves[profile.moveMax + 1]
 	if not nextMove then
 		return false, "You know every move there is."
+	end
+	if Formulas.tierLocked(nextMove, profile.rebirths) then
+		return false, string.format("%s opens at LOCK IN %d.", nextMove.name, Config.tierOf(nextMove))
 	end
 	if profile.power < nextMove.cost then
 		return false, "Not enough HUSS Power - go show off!"
@@ -125,6 +132,8 @@ local function rebirth(session)
 	profile.ball = 1
 	profile.move = 1
 	profile.moveMax = 1
+	profile.stats.runBest = 0 -- a new run: rewards are sized by its show-offs (Formulas.rewardBasis)
+	session.countersDirty = true
 	session.focus = 0
 	Profiles.dirty(session, "power", "runPower", "energy", "upgrades", "ball", "move", "moveMax", "rebirths", "focus")
 	Profiles.recompute(session)

@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Signal = require(ReplicatedStorage.Shared.Signal)
+local WorldSpec = require(ReplicatedStorage.Shared.WorldSpec)
 local Audio = require(script.Parent.Audio)
 local CharacterFX = require(script.Parent.CharacterFX)
 local State = require(script.Parent.State)
@@ -37,6 +38,17 @@ local tokenClock = os.clock()
 local holds = 0 -- number of inputs currently holding HUSS
 local holdTimer = 0
 local lastFullNotice = 0
+
+-- Outside every training zone a HUSS is worth Config.TOWN_HUSS_MULT (since 2026-12-01): the server's rule
+-- (HussService.apply), with the same test of where you stand, so the bar predicts what the server will say.
+function HussController.placeMult(): number
+	local character = localPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") and WorldSpec.trainingZoneAt(root.Position) then
+		return 1
+	end
+	return Config.TOWN_HUSS_MULT
+end
 
 -- The rhythm: every third HUSS in a row is the big one.
 local function nextBeat(clock: number): (boolean, number)
@@ -78,7 +90,7 @@ function HussController.tap(): boolean
 	tokens -= 1
 	local triple, beat = nextBeat(clock)
 	local focusMult = 1 + (State.get("focus") or 0) * ((State.get("focusCap") or 1) - 1)
-	local gain = derived.energyPerHuss * (triple and Config.TRIPLE_MULT or 1) * focusMult
+	local gain = derived.energyPerHuss * (triple and Config.TRIPLE_MULT or 1) * focusMult * HussController.placeMult()
 	State.predictEnergy(gain)
 	pending += 1
 	perform(gain, triple, beat)
@@ -122,7 +134,7 @@ local function onEnergy(new: number, old: number?, predicted: boolean?)
 		return
 	end
 	local focusMult = 1 + (State.get("focus") or 0) * ((State.get("focusCap") or 1) - 1)
-	local each = derived.energyPerHuss * focusMult
+	local each = derived.energyPerHuss * focusMult * HussController.placeMult()
 	local gain = new - old
 	local count = math.floor(gain / each + 0.5)
 	if count < 1 and new >= derived.capacity then

@@ -57,8 +57,9 @@ local function grantProduct(session, product): string
 		Profiles.addBoost(session, product.boost.kind, product.boost.minutes)
 		return string.format("2x %s for %d minutes", product.boost.kind == "power" and "HUSS Power" or "HUSS Energy", product.boost.minutes)
 	elseif product.showMult then
-		local amount = math.floor(product.showMult * math.max(Config.DAILY_MIN_REWARD, profile.stats.bestShow))
-		Profiles.addPower(session, amount)
+		-- Sized like the rewards (Profiles.rewardBasis: this run's best show-off since 2026-12-01).
+		local amount = math.floor(product.showMult * Profiles.rewardBasis(session))
+		Profiles.addReward(session, amount)
 		return "+" .. Format.number(amount) .. " HUSS Power"
 	elseif product.serverMinutes then
 		PartyService.startServerHype(product.serverMinutes, session.player.DisplayName)
