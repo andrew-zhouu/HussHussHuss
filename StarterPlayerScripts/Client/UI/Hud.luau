@@ -865,7 +865,13 @@ end
 -- the button's bubble; the tab only says there is something to take (Andrew, 2026-11-30: "CLAIM! instead of 7 TO
 -- CLAIM!"). It rides the face when the button is pressed.
 function mobile.noteHang(cell: Vector2): number
-	return math.floor(GLAZE.noteTab.hang * cell.Y / GLAZE.noteTab.reference + 0.5)
+	local spec = GLAZE.noteTab
+	local k = cell.Y / spec.reference
+	-- On a smaller button the tab keeps its readable minimum (textMin) while the button shrinks: it hangs lower, so
+	-- it covers no more of the button than it does at the reference size, the lip and not the label (QA, 2026-12-01:
+	-- CLAIM! over REWARDS on a tablet).
+	local height = math.max(spec.textMin, math.floor(spec.text * k + 0.5)) + (spec.height - spec.text)
+	return math.max(math.floor(spec.hang * k + 0.5), height - math.floor((spec.height - spec.hang) * k + 0.5))
 end
 
 function mobile.attachNote(name: string, button: GuiObject, cell: Vector2)
@@ -1617,10 +1623,24 @@ end
 -- other could not be read).
 local bannerDismiss = nil
 Hud.onBanner = nil -- called as a banner starts (the payout's receipt makes way)
+Hud.queueBanner = nil -- set by Notifications: function(show) puts a held banner in its announcement queue
+-- A card that takes the centre (a venue unlock: VenueUI.celebrate) sends the banner on screen off first.
+function Hud.clearBanner()
+	if bannerDismiss then
+		bannerDismiss(0.12)
+	end
+end
 function Hud.banner(title: string, subtitle: string?, color: Color3?, duration: number?)
 	-- Glaze: never over an open window. (Server notices wait in Notifications' queue; this catches the
-	-- client's own, such as the tutorial's last banner.)
+	-- client's own, such as the tutorial's last banner.) It waits in that same queue, so it takes its turn with
+	-- the cards and banners that waited for the window too, instead of landing on one of them.
 	if Theme.look == "glaze" and Hud.windowOpen then
+		if Hud.queueBanner then
+			Hud.queueBanner(function()
+				Hud.banner(title, subtitle, color, duration)
+			end)
+			return
+		end
 		task.spawn(function()
 			repeat
 				task.wait(0.1)

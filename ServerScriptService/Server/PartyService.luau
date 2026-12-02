@@ -400,9 +400,12 @@ local function onCheer(player: Player)
 	-- keep showing off without HUSSing; every cheer still pays the performer's bonus below.
 	local profile, stats = session.profile, session.stats
 	local limit = Config.CHEER_REFILLS_PER_SHOW
+	local refilled = false -- the cheerer's toast mentions energy only when some came (Notifications)
 	if limit <= 0 or (session.cheerRefills or 0) < limit then
 		session.cheerRefills = (session.cheerRefills or 0) + 1
+		local before = profile.energy
 		profile.energy = math.min(stats.capacity, profile.energy + stats.drivenCapacity * Config.CHEER_ENERGY_FRACTION)
+		refilled = profile.energy > before
 		Profiles.dirty(session, "energy")
 	end
 	profile.stats.cheers += 1
@@ -419,6 +422,7 @@ local function onCheer(player: Player)
 		fromName = player.DisplayName,
 		to = best.performer.UserId,
 		bonus = bonus,
+		energy = refilled,
 	})
 end
 

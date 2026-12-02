@@ -95,6 +95,46 @@ local function guideButton(name: string, parent: GuiObject, width: number, heigh
 	end)
 end
 
+-- A venue's state plate shares its row with YOU ARE HERE or GUIDE ME: its words at their size, or smaller until they
+-- fit beside its icon (QA, 2026-12-01: a phone's OPEN TO EVERYONE ran past the plate's edge). Measured from what is
+-- drawn (the words' width on screen against the plate's), a step at a time: one smaller while they overflow, one
+-- larger, up to their own size, only while that clearly fits (so it never swings between two sizes).
+local PLATE_PAD = 3 -- design pixels kept clear inside each end (the outline)
+local PLATE_GAP = 7 -- between the icon and the words (Glaze.statePlate)
+local PLATE_MIN = 10
+local function plateFitter(plate: GuiObject, label: TextLabel, base: number): () -> ()
+	local pending = false -- a new size is set and not drawn yet: its width is not known
+	local glyph = label.Parent and label.Parent:FindFirstChild("Glyph") :: GuiObject?
+	local function fit()
+		local k = plate.AbsoluteSize.Y / STYLE.venue.rowHeight
+		local width = label.AbsoluteSize.X
+		if pending or k <= 0 or width <= 0 or label.Text == "" then
+			return
+		end
+		local icon = (glyph and glyph.Visible) and glyph.AbsoluteSize.X or 0
+		local room = plate.AbsoluteSize.X - icon - (PLATE_GAP + 2 * PLATE_PAD) * k
+		local size = label.TextSize
+		if width > room and size > PLATE_MIN then
+			size = math.max(PLATE_MIN, math.min(size - 1, math.floor(size * room / width)))
+		elseif size < base and width * (size + 1) / size < room * 0.98 then
+			size += 1
+		end
+		if size ~= label.TextSize then
+			pending = true
+			label.TextSize = size
+			task.delay(0.3, function()
+				pending = false
+			end)
+		end
+	end
+	label:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		pending = false
+		fit()
+	end)
+	plate:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	return fit
+end
+
 local function setGuide(button, guiding: boolean)
 	Kit.setChunky(button, { Text = guiding and "GUIDING" or "GUIDE ME", Color = guiding and "orange" or "blue" })
 end
@@ -131,8 +171,9 @@ local function venueCard(ctx, venue, index: number, slot)
 	local row = Kit.frame({ Name = "State", Position = UDim2.fromOffset(12, S.row - 4), Size = UDim2.new(1, -24, 0, S.rowHeight + 6), ZIndex = z + 6, Parent = face })
 	local list = Kit.list(row, Enum.FillDirection.Horizontal, 10, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Top)
 	list.HorizontalFlex = Enum.UIFlexAlignment.Fill
-	local listPlate, _, setListPlate = Glaze.statePlate({ Name = "List", Size = UDim2.new(0, 100, 0, S.rowHeight), Kind = "list", Icon = "check", IconSize = 24, Text = "", TextSize = size(14), ZIndex = z + 6, Parent = row })
+	local listPlate, listLabel, setListPlate = Glaze.statePlate({ Name = "List", Size = UDim2.new(0, 100, 0, S.rowHeight), Kind = "list", Icon = "check", IconSize = 24, Text = "", TextSize = size(14), ZIndex = z + 6, Parent = row })
 	listPlate.LayoutOrder = 1
+	local fitList = plateFitter(listPlate, listLabel, size(14))
 	local herePlate = Glaze.statePlate({ Name = "Here", Size = UDim2.new(0, 100, 0, S.rowHeight), Kind = "here", Icon = "star", IconSize = 24, Text = "YOU ARE HERE", TextSize = size(14), ZIndex = z + 6, Parent = row })
 	herePlate.LayoutOrder = 2
 	local req = Kit.frame({ Name = "Requirement", Size = UDim2.new(0, 100, 0, S.rowHeight), LayoutOrder = 1, ZIndex = z + 6, Parent = row })
@@ -157,6 +198,7 @@ local function venueCard(ctx, venue, index: number, slot)
 		guideHolder.Visible = not (open and here)
 		if open then
 			setListPlate("list", venue.requirement and "ON THE LIST" or "OPEN TO EVERYONE", "check")
+			fitList()
 		else
 			reqText.Text = string.upper(Venues.requirementText(venue))
 			setBar(Venues.requirementProgress(venue, data), Venues.requirementCounter(venue, data) or "")

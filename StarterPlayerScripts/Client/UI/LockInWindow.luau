@@ -295,7 +295,8 @@ function render()
 	end
 	ui.next.set(nextIndex, zoom * grow, FORMS[nextIndex].name, caption)
 	-- The centre.
-	ui.headline.Text = r == 0 and "READY TO REALLY LOCK IN?" or ("LOCK-IN LEVEL " .. r)
+	-- It asks only what can be done: short of the requirement, the first LOCK IN is named instead (QA, 2026-12-01).
+	ui.headline.Text = r > 0 and ("LOCK-IN LEVEL " .. r) or (ready and "READY TO REALLY LOCK IN?" or "YOUR FIRST LOCK IN")
 	ui.sub.Text = message and string.format('<font color="#%s">%s</font>', F.refusal:ToHex(), message) or string.format(SUB, LI.stronger:ToHex())
 	ui.sub.Visible = ui.subShown or message ~= nil
 	ui.multNow.Text = Foil.mult(Formulas.rebirthMult(r))
