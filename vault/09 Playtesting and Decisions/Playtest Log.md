@@ -11,6 +11,17 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-12-01: The quarter outside a training zone switched off for the launch (simulator)
+
+**Build:** `rc-economy` 106b154. **Kind of evidence:** the offline simulator only (`economy`), the game as applied with `TOWN_HUSS_MULT` at 1. The lead asked for it because nothing on screen explains the quarter.
+
+- First LOCK IN 5:03 (optimized), 8:32 (ordinary), 12:50 (casual); Meteor Dunk first performed 8:52, 15:49, 23:25: the same to the second as with the quarter, because the three players HUSS only in the venues' training zones.
+- What it gives up: the ordinary player who never leaves the stage reaches the first LOCK IN at 5:42 (12:57 with the quarter).
+
+**Result:** inside the lead's bounds (ordinary 7:30 or later, casual under 15 minutes), so `TOWN_HUSS_MULT` is 1 in `Config` for the launch; the rule's code stays. [[Known Issues]].
+
+---
+
 ## 2026-12-01: The economy of 2026-12-01 applied for the release: simulator, and one Studio check of the crowd, tiers and rules
 
 **Build:** `rc-economy` (from `release-candidate` b88cba5) with the economy applied, before its commit. **Kind of evidence:** the offline simulator (`economy`, three assumed players, no rewards, codes or other players), then one Studio playtest of the game place (21:37 to 21:40), driven through the dev link on a fresh profile, nobody at the controls; a compile check of every script; captures of the windows. Not a person, not a phone, not a second player. Console and captures: `review/release/economy/` in the main checkout (not in Git).
