@@ -550,7 +550,7 @@ local function buildStore(parent, refreshers)
 			Parent = face,
 		}, function()
 			if not available then
-				Hud.toast("This will be available when the game launches.", "info")
+				Hud.toast("Not for sale yet.", "info")
 				return
 			end
 			if Store.testIds[entry.key] then

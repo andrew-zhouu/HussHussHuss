@@ -1,5 +1,5 @@
 -- SHOP in the Glaze mode (UI Overhaul 2.0, Stage 3B; board `shop`): the honest coming-soon storefront.
--- A striped awning with its scalloped edge, the NOT OPEN YET sign while nothing can be bought, the game
+-- A striped awning with its scalloped edge, the COMING SOON sign while nothing can be bought, the game
 -- passes (five tall cards) and the boosts (six wide ones). A product whose id is 0 has no price and no
 -- button: a COMING SOON ribbon. A product with a real id shows its price on a green button that calls
 -- the existing purchase path (the Robux prompt, as the classic store does); an owned pass says OWNED.
@@ -198,7 +198,7 @@ local function build(ctx)
 		end
 	end
 	-- The sign under the awning: a sale that is truly on (its name, the most it takes off, the time left, by the
-	-- second), else NOT OPEN YET while anything here is still coming.
+	-- second), else COMING SOON while anything here is still coming.
 	local sale = Store.sale()
 	if sale then
 		local s = L.sign
@@ -233,8 +233,8 @@ local function build(ctx)
 		local row = Kit.frame({ Name = "Row", Size = UDim2.fromScale(1, 1), ZIndex = z + 6, Parent = sign })
 		Kit.list(row, Enum.FillDirection.Horizontal, 10, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
 		Kit.icon("calendar", { Size = 30, LayoutOrder = 1, ZIndex = z + 6, Parent = row })
-		Kit.text({ Size = UDim2.new(0, 0, 1, 0), Position = UDim2.fromOffset(0, 2), AutomaticSize = Enum.AutomaticSize.X, Font = Theme.fontDisplay, Text = "NOT OPEN YET", TextSize = 20, TextColor3 = GW.soonPink, LayoutOrder = 2, ZIndex = z + 6, Parent = row })
-		Kit.text({ Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Font = Theme.fontBody, Text = "Everything here will be available when the game launches.", TextSize = ctx.size(14), TextColor3 = INK, LayoutOrder = 3, ZIndex = z + 6, Parent = row })
+		Kit.text({ Size = UDim2.new(0, 0, 1, 0), Position = UDim2.fromOffset(0, 2), AutomaticSize = Enum.AutomaticSize.X, Font = Theme.fontDisplay, Text = "COMING SOON", TextSize = 20, TextColor3 = GW.soonPink, LayoutOrder = 2, ZIndex = z + 6, Parent = row })
+		Kit.text({ Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, Font = Theme.fontBody, Text = "Nothing here is for sale yet.", TextSize = ctx.size(14), TextColor3 = INK, LayoutOrder = 3, ZIndex = z + 6, Parent = row })
 	end
 
 	local items = {}
