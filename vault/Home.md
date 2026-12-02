@@ -1,7 +1,7 @@
 ---
 area: meta
 status: reference
-updated: 2026-11-30
+updated: 2026-12-01
 ---
 # HUSS HUSS HUSS Simulator
 
@@ -87,6 +87,7 @@ Every one of these branches is on `main` since Andrew approved merging `ui-overh
 - [[UI Layout]]: where everything goes, by importance, on every device
 - [[UI Overhaul 2]]: the approved Glaze and Foil redesign, not yet built
 - [[Reward Feedback]]: what a show-off pays, light for an ordinary one, a celebration for a milestone
+- [[First-Time Tutorial]]: a redesign of a new player's first half minute, approved; built as a prototype on `tutorial-overhaul` (not on `main`), waiting for Andrew's review
 - [[VFX]] · [[SFX and Music]] · [[Sound System]] · [[Camera Feedback]]
 - [[Venue Audio]]: the venues' music and DJs, and what each place sounds like
 - [[Polish Backlog]]: ideas, not commitments

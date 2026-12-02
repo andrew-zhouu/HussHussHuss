@@ -647,7 +647,7 @@ function Rewards.init()
 	-- however much it is (Andrew, 2026-11-30: "CLAIM! instead of 7 TO CLAIM!"): the count is on the bubble. The
 	-- wide note still names a single kind (GIFT READY!); the streak has no short form.
 	local function note(): (string?, string?, string?)
-		if (State.get("tutorial") or 1) < Config.Tutorial.DONE then
+		if not require(script.Parent.Reveal).menuShown() then -- arrives with the menu (the tutorial's Reveal)
 			return nil, nil, nil
 		end
 		local now = claims()
@@ -679,7 +679,7 @@ function Rewards.init()
 	-- changes and once a second (a gift's time, a new day); the signal fires only when a count changes.
 	local shownClaims = ""
 	local function refreshDot()
-		local tutorialDone = (State.get("tutorial") or 1) >= Config.Tutorial.DONE
+		local tutorialDone = require(script.Parent.Reveal).menuShown() -- (the tutorial's Reveal)
 		local now = claims()
 		Hud.setMenuDot("more", tutorialDone and now.total > 0, tostring(now.total), "claim")
 		Hud.setMenuNote("more", note())

@@ -1493,9 +1493,9 @@ local function updateTraining(derived)
 	local focus = State.get("focus") or 0
 	local zone = Hud.trainingZone
 	local showing = zone ~= nil or focus > 0.02 or os.clock() < trainShownUntil
-	if not showing or Hud.cinematic then
+	if not showing or Hud.cinematic or Hud.quietTraining then -- quietTraining: the tutorial's first fill and walk (Reveal)
 		trainStrip.Visible = false
-		return focus
+		return Hud.quietTraining and 0 or focus -- (0: no edge glow either)
 	end
 	trainStrip.Visible = true
 	if zone and not Hud.trainingUnlocked then
@@ -2375,7 +2375,8 @@ local function refreshShowButton()
 	if venue and not Venues.unlocked(venue, State.data) then
 		show.set("closed", 0, "GUEST LIST", "red")
 	elseif not venue then
-		show.set("away", level, enough and "GO TO A STAGE" or string.format("%d%%", math.floor(level * 100)), enough and "pink" or "navy")
+		-- (Hud.quietAwayTab: the tutorial's chip says where to go, so the tab says nothing then.)
+		show.set("away", level, not (enough and Hud.quietAwayTab) and (enough and "GO TO A STAGE" or string.format("%d%%", math.floor(level * 100))) or nil, enough and "pink" or "navy")
 	elseif enough then
 		local preview = Formulas.previewShow(derived, energy, venue)
 		local previous = show.state

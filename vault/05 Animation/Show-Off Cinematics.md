@@ -1,7 +1,7 @@
 ---
 area: animation
 status: mixed
-updated: 2026-11-30
+updated: 2026-12-01
 sources:
   - StarterPlayerScripts/Client/ShowOffController.luau
   - StarterPlayerScripts/Client/CharacterFX.luau
@@ -53,6 +53,9 @@ Each shot has its own field of view. Indoors the camera position is clamped to s
 
 > [!todo] Built on `showoff-advanced`, not on `main` (2026-11-30): a stopgap
 > At the party the camera is also kept on the stage's side of the gate (`WorldSpec.clampCamera`), and the second shot aims nearer the stage, so THE PARTY sign no longer fills it for grown characters. A temporary safety fix allowed by Andrew; each advanced move is to get its own camera instead ([[Advanced Show-Offs]]).
+
+> [!todo] Built on `tutorial-overhaul`, not on `main` (2026-12-01): the player's first show-off
+> For the redesigned tutorial ([[First-Time Tutorial]]), the performer's own first show-off (`result.firstShow`) takes the shared plan's cuts from the move's beats instead of fixed fractions: each cut is a time from one of the choreography's own beats (`impact`, `handover` or the first `huss`), so a timing holds for any move performed from choreography (`ShowOffController.FIRST_CUTS`, chosen by `ShowOffController.firstCuts`). The default, `two`, holds the front shot until he has stood up and makes one cut to the close over-the-shoulder shot, which then holds his three HUSSes and the crowd HUSSing back: there is no far shot. `beats` keeps the three shots, re-timed, to compare; `off` gives the first show-off the ordinary cuts. After a first show-off the shared camera eases home over the same hand-back time a clip uses, instead of cutting. Every other show-off is unchanged. Measured in scripted Studio runs on the Basic Crossover ([[Playtest Log]], 2026-12-01); not judged at full speed by a person.
 
 ### A move's own camera (clips)
 
@@ -138,7 +141,7 @@ The server pays for a show-off the moment it starts, so everything the payout ea
 - Spectators keep their normal camera; only the performer gets the cinematic.
 - The crowd shot and the tableau assume a stage with clear floor around it. That holds at both venues today.
 - On `main` a cinematic cannot be skipped. On `showoff-advanced` it can (above).
-- On `showoff-advanced`, the shared camera's end (moves 1 to 3, 5, 7 and 8) is still a cut back to the player's camera; only clips glide home.
+- On `showoff-advanced`, the shared camera's end (moves 1 to 3, 5, 7 and 8) is still a cut back to the player's camera; only clips glide home. On `tutorial-overhaul` a player's first show-off glides home too (above).
 
 ## What it should become
 

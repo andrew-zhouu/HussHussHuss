@@ -1,7 +1,7 @@
 ---
 area: ui-vfx-sfx
 status: implemented
-updated: 2026-11-30
+updated: 2026-12-01
 sources:
   - StarterPlayerScripts/Client/UI/Payout.luau
   - StarterPlayerScripts/Client/UI/Results.luau
@@ -35,6 +35,9 @@ A show-off is a milestone (`Results.milestone`) when it is:
 
 The server sends what this needs with the show-off's result (the best payout before it, `bestBefore`, and how many whole crowds before it, `lockInsBefore`); nothing else uses them.
 
+> [!todo] Built on `tutorial-overhaul`, not on `main` (2026-12-01): the first show-off is not a card
+> For the redesigned tutorial ([[First-Time Tutorial]]) the player's first show-off (`result.firstShow`) no longer gets the celebration card, which stood over the performer for its whole hold. It gets the ordinary fly-in with a first-time accent: a FIRST SHOW OFF! tag over the amount, the new hussers (N NEW HUSSERS!) as its one part, the fanfare and the crowd's erupt cue, more sparks and a larger burst on the counter ([Payout.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Payout.luau)). `Results.busy()` stays true until the amount has landed, so what waits for the payout still waits. The first whole crowd and a record in a new unit keep their card. In scripted Studio runs the first payout took a little longer to land than an ordinary one and arrived on time after a skipped cinematic ([[Playtest Log]], 2026-12-01); nobody has seen it at full speed in person and the sound was not heard.
+
 Not milestones (Andrew, 2026-11-24: no big popup every few show-offs), shown as a part of the ordinary payout instead: a **debut** on a new stage ("OVERTIME DEBUT": getting on that venue's list already had its card), **later whole crowds** ("WHOLE CROWD x…"), and smaller records (records of 1K, 10K and 100K came every few show-offs in a new game). Nor an ordinary new best, nor inspiring ten or more.
 
 The other big moments keep a celebration: the card for getting on a venue's list (`VenueUI.luau`), and the banners for a major rank-up, LOCK IN, a new ball or move, a new training zone, a venue discovered, server hype and rewards (`Notifications.luau`).
@@ -45,7 +48,7 @@ The same rule for what happens all the time (Andrew, 2026-11-24): quick, satisfy
 
 - **The tank fills:** a sweep of light along the energy bar, a chime, SHOW OFF answering with a punch; its tab already says where to go (GO TO A STAGE) or what a show-off would pay. No message (`fullCue` in `Hud.luau`). In the world since 2026-11-24 (on `vfx-sfx`): the HUSS that fills it says the big word, and as it lands a fountain of gold confetti rises at the player's feet with a power hit; a turned crowd nearby applauds ([[Sound System]], [[VFX]]).
 - **Early rank-ups:** Rookie and Hooper come minutes into a new game, a few show-offs apart. They are told on the rank pill under the counter (it punches and glows in the rank's colour, with a RANK UP tag and the bonus beside it, `Hud.rankUp`). From Locked In on, each rank is a long way from the last and keeps the banner (`MAJOR_RANK` in `Notifications.luau`).
-- **The tutorial's "walk to the party":** said briefly as a new player's tank first fills ("YOU'RE FULL! WALK TO THE PARTY", a few seconds), then left to the marker over the party and SHOW OFF's tab (`Onboarding.luau`). The tutorial's other instructions stay as they were: that is first-time guidance. A Studio playtest starts a new profile every time, so it shows the whole tutorial every time.
+- **The tutorial's "walk to the party":** said briefly as a new player's tank first fills ("YOU'RE FULL! WALK TO THE PARTY", a few seconds), then left to the marker over the party and SHOW OFF's tab (`Onboarding.luau`). The tutorial's other instructions stay as they were: that is first-time guidance. A Studio playtest starts a new profile every time, so it shows the whole tutorial every time. (On `tutorial-overhaul` the walk hint is gone: a guide chip says GO SHOW OFF! from the show-off minimum until the player is on the pad; [[First-Time Tutorial]].)
 
 ## The ordinary reward
 

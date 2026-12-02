@@ -1,7 +1,7 @@
 ---
 area: architecture
 status: implemented
-updated: 2026-11-30
+updated: 2026-12-01
 sources:
   - default.project.json
   - dev.project.json
@@ -71,6 +71,9 @@ Use these, not the code, to learn the exact command names: the lists change as t
 For UI work the same two halves are the [[UI Lab]]: progression scenarios and sample announcements on the server, emulated devices, an overlay of Roblox's controls and a component gallery on the client.
 
 For animation work the [[Animation Lab]] has its own commands, and `tools/devlink.js` can also hand a file from the repository to a running session, which is how the lab reloads a move's choreography without a rebuild.
+
+> [!todo] Built on `tutorial-overhaul`, not on `main` (2026-12-01): a dev link per Studio window
+> The same lines as on the `ui-polish-2` branch. `DevService.luau` talks to the daemon on its usual port unless the place sets the Workspace attribute `DevLinkPort`, and `tools/devlink.js` listens on the port in the environment variable `DEVLINK_PORT` when it is set. A second build, given its own port through its project file, then runs in its own Studio window beside the main one with a daemon of its own, so a playtest left running is never stopped. Used for the tutorial's builds and tests on 2026-12-01 ([[Playtest Log]]).
 
 ## Dependencies
 

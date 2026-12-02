@@ -14,6 +14,10 @@ sources:
   - StarterPlayerScripts/Client/UI/Rewards.luau
   - StarterPlayerScripts/Client/UI/Onboarding.luau
   - StarterPlayerScripts/Client/UI/Intro.luau
+  - StarterPlayerScripts/Client/UI/Reveal.luau
+  - StarterPlayerScripts/Client/UI/Guide.luau
+  - StarterPlayerScripts/Client/UI/TutorialSkip.luau
+  - StarterPlayerScripts/Client/UI/HowToPlay.luau
   - StarterPlayerScripts/Client/Notifications.luau
 ---
 # HUD and Panels
@@ -81,7 +85,7 @@ An inventory of everything on screen. How it is built is in [[UI System]]; the l
 | Training tray | Over the tank, exactly as wide | Same; on two lines on tablets, narrow phones and (Glaze) every phone | The zone, the lock-in meter with what to do written in it, what a HUSS is worth now; for a zone not yet earned, what it takes ([[Training Zones]]) |
 | HUSS | Bottom right, the largest control | Bottom right, beside the jump button | Click, tap or hold; key cap F (keyboard) or RT (gamepad); FULL when the tank is |
 | SHOW OFF | Left of HUSS with a gap, always | Same | Away, charging, ready or closed, with a tab: how close you are, the payout, or GUEST LIST ([[UI Layout]]) |
-| Hint line | Bottom centre, over the tray | Same | Tutorial prompts |
+| Hint line | Bottom centre, over the tray | Same | Tutorial prompts (on `main`; the tutorial on `tutorial-overhaul` no longer uses it) |
 | Test-session tag | Bottom left | Under the menu | Only while saving is off |
 
 ## Moments
@@ -92,10 +96,10 @@ An inventory of everything on screen. How it is built is in [[UI System]]; the l
 - **Edge glow:** an orange vignette while the lock-in meter is high.
 - **Show-off overlay:** letterbox bars, the move's name, the inspired counter, and for spectators a hype button. On `showoff-advanced` the counter sits in the top letterbox bar while the bars are up. See [[Show-Off Cinematics]].
 - **SKIP** (on `showoff-advanced` since 2026-11-30): in the performer's own cinematic, a small pill at the bottom centre of the lower letterbox bar, with a Q keycap or the gamepad's B glyph, armed a moment after the cinematic starts ([CinematicSkip.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/CinematicSkip.luau)). A skip closes the letterbox and brings the HUD back while the move plays on; SHOW OFF stays hidden and the menus do not open until the move ends. The HUD keeps two flags: `Hud.cinematic` (the performance is on) and `Hud.cinematicOverlay` (the presentation is on screen). Without the presentation (after a skip, or with SHOW-OFF CINEMATICS off) the move's name and the INSPIRED counter stand over the HUD, centred in the upper middle of the screen where no HUD piece stands (`Hud.placeCinematicText`). See [[Show-Off Cinematics]]. Laid out on the UI lab's device presets with no overlap of HUSS, SHOW OFF, the jump button or the thumbstick; on the phone presets with a home indicator the lowest points of its touch target reach into the indicator's band ([[Known Issues]]).
-- **The payout** after your own show-off: for an ordinary one, the amount over your head flies into the HUSS Power counter, with a receipt under the counter whose plus opens the full breakdown; for a milestone (the first show-off, the first whole crowd, a record in a new unit: 1M, 1B, ...), the celebration card with every multiplier in turn. See [[Reward Feedback]].
+- **The payout** after your own show-off: for an ordinary one, the amount over your head flies into the HUSS Power counter, with a receipt under the counter whose plus opens the full breakdown; for a milestone (the first show-off, the first whole crowd, a record in a new unit: 1M, 1B, ...), the celebration card with every multiplier in turn. On `tutorial-overhaul` (2026-12-01, not on `main`) the first show-off has no card: it gets the fly-in with a first-time accent. See [[Reward Feedback]].
 - **Unlock card** when you get on a venue's list, naming the training zone that comes with it.
-- **Objective marker** in the world: where to show off, where to train, or where you asked to be guided.
-- **Intro card** for brand-new players: "IN THIS TOWN... EVERYONE'S OUT PARTYING. EXCEPT ME."
+- **Objective marker** in the world: where to show off, where to train, or where you asked to be guided. On `tutorial-overhaul` it is no longer a BillboardGui: the tutorial's guide chip draws these reminders in its quiet form, in the HUD's layer ([[First-Time Tutorial]]).
+- **Intro card** for brand-new players: "IN THIS TOWN... EVERYONE'S OUT PARTYING. EXCEPT ME." On `tutorial-overhaul` there is no card: the three lines stand in the sky over the live game while the camera eases into the play camera, and the player has control throughout ([[First-Time Tutorial]]).
 
 ## Panels
 
@@ -123,9 +127,14 @@ One window whose content is swapped: a striped blue body, a title tab in the pan
 > [!warning] Unverified
 > The sale has been seen only with the [[UI Lab]]'s stand-in ids and prices (`sale test on`). No pass or product exists yet (every id is 0), so Roblox has never been asked for a real price, and the prices, dates and wording are Andrew's to give.
 
+**HOW TO PLAY** (on `tutorial-overhaul` since 2026-12-01, not on `main`): a button in SETTINGS in both looks, under the code card in the Glaze window (`SettingsWindow.addFooter`) and at the right end of the credit line in the classic settings. It opens a small card: four lines with icons and the keys or glyphs of the input in use, and GOT IT ([HowToPlay.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/HowToPlay.luau)). Seen in Studio; in the classic look the button overlaps a neighbour by a few pixels ([[Known Issues]]).
+
 ## First session
 
-`Onboarding.luau` points at one thing at a time: HUSS until full, walk to the party (said for a few seconds, then left to the marker over the party), press SHOW OFF, buy an upgrade. The server owns the step; the client only draws the hand, the hint and the marker. The HUD says where the hand goes (`Hud.actionPointer`, `Hud.menuPointer`): beside a button on the side its group leaves free, or on it when every side is taken.
+On `main`, `Onboarding.luau` points at one thing at a time: HUSS until full, walk to the party (said for a few seconds, then left to the marker over the party), press SHOW OFF, buy an upgrade. The server owns the step; the client only draws the hand, the hint and the marker. The HUD says where the hand goes (`Hud.actionPointer`, `Hud.menuPointer`): beside a button on the side its group leaves free, or on it when every side is taken. The first session was timed and looked at step by step on 2026-11-30 ([[Playtest Log]]); what is wrong with it is in [[Known Issues]].
+
+> [!todo] Built on `tutorial-overhaul`, not on `main` (2026-12-01): the redesigned tutorial, a prototype
+> The design Andrew approved on 2026-12-01 is built on the branch; he has not seen it and no person has played it. In short: the HUD arrives piece by piece in its final places ([Reveal.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Reveal.luau)), HUSS, SHOW OFF and the energy bar always there; one chip drawn in the HUD's layer guides to the pad ([Guide.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/Guide.luau)); the words are tags docked beside their control; a SKIP TUTORIAL pill ([TutorialSkip.luau](https://github.com/andrew-zhouu/HussHussHuss/blob/main/StarterPlayerScripts/Client/UI/TutorialSkip.luau)) and HOW TO PLAY in SETTINGS. The hint line is no longer used. Two small HUD flags serve it: `Hud.quietTraining` (the training tray and edge glow say nothing during the first fill and walk) and `Hud.quietAwayTab` (SHOW OFF's away tab is silent while the chip says GO SHOW OFF!). The whole design and how each piece works are in [[First-Time Tutorial]].
 
 ## Known gaps
 

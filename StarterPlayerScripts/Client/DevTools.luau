@@ -275,6 +275,56 @@ function commands.skipfail(which)
 	return string.format("next pill show fails %s | next follow start fails %s", tostring(fail.pill), tostring(fail.follow))
 end
 
+-- The first show-off (tutorial, builder B): `firstshow [two|beats|off]` picks the first show-off's cut timing
+-- (ShowOffController.FIRST_CUTS; off: the ordinary cuts); `firstshow last` says how the last show-off and its payout
+-- went (its cuts as filmed, when the amount showed and landed, when Results.busy() went false). `intro`: the opening
+-- again, as on a first join (Intro.replay).
+local firstShowWatch = nil
+function commands.firstshow(mode)
+	local Payout = require(script.Parent.UI.Payout)
+	local Results = require(script.Parent.UI.Results)
+	if mode and ShowOffController.FIRST_CUTS[mode] or mode == "off" then
+		ShowOffController.firstCuts = mode
+	end
+	if not firstShowWatch then
+		-- When Results.busy() goes false after each payout, measured on this client.
+		firstShowWatch = { busyFor = nil }
+		ShowOffController.finished:Connect(function()
+			local began = os.clock()
+			firstShowWatch.busyFor = nil
+			task.spawn(function()
+				task.wait()
+				while Results.busy() and os.clock() - began < 30 do
+					RunService.Heartbeat:Wait()
+				end
+				firstShowWatch.busyFor = os.clock() - began
+			end)
+		end)
+	end
+	local run, last = ShowOffController.lastRun, Payout.last
+	return string.format("first show-off cuts %s | last run: firstShow %s cuts %s shots %s payoutAfter %s | last payout: first %s landed %s after it showed | busy for %s after the move's end | busy now %s",
+		tostring(ShowOffController.firstCuts), tostring(run and run.firstShow), run and run.cuts and string.format("%.2f/%.2f", run.cuts.far, run.cuts.close) or "-",
+		run and run.shotLog and table.concat(run.shotLog, " ") or "-", run and run.payoutAfter and string.format("%.3f", run.payoutAfter) or "-",
+		tostring(last and last.first), last and last.landed and string.format("%.3f s", last.landed - last.shown) or "-",
+		firstShowWatch.busyFor and string.format("%.3f s", firstShowWatch.busyFor) or "-", tostring(Results.busy()))
+end
+
+function commands.intro(mode)
+	local Intro = require(script.Parent.UI.Intro)
+	if mode == "status" then
+		return string.format("active %s | first HUSS at %s | stepped at %s | camera home %s s after it began | lines gone from %s s", tostring(Intro.active), Intro.hussedAt and string.format("%.2f", Intro.hussedAt) or "-", Intro.hurriedAt and string.format("%.2f", Intro.hurriedAt) or "-",
+			Intro.homeAt and string.format("%.2f", Intro.homeAt) or "-", Intro.linesGoneAt and string.format("%.2f", Intro.linesGoneAt) or "-")
+	end
+	if mode == "finish" then
+		Intro.finish()
+		return "finished"
+	end
+	if not Intro.replay then
+		return "no Intro.replay"
+	end
+	return Intro.replay() and "the opening again" or "refused (Studio only)"
+end
+
 function commands.cinematics(mode)
 	if mode == "on" or mode == "off" then
 		Panels.action("setSetting", "cinematics", mode == "on")
@@ -1937,6 +1987,7 @@ function commands.popups(mode)
 		local how = milestone and ("CARD " .. milestone.kind) or (Results.mode == "card" and "CARD (card mode)" or ("light " .. Payout.style))
 		return string.format("payout +%s %s", Format.number(result.payout), how)
 	end)
+	wrap(Onboarding, "note", function(text) return "tutorial " .. text end) -- the tutorial's phases, words, arrivals
 	wrap(VenueUI, "celebrate", function(venue)
 		return "CARD venue unlock " .. venue.name
 	end)
@@ -1950,6 +2001,12 @@ function commands.popups(mode)
 		wasFull = full
 	end)
 	return "recording popups"
+end
+
+-- tutorial status|skip|howto|rects|again|rejoin|guide|check|motion|reduce on|off|stall <s>: the first-time tutorial
+-- (UI/Onboarding.lab).
+function commands.tutorial(action, a, b)
+	return Onboarding.lab(action, a, b)
 end
 
 -- reward [fly|ticker|stamp|card]: how an ordinary show-off pays out (card: the payout card after

@@ -4,6 +4,7 @@ status: implemented
 updated: 2026-12-01
 sources:
   - StarterPlayerScripts/Client/DevTools.luau
+  - StarterPlayerScripts/Client/UI/Onboarding.luau
   - StarterPlayerScripts/Client/UI/CinematicSkip.luau
   - ServerScriptService/Server/DevService.luau
   - StarterPlayerScripts/Client/UI/Screen.luau
@@ -22,7 +23,7 @@ How the interface is looked at while it is being made: any screen, any progressi
 
 ## What it is
 
-The game itself, in a Studio playtest (`tools\dev.ps1 cycle`, then Play), with Studio-only commands sent through the dev link. Nothing is mocked: the HUD, the panels, purchases, unlock rules and announcements are the real ones, so what the lab shows is what players get.
+The game itself, in a Studio playtest (`tools\dev.ps1 cycle`, then Play), with Studio-only commands sent through the dev link. Nothing is mocked: the HUD, the panels, purchases, unlock rules and announcements are the real ones, so what the lab shows is what players get. A second build can run in its own Studio window with a dev link of its own port, so a playtest left running is never stopped ([[Build and Tooling]]).
 
 | Command | Does |
 | --- | --- |
@@ -46,7 +47,7 @@ The game itself, in a Studio playtest (`tools\dev.ps1 cycle`, then Play), with S
 | `client gap <region> <px>`, `gap off` | Tries another space between the groups in a region (`BottomRight`: between the progression stack and the actions it stands on); prints every region's gap. While one is on, the screen says LAB SIZES |
 | `client boosts on\|some\|off` | Every kind of boost at once (energy, power, server hype, a venue event), two of them, or none, on this client only, for the top right as a player progresses; the LOCK IN multiplier comes with a scenario |
 | `client reward fly\|ticker\|stamp\|card` | How an ordinary show-off pays out ([[Reward Feedback]]); `card` is the old payout card after every show-off |
-| `client popups on\|show\|off` | Records everything that takes the screen while you play (banners, cards, hints, toasts, rank-ups on the rank pill), each payout's presentation and why (CARD and its milestone, or light), and each full tank; `show` prints it. For finding the source of an unwanted popup in a run of real play |
+| `client popups on\|show\|off` | Records everything that takes the screen while you play (banners, cards, hints, toasts, rank-ups on the rank pill), each payout's presentation and why (CARD and its milestone, or light), and each full tank; `show` prints it. On `tutorial-overhaul` also the tutorial's phases, words, arrivals and skips. For finding the source of an unwanted popup in a run of real play |
 | `client reward play [ordinary\|full\|record\|debut\|lockin\|first]` | That payout with sample numbers, the HUSS Power counter held back and counted up as for a real one; `click PayoutReceipt` presses the receipt |
 | `client guides on\|off` | Outlines the safe area less the margin, each region and each group, over a 40 px grid |
 | `client overlaps` | Lists, and marks in red, HUD pieces that overlap each other or Roblox's controls; prints the room left between the top and the bottom of the right edge |
@@ -71,6 +72,9 @@ The game itself, in a Studio playtest (`tools\dev.ps1 cycle`, then Play), with S
 | `client skippill show\|hide\|check` | The SKIP pill and the letterbox without a show-off, for captures; `check` measures the pill and its touch target against HUSS, SHOW OFF and Roblox's controls on the current device. On `showoff-advanced` |
 | `client skipfail pill\|follow\|off` | The next show-off's pill, or its camera's body follow, fails once on purpose, to prove the move still ends cleanly. On `showoff-advanced` |
 | `server moveshows [clear [id]]` | The show-offs performed with each move (the first of each plays its cinematic with SHOW-OFF CINEMATICS off); `clear` forgets them, all or one move's. `server roundtrip` also prints them and the setting. On `showoff-advanced` |
+| `client tutorial <action>` | The first-time tutorial ([[First-Time Tutorial]]), on `tutorial-overhaul` since 2026-12-01: `status` (the default: the phase and how long it has run, the server's step, the words on screen, the hand, the guide and the pad, what of the HUD has arrived and when, the pill, the input, the timeline of phases), `skip` (the pill's own path), `howto` (opens HOW TO PLAY), `rects` (HUSS, SHOW OFF, the energy bar, UPGRADES, the counter and the title, held or shown, to prove nothing moved), `again` (a first session over again, the opening included), `rejoin` (the join path a later join takes), `guide` (the chip's arrow against the true direction, and whether it is on screen, clear of the HUD and of the character), `check` (every tutorial piece against the character's box, the HUD and Roblox's controls, with the words' and the chip's size in points), `motion` (three samples of each piece's place, to see whether anything moves), `reduce on\|off` (REDUCE EFFECTS as the setting reads it), `stall <s>` (the late hints' wait) |
+| `client firstshow [two\|beats\|off]` | The first show-off's cut timing (`ShowOffController.FIRST_CUTS`; `off`: the ordinary cuts); with no timing it only reports. Each call prints the timing in use and how the last show-off and its payout went: its cuts as filmed, when the amount showed and landed, how long `Results.busy()` held after the move. On `tutorial-overhaul` |
+| `client intro [status\|finish]` | Plays the opening again as on a first join (`Intro.replay`); `status`: when the first HUSS and the first step came, when the camera was home and the lines gone; `finish`: `Intro.finish()`. On `tutorial-overhaul` |
 | `client art preview [on\|force\|off\|status]` | The collection art and the Glaze icons for whatever is not uploaded yet (below); `force` shows every picture in the data, uploaded or not, for art changed since its upload. `status` also prints the Lua heap |
 
 ## Capturing

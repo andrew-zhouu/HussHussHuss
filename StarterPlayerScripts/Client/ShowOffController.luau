@@ -108,13 +108,14 @@ end
 -- frontUntil: for a move performed from choreography (ShowAnim), how long the front view holds,
 -- 0..1. The whole of the move is seen from the front, in one slow drift and no cuts, and the camera
 -- only goes round to the crowd for the HUSSes at the end.
-local function cameraFor(u: number, origin: CFrame, torso: Vector3, moveId: number, scale: number, venueId: string, frontUntil: number?)
+-- closeFrom: where the close shot starts instead (the first show-off's timing, below), 0..1.
+local function cameraFor(u: number, origin: CFrame, torso: Vector3, moveId: number, scale: number, venueId: string, frontUntil: number?, closeFrom: number?)
 	local function L(x, y, z)
 		-- Indoors the camera has to stay inside the room.
 		return WorldSpec.clampCamera(venueId, origin:PointToWorldSpace(Vector3.new(x * scale, y * scale, z * scale)))
 	end
 	local first = frontUntil or 0.44
-	local second = frontUntil and (first + (1 - first) * 0.55) or 0.8
+	local second = closeFrom or (frontUntil and (first + (1 - first) * 0.55) or 0.8)
 	if u < first then
 		-- Front three-quarter, low: the move, with the dark street and court behind.
 		local k = Moves.smooth(0, 1, u / first)
@@ -134,6 +135,38 @@ local function cameraFor(u: number, origin: CFrame, torso: Vector3, moveId: numb
 	-- Over the shoulder: you, HUSSing, and everyone HUSSing back.
 	local k = (u - second) / (1 - second)
 	return L(7.5 - k * 2.5, 2.2 + k * 0.8, 8 + k * 1.5), L(-1.5, 1.4, -8), 60
+end
+
+-- The performer's FIRST show-off (result.firstShow; the tutorial, 2026-12-01): the same three shots, re-timed so
+-- the three HUSSes and the crowd HUSSing back are filmed in the close shot, not from far away. Each cut is seconds
+-- from one of the move's own beats (its choreography's `impact`, `handover` or first `huss`), so a timing holds for
+-- any move performed from choreography. Which one plays: ShowOffController.firstCuts (DevTools `firstshow`);
+-- "off" gives the first show-off the ordinary cuts. The times in brackets are the Basic Crossover's.
+-- A timing whose two cuts fall together has no far shot: the front shot cuts straight to the close one.
+ShowOffController.FIRST_CUTS = {
+	-- Front until he has stood up (0.2 s before the HUSS takes over: the Basic Crossover's UP, 2.20), then one cut
+	-- to the close shot to the end. The lead's call, 2026-12-01: two cuts a third of a second apart do not read.
+	two = { far = { "handover", -0.20 }, close = { "handover", -0.20 } },
+	-- Three shots: far when he starts back, close as he drops into the stance (1.92, 2.30); the far shot lasts 0.38 s.
+	beats = { far = { "handover", -0.48 }, close = { "handover", -0.10 } },
+}
+ShowOffController.firstCuts = "two"
+
+-- The first show-off's two cuts as fractions of the move (far, close), or nil for the ordinary ones.
+local function firstCutsFor(show): (number?, number?)
+	local timing = show and ShowOffController.FIRST_CUTS[ShowOffController.firstCuts]
+	if not timing then
+		return nil, nil
+	end
+	local function at(cut): number?
+		local beat = cut[1] == "huss" and (show.huss and show.huss[1]) or show[cut[1]]
+		return type(beat) == "number" and math.clamp((beat + cut[2]) / show.length, 0.05, 0.98) or nil
+	end
+	local far, close = at(timing.far), at(timing.close)
+	if not far or not close or close < far then
+		return nil, nil
+	end
+	return far, close
 end
 
 -- SHOW-OFF CINEMATICS (SETTINGS, saved with the player; on unless the player turned it off).
@@ -256,9 +289,11 @@ local function runCinematic(info, origin: CFrame, result, focusLift: Vector3)
 		-- The timing log: a skip must not move the payout (to a frame). Kept for the dev link; printed in
 		-- Studio only.
 		local line = string.format(
-			"[SHOWOFF] move %d | %s | payout %.3f s after t0 (length %.3f; started here %.3f after t0) | presented %s | skipped %s%s | firstOfMove %s",
+			"[SHOWOFF] move %d | %s | payout %.3f s after t0 (length %.3f; started here %.3f after t0) | presented %s | skipped %s%s | firstOfMove %s | firstShow %s%s | shots %s",
 			info.move, result and "real" or "preview", run.payoutAfter, info.duration, run.startedAt - info.t0, tostring(present), tostring(run.skipped),
-			run.skipped and string.format(" at %.2f via %s", run.skippedAt or -1, tostring(run.skipSource)) or "", tostring(run.firstOfMove)
+			run.skipped and string.format(" at %.2f via %s", run.skippedAt or -1, tostring(run.skipSource)) or "", tostring(run.firstOfMove),
+			tostring(run.firstShow), run.cuts and string.format(" (cuts %s %.2f %.2f)", run.cuts.timing, run.cuts.far, run.cuts.close) or "",
+			run.shotLog and table.concat(run.shotLog, " ") or "-"
 		)
 		table.insert(ShowOffController.timings, line)
 		if #ShowOffController.timings > 40 then
@@ -281,6 +316,16 @@ local function runCinematic(info, origin: CFrame, result, focusLift: Vector3)
 	local clip = Moves.clipOf(info.move)
 	local show = Moves.showOf(info.move)
 	local frontUntil = show and (show.handover / show.length) or nil
+	local closeFrom = nil
+	run.firstShow = result ~= nil and result.firstShow == true
+	if run.firstShow then
+		local far, close = firstCutsFor(show)
+		if far then
+			frontUntil, closeFrom = far, close
+			run.cuts = { far = far * info.duration, close = close * info.duration, timing = ShowOffController.firstCuts }
+		end
+	end
+	run.shotLog = {} -- when each shot of the shared camera began here, seconds after t0 (the dev link's check)
 	local shots = clip and clip.camera and rig and clip or nil
 	local reach = shots and rig.humanoid.HipHeight / clip.hipHeight or 1
 	local floorY = rig and (rig.root.Position.Y - rig.humanoid.HipHeight - rig.root.Size.Y / 2) or origin.Position.Y
@@ -475,11 +520,12 @@ local function runCinematic(info, origin: CFrame, result, focusLift: Vector3)
 			end
 			return
 		end
-		if not shots then
+		if not shots and not (run.firstShow and rig) then
 			releaseCamera()
 			return
 		end
-		-- ...and a clip's camera, which held the last pose to the end, glides home just after.
+		-- ...and a clip's camera, which held the last pose to the end, glides home just after (so does the shared
+		-- camera on the player's first show-off: the tutorial, 2026-12-01; any other is still a cut).
 		local from, fromFov, started = camera.CFrame, VFX.baseFov, os.clock()
 		local rootAtStart = rig.root.Position
 		unbind(STEP_PRESENT)
@@ -547,9 +593,13 @@ local function runCinematic(info, origin: CFrame, result, focusLift: Vector3)
 			end
 			local torsoPart = character:FindFirstChild("UpperTorso")
 			local torso = torsoPart and torsoPart.Position or origin.Position
-			local position, lookAt, fov = cameraFor(u, origin, torso, info.move, scale, venueId, frontUntil)
+			local position, lookAt, fov = cameraFor(u, origin, torso, info.move, scale, venueId, frontUntil, closeFrom)
 			camera.CFrame = CFrame.lookAt(position, lookAt)
 			VFX.baseFov = fov
+			if fov ~= run.lastFov then -- each shot has its own lens: a new one is a cut
+				run.lastFov = fov
+				table.insert(run.shotLog, string.format("%d@%.3f", fov, serverNow() - info.t0))
+			end
 		end)
 	else
 		-- No presentation: the camera stays the player's (orbit, zoom), on the body, with no screen-only
