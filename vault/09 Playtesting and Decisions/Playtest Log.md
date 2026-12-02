@@ -11,6 +11,20 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-12-01: The release candidate: a fresh player to the first LOCK IN, and the regression checks
+
+**Build:** `release-candidate` at 46ff896 (the economy, the tutorial with the full-tank first show-off, the UI polish, the Lung Capacity fix; the unapproved pilots out of the release build), then the release build of bb146d6 for a smoke test. **Kind of evidence:** Studio playtests on one PC, driven by a test agent through the game's own inputs (the HUSS button's tap at about 3.5 a second with pauses, walks, the real windows' buttons), no power or unlock commands in the fresh runs; recordings mostly at 15 frames a second (the owner's browser had the focus); everything SIMULATED: no real device, no second player, no sound heard, no real DataStore.
+
+- **Fresh player, claiming every reward offered:** first show-off at 0:25 on a full tank, +63, 23 of 42 guests; first upgrade 0:27; the whole party 2:10; OVERTIME 2:15 (a drill's reward took the all-time total past its requirement); the first LOCK IN available at **7:16**, taken 7:25, 12 show-offs.
+- **Fresh player, ignoring rewards:** the first LOCK IN available at **8:02**, taken 8:10, 14 show-offs (the simulator: 8:32).
+- **Passed:** the tutorial's guidance throughout (never missing or wrong); crowd, payout and INSPIRED; rewards (daily, gift, the code RELEASE once, then refused; 20 parallel claims paid once); LOCK IN and the second run; the profile's round trip through the in-memory stand-in; the phone and tablet presets (two cosmetic defects); the camera, SKIP and cinematics off; reset mid-show-off and mid-tutorial; flooded remotes; the shop (all COMING SOON, no prompt, no sale); moves 5, 7 and 8 the original ones; the release build (101 scripts compile, HTTP off, no pilot module, a HUSS and a show-off work).
+- **Sound:** 114 of 115 audio ids load; the court's music (`114213622974713`) fails in an unpublished place.
+- **Found and fixed the same night (bb146d6):** the last player's save on leaving was not awaited by the server's close (up to 75 s of progress could be lost at shutdown; found by reading the code); `equipMove` and `buyUpgrade` accepted NaN; the tutorial's skip log could grow without limit.
+
+**Not run:** a real save and rejoin (needs the published place), two players in one server, a real phone or tablet, touch input, a gamepad, sound by ear, a person who has never seen the game.
+
+---
+
 ## 2026-12-01: The first SHOW OFF at a full bar, release build (`rc-firstshow`)
 
 **Build:** `rc-firstshow` (from `release-candidate` at b88cba5, before the new economy) with the change ([[First-Time Tutorial]]), three `dev.ps1 cycle` runs; the recordings are from the second, before the stray-press rule (the last build), which the full-bar path does not touch. **Kind of evidence:** Studio playtests on a new profile (`scenario fresh`, `tutorial again`), a scripted player through the dev link (taps 0.15 s apart, nobody at the controls); the popup recorder and the lab's `tutorial status`; two recordings at about 30 frames a second with Studio in front, read as contact sheets and stills; the console. No sound, no person, no real phone.
