@@ -107,6 +107,11 @@ The running answer to "do we actually know that works?". Update it whenever some
 
 ## Not verified
 
+**The release test's fixes** (on `rc-fixes`, 2026-12-01; [[HUD and Panels]])
+
+- Seen in Studio on one client with the lab's presets ([[Playtest Log]]): LOCK IN READY! and NEXT GOAL: LOCK IN, the announcements one at a time after a window closes, CLAIM! clear of REWARDS on a tablet, VENUES on a phone, MOVES at a complete collection, the two texts, and a new profile to the first upgrade.
+- Not run: the exact sequence the release test saw (a real whole-party show-off, then a reward claim that unlocks OVERTIME; the queue was fed the same notices by dev command); the cheer's toast with two players; any of it by a person or on a real device.
+
 **The economy of 2026-12-01** (on `rc-economy`; [[Balancing]])
 
 - The first LOCK IN in eight to ten minutes: simulated only. Nobody has played the new economy from a fresh profile to its first LOCK IN, in Studio or as a person.

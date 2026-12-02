@@ -214,6 +214,10 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 
 **A profile that already owns a ball or move above its tier keeps it.** The tier is checked only when buying the next one. No saved profiles outside Studio are known. *From the code, 2026-12-01.*
 
+**The release test's fixes leave three small compromises** (`rc-fixes`, 2026-12-01; [[HUD and Panels]]). On a phone, VENUES draws OPEN TO EVERYONE at 13 beside YOU ARE HERE, under the phone windows' smallest type size of 15 (`Glaze.COMPACT_MIN`): at 15 both words cannot fit side by side. On a tablet, NEXT GOAL: LOCK IN stands beside the whole menu rather than the LOCK IN button, which has no free side there. On a phone's MOVES at a complete collection the HUSS Power wallet is hidden to make room for COMPLETE. *Studio, lab presets, 2026-12-01 ([[Playtest Log]]).*
+
+**More than three announcements held for a window still lose the oldest** (`WINDOW_KEEP` in Notifications): in the window test of 2026-12-01 a NEW BASKETBALL banner queued behind REWARDS was dropped on closing. As designed in November; the client's own (LOCK IN READY!) are kept. *Studio, 2026-12-01.*
+
 ## In the tooling
 
 **`tools/lab/sight.py` can pick the previous frame's camera from a keys file.** A key time rounded to five decimals can fall just after its frame, so that frame is checked with the camera before it. Found by two agents in the concept round of 2026-11-30, who wrote exact frame times in their own keys files; the tool itself is unchanged. *2026-11-30.*

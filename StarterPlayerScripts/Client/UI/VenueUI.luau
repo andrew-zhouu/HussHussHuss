@@ -421,6 +421,7 @@ function VenueUI.celebrate(venue, zones)
 	})
 	celebration = holder
 	Hud.setModal("celebrate", true)
+	Hud.clearBanner() -- not under a banner still fading out (the announcement queue's HOLD is shorter than a banner)
 	-- Rays turning behind the venue's badge.
 	local rays = Kit.icon("fx_rays", { Size = 330, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 88), Color = venue.color, ZIndex = 27, Parent = panel })
 	rays.ImageTransparency = 0.45

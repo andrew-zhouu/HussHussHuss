@@ -254,6 +254,7 @@ local function buildUi()
 	Kit.make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = ui.thumb })
 	Kit.make("UIStroke", { Color = Theme.ink, Thickness = 3, Transparency = 0.2, Parent = ui.thumb })
 	ui.next = makeWords("TutorialNextGoal")
+	ui.lockIn = makeWords("TutorialLockInGoal")
 	ui.look = Theme.look
 end
 
@@ -605,6 +606,38 @@ local function quiet()
 	end
 end
 
+-- NEXT GOAL: LOCK IN, beside the LOCK IN button, while a LOCK IN is ready and not taken (QA, 2026-12-01: the red ! alone
+-- was the only cue). After the tutorial; never in a cinematic, over the payout, beside a card that holds the centre or
+-- with a window open. Its own words (ui.lockIn), so the tutorial's pieces are not cleared from under it every frame.
+local function lockInGoal()
+	local ready = (State.get("runPower") or 0) >= Formulas.rebirthRequirement(State.get("rebirths") or 0)
+	local button = ready and not Hud.cinematic and not Results.busy() and not Hud.modalOpen() and Panels.current == nil and Reveal.isShown("menu") and Hud.menuButton("lockin") or nil
+	if not button or not Guide.drawn(button) then
+		ui.lockIn.hide()
+		return
+	end
+	ui.lockIn.set("NEXT GOAL: LOCK IN", "gold", nil, 22)
+	local size = ui.lockIn.size2()
+	if size.X < 2 then
+		ui.lockIn.frame.Visible = true -- laid out next frame
+		ui.lockIn.frame.Position = UDim2.fromOffset(-2000, -2000)
+		return
+	end
+	-- Beside the button, toward the middle of the screen first; with no room there (a tablet's menu grid), beside the
+	-- whole menu; never on anything of the HUD (else not at all: the red ! stays).
+	local obstacles, safe = Guide.obstacles(button, true), Guide.safe()
+	local topLeft = Guide.dock(Guide.rectOf(button, 4), size, 10, obstacles, safe)
+	if not topLeft then
+		local nav = Hud.slot("nav")
+		topLeft = nav and Guide.drawn(nav) and Guide.dock(Guide.rectOf(nav, 4), size, 10, obstacles, safe) or nil
+	end
+	if not topLeft then
+		ui.lockIn.hide()
+		return
+	end
+	ui.lockIn.show(topLeft)
+end
+
 -- One frame of guidance.
 local function render()
 	if not State.ready or not State.derived() then
@@ -624,8 +657,10 @@ local function render()
 		if phase == "done" or phase == "none" or phase == "skipped" then
 			quiet()
 		end
+		lockInGoal()
 		return
 	end
+	ui.lockIn.hide()
 	local mode = inputMode()
 	local elements = Hud.elements()
 	local windowOpen = Panels.current ~= nil
@@ -911,6 +946,9 @@ function Onboarding.lab(action: string?, a, b)
 		if ui.next and ui.next.frame.Visible then
 			table.insert(words, ui.next.text)
 		end
+		if ui.lockIn and ui.lockIn.frame.Visible then
+			table.insert(words, ui.lockIn.text)
+		end
 		if ui.startHere then
 			table.insert(words, "START HERE")
 		end
@@ -1028,6 +1066,7 @@ function Onboarding.lab(action: string?, a, b)
 			check("move", guiRect(ui.move.frame))
 			check("thumb", guiRect(ui.thumb))
 			check("next", guiRect(ui.next.frame))
+			check("lockIn", guiRect(ui.lockIn.frame))
 			check("hand", guiRect(ui.hand))
 		end
 		local g = Guide.state()

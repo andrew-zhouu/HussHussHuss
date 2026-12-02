@@ -38,7 +38,9 @@ local LAYOUTS = {
 	wide = {
 		window = Vector2.new(1148, 564),
 		drop = 26,
-		meter = { x = 598, y = 24, slot = 16, gap = 6, padX = 9, padY = 5, label = 11, labelY = -15, countText = 22, countSmall = 14, countHeight = 32, completeText = 16 },
+		-- completeShift: COMPLETE is wider than the count; the meter steps left so it clears the wallet's bolt (as
+		-- BallCollection's; QA, 2026-12-01: the bolt covered COMPLETE; measured 46 of overlap, and a gap)
+		meter = { x = 598, y = 24, slot = 16, gap = 6, padX = 9, padY = 5, label = 11, labelY = -15, countText = 22, countSmall = 14, countHeight = 32, completeText = 16, completeShift = 56 },
 		wallet = { right = 70, top = 20, height = 38, padLeft = 46, padRight = 16, text = 22, icon = 56, iconAt = Vector2.new(-10, -12), note = "HUSS POWER", noteSize = 11 },
 		stage = {
 			x = 22, y = 70, size = Vector2.new(556, 386),
@@ -66,8 +68,10 @@ local LAYOUTS = {
 	compact = {
 		window = Vector2.new(1109, 536),
 		drop = 2,
-		meter = { x = 462, y = 24, slot = 21, gap = 6, padX = 9, padY = 6, label = 15, labelY = -19, countText = 26, countSmall = 17, countHeight = 36, completeText = 19 },
-		wallet = { right = 94, top = 18, height = 46, padLeft = 50, padRight = 18, text = 26, icon = 56, iconAt = Vector2.new(-10, -12), note = "HUSS POWER", noteSize = 15 },
+		-- No room to step left here (the title tab): at a complete collection, with nothing left to buy, the wallet
+		-- makes way for COMPLETE instead (hideComplete).
+		meter = { x = 462, y = 24, slot = 21, gap = 6, padX = 9, padY = 6, label = 15, labelY = -19, countText = 26, countSmall = 17, countHeight = 36, completeText = 19, completeShift = 0 },
+		wallet = { right = 94, top = 18, height = 46, padLeft = 50, padRight = 18, text = 26, icon = 56, iconAt = Vector2.new(-10, -12), note = "HUSS POWER", noteSize = 15, hideComplete = true },
 		stage = {
 			x = 18, y = 76, size = Vector2.new(520, 404),
 			beam = { left = 4, width = 310, top = 7, height = 300 },
@@ -219,6 +223,7 @@ local function build(parent: GuiObject)
 	wallet.AnchorPoint = Vector2.new(1, 0)
 	wallet.Position = UDim2.new(1, -wl.right - Foil.WALLET.border, 0, wl.top + Foil.WALLET.border)
 	built.walletValue = walletValue
+	built.wallet = wallet
 	built.closeGlyph = Foil.glyph(win.close, "B", UDim2.new(0, 2, 0, 2), z + 30, layout.glyph)
 
 	-- The stage.
@@ -296,6 +301,9 @@ function render()
 	end
 	lastRender = signature
 	ui.meter.set(learned(), canBuy(learned() + 1), selected)
+	local m, complete = ui.layout.meter, learned() >= COUNT
+	ui.meter.frame.Position = UDim2.fromOffset(m.x - (complete and m.completeShift or 0), m.y)
+	ui.wallet.Visible = not (complete and ui.layout.wallet.hideComplete)
 	local state = stateOf(selected)
 	local frame = frameOf(selected)
 	ui.stage.set(frame, Moves.COLORS[selected] or Color3.new(1, 1, 1), state == "locked")

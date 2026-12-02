@@ -554,7 +554,8 @@ builders.lockin = function()
 		local requirement = Formulas.rebirthRequirement(rebirths)
 		local run = State.get("runPower") or 0
 		local nextForm = Formulas.transformation(rebirths + 1)
-		headline.Text = rebirths == 0 and "READY TO REALLY LOCK IN?" or ("LOCK-IN LEVEL " .. rebirths)
+		-- It asks only what can be done: short of the requirement, the first LOCK IN is named instead (LockInWindow's).
+		headline.Text = rebirths > 0 and ("LOCK-IN LEVEL " .. rebirths) or (run >= requirement and "READY TO REALLY LOCK IN?" or "YOUR FIRST LOCK IN")
 		-- What resets and what stays, as ShopService's `rebirth` does it (the Foil window's lists, in words).
 		body.Text = string.format(
 			"Start your training arc over and come back <font color=\"#C4122E\">permanently stronger</font>.\n"

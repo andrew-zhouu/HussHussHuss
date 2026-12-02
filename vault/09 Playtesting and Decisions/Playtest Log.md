@@ -25,6 +25,24 @@ Numbers here are a record of what was true on the date. The current values live 
 
 ---
 
+## 2026-12-01: The release test's six small fixes (`rc-fixes`)
+
+**Build:** `rc-fixes` (from `release-candidate` at bb146d6) with the fixes ([[HUD and Panels]], [[First-Time Tutorial]]), built from the development project to a place file of its own with its own dev link port, in its own Studio window beside the running main playtest, three builds. **Kind of evidence:** Studio playtests driven through the dev link (scripted taps, `tp`, `show`, dev clicks on the UI's own buttons), the popup recorder, the tutorial lab's `status`, `screen_capture` stills at the Studio window and the lab's `phone` and `tablet` presets, element sizes read on the client, the console. No person, no sound, no real phone or tablet, one player only.
+
+- **LOCK IN READY:** a run taken past the requirement while the move's cinematic played: nothing during the cinematic; the payout, then NEXT GOAL: LOCK IN beside the button and LOCK IN READY! (x2 HUSS multiplier for good · open LOCK IN) 1.6 s after the payout. With a venue card up, the banner waited for the card (first build; the tag beside it is now held for cards too). Reached with the LOCK IN window open: no banner until it closed, then after the rank banner queued with it. More HUSS Power afterwards: no second banner. On the tablet preset the tag stands beside the whole menu (no room beside the button), on the phone beside REWARDS; neither touches the HUD.
+- **One announcement at a time:** with REWARDS open, a burst of server notices, THE PARTY IS LOCKED IN and the OVERTIME card queued; on closing: DAILY BONUS!, THE PARTY IS LOCKED IN 2.0 s later, the card 3.0 s after that, the banner gone as the card came (stills). Made with the dev notices, not with a real whole-party show-off and a reward claim.
+- **CLAIM! on a tablet:** the tab hangs under the button, the REWARDS label clear (zoomed still); the phone's too.
+- **VENUES on a phone:** OPEN TO EVERYONE beside YOU ARE HERE drawn at 13 (YOU ARE HERE at 15), inside its plate with about 4 pixels to spare at each end; on the desktop window it fits.
+- **MOVES at a complete collection:** COMPLETE clear of the bolt on the desktop window and the tablet (the meter stepped left; the overlap measured before was 46 design pixels); on the phone the wallet makes way.
+- **Text:** the cheer's toast reads "You caught the hype!" alone when the notice says no energy came and with +HUSS Energy when it did (notices fired from the server; the server's own refill flag only read in the code); LOCK IN short of the requirement says YOUR FIRST LOCK IN, at it READY TO REALLY LOCK IN?.
+- **Regression, a new profile on the last build:** FILL THE BAR! at 1.3 s, GO at 4.3, SHOW at 11.3, the first show-off, payout +63 at 16.5, SPEND at 18.4, START HERE on Lung Power, END and NEXT GOAL: ROOKIE at 26.9, as in the release test.
+- **Compile and console:** every script compiles (112) in each build; no script errors; only the two known asset warnings (`114213622974713`, `203785492`).
+- **Files** (local, outside Git): `review/release/fixes/` in the main working copy.
+
+**Not covered:** a person; a real phone or tablet; two players (the cheer); the real whole-party show-off followed by a reward claim.
+
+---
+
 ## 2026-12-01: The first SHOW OFF at a full bar, release build (`rc-firstshow`)
 
 **Build:** `rc-firstshow` (from `release-candidate` at b88cba5, before the new economy) with the change ([[First-Time Tutorial]]), three `dev.ps1 cycle` runs; the recordings are from the second, before the stray-press rule (the last build), which the full-bar path does not touch. **Kind of evidence:** Studio playtests on a new profile (`scenario fresh`, `tutorial again`), a scripted player through the dev link (taps 0.15 s apart, nobody at the controls); the popup recorder and the lab's `tutorial status`; two recordings at about 30 frames a second with Studio in front, read as contact sheets and stills; the console. No sound, no person, no real phone.

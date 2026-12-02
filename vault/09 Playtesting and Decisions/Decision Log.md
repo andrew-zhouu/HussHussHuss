@@ -11,6 +11,16 @@ Decisions that shaped the game, newest first, with who made them and why. Entrie
 
 ---
 
+## 2026-12-01: The release test's six small fixes, and the words chosen for them
+
+**By:** the integration lead's brief (the six defects, in order, from the release test); the wording and the trade-offs are Claude's, his to change. **Status:** on `rc-fixes`, not merged.
+
+- **LOCK IN READY!** with the line "x2 HUSS multiplier for good · open LOCK IN" (the multiplier from `Formulas.rebirthMult`), once a session, in the announcement queue; not at joining with LOCK IN already reached, where the red ! and NEXT GOAL: LOCK IN say it. Why: the brief asked for one clear announcement saying what it gives, and a banner at every join would repeat itself.
+- **YOUR FIRST LOCK IN** as the LOCK IN headline at level 0 while short of the requirement (READY TO REALLY LOCK IN? stays for when it can be done). Why: it names the step without asking to confirm what cannot be done.
+- **Smaller words rather than new words** for OPEN TO EVERYONE on a phone's VENUES (13 beside YOU ARE HERE, under the phone minimum of 15), and **the wallet hidden** on a phone's MOVES at a complete collection (no room to move the meter). Why: the smallest changes that end the overlaps without changing the game's wording; recorded in [[Known Issues]].
+
+---
+
 ## 2026-12-01: Ship on 2 December: a release candidate, the economy and the tutorial in, the new show-offs out
 
 **By:** Andrew ("FINAL DIRECTIVE: SHIP HUSS HUSS HUSS TOMORROW"); the lead's own choices are marked Claude below. **Status:** in force; the release candidate is the branch `release-candidate`, nothing is merged into `main` or published without his approval.

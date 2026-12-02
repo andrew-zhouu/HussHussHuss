@@ -5,11 +5,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
+local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local Net = require(ReplicatedStorage.Shared.Net)
 local TrainingZones = require(ReplicatedStorage.Shared.TrainingZones)
 local Venues = require(ReplicatedStorage.Shared.Venues)
 local Audio = require(script.Parent.Audio)
 local Crowd = require(script.Parent.Crowd)
+local State = require(script.Parent.State)
 local VenueScene = require(script.Parent.VenueScene)
 local VFX = require(script.Parent.VFX)
 local WorldFX = require(script.Parent.WorldFX)
@@ -88,7 +90,8 @@ function handlers.cheer(payload)
 		Hud.toast(string.format("🔥 %s hyped you up!  +%s HUSS Power", payload.fromName, Format.number(payload.bonus)), "good")
 		Audio.play("chime", { pitch = 1.2 })
 	elseif payload.from == localPlayer.UserId then
-		Hud.toast("🔥 You caught the hype!  +HUSS Energy", "good")
+		-- The energy only when the cheer gave some (PartyService: one refill between two of your own show-offs).
+		Hud.toast(payload.energy and "🔥 You caught the hype!  +HUSS Energy" or "🔥 You caught the hype!", "good")
 		Audio.play("chime", { pitch = 1.2 })
 	end
 end
@@ -170,6 +173,14 @@ function handlers.reward(payload)
 	Audio.play("chime")
 end
 
+-- LOCK IN READY (the client's own, from State): the run's HUSS Power has reached the LOCK IN requirement. Once a
+-- session; the line says what it gives, from Formulas (the next level's HUSS multiplier).
+function handlers.lockInReady()
+	local level = State.get("rebirths") or 0
+	Hud.banner("LOCK IN READY!", string.format("%s HUSS multiplier for good   ·   open LOCK IN", Format.mult(Formulas.rebirthMult(level + 1))), Color3.fromRGB(255, 80, 95), 3.6)
+	Audio.play("shimmer")
+end
+
 -- The server pays for a show-off as it starts, so everything the payout earns (a rank, a venue,
 -- a move) is announced while the player's own cinematic is on screen: the rank-up banner landed on
 -- the title and the venue card covered the whole move. These kinds wait their turn instead: first
@@ -179,8 +190,12 @@ end
 local AFTER_THE_SHOW = { rank = true, unlock = true, venueUnlocked = true, zoneUnlocked = true, venueLocked = true, reward = true }
 local SHOW_GRACE = 0.25 -- the payout's notices can arrive a moment before the show-off itself does
 local RESULTS_PATIENCE = 8 -- never wait longer than this for the payout card to close
+local MODAL_PATIENCE = 10 -- nor for a card that holds the centre (VenueUI's closes itself after 9 s)
 -- How long each kind keeps the screen before the next announcement may start.
-local HOLD = { rank = 2.2, unlock = 2.0, reward = 2.0, zoneUnlocked = 2.8, venueLocked = 3.0, venueUnlocked = 1.0 }
+local HOLD = { rank = 2.2, unlock = 2.0, reward = 2.0, zoneUnlocked = 2.8, venueLocked = 3.0, venueUnlocked = 1.0, lockInReady = 2.6 }
+-- The client's own announcements in the queue (LOCK IN READY, a banner Hud held for an open window): never dropped
+-- when too many wait for a window (WINDOW_KEEP).
+local KEEP = { lockInReady = true, banner = true }
 
 local waiting = {} -- { kind, handler, payload, received }
 local announcing = false
@@ -208,9 +223,23 @@ local function repeatsWindow(kind: string, payload): boolean
 	return false
 end
 
-local function announce()
-	announcing = true
-	task.wait(SHOW_GRACE)
+-- Too many waiting for a window: only the newest few, but never the client's own (KEEP).
+local function trimWaiting()
+	local i = 1
+	while #waiting > WINDOW_KEEP and i <= #waiting do
+		if KEEP[waiting[i].kind] then
+			i += 1
+		else
+			table.remove(waiting, i)
+		end
+	end
+end
+
+-- Until nothing holds the screen: a show-off's cinematic and the payout after it, a card that holds the centre
+-- (a venue unlock), an open Glaze window. Asked again before EVERY announcement, not only the first (QA, 2026-12-01:
+-- a window opened while the queue was playing let the next one through; Hud held its banner for the window, and
+-- THE PARTY IS LOCKED IN then landed on the OVERTIME card that waited for the same window).
+local function waitClear()
 	if Hud.cinematic then
 		repeat
 			task.wait(0.1)
@@ -222,8 +251,8 @@ local function announce()
 		end
 		task.wait(0.2)
 	end
-	-- Nor on top of any other card that holds the centre (a venue unlock).
-	local deadline = os.clock() + RESULTS_PATIENCE
+	-- Nor on top of any other card that holds the centre (a venue unlock): longer than that card's own 9 s.
+	local deadline = os.clock() + MODAL_PATIENCE
 	while Hud.modalOpen() and os.clock() < deadline do
 		task.wait(0.1)
 	end
@@ -232,26 +261,31 @@ local function announce()
 		repeat
 			task.wait(0.1)
 		until not windowHolds()
-		while #waiting > WINDOW_KEEP do
-			table.remove(waiting, 1)
-		end
+		trimWaiting()
 	end
+end
+
+local heldUntil = 0 -- the last announcement keeps the screen until then (HOLD)
+local function announce()
+	announcing = true
+	task.wait(SHOW_GRACE)
 	while #waiting > 0 do
+		local hold = heldUntil - os.clock()
+		if hold > 0 then
+			task.wait(hold)
+		end
+		waitClear()
 		local entry = table.remove(waiting, 1)
+		if not entry then
+			break
+		end
 		local late = os.clock() - entry.received
 		if type(entry.payload.seconds) == "number" and late > 1 then
 			-- A timed bonus started when the server said so, not when we got round to showing it.
 			entry.payload.seconds = math.max(1, math.floor(entry.payload.seconds - late + 0.5))
 		end
+		heldUntil = os.clock() + (HOLD[entry.kind] or 2)
 		task.spawn(entry.handler, entry.payload)
-		if #waiting > 0 then
-			task.wait(HOLD[entry.kind] or 2)
-			-- Something it opened (a venue's card) has to be dismissed before the next one.
-			local patience = os.clock() + RESULTS_PATIENCE
-			while Hud.modalOpen() and os.clock() < patience do
-				task.wait(0.1)
-			end
-		end
 	end
 	announcing = false
 end
@@ -264,6 +298,29 @@ local function afterTheShow(kind, handler, payload)
 end
 
 function Notifications.init()
+	-- A banner of the client's own that Hud holds for an open window waits in this queue, so it takes its turn with
+	-- the server's (Hud.banner).
+	Hud.queueBanner = function(show)
+		afterTheShow("banner", show, {})
+	end
+	-- LOCK IN READY: the first time this session the run reaches the LOCK IN requirement, one banner (in the queue:
+	-- after the show-off that earned it and its payout, never over a window or a card). Not at joining with it
+	-- already reached (the red ! and the NEXT GOAL tag say it then: Onboarding).
+	local lockInSeen = nil
+	local function lockInReady(): boolean
+		return (State.get("runPower") or 0) >= Formulas.rebirthRequirement(State.get("rebirths") or 0)
+	end
+	State.onReady(function()
+		if lockInSeen == nil then
+			lockInSeen = lockInReady()
+		end
+	end)
+	State.changed("runPower"):Connect(function()
+		if lockInSeen == false and State.ready and lockInReady() then
+			lockInSeen = true
+			afterTheShow("lockInReady", handlers.lockInReady, {})
+		end
+	end)
 	Net.event("Notify").OnClientEvent:Connect(function(kind, payload)
 		local handler = handlers[kind]
 		if not handler then
