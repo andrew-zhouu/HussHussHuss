@@ -18,7 +18,7 @@ sources:
 **Venues multiply the HUSS Power a show-off pays. Training zones multiply the HUSS Energy you bring to it.** Anywhere that is not a zone, a HUSS is worth its plain value.
 
 > [!warning] Built on `rc-economy` (2026-12-01), not on `main`
-> Anywhere that is not a zone a HUSS is worth a quarter of its plain value (`TOWN_HUSS_MULT`), Auto-HUSS's too, so that training in a zone is needed and standing on the stage is not the fastest way to play. A zone not yet earned still pays the plain value. The zones' signs and the HUD do not say so yet ([[Known Issues]]); [[HUSS Energy]], [[Balancing]].
+> Anywhere that is not a zone a HUSS is worth `TOWN_HUSS_MULT` of its plain value, Auto-HUSS's too. The economy of 2026-12-01 proposed a quarter, so that standing on the stage is not the fastest way to play; it is off (1) for the launch because nothing on screen explains it ([[Known Issues]]); [[HUSS Energy]], [[Balancing]].
 
 | Zone | Where | To earn it |
 | --- | --- | --- |

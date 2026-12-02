@@ -200,7 +200,7 @@ Things that are wrong, missing or awkward in the game and its tooling as of the 
 
 **The Glaze VENUES window's rows scroll sideways when they hold more than fit**, but nothing yet says there is more past the edge besides the scroll bar. *Studio, stand-in venues, 2026-11-25.*
 
-**Nothing on screen says that a HUSS outside a training zone is worth a quarter** (`rc-economy`, 2026-12-01). The zones' signs still read "HUSS ENERGY x1.5" and "x2", the proposal's "x4 here" was not built, and the tutorial does not teach it; a player who HUSSes on the stage or in the street sees the bar fill four times slower with no reason given. The HUD's Auto HUSS tab (`Hud`, `mobile.autoRate`) does not apply the quarter, so outside a zone it shows four times what Auto HUSS adds. *From the code, 2026-12-01.* See [[Balancing]].
+**Standing on the stage still wins the first run** (`rc-economy`, 2026-12-01): the quarter outside a zone (`TOWN_HUSS_MULT`) is off for the launch because nothing on screen explains it, so the ordinary player who never leaves the stage reaches the first LOCK IN at 5:42 against 8:32 walking (simulator). To switch it on, first make it visible (the proposal's "x4 here" on the zones, the tutorial) and apply it in the HUD's Auto HUSS tab (`Hud`, `mobile.autoRate`), which ignores it. *Simulator and code, 2026-12-01.* See [[Balancing]].
 
 **The cheer's one refill between show-offs was not checked with two real players** (`rc-economy`, 2026-12-01): the rule is read from the code and was simulated, never played. *2026-12-01.*
 

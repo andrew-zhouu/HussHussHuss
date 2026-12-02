@@ -77,9 +77,9 @@ P = dict(
     # once per TOWN_EVENT_COOLDOWN per venue, WHOLE_TOWN_MULT while every venue is locked in at once.
     event_seconds=60, event_cooldown=240, whole_town_mult=3,
     # Training zones: HUSS Energy multiplier at a full lock-in meter, before the Lock-In Focus
-    # upgrade stretches the bonus part. "town" is anywhere that is not a zone (Config.TOWN_HUSS_MULT:
-    # a quarter since 2026-12-01, x1 before).
-    zones=dict(town=0.25, court=1.5, alley=2.0),
+    # upgrade stretches the bonus part. "town" is anywhere that is not a zone (Config.TOWN_HUSS_MULT: the
+    # economy of 2026-12-01 proposed a quarter; off, x1, for the launch).
+    zones=dict(town=1.0, court=1.5, alley=2.0),
     focus_per_level=0.2,  # each Lock-In Focus level adds this much of the zone's bonus again
     focus_gain=1 / 15,  # lock-in meter gained per manual HUSS (five HUSS-HUSS-HUSSes fill it)
     full_bonus=1.25, town_bonus=2,

@@ -32,9 +32,11 @@ Config.FOCUS_DECAY_PER_SECOND = 0.22
 Config.FOCUS_LEAVE_DECAY_PER_SECOND = 0.9 -- outside a zone it is gone in about a second
 Config.FOCUS_BOOST_PER_LEVEL = 0.2 -- each Lock-In Focus level adds this much of a zone's bonus again
 -- A HUSS outside every training zone (on a stage, in the street) is worth this much, Auto-HUSS's too
--- (HussService.apply). Since 2026-12-01, so that standing on the stage and never leaving it is not the
--- fastest way to play; 1 is the rule before.
-Config.TOWN_HUSS_MULT = 0.25
+-- (HussService.apply; the client predicts it, HussController.placeMult). The economy of 2026-12-01 proposed 0.25,
+-- so that standing on the stage and never leaving it is not the fastest way to play. OFF (1) for the launch:
+-- nothing on screen explains it yet, so a new player HUSSing on the stage would see the bar fill four times
+-- slower for no visible reason. Players who train in a zone are not affected either way (balance_sim.py).
+Config.TOWN_HUSS_MULT = 1
 Config.AUTO_TICK = 0.5 -- seconds between auto-HUSS ticks
 
 -- SHOW OFF --------------------------------------------------------------------------------------
