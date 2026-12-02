@@ -7,12 +7,11 @@ updated: 2026-12-01
 
 Things that are wrong, missing or awkward in the game and its tooling as of the date above. Each says how we know. Remove an item when it is fixed and note the fix in [[Playtest Log]].
 
+## In the game
 
 - **Rewards speed up the first LOCK IN** (release test, 2026-12-01): a fresh player who claims every reward reaches it at 7:16, one who claims none at 8:02 (target 8 to 10 minutes). An early drill (`Inspire 120`) pays six times the best show-off and on its own crossed OVERTIME's requirement at 2:15. Left as it is for the release; Andrew's call.
 - **Real multiplayer, a real save and rejoin, real devices and sound by ear have not been tested** (release test, 2026-12-01): the checklist in `review/release/store/CHECKLIST.md` puts a private test of the published place before the public release.
 - **Shared crowds, chains and cheers can be farmed with a second account** (read from the code, 2026-12-01): may be by design; Andrew's call.
-
-## In the game
 
 **Release blocker: the HUSS's voice is a temporary reference of unknown licence.** The take (and the crowd voices made from it) came from the vocals-only track of a video Andrew chose on 2026-11-24; its source and licence are not established. It is uploaded privately for testing in Studio only. Before the game is published it must be replaced by a recording we have the rights to: a data change ([[Sound System]], "Replacing the voice"). *Decided 2026-11-24, [[Decision Log]].* **Since 2026-12-01 the game plays it in Studio only** (`Audio.luau`, `Config.RECORDED_VOICE_CLEARED = false`): a published build has an unvoiced HUSS (the breath) and an instrumental chant until a cleared take is in and that switch is set. Checked by playing a build with the gate forced on: the voice does not load, HUSSing works, no error.
 
